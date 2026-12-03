@@ -361,6 +361,7 @@ Full results for 1k, 10k and 50k tasks are in [`docs/performance.md`](docs/perfo
 
 - [`docs/api.md`](docs/api.md): Python API reference and the error and issue codes.
 - [`docs/csv_format.md`](docs/csv_format.md): CSV import/export format.
+- [`docs/test-objectives.md`](docs/test-objectives.md): user-level test objectives per feature (issues labelled `test-objective`).
 - [`docs/decisions.md`](docs/decisions.md): every resolved design decision (D1–D38).
 - [`docs/performance.md`](docs/performance.md): benchmark results and hotspots.
 - [`docs/review_spec_conformance.md`](docs/review_spec_conformance.md) and [`docs/review_code.md`](docs/review_code.md): independent reviews and their findings.

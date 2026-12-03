@@ -1,0 +1,234 @@
+# Test objectives — coverage summary
+
+User-level test objectives, one GitHub issue each (label `test-objective`), attached as sub-issues of their feature. They state *what* must be demonstrated; procedures are added by `/implementation-plan` once the architecture is chosen.
+
+**85 objectives** for **37 features**. By kind: Main flow 48, Edge case 15, Failure & recovery 13, Context (device/language/accessibility) 4, Permission 3, Concurrency 2.
+
+## Coverage
+
+| Feature | MS | Objectives | Kinds | Notes |
+|---|---|---|---|---|
+| **[#2](https://github.com/truffio/project-planner/issues/2) Write a plan as files** | | | | |
+| [#3](https://github.com/truffio/project-planner/issues/3) Write a project plan in the documented file format | M1 | 6 | Concurrency, Edge case, Failure & recovery, Main flow |  |
+| [#4](https://github.com/truffio/project-planner/issues/4) Validate planning files and get precise errors | M1 | 3 | Failure & recovery, Main flow | AC amended by D35: "no result presented as valid" now reads "results built without an unusable entry say so". |
+| [#5](https://github.com/truffio/project-planner/issues/5) Record where each value comes from (proposed or from the source) | M1 | 3 | Failure & recovery, Main flow |  |
+| [#6](https://github.com/truffio/project-planner/issues/6) Capture features and project requirements with stable IDs | M1 | 3 | Edge case, Failure & recovery, Main flow |  |
+| **[#7](https://github.com/truffio/project-planner/issues/7) Shape the work** | | | | |
+| [#8](https://github.com/truffio/project-planner/issues/8) Build a WBS hierarchy, with milestones, before any estimate | M1 | 4 | Context (device/language/accessibility), Failure & recovery, Main flow |  |
+| [#9](https://github.com/truffio/project-planner/issues/9) Size tasks by effort or duration, in hours or days | M1 | 3 | Edge case, Main flow |  |
+| [#10](https://github.com/truffio/project-planner/issues/10) Link tasks with FS/SS/FF/SF dependencies and lead/lag | M1 | 2 | Failure & recovery, Main flow |  |
+| [#11](https://github.com/truffio/project-planner/issues/11) See what's missing in an incomplete plan | M1 | 2 | Edge case, Main flow |  |
+| [#12](https://github.com/truffio/project-planner/issues/12) Organise work under several top-level structures | M2 | 1 | Main flow | Open rule (one task in several structures) not covered until decided. |
+| [#13](https://github.com/truffio/project-planner/issues/13) Define deliverables and link them to tasks and milestones | M3 | 1 | Main flow |  |
+| **[#14](https://github.com/truffio/project-planner/issues/14) Calculate the plan** | | | | |
+| [#15](https://github.com/truffio/project-planner/issues/15) Define the working calendar | M1 | 3 | Edge case, Failure & recovery, Main flow |  |
+| [#16](https://github.com/truffio/project-planner/issues/16) Get an up-to-date schedule automatically when files change | M1 | 3 | Failure & recovery, Main flow | AC "results reflect it" had no time bound — objective proposes **within 5 s of saving on a 10,000-task plan** (to confirm). |
+| [#17](https://github.com/truffio/project-planner/issues/17) Staff tasks with role needs, then named people | M2 | 2 | Failure & recovery, Main flow | Open rule (do staffing needs count as capacity for effort tasks?) not covered until decided. |
+| [#18](https://github.com/truffio/project-planner/issues/18) See each person's loading and overloads | M2 | 2 | Edge case, Main flow |  |
+| [#19](https://github.com/truffio/project-planner/issues/19) Estimate labour cost per task, group and project | M3 | 4 | Edge case, Main flow |  |
+| **[#20](https://github.com/truffio/project-planner/issues/20) View the plan** | | | | |
+| [#21](https://github.com/truffio/project-planner/issues/21) Open the viewer on a project folder and see which branch it shows | M1 | 3 | Edge case, Main flow, Permission |  |
+| [#22](https://github.com/truffio/project-planner/issues/22) Browse the WBS | M1 | 2 | Context (device/language/accessibility), Main flow | AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan** (to confirm). |
+| [#23](https://github.com/truffio/project-planner/issues/23) See the Gantt | M1 | 2 | Main flow, Permission |  |
+| [#24](https://github.com/truffio/project-planner/issues/24) Select a task once and see it in every view | M1 | 1 | Main flow |  |
+| [#25](https://github.com/truffio/project-planner/issues/25) Viewer follows file edits and branch switches | M1 | 2 | Concurrency, Main flow |  |
+| [#26](https://github.com/truffio/project-planner/issues/26) Switch views from the View menu | M1 | 2 | Main flow |  |
+| [#27](https://github.com/truffio/project-planner/issues/27) Inspect a task's details | M1 | 1 | Main flow |  |
+| [#28](https://github.com/truffio/project-planner/issues/28) Browse requirements as a tree with their tasks | M3 | 2 | Edge case, Main flow |  |
+| [#29](https://github.com/truffio/project-planner/issues/29) Scroll the WBS and Gantt together and the timeline sideways | M1 | 2 | Main flow |  |
+| [#30](https://github.com/truffio/project-planner/issues/30) Zoom the time axis from an on-screen control | M1 | 2 | Context (device/language/accessibility), Main flow |  |
+| [#31](https://github.com/truffio/project-planner/issues/31) Choose and order the WBS columns | M1 | 2 | Edge case, Main flow |  |
+| [#32](https://github.com/truffio/project-planner/issues/32) See the project settings | M1 | 1 | Main flow |  |
+| [#33](https://github.com/truffio/project-planner/issues/33) Find a task by name or ID | M1 | 2 | Context (device/language/accessibility), Main flow | AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan** (to confirm). |
+| [#34](https://github.com/truffio/project-planner/issues/34) See which entries could not be used, without losing the view | M1 | 2 | Failure & recovery |  |
+| [#35](https://github.com/truffio/project-planner/issues/35) See the whole team's loading over time | M2 | 3 | Edge case, Main flow |  |
+| **[#36](https://github.com/truffio/project-planner/issues/36) Plan technical work in sprints** | | | | |
+| [#37](https://github.com/truffio/project-planner/issues/37) Record the technical backlog with estimates | M2 | 3 | Edge case, Main flow |  |
+| [#38](https://github.com/truffio/project-planner/issues/38) Define a sprint series with parallel tracks | M2 | 2 | Main flow |  |
+| [#39](https://github.com/truffio/project-planner/issues/39) Know each sprint's capacity from its team | M2 | 2 | Edge case, Main flow |  |
+| [#40](https://github.com/truffio/project-planner/issues/40) Place items in sprints and see each sprint's load | M2 | 2 | Failure & recovery, Main flow |  |
+| [#41](https://github.com/truffio/project-planner/issues/41) Know how many sprints are needed and when development ends | M2 | 2 | Edge case, Main flow |  |
+| [#42](https://github.com/truffio/project-planner/issues/42) See sprint series in the WBS and Gantt | M2 | 1 | Main flow |  |
+| [#43](https://github.com/truffio/project-planner/issues/43) Browse the backlog and sprints on the sprint board | M2 | 2 | Main flow, Permission |  |
+
+Every acceptance criterion of every feature is covered by at least one objective, except the two open rules noted (#12, #17).
+
+## [#2](https://github.com/truffio/project-planner/issues/2) Write a plan as files
+
+### [#3](https://github.com/truffio/project-planner/issues/3) Write a project plan in the documented file format
+- [#44](https://github.com/truffio/project-planner/issues/44) An author can write a complete plan from the format guide alone — *Main flow*
+- [#45](https://github.com/truffio/project-planner/issues/45) Who wrote the files makes no difference — *Main flow*
+- [#46](https://github.com/truffio/project-planner/issues/46) The files alone reproduce the plan — *Main flow*
+- [#47](https://github.com/truffio/project-planner/issues/47) Renaming or moving an item keeps its identity — *Edge case*
+- [#48](https://github.com/truffio/project-planner/issues/48) Plans can be edited and merged with ordinary tools — *Concurrency*
+- [#49](https://github.com/truffio/project-planner/issues/49) A plan written for an unknown format version is reported — *Failure & recovery*
+
+### [#4](https://github.com/truffio/project-planner/issues/4) Validate planning files and get precise errors
+- [#50](https://github.com/truffio/project-planner/issues/50) An agent can check its own files without the viewer — *Main flow*
+- [#51](https://github.com/truffio/project-planner/issues/51) Each problem points to the exact place and says what is expected — *Failure & recovery*
+- [#52](https://github.com/truffio/project-planner/issues/52) Results built without an unusable entry say so — *Failure & recovery*
+
+### [#5](https://github.com/truffio/project-planner/issues/5) Record where each value comes from (proposed or from the source)
+- [#53](https://github.com/truffio/project-planner/issues/53) The owner can tell proposed values from source facts — *Main flow*
+- [#54](https://github.com/truffio/project-planner/issues/54) The owner can confirm a proposed value — *Main flow*
+- [#55](https://github.com/truffio/project-planner/issues/55) A source claim without a reference is caught — *Failure & recovery*
+
+### [#6](https://github.com/truffio/project-planner/issues/6) Capture features and project requirements with stable IDs
+- [#56](https://github.com/truffio/project-planner/issues/56) Requirements are recorded in the ReqViewer format — *Main flow*
+- [#57](https://github.com/truffio/project-planner/issues/57) Tasks link to requirements, and broken links are caught — *Failure & recovery*
+- [#58](https://github.com/truffio/project-planner/issues/58) A requirement can point to its source document — *Edge case*
+
+## [#7](https://github.com/truffio/project-planner/issues/7) Shape the work
+
+### [#8](https://github.com/truffio/project-planner/issues/8) Build a WBS hierarchy, with milestones, before any estimate
+- [#59](https://github.com/truffio/project-planner/issues/59) A plan with structure only is valid and viewable — *Main flow*
+- [#60](https://github.com/truffio/project-planner/issues/60) Group figures are derived, never added up naively — *Main flow*
+- [#61](https://github.com/truffio/project-planner/issues/61) A dependency on a group is refused with the group named — *Failure & recovery*
+- [#62](https://github.com/truffio/project-planner/issues/62) A 10,000-task plan schedules in under 2 seconds — *Context (device/language/accessibility)*
+
+### [#9](https://github.com/truffio/project-planner/issues/9) Size tasks by effort or duration, in hours or days
+- [#63](https://github.com/truffio/project-planner/issues/63) Effort and duration tasks follow the agreed rules — *Main flow*
+- [#64](https://github.com/truffio/project-planner/issues/64) Entered values and units are kept as written — *Edge case*
+- [#65](https://github.com/truffio/project-planner/issues/65) An effort task with nobody on it is flagged, not guessed — *Edge case*
+
+### [#10](https://github.com/truffio/project-planner/issues/10) Link tasks with FS/SS/FF/SF dependencies and lead/lag
+- [#66](https://github.com/truffio/project-planner/issues/66) All four dependency types honour their lead or lag — *Main flow*
+- [#67](https://github.com/truffio/project-planner/issues/67) Loops and broken dependencies are refused clearly — *Failure & recovery*
+
+### [#11](https://github.com/truffio/project-planner/issues/11) See what's missing in an incomplete plan
+- [#68](https://github.com/truffio/project-planner/issues/68) Every gap is listed and nothing is invented — *Main flow*
+- [#69](https://github.com/truffio/project-planner/issues/69) A partial plan never looks complete — *Edge case*
+
+### [#12](https://github.com/truffio/project-planner/issues/12) Organise work under several top-level structures
+- [#70](https://github.com/truffio/project-planner/issues/70) Work can be tagged with several structures and still counted once — *Main flow*
+
+### [#13](https://github.com/truffio/project-planner/issues/13) Define deliverables and link them to tasks and milestones
+- [#71](https://github.com/truffio/project-planner/issues/71) Deliverables link to the work that produces them — *Main flow*
+
+## [#14](https://github.com/truffio/project-planner/issues/14) Calculate the plan
+
+### [#15](https://github.com/truffio/project-planner/issues/15) Define the working calendar
+- [#72](https://github.com/truffio/project-planner/issues/72) The working calendar shapes the dates as defined — *Main flow*
+- [#73](https://github.com/truffio/project-planner/issues/73) An impossible calendar is reported and the plan still shows — *Failure & recovery*
+- [#74](https://github.com/truffio/project-planner/issues/74) A project starting on a non-working day is handled and explained — *Edge case*
+
+### [#16](https://github.com/truffio/project-planner/issues/16) Get an up-to-date schedule automatically when files change
+- [#75](https://github.com/truffio/project-planner/issues/75) Saving a file is enough to update the results — *Main flow*
+- [#76](https://github.com/truffio/project-planner/issues/76) Results are never shown as current while being recalculated — *Failure & recovery*
+- [#77](https://github.com/truffio/project-planner/issues/77) Scheduling ignores capacity and keeps overloads visible — *Main flow*
+
+### [#17](https://github.com/truffio/project-planner/issues/17) Staff tasks with role needs, then named people
+- [#78](https://github.com/truffio/project-planner/issues/78) Role needs come first, named people later — *Main flow*
+- [#79](https://github.com/truffio/project-planner/issues/79) Allocation limits and duplicates are enforced — *Failure & recovery*
+
+### [#18](https://github.com/truffio/project-planner/issues/18) See each person's loading and overloads
+- [#80](https://github.com/truffio/project-planner/issues/80) Each person's loading shows overloads at their true value — *Main flow*
+- [#81](https://github.com/truffio/project-planner/issues/81) Summaries keep average, peak and assigned work apart — *Edge case*
+
+### [#19](https://github.com/truffio/project-planner/issues/19) Estimate labour cost per task, group and project
+- [#82](https://github.com/truffio/project-planner/issues/82) Costs follow each person's own hours and rate — *Main flow*
+- [#83](https://github.com/truffio/project-planner/issues/83) Changing a rate changes costs, not dates — *Main flow*
+- [#84](https://github.com/truffio/project-planner/issues/84) Missing rates make the total visibly incomplete — *Edge case*
+- [#85](https://github.com/truffio/project-planner/issues/85) The reporting unit changes the presentation only — *Main flow*
+
+## [#20](https://github.com/truffio/project-planner/issues/20) View the plan
+
+### [#21](https://github.com/truffio/project-planner/issues/21) Open the viewer on a project folder and see which branch it shows
+- [#86](https://github.com/truffio/project-planner/issues/86) The viewer opens on any project folder and names the branch — *Main flow*
+- [#87](https://github.com/truffio/project-planner/issues/87) The viewer cannot change the plan — *Permission*
+- [#88](https://github.com/truffio/project-planner/issues/88) An empty folder explains what to do and waits — *Edge case*
+
+### [#22](https://github.com/truffio/project-planner/issues/22) Browse the WBS
+- [#89](https://github.com/truffio/project-planner/issues/89) The WBS shows the plan's hierarchy and key figures — *Main flow*
+- [#90](https://github.com/truffio/project-planner/issues/90) Browsing a 10,000-task WBS stays fluid — *Context (device/language/accessibility)*
+
+### [#23](https://github.com/truffio/project-planner/issues/23) See the Gantt
+- [#91](https://github.com/truffio/project-planner/issues/91) The Gantt shows bars, milestones, groups, dependencies and non-working days — *Main flow*
+- [#92](https://github.com/truffio/project-planner/issues/92) Gantt dates are results, not inputs — *Permission*
+
+### [#24](https://github.com/truffio/project-planner/issues/24) Select a task once and see it in every view
+- [#93](https://github.com/truffio/project-planner/issues/93) Selecting a task selects it everywhere — *Main flow*
+
+### [#25](https://github.com/truffio/project-planner/issues/25) Viewer follows file edits and branch switches
+- [#94](https://github.com/truffio/project-planner/issues/94) The viewer follows edits and branch switches by itself — *Main flow*
+- [#95](https://github.com/truffio/project-planner/issues/95) An agent editing while the owner watches never leaves a broken view — *Concurrency*
+
+### [#26](https://github.com/truffio/project-planner/issues/26) Switch views from the View menu
+- [#96](https://github.com/truffio/project-planner/issues/96) The View menu switches between all views — *Main flow*
+- [#97](https://github.com/truffio/project-planner/issues/97) The View menu reaches the secondary controls — *Main flow*
+
+### [#27](https://github.com/truffio/project-planner/issues/27) Inspect a task's details
+- [#98](https://github.com/truffio/project-planner/issues/98) Double-clicking a task explains it in full — *Main flow*
+
+### [#28](https://github.com/truffio/project-planner/issues/28) Browse requirements as a tree with their tasks
+- [#99](https://github.com/truffio/project-planner/issues/99) Requirements can be browsed as a tree down to the tasks — *Main flow*
+- [#100](https://github.com/truffio/project-planner/issues/100) Coverage gaps are visible without false alarms — *Edge case*
+
+### [#29](https://github.com/truffio/project-planner/issues/29) Scroll the WBS and Gantt together and the timeline sideways
+- [#101](https://github.com/truffio/project-planner/issues/101) The WBS and Gantt scroll together vertically — *Main flow*
+- [#102](https://github.com/truffio/project-planner/issues/102) The timeline scrolls sideways on its own and keeps its place — *Main flow*
+
+### [#30](https://github.com/truffio/project-planner/issues/30) Zoom the time axis from an on-screen control
+- [#103](https://github.com/truffio/project-planner/issues/103) The on-screen zoom changes the time scale only — *Main flow*
+- [#104](https://github.com/truffio/project-planner/issues/104) The zoom control is the same everywhere and never hides the scale — *Context (device/language/accessibility)*
+
+### [#31](https://github.com/truffio/project-planner/issues/31) Choose and order the WBS columns
+- [#105](https://github.com/truffio/project-planner/issues/105) The owner chooses and orders the WBS columns — *Main flow*
+- [#106](https://github.com/truffio/project-planner/issues/106) The column choice is kept and can be reset — *Edge case*
+
+### [#32](https://github.com/truffio/project-planner/issues/32) See the project settings
+- [#107](https://github.com/truffio/project-planner/issues/107) Project info shows the settings behind the results — *Main flow*
+
+### [#33](https://github.com/truffio/project-planner/issues/33) Find a task by name or ID
+- [#108](https://github.com/truffio/project-planner/issues/108) Find jumps to any task by name or ID — *Main flow*
+- [#109](https://github.com/truffio/project-planner/issues/109) Find is immediate on large plans — *Context (device/language/accessibility)*
+
+### [#34](https://github.com/truffio/project-planner/issues/34) See which entries could not be used, without losing the view
+- [#110](https://github.com/truffio/project-planner/issues/110) A bad entry never hides the rest of the plan — *Failure & recovery*
+- [#111](https://github.com/truffio/project-planner/issues/111) The owner can see what was not used and what was done instead — *Failure & recovery*
+
+### [#35](https://github.com/truffio/project-planner/issues/35) See the whole team's loading over time
+- [#112](https://github.com/truffio/project-planner/issues/112) The team's loading curve shows the staffing shape — *Main flow*
+- [#113](https://github.com/truffio/project-planner/issues/113) Unnamed needs and sprint teams are counted visibly — *Edge case*
+- [#114](https://github.com/truffio/project-planner/issues/114) The team curve zooms and scrolls through time — *Main flow*
+
+## [#36](https://github.com/truffio/project-planner/issues/36) Plan technical work in sprints
+
+### [#37](https://github.com/truffio/project-planner/issues/37) Record the technical backlog with estimates
+- [#115](https://github.com/truffio/project-planner/issues/115) The technical backlog is recorded with estimates — *Main flow*
+- [#116](https://github.com/truffio/project-planner/issues/116) An unestimated item is flagged and left out of totals — *Edge case*
+- [#117](https://github.com/truffio/project-planner/issues/117) Backlog items do not appear as WBS lines — *Main flow*
+
+### [#38](https://github.com/truffio/project-planner/issues/38) Define a sprint series with parallel tracks
+- [#118](https://github.com/truffio/project-planner/issues/118) A sprint series lays out periodic sprints on parallel tracks — *Main flow*
+- [#119](https://github.com/truffio/project-planner/issues/119) Later phases follow the end of the sprint series — *Main flow*
+
+### [#39](https://github.com/truffio/project-planner/issues/39) Know each sprint's capacity from its team
+- [#120](https://github.com/truffio/project-planner/issues/120) Sprint capacity comes from the team and the calendar — *Main flow*
+- [#121](https://github.com/truffio/project-planner/issues/121) A track with nobody on it is flagged, not guessed — *Edge case*
+
+### [#40](https://github.com/truffio/project-planner/issues/40) Place items in sprints and see each sprint's load
+- [#122](https://github.com/truffio/project-planner/issues/122) Each sprint's load is shown against its capacity — *Main flow*
+- [#123](https://github.com/truffio/project-planner/issues/123) Placing an item twice is reported — *Failure & recovery*
+
+### [#41](https://github.com/truffio/project-planner/issues/41) Know how many sprints are needed and when development ends
+- [#124](https://github.com/truffio/project-planner/issues/124) The toolkit tells how many sprints are needed and when development ends — *Main flow*
+- [#125](https://github.com/truffio/project-planner/issues/125) Growing the backlog moves the end of development and what follows — *Edge case*
+
+### [#42](https://github.com/truffio/project-planner/issues/42) See sprint series in the WBS and Gantt
+- [#126](https://github.com/truffio/project-planner/issues/126) Sprints appear in the Gantt as one row per track — *Main flow*
+
+### [#43](https://github.com/truffio/project-planner/issues/43) Browse the backlog and sprints on the sprint board
+- [#127](https://github.com/truffio/project-planner/issues/127) The sprint board shows how the technical work is packaged — *Main flow*
+- [#128](https://github.com/truffio/project-planner/issues/128) The sprint board cannot be used to change the plan — *Permission*
+
+## Criteria sharpened (to confirm)
+
+- #16: AC "results reflect it" had no time bound — objective proposes **within 5 s of saving on a 10,000-task plan** (to confirm).
+- #22: AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan** (to confirm).
+- #33: AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan** (to confirm).
+
+## Not covered
+
+- Planning skills (D24), resource leveling (D25), progress tracking (D26), tablet and remote access (D18): deferred, not in the backlog.
+- Open rules on #12 and #17, until decided.

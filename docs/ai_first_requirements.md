@@ -3,7 +3,7 @@
 Status: Initial requirements baseline, 2026-12-03. Proposed evolution, not implemented functionality.
 
 ## Vision
-A generic AI-first project management toolkit, independent of SpaceMed. AI authors project files from conversations, project definitions and RFPs; humans review and adjust them. The toolkit works regardless of who authored the files.
+A domain-agnostic AI-first project management toolkit. AI authors project files from conversations, project definitions and RFPs; humans review and adjust them. The toolkit works regardless of who authored the files.
 
 YAML is the authoritative structured project storage; Markdown supports narrative documentation. Refactor SQLite-first persistence rather than maintain competing sources of truth. Reuse the existing Python scheduling engine and preserve test coverage.
 
@@ -54,7 +54,7 @@ Features group user-facing requirements. Requirements are uniquely identified, v
 4. Later: Kanban/progress tracking, browser editing with validated YAML write-back, optional embedded AI and additional resource types.
 
 ## Decisions and open questions
-Agreed direction: YAML source of truth, AI-first authoring, direct file editing, visualization first, browser dashboard, existing engine reuse, generic scope independent of SpaceMed.
+Agreed direction: YAML source of truth, AI-first authoring, direct file editing, visualization first, browser dashboard, existing engine reuse, domain-agnostic scope.
 
 To define: exact schema and file layout, multiple WBS mapping, staffing estimate semantics, refresh mechanism, browser framework, migration of SQLite/CSV workflows. The milestone ordering beyond the initial WBS/Gantt and resource views is proposed.
 

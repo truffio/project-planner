@@ -1,0 +1,273 @@
+# AI-first Project Planning Toolkit — Functional Specification
+
+Version: 2.0 draft  
+Date: 2026-12-03  
+Status: Problem discovery closed on 2026-12-03. Decisions D16–D28 are in [`decisions.md`](decisions.md). This document describes intended functionality only; it does not choose technologies (see the *Parked for later* list in `decisions.md`).
+
+Supersedes: [`Project_Planner_Functional_Specification.md`](../Project_Planner_Functional_Specification.md) v1.4 (desktop Tkinter / SQLite). Where the two conflict, this document applies (D20). The v1.4 calculation rules are carried over in Section 7 (D22).
+
+Origin: expands [`ai_first_requirements.md`](ai_first_requirements.md) (2026-12-03). Its requirement IDs (REQ-001 to REQ-027) are kept here; passages changed by a decision say so.
+
+---
+
+## 1. Purpose
+
+A domain-agnostic, AI-first project planning toolkit. AI agents turn a project definition (a conversation, a brief, an RFP) into structured planning files: features, requirements, a work breakdown structure (WBS), estimates, staffing, dependencies, deliverables and milestones. The human owner reviews and adjusts the same files. The toolkit validates the files, calculates the schedule, loading and cost from them, and shows the result in a local browser viewer.
+
+The toolkit has four parts:
+
+1. **A planning file format.** Human-readable, documented, versioned. The files are the single source of truth (D23).
+2. **The calculation engine.** The existing Python engine: validation, scheduling, loading and cost (D22).
+3. **A local viewer.** A web page run on the owner's PC, reading the files in the current folder (D18, D19).
+4. **Planning skills.** Instructions that teach any AI agent to produce good planning files (D24).
+
+The toolkit works regardless of who authored the files: an AI agent, the owner, or another program (REQ-003).
+
+## 2. Users and roles
+
+| Role | Who | Does | Does not |
+|---|---|---|---|
+| Owner | One person (the user) | Gives project definitions to agents; reviews, edits and accepts plans; reads the viewer; decides what is merged | — |
+| AI agent | Claude and other AI agents, possibly several in parallel | Reads and writes planning files following the format and the planning skills | Present a proposed value as a fact (REQ-005); invent missing data (REQ-016) |
+| Other programs | Scripts, converters | Read and write planning files | — |
+
+A human team may use the toolkit later; multi-user features are outside this version (D16).
+
+## 3. Operating situation
+
+- Everything runs locally on the owner's PC: files, engine and viewer (D18). Tablet, phone and remote access are deferred.
+- A project lives in a folder under Git. The checked-out branch is the current state of the project; the viewer shows whatever is in the folder (D19).
+- Agents typically work on a branch. The owner reviews their work by checking out the branch and looking at it in the viewer and as a Git diff, then merges or discards it. Concurrent edits by several agents are resolved through Git, not by the toolkit.
+- Files may be edited at any time by any author. Derived results are recomputed automatically when the files change (D23).
+
+## 4. Concepts and terminology
+
+Two different things are called "requirements":
+- **Toolkit requirements** (`REQ-nnn` in this document) describe what the toolkit must do.
+- **Project requirements** are items inside a planning file, describing what a planned project must deliver. The toolkit stores and traces them; it does not judge them.
+
+Terms used for the contents of planning files:
+
+| Term | Meaning |
+|---|---|
+| Project definition | The source material: brief, RFP, conversation notes. Narrative; may be kept as Markdown alongside the planning files. |
+| Feature | A group of user-facing project requirements. |
+| Project requirement | A uniquely identified, verifiable statement of what the project must deliver. |
+| WBS node | A group (summary), task or milestone in a hierarchy (Section 7.1). |
+| Task | An atomic schedulable work item. |
+| Deliverable | An output produced by one or more tasks. |
+| Milestone | A zero-duration event. |
+| Staffing need | An estimated requirement for a role and a count (for example "2 backend developers"), before named people are chosen. |
+| Assignment | A named person allocated to a task at a percentage (Section 7.3). |
+| Provenance | Whether a value is **source-derived** (with a reference to where in the project definition it comes from) or **proposed** (an estimate or assumption made by an author), and who authored it. |
+
+Every item has a stable ID. IDs do not change when names, positions or files change (REQ-002, REQ-025).
+
+## 5. Main scenarios
+
+### 5.1 From definition to plan (main story)
+
+1. The owner gives an agent a project definition.
+2. Using the planning skills, the agent writes features and project requirements, each with provenance. On a branch.
+3. The same or another agent derives a WBS that covers the requirements, adds dependencies, staffing needs and estimates, all marked *proposed* unless the source states them.
+4. The owner opens the viewer on that branch. It shows the WBS and the Gantt, flags tasks missing estimates or staffing, flags overloads, and shows the project completion date as incomplete while inputs are missing.
+5. The owner corrects two estimates directly in the files, or asks an agent to. The viewer updates.
+6. The owner merges the branch. That plan is now the current state.
+
+### 5.2 Edge cases
+
+| Situation | Expected behaviour |
+|---|---|
+| A file does not follow the format | Validation errors name the file, item and field; the viewer shows the errors and does not present results as valid. |
+| A task has no estimate, or an effort task has no assignment | The task is flagged with the missing input; the project result is marked incomplete; nothing is invented (REQ-008, REQ-016). |
+| A dependency points to a missing ID, to itself, or forms a cycle | Explicit validation error identifying every node involved (Section 7.4). |
+| A requirement has no task, or a task traces to no requirement | Listed as a missing traceability link (REQ-027). |
+| Two agents change the same item on different branches | Resolved by Git when merging; the toolkit reads whatever results. |
+| The owner switches branch | The viewer shows the newly checked-out files and recomputes. |
+| A person is over-allocated | Loading above 100% is shown and flagged; nothing is levelled automatically (D25). |
+
+## 6. Toolkit requirements
+
+### F-01 — AI-first authoring
+
+- REQ-001: Accept documented, human-readable project definition files. *(Format: YAML is the working assumption; the schema is defined as work progresses, D28.)*
+- REQ-002: Validate schema and stable IDs without requiring a graphical editor.
+- REQ-003: Load files authored by AI agents, humans or other programs.
+- REQ-004: Support AI-assisted extraction of requirements, WBS and assumptions from conversations, briefs and RFPs. External AI agents writing compliant files is the mechanism in this version (D17); an AI built into the toolkit is deferred.
+- REQ-005: Distinguish proposed estimates and assumptions from source-derived facts, recording provenance for each value.
+- REQ-006: Support direct manual editing and Git version control. The checked-out branch is the current state (D19).
+- REQ-028: The files are the only source of truth. No other store may hold planning data that the files do not (D23). *Added.*
+
+### F-02 — Progressive WBS definition
+
+- REQ-007: Define a hierarchical WBS before estimation or staffing.
+- REQ-008: Accept incomplete tasks and identify missing calculation inputs.
+- REQ-009: Support multiple WBS structures or top-level groupings, including technical, contractual and management work.
+- REQ-010: Atomic tasks support objectives, descriptions, estimates, dependencies, resources, deliverables and milestones.
+- REQ-011: Support effort-based and duration-based sizing, preserving entered units (Section 7.2).
+- REQ-012: Support FS, SS, FF and SF dependencies with signed lead/lag (Section 7.4).
+
+### F-03 — Resources, scheduling and costs
+
+- REQ-013: Support named people, rates, the shared calendar and fractional parallel allocations.
+- REQ-014: Distinguish estimated staffing needs (roles and counts) from named assignments.
+- REQ-015: Reuse the existing Python engine to calculate task dates, project completion, loading, overloads and labour costs (D22).
+- REQ-016: Flag incomplete inputs and results rather than invent missing data.
+- REQ-017: Provide dependency-only scheduling. *Amended by D25: resource leveling is outside this version; overloads are shown, not resolved.*
+- REQ-029: Recompute derived results automatically when the files change, and indicate while a recomputation is pending (D23). *Added; replaces v1.4 explicit Calculate (D6).*
+
+### F-04 — Visualization-first local viewer
+
+- REQ-018: Provide hierarchical WBS and Gantt views in the first milestone.
+- REQ-019: Synchronize task selection across visible views.
+- REQ-020: Allow single-view focus and simultaneous configurable panes or pages.
+- REQ-021: Provide resource allocation, loading and overload charts.
+- REQ-022: Provide cost, task detail and requirements traceability views in subsequent releases.
+- REQ-023: Refresh views when the files change, including on branch switch; identify pending or stale calculations.
+- REQ-024: The viewer is read-only in this version; editing is done in the files.
+- REQ-030: The viewer runs locally on the owner's PC in a web browser, reading the folder it is started on (D18). *Added.*
+- REQ-031: The viewer shows which branch and folder it is displaying, and any validation errors. *Added.*
+
+### F-05 — Traceability and deliverables
+
+- REQ-025: Link features, project requirements and tasks using stable IDs.
+- REQ-026: Support task deliverables and milestone links.
+- REQ-027: Display traceability and identify missing links.
+
+### F-06 — Planning skills *(added, D24)*
+
+- REQ-032: Provide planning skills that guide an AI agent from a project definition to compliant planning files. Initial set: extract features and requirements; derive and order the WBS; shape the approach or architecture to fit the work; estimate; build staffing and schedule inputs.
+- REQ-033: Skills produce files that validate, record provenance for every value (REQ-005), and leave missing inputs flagged rather than invented (REQ-016).
+- REQ-034: Skills work alongside the existing software-product skills (discovery, backlog, test objectives, architecture, implementation plan) when the planned project is a technical product.
+
+### Proposed milestones
+
+1. M1: First version of the file format and validation; engine adapter; automatic recomputation; read-only viewer with synchronized WBS and Gantt; first planning skills.
+2. M2: Resource loading and overload views; staffing needs distinct from assignments.
+3. M3: Costs, task details, deliverables and traceability views.
+4. Later: resource leveling with a before/after review workflow (D25); progress tracking and Kanban (D26); browser editing with validated write-back; an AI built into the toolkit; tablet and remote access (D18); additional resource types; a human team.
+
+## 7. Calculation rules
+
+Carried over from v1.4 (D22). The rules are unchanged; only references to the desktop interface, SQLite and explicit recalculation are amended.
+
+### 7.1 Work breakdown structure
+
+| Type | Meaning | Scheduling behaviour |
+|---|---|---|
+| Group / summary | Organizes child groups, tasks and milestones | Dates derived from scheduled descendants |
+| Task | Work with a defined duration or effort | Scheduled using calendar and dependencies |
+| Milestone | A zero-duration project event | Has one scheduled instant and consumes no resource capacity |
+
+The WBS supports nested groups. Each node has a stable unique ID, a name, a node type, a parent reference and a sibling order. IDs remain stable when names or positions change; the displayed WBS number may change. *Amended (D23): nodes are added, moved and deleted by editing the files, not through an interface.*
+
+There is no imposed task-count limit. Large WBS views shall not require every row to be rendered at once. Performance targets, measured on representative projects of 1,000, 10,000 and 50,000 tasks: scheduling a 10,000-task project in under 2 seconds; results for 1,000 and 50,000 tasks measured and reported.
+
+Group start is the earliest scheduled start of its descendants; group finish is their latest scheduled finish. Group span is not the sum of child durations. Group effort aggregates leaf task effort without counting nested summaries twice. Dependencies attach to tasks and milestones only, not to groups; a dependency on a group is a validation error identifying the group (D5).
+
+### 7.2 Task sizing
+
+Each task has a name, stable ID, WBS parent, sizing mode, sizing value and unit, zero or more assignments, and zero or more dependencies. Calculated fields include start, finish, working duration, total effort, and validation or overload status.
+
+**Time units.** Duration, effort and dependency offsets are entered as a value with a unit of hours or days; days convert using the calendar's working hours per day. Entered values and units are preserved and never changed by calculation. Effort in days means person-days. Calculated outputs (durations, effort, assignment work, offsets, project working span) are reported in working days, fractional days allowed. Elapsed calendar span is reported in calendar days and labelled distinctly.
+
+**Duration-based tasks.** The duration is defined; assignments do not change it. `total_effort_hours = D × sum(assignment_fractions)`. An unassigned duration task can be scheduled and contributes no loading.
+
+**Effort-based tasks.** Total person-hours are defined. `working_duration_hours = total_effort_hours / sum(assignment_fractions)`. Example: 40 person-hours, one person at 80% and another at 20%, eight-hour days: five working days; contributions 32 and 8 person-hours. An effort task without positive assigned capacity is unschedulable, with an explanation; the engine does not invent assignments or assume one full-time person.
+
+### 7.3 Assignments, rates and cost
+
+A task may have several assigned people, each with their own constant percentage. All assignments are active over the same task interval during working time. The engine does not redistribute effort, alter percentages or assume interchangeable people. One person appears at most once per task. An individual percentage is greater than 0% and no greater than a configurable maximum (default 100%); total loading across tasks may exceed 100% and stays visible (D4).
+
+Each resource has an hourly rate. `assignment_hours = task_working_duration_hours × assignment_fraction`; `assignment_cost = assignment_hours × hourly_rate`; `task_cost = sum(assignment_cost)`. Contributions are calculated individually before summing; hours are never split equally or rates averaged. Group cost sums descendant leaf tasks once; project cost sums all leaf tasks; milestones cost nothing. Nonworking days and lag incur no cost. Overlapping assignments each contribute their own hours and cost.
+
+Missing rates are flagged and an incomplete estimate is never presented as a complete total. An explicit zero rate is valid. One currency per project (default USD), no conversion, nonnegative rates, exact decimal arithmetic, display and export rounded to 2 decimals half-to-even, totals from unrounded contributions (D9). Work and rates can be reported in person-hours, person-days (default) or person-years; the unit changes presentation only (D10).
+
+### 7.4 Dependencies
+
+A task or milestone may have several predecessors and successors. Each dependency references stable endpoint IDs, one relationship type and a signed working-time offset.
+
+| Relationship | Zero-offset constraint |
+|---|---|
+| Finish-to-start (FS) | Successor start is no earlier than predecessor finish |
+| Start-to-start (SS) | Successor start is no earlier than predecessor start |
+| Finish-to-finish (FF) | Successor finish is no earlier than predecessor finish |
+| Start-to-finish (SF) | Successor finish is no earlier than predecessor start |
+
+Positive offsets postpone the successor boundary; negative offsets allow it earlier. Offsets use the shared calendar. All incoming constraints are satisfied together; no constraint is treated as an equality, and negative lag never moves a task before the project start. Invalid endpoints, self-dependencies and cycles are explicit errors identifying every node involved; all cycles are rejected.
+
+### 7.5 Shared calendar
+
+One calendar applies to every resource and task. It is project data, defined in the planning files. *Amended (D23): previously set through a calendar initialisation function.*
+
+| Parameter | Default | Rule |
+|---|---|---|
+| Working hours per day | 8 | Greater than 0, at most 24 |
+| Working days per year | 220 | Whole number, 1 to 366; used for person-year reporting |
+| Working weekdays | Monday–Friday | At least one |
+| Workday start time | 09:00 | Start plus hours per day does not pass midnight |
+| Holidays | None | Unique dates |
+| Date exceptions | None | Unique dates, each working or nonworking |
+
+Omitted parameters take their defaults. All parameters are validated together; if any is invalid, the calendar is rejected and each invalid parameter is identified. Work and offsets count working time only; nonworking dates contribute no progress or capacity. A task may span a weekend or holiday without being split.
+
+Working time is calculated at one-minute precision; effort-derived durations round up to the next working minute. Intervals run from start up to, not including, finish. Day values are exact and displayed to 2 decimals. A finish on a day boundary is displayed as the end of the last working period (for example "Monday 17:00"). If the project start falls on a nonworking day, scheduling begins at the next working boundary and this is reported (D7, D11).
+
+### 7.6 Schedule calculation
+
+The engine calculates a forward schedule from the project start, without restricting resource use to 100%. The result includes: start and finish for each task and milestone; derived group dates and effort; project completion (latest finish); project working span and elapsed calendar span; resource loading and overload intervals; assignment, task, group and project cost with completeness status; errors for items that cannot be scheduled.
+
+A completion date is not reported as valid while required tasks remain unscheduled; a partial result is identified as incomplete. *Amended (D23): results are recomputed automatically when the files change; while a recomputation is pending, displayed results are marked as such.* Fixed dates, deadlines and backward scheduling are outside this version.
+
+### 7.7 Resource loading
+
+`loading_percent = sum(allocation_percent of the resource's active tasks)` at each working instant. Loading is never capped at 100% or averaged in a way that hides brief overloads (two overlapping tasks at 80% and 50% show 130%, flagged). The viewer shows each person's loading over time with a 100% reference line and the tasks contributing to an overload. Daily or weekly summaries distinguish average loading, peak loading and assigned work. Nonworking periods are not available capacity.
+
+### 7.8 Resource leveling — deferred
+
+Outside this version (D25). The engine's existing leveling and its rules (D1: whole tasks delayed in dependency order, no splitting, assignments preserved) are kept for later. Leveling will be an operation that takes the plan and writes changes to the plan; the workflow for reviewing before and after is still to be designed.
+
+## 8. Acceptance scenarios
+
+### 8.1 Calculation (carried over from v1.4)
+
+| ID | Scenario | Expected behaviour |
+|---|---|---|
+| A01 | 40-hour effort task, allocations 80% and 20%, eight-hour days | Five working days; individual efforts 4 and 1 person-days |
+| A02 | Five-day duration task; allocation changes from 50% to 100% | Duration stays five days; effort and loading change |
+| A03 | Same person at 80% and 50% on overlapping tasks | 130% shown and flagged |
+| A04 | Working duration crosses a holiday | No work or capacity on the holiday; finish moves accordingly |
+| A05 | Each dependency type with positive and negative lag | Constraint honoured in working time |
+| A06 | Task with several predecessors | All constraints honoured together |
+| A13 | Effort task with no positive allocation | Task unschedulable; project result incomplete |
+| A14 | Dependency cycle or dangling reference | Clear validation error; no valid schedule claimed |
+| A16 | 40-hour effort task; Alice 80% at $100/h, Bob 20% at $50/h | $3,200 and $400; task $3,600 |
+| A17 | Nested WBS with several costed tasks | Group and project costs sum leaf tasks once |
+| A18 | A resource rate changes in the files | Costs recomputed; dates unchanged |
+| A20 | Assigned resource has no rate | Missing rate identified; total marked incomplete |
+| A21 | 16-hour duration task; Alice 75% at $100/h, Bob 25% at $60/h | 12 h/$1,200 and 4 h/$240; total $1,440 |
+| A24 | Same task as 40 hours and as 5 days, eight-hour days | Identical results in days; entered values kept |
+| A25 | Cost report unit switched | Work and rate shown in that unit; amounts and dates unchanged |
+| A26 | Calendar with 7.5 hours per day and 250 days per year | A 5-day task lasts 37.5 working hours; person-years use 250 days |
+| A27 | Calendar with an invalid parameter combination | Calendar rejected; each invalid parameter identified |
+
+Retired: A07, A08, A19 (leveling, deferred by D25); A09–A12 (CSV replacement import, SQLite save/load, D20); A15 (explicit Calculate, replaced by B03); A22–A23 (desktop launch and job cancellation, D20).
+
+### 8.2 Files, viewer and skills (new)
+
+| ID | Scenario | Expected behaviour |
+|---|---|---|
+| B01 | Valid planning files written by an agent | Files validate; the viewer shows WBS and Gantt |
+| B02 | Planning file with a schema error | Error names the file, item and field; no results presented as valid |
+| B03 | A task estimate is edited in the files while the viewer is open | Results recompute without any explicit action; pending state visible meanwhile |
+| B04 | The owner checks out another branch | The viewer shows that branch's plan and names the branch |
+| B05 | Tasks without estimates or staffing | Each missing input flagged; completion date marked incomplete |
+| B06 | A proposed estimate and a source-derived value | The viewer distinguishes them and shows the source reference |
+| B07 | Task selected in the WBS | Same task highlighted in the Gantt and other visible views |
+| B08 | Requirement with no task; task with no requirement | Both listed as missing traceability links |
+| B09 | Staffing need without named assignment | Shown as a need, distinct from assignments; not counted as a named person's loading |
+| B10 | An agent follows the planning skills from a project definition | Produced files validate, every value has provenance, missing inputs are flagged, not invented |
+
+## 9. Outside this version
+
+Resource leveling (D25), progress tracking, actual work and Kanban (D26), baselines, critical path display, browser editing, an AI built into the toolkit, tablet and phone viewing and remote hosting (D18), multi-user features and a human team (D16), per-resource calendars, task splitting, fixed dates, deadlines and backward scheduling, non-labour costs.

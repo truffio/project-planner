@@ -1,6 +1,6 @@
 # Project Planner — Decision Record
 
-This document records the open decisions from the Functional Specification (§14) that were resolved on 2026-10-01. Each decision is confirmed by the user and implemented as specified here.
+D1–D15 record the decisions on the v1.4 specification (resolved 2026-10-01). D16 onwards record the AI-first pivot agreed in problem discovery on 2026-12-03; they apply to [`functional-spec.md`](functional-spec.md) v2.0, which supersedes v1.4. Decisions marked *Superseded* no longer apply.
 
 Configuration constants and project settings reside in:
 - **Application-level limits:** `engine/config.py`
@@ -11,16 +11,29 @@ Configuration constants and project settings reside in:
 | ID | Decision | Status | Spec § | Setting(s) |
 |----|----------|--------|--------|-----------|
 | D1 | Leveling priority and tie-breaking | Confirmed, 2026-10-01 | 10 | None (behavioral rule) |
-| D2 | CSV schema and omitted settings | Confirmed, 2026-10-01 | 12.3 | None (format specification) |
-| D3 | Named project storage and Save As | Confirmed, 2026-10-01 | 3.2 | None (behavioral rule) |
+| D2 | CSV schema and omitted settings | Superseded by D20 | 12.3 | None (format specification) |
+| D3 | Named project storage and Save As | Superseded by D20, D23 | 3.2 | None (behavioral rule) |
 | D4 | Individual allocation range | Confirmed, 2026-10-01 | 5.4 | `MAX_ASSIGNMENT_PERCENT = 100` |
 | D5 | Dependencies on summary groups | Confirmed, 2026-10-01 | 4.2 | None (behavioral rule) |
-| D6 | Immediate vs. explicit recalculation | Confirmed, 2026-10-01 | 8 | None (behavioral rule) |
+| D6 | Immediate vs. explicit recalculation | Superseded by D23 | 8 | None (behavioral rule) |
 | D7 | Precision, boundaries, rounding, and time units | Confirmed, 2026-10-01 | 5.1, 6 | `DAYS_DISPLAY_DECIMALS = 2` |
 | D8 | Performance targets and test sizes | Confirmed, 2026-10-01 | 4.1 | None (benchmark targets) |
 | D9 | Currency and monetary rounding | Confirmed, 2026-10-01 | 5.5 | Project `currency = "USD"` (default) |
 | D10 | Cost reporting unit | Confirmed, 2026-10-01 | 5.5 | Project `cost_report_unit = "person_days"` (default) |
 | D11 | Calendar parameters: working hours and days per year | Confirmed, 2026-10-01 | 6 | Calendar: `hours_per_day = 8`, `working_days_per_year = 220`, `working_weekdays = Mon–Fri`, `workday_start = 09:00` |
+| D16 | Users: owner plus AI agents | Confirmed, 2026-12-03 | 2 | — |
+| D17 | AI agents work outside the toolkit | Confirmed, 2026-12-03 | 1, REQ-004 | — |
+| D18 | Local viewer, PC only | Confirmed, 2026-12-03 | 3, REQ-030 | — |
+| D19 | Checked-out branch is the current state | Confirmed, 2026-12-03 | 3, REQ-006 | — |
+| D20 | v1.4 desktop/SQLite/CSV scope dropped | Confirmed, 2026-12-03 | All | — |
+| D21 | Unrealised v1.4 backlog replaced | Confirmed, 2026-12-03 | 6 | — |
+| D22 | Engine calculation rules carried over | Confirmed, 2026-12-03 | 7 | — |
+| D23 | Files are the single source of truth; automatic recomputation | Confirmed, 2026-12-03 | 3, 7.6, REQ-028/029 | — |
+| D24 | Planning skills are a deliverable | Proposed, awaiting confirmation | F-06 | — |
+| D25 | Resource leveling deferred | Confirmed, 2026-12-03 | 7.8, REQ-017 | — |
+| D26 | Progress tracking deferred | Confirmed, 2026-12-03 | 9 | — |
+| D27 | No project-specific references in toolkit docs | Confirmed, 2026-12-03 | — | — |
+| D28 | File schema defined as work progresses | Confirmed, 2026-12-03 | REQ-001 | — |
 
 ---
 
@@ -40,7 +53,7 @@ Configuration constants and project settings reside in:
 
 ## D2 — CSV schema and omitted settings
 
-**Status:** Confirmed by the user, 2026-10-01.
+**Status:** *Superseded by D20 (2026-12-03): the CSV format is no longer the planning format.*
 
 **Spec reference:** §12.3.
 
@@ -54,7 +67,7 @@ Configuration constants and project settings reside in:
 
 ## D3 — Named project storage and Save As
 
-**Status:** Confirmed by the user, 2026-10-01.
+**Status:** *Superseded by D20 and D23 (2026-12-03): projects are folders of files under Git, not named records in SQLite.*
 
 **Spec reference:** §3.2.
 
@@ -96,7 +109,7 @@ Configuration constants and project settings reside in:
 
 ## D6 — Immediate vs. explicit recalculation
 
-**Status:** Confirmed by the user, 2026-10-01.
+**Status:** *Superseded by D23 (2026-12-03): derived results recompute automatically when files change.*
 
 **Spec reference:** §8.
 
@@ -205,7 +218,7 @@ Changes to working hours per day, weekdays, start time, holidays, or exceptions 
 
 ## D12 — One open workspace per database file
 
-**Status:** Confirmed by the user, 2026-10-01 (review follow-up, T51 finding 1).
+**Status:** *Superseded by D20 (2026-12-03): SQLite workspaces are no longer the storage model.* Originally confirmed 2026-10-01 (review follow-up, T51 finding 1).
 **Spec reference:** §2 (single-user local application), §3.2.
 **Decision:** A database file may be opened by only one `Workspace` at a time; a second `open_workspace()` on the same file fails with a clear `Conflict`. In addition, every write checks the workspace revision it expects and raises `Conflict` if the stored revision differs (defence in depth).
 **Rationale:** Simultaneous multi-user editing is out of scope; two silently diverging workspaces were shown to corrupt the database.
@@ -229,5 +242,96 @@ Changes to working hours per day, weekdays, start time, holidays, or exceptions 
 
 ## D15 — Review follow-up scope
 
-**Status:** Confirmed by the user, 2026-10-01.
+**Status:** Confirmed by the user, 2026-10-01. *Partly superseded by D21 (2026-12-03): the "UI phase" no longer exists; batches C–E are re-evaluated against the new specification.*
 **Decision:** Fix review batches A (data integrity) and B (engine/CSV correctness) before the UI phase. Batches C (reporting), D (efficiency) and E (background file operations, schedule-job progress/cancel) are deferred to the UI phase. See `docs/review_code.md` and `docs/review_spec_conformance.md`.
+
+---
+
+# AI-first pivot — decisions of 2026-12-03
+
+Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_first_requirements.md). Specification: [`functional-spec.md`](functional-spec.md) v2.0.
+
+## D16 — Users: owner plus AI agents
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §2.
+**Decision:** The toolkit has one human user, the owner, working with AI agents (Claude and others) to which work is delegated. A human team may come later; multi-user features are outside this version.
+
+## D17 — AI agents work outside the toolkit
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §1, REQ-004.
+**Decision:** Any AI agent (Claude and others) or person authors the planning files following the documented format. The toolkit validates, calculates and displays; it does not embed an AI in this version.
+
+## D18 — Local viewer, PC only
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §3, REQ-030.
+**Decision:** Files, engine and viewer all run locally on the owner's PC; the viewer is a web page reading the folder it is started on. Tablet (iPad) and phone viewing, and any remote hosting, are deferred. *Changes the baseline:* the original document did not fix the device.
+**Rationale:** Files live on the PC. Viewing from another device implies the files or a server live somewhere else (possibly a VPS); that is a later decision.
+
+## D19 — The checked-out branch is the current state
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §3, REQ-006, REQ-023.
+**Decision:** The viewer shows the files in the project folder, whatever branch is checked out. Agents work on branches; the owner reviews and merges or discards through Git. Conflicts between authors are resolved by Git, not by the toolkit.
+
+## D20 — v1.4 desktop scope dropped
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** whole document.
+**Decision:** The Tkinter desktop interface, SQLite as storage, named-project storage, CSV replacement import as the planning format, and workspace locking no longer apply. Where v1.4 and v2.0 conflict, v2.0 applies. Supersedes D2, D3 and D12. What happens to the existing SQLite and CSV code is an implementation question (parked).
+
+## D21 — Unrealised v1.4 backlog replaced
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §6.
+**Decision:** Work planned for v1.4 but not done (the Tkinter UI, review batches C–E deferred by D15, the `*.md5` plan files) is not carried out as planned. The new requirements replace it; batches C–E are kept only where they still affect the engine.
+
+## D22 — Engine calculation rules carried over
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §7, §8.1.
+**Decision:** The calculation rules implemented in the existing engine (WBS roll-up, sizing, units, assignments, cost, dependencies, calendar, precision, loading) stay in force unchanged, together with D1, D4, D5 and D7–D11, D13, D14. Bugs are fixed as they are found.
+
+## D23 — Files are the single source of truth; automatic recomputation
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §3, §7.6, REQ-028, REQ-029.
+**Decision:** The planning files are the current state of the project. Agents and the owner read and write them. Everything derived from them (dates, loading, costs, missing-input and traceability flags) is recomputed automatically whenever the files change. Supersedes D6.
+
+## D24 — Planning skills are a deliverable
+
+**Status:** Proposed, awaiting the user's confirmation. **Spec reference:** F-06 (REQ-032 to REQ-034).
+**Decision:** The AI layer is a set of planning skills that teach agents to produce good planning files: extracting features and requirements, deriving and ordering the WBS, shaping the approach or architecture, estimating, and building staffing and schedule inputs. The existing software-product skills are reused when the planned project is a technical product.
+**Rationale:** The user's answer: new skills will be needed to order tasks, create an architecture that meets the tasks, estimate time and build a schedule.
+
+## D25 — Resource leveling deferred
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §7.8, REQ-017.
+**Decision:** Leveling is outside this version. When it returns, it is an operation that takes the plan as input and writes changes to the plan in the files. How the owner sees the before and the after, rather than only the overwritten result, is still to be designed. Overloads remain visible meanwhile. The engine's leveling code and D1 are kept for later.
+
+## D26 — Progress tracking deferred
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §9.
+**Decision:** This version covers planning only. Task status, actual work, progress and Kanban come later.
+
+## D27 — No project-specific references
+
+**Status:** Confirmed by the user, 2026-12-03.
+**Decision:** The toolkit and its documents stay domain-agnostic and do not name the projects it may later be applied to.
+
+## D28 — File schema defined as work progresses
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** REQ-001.
+**Decision:** YAML is the working assumption for structured files and Markdown for narrative. The exact schema and file layout are worked out incrementally rather than fixed up front.
+
+## Still open
+
+- D24 — confirm that the planning skills are a deliverable of the toolkit, and the initial list of skills.
+- Overloads stay visible while leveling is deferred (assumed in REQ-021 and §7.7; not explicitly confirmed).
+- Before/after review workflow for leveling (when D25 is revisited).
+
+## Parked for later
+
+Technology and implementation topics raised during discovery, for `/architecture-options`:
+
+- Exact YAML schema and file layout; how multiple WBS structures map to each other (REQ-009).
+- Staffing-need semantics and how needs become assignments (REQ-014).
+- Viewer framework; how the viewer detects file changes and branch switches.
+- Fate of the SQLite persistence, workspace and CSV import/export code.
+- Leveling before/after workflow (a Git branch is one candidate).
+- Where files and viewer live for tablet or remote access (possibly a VPS).
+- An AI built into the toolkit.

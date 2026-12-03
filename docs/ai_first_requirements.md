@@ -2,6 +2,8 @@
 
 Status: Initial requirements baseline, 2026-12-03. Proposed evolution, not implemented functionality.
 
+> *Amended 2026-12-03:* expanded and agreed in [`functional-spec.md`](functional-spec.md) v2.0 after problem discovery (decisions D16–D28 in [`decisions.md`](decisions.md)). Requirement IDs are kept there; where this baseline and the specification differ, the specification applies. Notable changes: PC-only local viewer (D18), automatic recomputation (D23), planning skills added as F-06 (D24), leveling and tracking deferred (D25, D26).
+
 ## Vision
 A domain-agnostic AI-first project management toolkit. AI authors project files from conversations, project definitions and RFPs; humans review and adjust them. The toolkit works regardless of who authored the files.
 

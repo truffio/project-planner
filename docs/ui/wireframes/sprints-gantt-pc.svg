@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"><title>S1 — WBS + Gantt with a sprint series (PC)</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="0" y="0" width="1440" height="56" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="20" y="24" font-size="16" font-weight="700" fill="#222" text-anchor="start">Library digital catalogue  ⓘ</text>
+<text x="20" y="44" font-size="11" font-weight="400" fill="#666" text-anchor="start">C:\Users\owner\projects\northgate-renovation</text>
+<rect x="340" y="16" width="198" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="439.0" y="32.32" font-size="12" font-weight="600" fill="#222" text-anchor="middle">Branch: agent/estimates-v2</text>
+<rect x="548" y="16" width="143" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="619.5" y="32.32" font-size="12" font-weight="400" fill="#222" text-anchor="middle">Up to date · 14:32</text>
+<rect x="0" y="56" width="1440" height="32" rx="0" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="24" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">View</text>
+<text x="80" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">Project</text>
+<text x="160" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">Help</text>
+<rect x="1180" y="60" width="248" height="24" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1190" y="77" font-size="12" font-weight="400" fill="#666" text-anchor="start">Find task by name or ID…   Ctrl+F</text>
+<rect x="0" y="88" width="640" height="30" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="8" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">WBS</text>
+<text x="56" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Name</text>
+<text x="380" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Dur</text>
+<text x="446" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Start</text>
+<text x="540" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Finish</text>
+<rect x="640" y="88" width="788" height="30" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="652.0" y="101" font-size="11" font-weight="700" fill="#666" text-anchor="start">March 2027</text>
+<text x="777.1555555555556" y="101" font-size="11" font-weight="700" fill="#666" text-anchor="start">April</text>
+<text x="899.4666666666667" y="101" font-size="11" font-weight="700" fill="#666" text-anchor="start">May</text>
+<text x="1024.6222222222223" y="101" font-size="11" font-weight="700" fill="#666" text-anchor="start">June</text>
+<text x="1146.9333333333334" y="101" font-size="11" font-weight="700" fill="#666" text-anchor="start">July</text>
+<text x="1274.9333333333334" y="101" font-size="11" font-weight="700" fill="#666" text-anchor="start">August</text>
+<line x1="650.0" y1="106" x2="650.0" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="706.8888888888889" y1="106" x2="706.8888888888889" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="763.7777777777778" y1="106" x2="763.7777777777778" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="820.6666666666666" y1="106" x2="820.6666666666666" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="877.5555555555555" y1="106" x2="877.5555555555555" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="934.4444444444445" y1="106" x2="934.4444444444445" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="991.3333333333333" y1="106" x2="991.3333333333333" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="1048.2222222222222" y1="106" x2="1048.2222222222222" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="1105.111111111111" y1="106" x2="1105.111111111111" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="1162.0" y1="106" x2="1162.0" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="1218.888888888889" y1="106" x2="1218.888888888889" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="1275.7777777777778" y1="106" x2="1275.7777777777778" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="1332.6666666666665" y1="106" x2="1332.6666666666665" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="1389.5555555555557" y1="106" x2="1389.5555555555557" y2="118" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="0" y1="148" x2="1428" y2="148" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="138" font-size="12" font-weight="400" fill="#666" text-anchor="start">1</text>
+<text x="56" y="138" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Library digital catalogue</text>
+<text x="380" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start">26 wk</text>
+<text x="446" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 1 Mar</text>
+<text x="540" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 27 Aug</text>
+<rect x="650.0" y="129" width="739.5555555555555" height="7" rx="0" fill="#555" stroke="none" stroke-width="1"/>
+<line x1="0" y1="178" x2="1428" y2="178" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="168" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.1</text>
+<text x="72" y="168" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Inception</text>
+<text x="380" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start">3 wk</text>
+<text x="446" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 1 Mar</text>
+<text x="540" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 19 Mar</text>
+<rect x="650.0" y="159" width="85.33333333333333" height="7" rx="0" fill="#555" stroke="none" stroke-width="1"/>
+<line x1="0" y1="208" x2="1428" y2="208" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="198" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.1.1</text>
+<text x="88" y="198" font-size="13" font-weight="400" fill="#222" text-anchor="start">Statement of work analysis</text>
+<text x="380" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">10 d</text>
+<text x="446" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 1 Mar</text>
+<text x="540" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 12 Mar</text>
+<rect x="650.0" y="185" width="56.888888888888886" height="16" rx="2" fill="#bdbdbd" stroke="#777" stroke-width="1"/>
+<line x1="0" y1="238" x2="1428" y2="238" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="228" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.1.2</text>
+<text x="88" y="228" font-size="13" font-weight="400" fill="#222" text-anchor="start">◆ Backlog agreed</text>
+<text x="380" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">0</text>
+<text x="446" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 19 Mar</text>
+<text x="540" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 19 Mar</text>
+<polygon points="735.3333333333334,215 743.3333333333334,223 735.3333333333334,231 727.3333333333334,223" fill="#333" stroke="none"/>
+<text x="747.3333333333334" y="228" font-size="11" font-weight="400" fill="#666" text-anchor="start">Backlog agreed</text>
+<rect x="0" y="238" width="1428" height="30" rx="0" fill="#f7f7f7" stroke="none" stroke-width="1"/>
+<line x1="0" y1="268" x2="1428" y2="268" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="258" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.2</text>
+<text x="72" y="258" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Development sprints · 2 wk · 2 tracks</text>
+<text x="380" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start">14 wk</text>
+<text x="446" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 22 Mar</text>
+<text x="540" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 25 Jun</text>
+<rect x="735.3333333333334" y="249" width="398.2222222222222" height="7" rx="0" fill="#555" stroke="none" stroke-width="1"/>
+<rect x="0" y="268" width="1428" height="30" rx="0" fill="#f7f7f7" stroke="none" stroke-width="1"/>
+<line x1="0" y1="298" x2="1428" y2="298" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="288" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.2.A</text>
+<text x="88" y="288" font-size="13" font-weight="400" fill="#222" text-anchor="start">↻ Track A — Team A (3 people)</text>
+<text x="380" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">7 sprints</text>
+<text x="446" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 22 Mar</text>
+<text x="540" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 25 Jun</text>
+<rect x="736.3333333333334" y="273" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="737.3333333333334" y="274" width="48.657777777777774" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="763.7777777777778" y="287" font-size="11" font-weight="700" fill="#222" text-anchor="middle">A1</text>
+<rect x="793.2222222222222" y="273" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="794.2222222222222" y="274" width="52.888888888888886" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="820.6666666666666" y="287" font-size="11" font-weight="700" fill="#222" text-anchor="middle">A2</text>
+<rect x="850.1111111111111" y="273" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="851.1111111111111" y="274" width="52.888888888888886" height="18" rx="2" fill="#555" stroke="none" stroke-width="1"/>
+<text x="877.5555555555555" y="287" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">A3 ⚠</text>
+<rect x="907.0" y="273" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="908.0" y="274" width="46.54222222222222" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="934.4444444444445" y="287" font-size="11" font-weight="700" fill="#222" text-anchor="middle">A4</text>
+<rect x="963.8888888888889" y="273" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="964.8888888888889" y="274" width="50.24444444444444" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="991.3333333333334" y="287" font-size="11" font-weight="700" fill="#222" text-anchor="middle">A5</text>
+<rect x="1020.7777777777778" y="273" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="1021.7777777777778" y="274" width="50.773333333333326" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="1048.2222222222222" y="287" font-size="11" font-weight="700" fill="#222" text-anchor="middle">A6</text>
+<rect x="1077.6666666666665" y="273" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="1078.6666666666665" y="274" width="26.444444444444443" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="1105.1111111111109" y="287" font-size="11" font-weight="700" fill="#222" text-anchor="middle">A7</text>
+<rect x="0" y="298" width="1428" height="30" rx="0" fill="#f7f7f7" stroke="none" stroke-width="1"/>
+<line x1="0" y1="328" x2="1428" y2="328" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="318" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.2.B</text>
+<text x="88" y="318" font-size="13" font-weight="400" fill="#222" text-anchor="start">↻ Track B — Team B (2 people)</text>
+<text x="380" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start">4 sprints</text>
+<text x="446" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 22 Mar</text>
+<text x="540" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 30 Apr</text>
+<rect x="736.3333333333334" y="303" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="737.3333333333334" y="304" width="39.666666666666664" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="763.7777777777778" y="317" font-size="11" font-weight="700" fill="#222" text-anchor="middle">B1</text>
+<rect x="793.2222222222222" y="303" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="794.2222222222222" y="304" width="52.888888888888886" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="820.6666666666666" y="317" font-size="11" font-weight="700" fill="#222" text-anchor="middle">B2</text>
+<rect x="850.1111111111111" y="303" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="851.1111111111111" y="304" width="49.71555555555555" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="877.5555555555555" y="317" font-size="11" font-weight="700" fill="#222" text-anchor="middle">B3</text>
+<rect x="907.0" y="303" width="54.888888888888886" height="20" rx="2" fill="#fff" stroke="#777" stroke-width="1"/>
+<rect x="908.0" y="304" width="31.73333333333333" height="18" rx="2" fill="#bdbdbd" stroke="none" stroke-width="1"/>
+<text x="934.4444444444445" y="317" font-size="11" font-weight="700" fill="#222" text-anchor="middle">B4</text>
+<line x1="0" y1="358" x2="1428" y2="358" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="348" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.3</text>
+<text x="72" y="348" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Verification</text>
+<text x="380" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">7 wk</text>
+<text x="446" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 28 Jun</text>
+<text x="540" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 13 Aug</text>
+<rect x="1133.5555555555557" y="339" width="199.1111111111111" height="7" rx="0" fill="#555" stroke="none" stroke-width="1"/>
+<line x1="0" y1="388" x2="1428" y2="388" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="378" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.3.1</text>
+<text x="88" y="378" font-size="13" font-weight="400" fill="#222" text-anchor="start">Integration testing</text>
+<text x="380" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">10 d</text>
+<text x="446" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 28 Jun</text>
+<text x="540" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 9 Jul</text>
+<rect x="1133.5555555555557" y="365" width="56.888888888888886" height="16" rx="2" fill="#bdbdbd" stroke="#777" stroke-width="1"/>
+<line x1="0" y1="418" x2="1428" y2="418" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="408" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.3.2</text>
+<text x="88" y="408" font-size="13" font-weight="400" fill="#222" text-anchor="start">Acceptance testing</text>
+<text x="380" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">15 d</text>
+<text x="446" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 12 Jul</text>
+<text x="540" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 30 Jul</text>
+<rect x="1190.4444444444443" y="395" width="85.33333333333333" height="16" rx="2" fill="#bdbdbd" stroke="#777" stroke-width="1"/>
+<line x1="0" y1="448" x2="1428" y2="448" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="438" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.3.3</text>
+<text x="88" y="438" font-size="13" font-weight="400" fill="#222" text-anchor="start">Validation</text>
+<text x="380" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start">10 d</text>
+<text x="446" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 2 Aug</text>
+<text x="540" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 13 Aug</text>
+<rect x="1275.7777777777778" y="425" width="56.888888888888886" height="16" rx="2" fill="#bdbdbd" stroke="#777" stroke-width="1"/>
+<line x1="0" y1="478" x2="1428" y2="478" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="468" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.4</text>
+<text x="72" y="468" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Deliverables</text>
+<text x="380" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="446" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="540" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<rect x="1332.6666666666665" y="459" width="56.888888888888886" height="7" rx="0" fill="#555" stroke="none" stroke-width="1"/>
+<line x1="0" y1="508" x2="1428" y2="508" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="498" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.4.1</text>
+<text x="88" y="498" font-size="13" font-weight="400" fill="#222" text-anchor="start">◆ D-01 Catalogue release 1.0</text>
+<text x="380" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">0</text>
+<text x="446" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 13 Aug</text>
+<text x="540" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 13 Aug</text>
+<polygon points="1332.6666666666665,485 1340.6666666666665,493 1332.6666666666665,501 1324.6666666666665,493" fill="#333" stroke="none"/>
+<text x="1344.6666666666665" y="498" font-size="11" font-weight="400" fill="#666" text-anchor="start">D-01 Catalogue release 1.0</text>
+<line x1="0" y1="538" x2="1428" y2="538" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="528" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.4.2</text>
+<text x="88" y="528" font-size="13" font-weight="400" fill="#222" text-anchor="start">D-02 User and staff documentation</text>
+<text x="380" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start">10 d</text>
+<text x="446" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 16 Aug</text>
+<text x="540" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 27 Aug</text>
+<rect x="1332.6666666666665" y="515" width="56.888888888888886" height="16" rx="2" fill="#bdbdbd" stroke="#777" stroke-width="1"/>
+<line x1="0" y1="568" x2="1428" y2="568" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="558" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.5</text>
+<text x="72" y="558" font-size="13" font-weight="400" fill="#222" text-anchor="start">◆ Go-live</text>
+<text x="380" y="558" font-size="12" font-weight="400" fill="#222" text-anchor="start">0</text>
+<text x="446" y="558" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 27 Aug</text>
+<text x="540" y="558" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 27 Aug</text>
+<polygon points="1389.5555555555557,545 1397.5555555555557,553 1389.5555555555557,561 1381.5555555555557,553" fill="#333" stroke="none"/>
+<text x="1401.5555555555557" y="558" font-size="11" font-weight="400" fill="#666" text-anchor="start">Go-live</text>
+<line x1="1133.5555555555557" y1="283" x2="1139.5555555555557" y2="283" stroke="#666" stroke-width="1"/>
+<line x1="1139.5555555555557" y1="283" x2="1139.5555555555557" y2="366" stroke="#666" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="729.3333333333334" y1="223" x2="729.3333333333334" y2="274" stroke="#666" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="0" y1="88" x2="0" y2="0" stroke="#9a9a9a" stroke-width="1"/>
+<line x1="640" y1="88" x2="640" y2="872" stroke="#9a9a9a" stroke-width="2"/>
+<text x="16" y="594" font-size="11" font-weight="400" fill="#666" text-anchor="start">↻ track = one row, one bar per sprint; fill = sprint load vs capacity; ⚠ = overloaded</text>
+<text x="16" y="610" font-size="11" font-weight="400" fill="#666" text-anchor="start">Features inside sprints are not WBS lines — see them on the Sprint board (S9).</text>
+<rect x="640" y="858" width="564" height="14" rx="0" fill="#f3f3f3" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="642" y="861" width="560" height="8" rx="4" fill="#aaa" stroke="none" stroke-width="1"/>
+<rect x="1206" y="850" width="220" height="22" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="1210" y="853" width="16" height="16" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1218" y="865" font-size="12" font-weight="400" fill="#222" text-anchor="middle">−</text>
+<line x1="1232" y1="861" x2="1322" y2="861" stroke="#666" stroke-width="1.5"/>
+<circle cx="1292.0" cy="861" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<rect x="1328" y="853" width="16" height="16" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1336" y="865" font-size="12" font-weight="400" fill="#222" text-anchor="middle">+</text>
+<text x="1350" y="865" font-size="10" font-weight="400" fill="#666" text-anchor="start">Month</text>
+<rect x="1392" y="853" width="30" height="16" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1407" y="865" font-size="10" font-weight="400" fill="#222" text-anchor="middle">Fit</text>
+<rect x="1428" y="118" width="12" height="740" rx="0" fill="#f3f3f3" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="1430" y="148" width="8" height="220" rx="4" fill="#aaa" stroke="none" stroke-width="1"/>
+<rect x="0" y="872" width="1440" height="28" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="16" y="890" font-size="12" font-weight="400" fill="#666" text-anchor="start">15 nodes · 1 sprint series · 11 sprints · 2 deliverables   |   Plan format v0.1   |   Last change: sprints.yaml at 14:31 by agent/claude</text>
+<circle cx="40" cy="242" r="11" fill="#d9480f"/>
+<text x="40" y="246.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="330" y="236" font-size="12" font-weight="400" fill="#d9480f" text-anchor="start" font-style="italic"></text>
+<circle cx="44" cy="272" r="11" fill="#d9480f"/>
+<text x="44" y="276.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="906.0" cy="268" r="11" fill="#d9480f"/>
+<text x="906.0" y="272.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="962.8888888888889" cy="300" r="11" fill="#d9480f"/>
+<text x="962.8888888888889" y="304.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<circle cx="1151.5555555555557" cy="334" r="11" fill="#d9480f"/>
+<text x="1151.5555555555557" y="338.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">5</text></svg>

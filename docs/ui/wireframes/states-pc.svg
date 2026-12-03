@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="760" viewBox="0 0 1440 760" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"><title>S4 — Status states, branch switch, empty folder (PC)</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><text x="20" y="30" font-size="16" font-weight="700" fill="#222" text-anchor="start">Status chip — what the owner can trust</text>
+<rect x="20" y="56" width="900" height="48" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="36" y="85" font-size="14" font-weight="700" fill="#222" text-anchor="start">Northgate Library renovation</text>
+<rect x="290" y="68" width="198" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="389.0" y="84.32" font-size="12" font-weight="600" fill="#222" text-anchor="middle">Branch: agent/estimates-v2</text>
+<rect x="498" y="68" width="143" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="569.5" y="84.32" font-size="12" font-weight="400" fill="#222" text-anchor="middle">Up to date · 14:32</text>
+<text x="950" y="85" font-size="12" font-weight="400" fill="#666" text-anchor="start">Results match the files.</text>
+<rect x="20" y="120" width="900" height="48" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="36" y="149" font-size="14" font-weight="700" fill="#222" text-anchor="start">Northgate Library renovation</text>
+<rect x="290" y="132" width="198" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="389.0" y="148.32" font-size="12" font-weight="600" fill="#222" text-anchor="middle">Branch: agent/estimates-v2</text>
+<rect x="498" y="132" width="129" height="24" rx="12" fill="#f3f3f3" stroke="#9a9a9a" stroke-width="1"/>
+<text x="562.5" y="148.32" font-size="12" font-weight="400" fill="#222" text-anchor="middle">↻ Recalculating…</text>
+<text x="950" y="149" font-size="12" font-weight="400" fill="#666" text-anchor="start">A file changed; results are being refreshed. Previous results stay visible.</text>
+<rect x="20" y="184" width="900" height="48" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="36" y="213" font-size="14" font-weight="700" fill="#222" text-anchor="start">Northgate Library renovation</text>
+<rect x="290" y="196" width="198" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="389.0" y="212.32" font-size="12" font-weight="600" fill="#222" text-anchor="middle">Branch: agent/estimates-v2</text>
+<rect x="498" y="196" width="150" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="573.0" y="212.32" font-size="12" font-weight="400" fill="#222" text-anchor="middle">Incomplete · 3 gaps</text>
+<text x="950" y="213" font-size="12" font-weight="400" fill="#666" text-anchor="start">Some tasks lack inputs; they are flagged in the Status column, never guessed.</text>
+<rect x="20" y="248" width="900" height="48" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="36" y="277" font-size="14" font-weight="700" fill="#222" text-anchor="start">Northgate Library renovation</text>
+<rect x="290" y="260" width="198" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="389.0" y="276.32" font-size="12" font-weight="600" fill="#222" text-anchor="middle">Branch: agent/estimates-v2</text>
+<rect x="498" y="260" width="198" height="24" rx="12" fill="#d0d0d0" stroke="#9a9a9a" stroke-width="1"/>
+<text x="597.0" y="276.32" font-size="12" font-weight="400" fill="#222" text-anchor="middle">2 items not shown · 3 gaps</text>
+<text x="950" y="277" font-size="12" font-weight="400" fill="#666" text-anchor="start">Some items can&#x27;t be used as written; click to see which and why (S4).</text>
+<text x="20" y="332" font-size="16" font-weight="700" fill="#222" text-anchor="start">Branch switch</text>
+<rect x="20" y="346" width="900" height="48" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="36" y="375" font-size="14" font-weight="700" fill="#222" text-anchor="start">Northgate Library renovation</text>
+<rect x="290" y="358" width="101" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="340.5" y="374.32" font-size="12" font-weight="700" fill="#222" text-anchor="middle">Branch: main</text>
+<rect x="560" y="352" width="360" height="36" rx="6" fill="#fff" stroke="#222" stroke-width="1"/>
+<text x="576" y="375" font-size="12" font-weight="400" fill="#222" text-anchor="start">Now showing branch main (was agent/estimates-v2)</text>
+<text x="950" y="375" font-size="12" font-weight="400" fill="#666" text-anchor="start">Toast for a few seconds; selection, scroll and zoom kept.</text>
+<text x="20" y="432" font-size="16" font-weight="700" fill="#222" text-anchor="start">Empty folder — no plan found</text>
+<rect x="20" y="446" width="1400" height="260" rx="0" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="20" y="446" width="1400" height="48" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="36" y="476" font-size="13" font-weight="600" fill="#222" text-anchor="start">C:\Users\owner\projects\new-folder</text>
+<text x="720" y="562" font-size="20" font-weight="700" fill="#222" text-anchor="middle">No plan found in this folder</text>
+<text x="720" y="592" font-size="14" font-weight="400" fill="#666" text-anchor="middle">Ask an agent to create a plan, or start from the example in the format guide.</text>
+<rect x="620" y="612" width="200" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="720.0" y="630.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">Open format guide</text>
+<text x="720" y="672" font-size="12" font-weight="400" fill="#666" text-anchor="middle" font-style="italic">The viewer keeps watching: the plan appears as soon as files are added.</text></svg>

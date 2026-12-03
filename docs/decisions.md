@@ -34,6 +34,16 @@ Configuration constants and project settings reside in:
 | D26 | Progress tracking deferred | Confirmed, 2026-12-03 | 9 | — |
 | D27 | No project-specific references in toolkit docs | Confirmed, 2026-12-03 | — | — |
 | D28 | File schema defined as work progresses | Confirmed, 2026-12-03 | REQ-001 | — |
+| D29 | Viewer screens agreed (UI first cut) | Confirmed, 2026-12-03 | F-04, docs/ui | — |
+| D30 | All views read-only, sprint board included | Confirmed, 2026-12-03 | REQ-024 | — |
+| D31 | Two levels of planning: WBS/Gantt and sprints | Confirmed, 2026-12-03 | F-07 | — |
+| D32 | Sprint series, tracks and capacity | Default, 2026-12-03 | F-07 | — |
+| D33 | Sprint filling: placements plus forecast | Default, 2026-12-03 | F-07 | — |
+| D34 | Estimates in person-days | Default, 2026-12-03 | F-07 | — |
+| D35 | Entries that cannot be used never block the view | Confirmed, 2026-12-03 | REQ-002, B02 | — |
+| D36 | Requirements in ReqViewer format, shown as a tree | Default, 2026-12-03 | F-05 | — |
+| D37 | Team loading in full-time equivalents | Default, 2026-12-03 | REQ-021 | — |
+| D38 | Several structures as an optional column | Default, 2026-12-03 | REQ-009 | — |
 
 ---
 
@@ -318,9 +328,61 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 **Status:** Confirmed by the user, 2026-12-03. **Spec reference:** REQ-001.
 **Decision:** YAML is the working assumption for structured files and Markdown for narrative. The exact schema and file layout are worked out incrementally rather than fixed up front.
 
+## D29 — Viewer screens agreed
+
+**Status:** Confirmed by the user, 2026-12-03 (UI first cut). **Spec reference:** F-04; [`ui/ui-proposal.md`](ui/ui-proposal.md).
+**Decision:** WBS left and Gantt right share rows and scroll vertically together; the Gantt scrolls sideways on its own; time zoom is an on-screen control in the lower-right corner (also in the loading views). Views (WBS + Gantt, WBS only, Gantt only, loading per person, team loading, requirements, sprint board) are chosen from a View pull-down menu; WBS columns from a Columns dialog. The header shows project, branch and status only. Task details open on double-click and come in M1. Where a value came from is not shown on the main view; it is an optional *Source* column and appears in the details panel. A read-only Project info popover shows the settings; find by name or ID is available.
+
+## D30 — All views read-only
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** REQ-024.
+**Decision:** Every view, the sprint board included, is static. The plan changes only by editing the files, by hand or through an AI agent. No drag-and-drop.
+
+## D31 — Two levels of planning
+
+**Status:** Confirmed by the user, 2026-12-03. **Spec reference:** §4, F-07.
+**Decision:** The WBS and Gantt carry the management view: phases, deliverables, milestones, fixed-duration items, and sprint series. Technical work is scoped as a backlog of epics, features and sub-features; the smallest items are estimated and placed in sprints. Individual backlog items are not WBS lines; a sprint series appears in the WBS, with one row per track holding one bar per sprint. Phases such as integration, acceptance and validation can depend on the end of a sprint series.
+**Rationale:** The user's way of scoping technical work: estimate features, fill periodic sprints, see how many sprints are needed, and manage milestones at the phase level.
+
+## D32 — Sprint series, tracks and capacity
+
+**Status:** Default proposed by Claude, accepted pending objection, 2026-12-03. **Spec reference:** F-07.
+**Decision:** A sprint series has a sprint length, a start (or predecessors) and one or more tracks. Tracks run in parallel; each has its own team. Capacity per sprint is calculated from the track's named people, their allocation and the calendar, optionally reduced by a focus factor. Track members count in the loading views during each sprint.
+
+## D33 — Sprint filling: placements plus forecast
+
+**Status:** Default, 2026-12-03. **Spec reference:** F-07.
+**Decision:** Items explicitly placed in a sprint stay there. The rest of the estimated backlog is forecast into the following sprints in backlog order, which gives the number of sprints needed and the end of the series. Forecast sprints are marked as such. Items without an estimate are flagged and not counted.
+
+## D34 — Estimates in person-days
+
+**Status:** Default, 2026-12-03. **Spec reference:** F-07.
+**Decision:** Backlog items are estimated in person-days (hours accepted, as for task sizing), so sprint load connects to capacity, loading and cost. Story points are not supported in this version.
+
+## D35 — Entries that cannot be used never block the view
+
+**Status:** Confirmed by the user, 2026-12-03 ("the plan is never invalid"). **Spec reference:** REQ-002, §5.2, B02.
+**Decision:** An entry the toolkit cannot use as written (a dependency on an unknown ID, a value out of range, an unreadable file) is left out or replaced by its documented default, and everything else is still shown. The status chip says how many items were not used; clicking it lists file, item, problem and what was done instead. No overlay blocks the view. Validation for agents still reports every problem. *Amends §5.2 and B02.*
+
+## D36 — Requirements in ReqViewer format, shown as a tree
+
+**Status:** Default, 2026-12-03. **Spec reference:** F-05, REQ-025, REQ-027.
+**Decision:** Project requirements follow the Markdown level-file format of `truffio/ReqViewer` (`requirements/L0.md`, `L1.md` … with `req` blocks; links written in the records), so the same files feed both tools. Traceability is shown in a Requirements tree view (needs → requirements → WBS tasks), not in the WBS or Gantt. Tasks serving no requirement are listed for information only. *Refines D28: requirements are Markdown, not YAML.* How the two tools share code is parked.
+
+## D37 — Team loading in full-time equivalents
+
+**Status:** Default, 2026-12-03. **Spec reference:** REQ-021, §7.7.
+**Decision:** Besides loading per person, a Team loading view shows the whole team over time, as people (FTE: two people at 50% count as one) or as a percentage of the team, with unnamed staffing needs shown separately. A breakdown on clicking a bar may come later.
+
+## D38 — Several structures as an optional column
+
+**Status:** Default, 2026-12-03. **Spec reference:** REQ-009.
+**Decision:** Alternative top-level structures (technical, contractual, management) are recorded per WBS item and shown as an optional column; there is no structure picker.
+
 ## Still open
 
 - D24 — scope and initial list of planning skills, when they are brought back.
+- D32–D34, D36–D38 are defaults taken to keep moving; the user may override them.
 - Overloads stay visible while leveling is deferred (assumed in REQ-021 and §7.7; not explicitly confirmed).
 - Before/after review workflow for leveling (when D25 is revisited).
 
@@ -335,3 +397,5 @@ Technology and implementation topics raised during discovery, for `/architecture
 - Leveling before/after workflow (a Git branch is one candidate).
 - Where files and viewer live for tablet or remote access (possibly a VPS).
 - An AI built into the toolkit.
+- How the viewer reuses or embeds ReqViewer for the Requirements tree (D36).
+- Sprint file layout; how forecast sprints are computed by the engine (D33).

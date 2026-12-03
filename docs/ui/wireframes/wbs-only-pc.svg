@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"><title>S1 — WBS only, more columns (PC)</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="0" y="0" width="1440" height="56" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="20" y="24" font-size="16" font-weight="700" fill="#222" text-anchor="start">Northgate Library renovation  ⓘ</text>
+<text x="20" y="44" font-size="11" font-weight="400" fill="#666" text-anchor="start">C:\Users\owner\projects\northgate-renovation</text>
+<rect x="340" y="16" width="198" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="439.0" y="32.32" font-size="12" font-weight="600" fill="#222" text-anchor="middle">Branch: agent/estimates-v2</text>
+<rect x="548" y="16" width="150" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="623.0" y="32.32" font-size="12" font-weight="400" fill="#222" text-anchor="middle">Incomplete · 3 gaps</text>
+<rect x="0" y="56" width="1440" height="32" rx="0" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="24" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">View</text>
+<text x="80" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">Project</text>
+<text x="160" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">Help</text>
+<rect x="1180" y="60" width="248" height="24" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1190" y="77" font-size="12" font-weight="400" fill="#666" text-anchor="start">Find task by name or ID…   Ctrl+F</text>
+<rect x="0" y="88" width="1428" height="30" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="8" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">WBS</text>
+<text x="56" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Name</text>
+<text x="262" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Sizing</text>
+<text x="352" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Source</text>
+<text x="444" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Dur (d)</text>
+<text x="504" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Effort (pd)</text>
+<text x="584" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Start</text>
+<text x="670" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Finish</text>
+<text x="756" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">People</text>
+<text x="930" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Cost</text>
+<text x="1050" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">Status</text>
+<text x="1150" y="108" font-size="12" font-weight="700" fill="#666" text-anchor="start">File</text>
+<line x1="0" y1="148" x2="1428" y2="148" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="138" font-size="12" font-weight="400" fill="#666" text-anchor="start">1</text>
+<text x="56" y="138" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Northgate Library renovation</text>
+<text x="262" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="352" y="138" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="444" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start">57.0</text>
+<text x="504" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start">57.40</text>
+<text x="584" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 1 Mar</text>
+<text x="670" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start">Wed 19 May</text>
+<text x="756" y="138" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="930" y="138" font-size="12" font-weight="700" fill="#222" text-anchor="start">$41,860.00*</text>
+<text x="1050" y="138" font-size="12" font-weight="400" fill="#666" text-anchor="start">incomplete</text>
+<text x="1150" y="138" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<line x1="0" y1="178" x2="1428" y2="178" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="168" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.1</text>
+<text x="72" y="168" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Design and permits</text>
+<text x="262" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="352" y="168" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="444" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start">35.0</text>
+<text x="504" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start">15.00</text>
+<text x="584" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 1 Mar</text>
+<text x="670" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 16 Apr</text>
+<text x="756" y="168" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="930" y="168" font-size="12" font-weight="700" fill="#222" text-anchor="start">$12,600.00</text>
+<text x="1050" y="168" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="1150" y="168" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<line x1="0" y1="208" x2="1428" y2="208" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="198" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.1.1</text>
+<text x="88" y="198" font-size="13" font-weight="400" fill="#222" text-anchor="start">Site survey</text>
+<text x="262" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">5 d</text>
+<text x="352" y="198" font-size="12" font-weight="400" fill="#666" text-anchor="start">from brief</text>
+<text x="444" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">5.00</text>
+<text x="504" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">5.00</text>
+<text x="584" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 1 Mar</text>
+<text x="670" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 5 Mar</text>
+<text x="756" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">A. Ruiz 100%</text>
+<text x="930" y="198" font-size="12" font-weight="400" fill="#222" text-anchor="start">$4,200.00</text>
+<text x="1050" y="198" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="1150" y="198" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/design.yaml</text>
+<line x1="0" y1="238" x2="1428" y2="238" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="228" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.1.2</text>
+<text x="88" y="228" font-size="13" font-weight="400" fill="#222" text-anchor="start">Architectural design</text>
+<text x="262" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">80 h effort</text>
+<text x="352" y="228" font-size="12" font-weight="700" fill="#222" text-anchor="start">proposed</text>
+<text x="444" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">10.00</text>
+<text x="504" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">10.00</text>
+<text x="584" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 8 Mar</text>
+<text x="670" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 19 Mar</text>
+<text x="756" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">A. Ruiz 100%</text>
+<text x="930" y="228" font-size="12" font-weight="400" fill="#222" text-anchor="start">$8,400.00</text>
+<text x="1050" y="228" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="1150" y="228" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/design.yaml</text>
+<line x1="0" y1="268" x2="1428" y2="268" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="258" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.1.3</text>
+<text x="88" y="258" font-size="13" font-weight="400" fill="#222" text-anchor="start">◆ Building permit submitted</text>
+<text x="262" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="352" y="258" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="444" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start">0</text>
+<text x="504" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="584" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 19 Mar</text>
+<text x="670" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 19 Mar</text>
+<text x="756" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="930" y="258" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="1050" y="258" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="1150" y="258" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/design.yaml</text>
+<line x1="0" y1="298" x2="1428" y2="298" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="288" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.1.4</text>
+<text x="88" y="288" font-size="13" font-weight="400" fill="#222" text-anchor="start">Permit approval wait</text>
+<text x="262" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">20 d</text>
+<text x="352" y="288" font-size="12" font-weight="400" fill="#666" text-anchor="start">from brief</text>
+<text x="444" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">20.00</text>
+<text x="504" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">0.00</text>
+<text x="584" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 22 Mar</text>
+<text x="670" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 16 Apr</text>
+<text x="756" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">— (waiting)</text>
+<text x="930" y="288" font-size="12" font-weight="400" fill="#222" text-anchor="start">$0.00</text>
+<text x="1050" y="288" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="1150" y="288" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/design.yaml</text>
+<line x1="0" y1="328" x2="1428" y2="328" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="318" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.2</text>
+<text x="72" y="318" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Construction</text>
+<text x="262" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="352" y="318" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="444" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start">15.0</text>
+<text x="504" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start">45.00</text>
+<text x="584" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 19 Apr</text>
+<text x="670" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 7 May</text>
+<text x="756" y="318" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="930" y="318" font-size="12" font-weight="700" fill="#222" text-anchor="start">$21,000.00*</text>
+<text x="1050" y="318" font-size="12" font-weight="400" fill="#666" text-anchor="start">incomplete</text>
+<text x="1150" y="318" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<line x1="0" y1="358" x2="1428" y2="358" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="348" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.2.1</text>
+<text x="88" y="348" font-size="13" font-weight="400" fill="#222" text-anchor="start">Strip-out</text>
+<text x="262" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="352" y="348" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="444" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="504" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="584" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="670" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="756" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="930" y="348" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="1050" y="348" font-size="12" font-weight="700" fill="#222" text-anchor="start">⚠ sizing</text>
+<text x="1150" y="348" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/construction.yaml</text>
+<rect x="0" y="358" width="1428" height="30" rx="0" fill="#d0d0d0" stroke="none" stroke-width="1"/>
+<line x1="0" y1="388" x2="1428" y2="388" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="378" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.2.2</text>
+<text x="88" y="378" font-size="13" font-weight="400" fill="#222" text-anchor="start">Electrical rewiring</text>
+<text x="262" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">120 h effort</text>
+<text x="352" y="378" font-size="12" font-weight="700" fill="#222" text-anchor="start">proposed</text>
+<text x="444" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="504" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">15.00</text>
+<text x="584" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="670" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="756" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">Electrician ×1 (need)</text>
+<text x="930" y="378" font-size="12" font-weight="400" fill="#222" text-anchor="start">—</text>
+<text x="1050" y="378" font-size="12" font-weight="700" fill="#222" text-anchor="start">⚠ people</text>
+<text x="1150" y="378" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/construction.yaml</text>
+<line x1="0" y1="418" x2="1428" y2="418" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="408" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.2.3</text>
+<text x="88" y="408" font-size="13" font-weight="400" fill="#222" text-anchor="start">Carpentry and shelving</text>
+<text x="262" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">15 d</text>
+<text x="352" y="408" font-size="12" font-weight="700" fill="#222" text-anchor="start">proposed</text>
+<text x="444" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">15.00</text>
+<text x="504" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">30.00</text>
+<text x="584" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 19 Apr</text>
+<text x="670" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">Fri 7 May</text>
+<text x="756" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">Carpenter ×2</text>
+<text x="930" y="408" font-size="12" font-weight="400" fill="#222" text-anchor="start">$21,000.00</text>
+<text x="1050" y="408" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="1150" y="408" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/construction.yaml</text>
+<line x1="0" y1="448" x2="1428" y2="448" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="438" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.3</text>
+<text x="72" y="438" font-size="13" font-weight="700" fill="#222" text-anchor="start">▾ Fit-out and reopening</text>
+<text x="262" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="352" y="438" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="444" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start">8.0</text>
+<text x="504" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start">9.40</text>
+<text x="584" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 10 May</text>
+<text x="670" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start">Wed 19 May</text>
+<text x="756" y="438" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="930" y="438" font-size="12" font-weight="700" fill="#222" text-anchor="start">$8,260.00</text>
+<text x="1050" y="438" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="1150" y="438" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<line x1="0" y1="478" x2="1428" y2="478" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="468" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.3.1</text>
+<text x="88" y="468" font-size="13" font-weight="400" fill="#222" text-anchor="start">Furniture installation</text>
+<text x="262" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start">4 d</text>
+<text x="352" y="468" font-size="12" font-weight="400" fill="#666" text-anchor="start">confirmed</text>
+<text x="444" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start">4.00</text>
+<text x="504" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start">3.20</text>
+<text x="584" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start">Mon 10 May</text>
+<text x="670" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start">Thu 13 May</text>
+<text x="756" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start">J. Okafor 80%</text>
+<text x="930" y="468" font-size="12" font-weight="400" fill="#222" text-anchor="start">$4,480.00</text>
+<text x="1050" y="468" font-size="12" font-weight="700" fill="#222" text-anchor="start">⚠ 130%</text>
+<text x="1150" y="468" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/fitout.yaml</text>
+<line x1="0" y1="508" x2="1428" y2="508" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="498" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.3.2</text>
+<text x="88" y="498" font-size="13" font-weight="400" fill="#222" text-anchor="start">Catalogue system setup</text>
+<text x="262" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">6 d</text>
+<text x="352" y="498" font-size="12" font-weight="700" fill="#222" text-anchor="start">proposed</text>
+<text x="444" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">6.00</text>
+<text x="504" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">3.00</text>
+<text x="584" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">Wed 12 May</text>
+<text x="670" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">Wed 19 May</text>
+<text x="756" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">J. Okafor 50%</text>
+<text x="930" y="498" font-size="12" font-weight="400" fill="#222" text-anchor="start">$3,780.00</text>
+<text x="1050" y="498" font-size="12" font-weight="700" fill="#222" text-anchor="start">⚠ 130%</text>
+<text x="1150" y="498" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/fitout.yaml</text>
+<line x1="0" y1="538" x2="1428" y2="538" stroke="#e6e6e6" stroke-width="1"/>
+<text x="8" y="528" font-size="12" font-weight="400" fill="#666" text-anchor="start">1.3.3</text>
+<text x="88" y="528" font-size="13" font-weight="400" fill="#222" text-anchor="start">◆ Public reopening</text>
+<text x="262" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="352" y="528" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="444" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start">0</text>
+<text x="504" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="584" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start">Wed 19 May</text>
+<text x="670" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start">Wed 19 May</text>
+<text x="756" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="930" y="528" font-size="12" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="1050" y="528" font-size="12" font-weight="400" fill="#666" text-anchor="start"></text>
+<text x="1150" y="528" font-size="12" font-weight="400" fill="#666" text-anchor="start">tasks/fitout.yaml</text>
+<text x="16" y="568" font-size="11" font-weight="400" fill="#666" text-anchor="start">◆ milestone   ▬ group span   shaded = non-working days   ⚠ = gap or overload</text>
+<text x="16" y="608" font-size="12" font-weight="400" fill="#d9480f" text-anchor="start" font-style="italic">* incomplete: tasks without people or rates are not counted; shown as — rather than guessed.</text>
+<rect x="1428" y="118" width="12" height="740" rx="0" fill="#f3f3f3" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="1430" y="148" width="8" height="220" rx="4" fill="#aaa" stroke="none" stroke-width="1"/>
+<rect x="0" y="872" width="1440" height="28" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="16" y="890" font-size="12" font-weight="400" fill="#666" text-anchor="start">14 nodes · 9 tasks · 2 milestones · 3 gaps   |   Plan format v0.1   |   Last change: tasks/construction.yaml at 14:31 by agent/claude</text>
+<circle cx="1300" cy="103" r="11" fill="#d9480f"/>
+<text x="1300" y="107.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="1080" y="110" font-size="12" font-weight="400" fill="#d9480f" text-anchor="start" font-style="italic"></text></svg>

@@ -2,7 +2,7 @@
 
 Version: 2.0 draft  
 Date: 2026-12-03  
-Status: Problem discovery closed on 2026-12-03. Decisions D16–D28 are in [`decisions.md`](decisions.md). This document describes intended functionality only; it does not choose technologies (see the *Parked for later* list in `decisions.md`).
+Status: Problem discovery closed on 2026-12-03; UI first cut agreed the same day. Decisions D16–D38 are in [`decisions.md`](decisions.md). This document describes intended functionality only; it does not choose technologies (see the *Parked for later* list in `decisions.md`).
 
 Supersedes: [`Project_Planner_Functional_Specification.md`](../Project_Planner_Functional_Specification.md) v1.4 (desktop Tkinter / SQLite). Where the two conflict, this document applies (D20). The v1.4 calculation rules are carried over in Section 7 (D22).
 
@@ -57,6 +57,9 @@ Terms used for the contents of planning files:
 | Task | An atomic schedulable work item. |
 | Deliverable | An output produced by one or more tasks. |
 | Milestone | A zero-duration event. |
+| Sprint series | A WBS element made of periodic, fixed-length sprints on one or more parallel tracks (D31, D32). |
+| Track | A team running its own sequence of sprints within a sprint series. |
+| Backlog item | An epic, feature or sub-feature of technical work; the smallest items carry an estimate and are placed in sprints. Not a WBS line (D31). |
 | Staffing need | An estimated requirement for a role and a count (for example "2 backend developers"), before named people are chosen. |
 | Assignment | A named person allocated to a task at a percentage (Section 7.3). |
 | Provenance | Whether a value is **source-derived** (with a reference to where in the project definition it comes from) or **proposed** (an estimate or assumption made by an author), and who authored it. |
@@ -78,7 +81,7 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 
 | Situation | Expected behaviour |
 |---|---|
-| A file does not follow the format | Validation errors name the file, item and field; the viewer shows the errors and does not present results as valid. |
+| A file does not follow the format | The entry is left out or defaulted and everything else is still shown; the viewer says which items were not used and why; validation reports every problem with file, item and field. *Amended: see D35.* |
 | A task has no estimate, or an effort task has no assignment | The task is flagged with the missing input; the project result is marked incomplete; nothing is invented (REQ-008, REQ-016). |
 | A dependency points to a missing ID, to itself, or forms a cycle | Explicit validation error identifying every node involved (Section 7.4). |
 | A requirement has no task, or a task traces to no requirement | Listed as a missing traceability link (REQ-027). |
@@ -124,15 +127,25 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 - REQ-021: Provide resource allocation, loading and overload charts.
 - REQ-022: Provide cost, task detail and requirements traceability views in subsequent releases.
 - REQ-023: Refresh views when the files change, including on branch switch; identify pending or stale calculations.
-- REQ-024: The viewer is read-only in this version; editing is done in the files.
+- REQ-024: All views are read-only, the sprint board included; editing is done in the files, by hand or through an AI agent (D30).
 - REQ-030: The viewer runs locally on the owner's PC in a web browser, reading the folder it is started on (D18). *Added.*
-- REQ-031: The viewer shows which branch and folder it is displaying, and any validation errors. *Added.*
+- REQ-031: The viewer shows which branch and folder it is displaying, and which items could not be used. *Added.*
+- REQ-035: The screens, navigation and controls follow the agreed UI first cut ([`ui/ui-proposal.md`](ui/ui-proposal.md), D29). *Added.*
 
 ### F-05 — Traceability and deliverables
 
 - REQ-025: Link features, project requirements and tasks using stable IDs.
 - REQ-026: Support task deliverables and milestone links.
-- REQ-027: Display traceability and identify missing links.
+- REQ-027: Display traceability and identify missing links, in a Requirements tree view (needs → requirements → WBS tasks), not in the WBS or Gantt. Requirements use the ReqViewer Markdown format. *Amended: see D36.*
+
+### F-07 — Sprint planning *(added, D31–D34)*
+
+- REQ-036: Record a technical backlog of epics, features and sub-features; the smallest items carry an estimate in person-days or hours, with provenance.
+- REQ-037: Define sprint series in the WBS: sprint length, start or predecessors, and parallel tracks, each with its team.
+- REQ-038: Calculate each sprint's capacity from the track's people, allocation and calendar, optionally less a focus factor.
+- REQ-039: Place backlog items in sprints in the files; show each sprint's load against capacity and flag overloaded sprints and unestimated items.
+- REQ-040: Forecast unplaced items into following sprints in backlog order; derive the number of sprints needed and the end of each series; let other WBS items depend on that end.
+- REQ-041: Show sprint series in the WBS and Gantt with one row per track and one bar per sprint; show the backlog and sprints on a read-only sprint board.
 
 ### F-06 — Planning skills *(added; deferred by D24)*
 
@@ -145,7 +158,7 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 ### Proposed milestones
 
 1. M1: First version of the file format and validation; engine adapter; automatic recomputation; read-only viewer with synchronized WBS and Gantt. *Amended: planning skills removed, see D24.*
-2. M2: Resource loading and overload views; staffing needs distinct from assignments.
+2. M2: Resource loading and overload views, team loading; staffing needs distinct from assignments; sprint planning (F-07).
 3. M3: Costs, task details, deliverables and traceability views.
 4. Later: planning skills (D24); resource leveling with a before/after review workflow (D25); progress tracking and Kanban (D26); browser editing with validated write-back; an AI built into the toolkit; tablet and remote access (D18); additional resource types; a human team.
 
@@ -268,6 +281,9 @@ Retired: A07, A08, A19 (leveling, deferred by D25); A09–A12 (CSV replacement i
 | B07 | Task selected in the WBS | Same task highlighted in the Gantt and other visible views |
 | B08 | Requirement with no task; task with no requirement | Both listed as missing traceability links |
 | B09 | Staffing need without named assignment | Shown as a need, distinct from assignments; not counted as a named person's loading |
+| B11 | A sprint holds 26.5 pd for 24 pd capacity | Sprint flagged over capacity on the board and in the Gantt |
+| B12 | 274 pd of backlog, capacities 24 and 16 pd per sprint | Sprints needed and series end shown; dependent phases move when the backlog grows |
+| B13 | A dependency points to an unknown ID | Dependency left out, plan still shown, item listed as not used (D35) |
 | B10 | *(Deferred, D24)* An agent follows the planning skills from a project definition | Produced files validate, every value has provenance, missing inputs are flagged, not invented |
 
 ## 9. Outside this version

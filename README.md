@@ -11,25 +11,27 @@ An AI-first, domain-agnostic project planning toolkit. AI agents (Claude and oth
 | Functional specification v2.0 (AI-first) | Agreed — [`docs/functional-spec.md`](docs/functional-spec.md), decisions in [`docs/decisions.md`](docs/decisions.md) |
 | Original baseline | [`docs/ai_first_requirements.md`](docs/ai_first_requirements.md) |
 | Scheduling engine (calculation rules, spec §7) | Complete and reused |
+| Viewer UI first cut | Agreed — [`docs/ui/ui-proposal.md`](docs/ui/ui-proposal.md), wireframes in [`docs/ui/wireframes`](docs/ui/wireframes) |
 | Planning file format, viewer | Not started — see the backlog |
 | v1.4 specification | Superseded — [`Project_Planner_Functional_Specification.md`](Project_Planner_Functional_Specification.md) |
 
 ## Backlog
 
-User-level features, grouped in four epics ([all issues](https://github.com/truffio/project-planner/issues)):
+User-level features, grouped in five epics ([all issues](https://github.com/truffio/project-planner/issues)):
 
 | Epic | Features |
 |---|---|
 | [#2 Write a plan as files](https://github.com/truffio/project-planner/issues/2) | file format, validation, provenance, requirements |
 | [#7 Shape the work](https://github.com/truffio/project-planner/issues/7) | WBS, sizing, dependencies, gaps, several structures, deliverables |
 | [#14 Calculate the plan](https://github.com/truffio/project-planner/issues/14) | calendar, automatic schedule, staffing, loading, cost |
-| [#20 View the plan](https://github.com/truffio/project-planner/issues/20) | local viewer, WBS, Gantt, synced selection, live refresh, layouts, details, traceability |
+| [#20 View the plan](https://github.com/truffio/project-planner/issues/20) | local viewer, WBS + Gantt with synced scroll and on-screen zoom, View menu, columns, details, project info, find, team loading, requirements tree |
+| [#36 Plan technical work in sprints](https://github.com/truffio/project-planner/issues/36) | estimated backlog, sprint series with parallel tracks, capacity, sprint load, sprints needed, sprint board |
 
 | Milestone | Scope | Features |
 |---|---|---|
-| [M1](https://github.com/truffio/project-planner/milestone/1) | Planning files, validation, automatic schedule, read-only WBS and Gantt viewer | 15 |
-| [M2](https://github.com/truffio/project-planner/milestone/2) | Staffing, loading and overloads, several WBS structures, view arrangement | 4 |
-| [M3](https://github.com/truffio/project-planner/milestone/3) | Cost, task details, deliverables, traceability | 4 |
+| [M1](https://github.com/truffio/project-planner/milestone/1) | Planning files, validation, automatic schedule, read-only WBS + Gantt viewer, details panel | 23 |
+| [M2](https://github.com/truffio/project-planner/milestone/2) | Staffing, loading and overloads, team loading, several structures, sprint planning | 11 |
+| [M3](https://github.com/truffio/project-planner/milestone/3) | Cost, deliverables, requirements tree | 3 |
 
 Deferred (not in the backlog): planning skills (D24), resource leveling (D25), progress tracking (D26), tablet and remote viewing (D18).
 
@@ -359,7 +361,7 @@ Full results for 1k, 10k and 50k tasks are in [`docs/performance.md`](docs/perfo
 
 - [`docs/api.md`](docs/api.md): Python API reference and the error and issue codes.
 - [`docs/csv_format.md`](docs/csv_format.md): CSV import/export format.
-- [`docs/decisions.md`](docs/decisions.md): every resolved design decision (D1–D28).
+- [`docs/decisions.md`](docs/decisions.md): every resolved design decision (D1–D38).
 - [`docs/performance.md`](docs/performance.md): benchmark results and hotspots.
 - [`docs/review_spec_conformance.md`](docs/review_spec_conformance.md) and [`docs/review_code.md`](docs/review_code.md): independent reviews and their findings.
 - [`docs/contracts.md`](docs/contracts.md): internal module contracts, for contributors.

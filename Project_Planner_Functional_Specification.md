@@ -1,5 +1,7 @@
 # Project Planner — Functional Specification
 
+> **Superseded (2026-12-03).** This v1.4 specification is replaced by [`docs/functional-spec.md`](docs/functional-spec.md) v2.0 (decision D20). Its calculation rules are carried over there (D22); its desktop, SQLite and CSV scope no longer applies. Kept for reference only.
+
 Version: 1.4 draft  
 Date: 2026-10-01  
 Status: Functional scope established. All open decisions resolved on 2026-10-01 (Section 14). No implementation included.

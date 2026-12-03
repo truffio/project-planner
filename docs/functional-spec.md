@@ -134,7 +134,9 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 - REQ-026: Support task deliverables and milestone links.
 - REQ-027: Display traceability and identify missing links.
 
-### F-06 — Planning skills *(added, D24)*
+### F-06 — Planning skills *(added; deferred by D24)*
+
+*Deferred 2026-12-03 (D24): kept as the intended direction, not in the current backlog or milestones.*
 
 - REQ-032: Provide planning skills that guide an AI agent from a project definition to compliant planning files. Initial set: extract features and requirements; derive and order the WBS; shape the approach or architecture to fit the work; estimate; build staffing and schedule inputs.
 - REQ-033: Skills produce files that validate, record provenance for every value (REQ-005), and leave missing inputs flagged rather than invented (REQ-016).
@@ -142,10 +144,10 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 
 ### Proposed milestones
 
-1. M1: First version of the file format and validation; engine adapter; automatic recomputation; read-only viewer with synchronized WBS and Gantt; first planning skills.
+1. M1: First version of the file format and validation; engine adapter; automatic recomputation; read-only viewer with synchronized WBS and Gantt. *Amended: planning skills removed, see D24.*
 2. M2: Resource loading and overload views; staffing needs distinct from assignments.
 3. M3: Costs, task details, deliverables and traceability views.
-4. Later: resource leveling with a before/after review workflow (D25); progress tracking and Kanban (D26); browser editing with validated write-back; an AI built into the toolkit; tablet and remote access (D18); additional resource types; a human team.
+4. Later: planning skills (D24); resource leveling with a before/after review workflow (D25); progress tracking and Kanban (D26); browser editing with validated write-back; an AI built into the toolkit; tablet and remote access (D18); additional resource types; a human team.
 
 ## 7. Calculation rules
 
@@ -266,8 +268,8 @@ Retired: A07, A08, A19 (leveling, deferred by D25); A09–A12 (CSV replacement i
 | B07 | Task selected in the WBS | Same task highlighted in the Gantt and other visible views |
 | B08 | Requirement with no task; task with no requirement | Both listed as missing traceability links |
 | B09 | Staffing need without named assignment | Shown as a need, distinct from assignments; not counted as a named person's loading |
-| B10 | An agent follows the planning skills from a project definition | Produced files validate, every value has provenance, missing inputs are flagged, not invented |
+| B10 | *(Deferred, D24)* An agent follows the planning skills from a project definition | Produced files validate, every value has provenance, missing inputs are flagged, not invented |
 
 ## 9. Outside this version
 
-Resource leveling (D25), progress tracking, actual work and Kanban (D26), baselines, critical path display, browser editing, an AI built into the toolkit, tablet and phone viewing and remote hosting (D18), multi-user features and a human team (D16), per-resource calendars, task splitting, fixed dates, deadlines and backward scheduling, non-labour costs.
+Planning skills (D24), resource leveling (D25), progress tracking, actual work and Kanban (D26), baselines, critical path display, browser editing, an AI built into the toolkit, tablet and phone viewing and remote hosting (D18), multi-user features and a human team (D16), per-resource calendars, task splitting, fixed dates, deadlines and backward scheduling, non-labour costs.

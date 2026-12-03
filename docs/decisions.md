@@ -29,7 +29,7 @@ Configuration constants and project settings reside in:
 | D21 | Unrealised v1.4 backlog replaced | Confirmed, 2026-12-03 | 6 | — |
 | D22 | Engine calculation rules carried over | Confirmed, 2026-12-03 | 7 | — |
 | D23 | Files are the single source of truth; automatic recomputation | Confirmed, 2026-12-03 | 3, 7.6, REQ-028/029 | — |
-| D24 | Planning skills are a deliverable | Proposed, awaiting confirmation | F-06 | — |
+| D24 | Planning skills are a deliverable | Deferred, 2026-12-03 | F-06 | — |
 | D25 | Resource leveling deferred | Confirmed, 2026-12-03 | 7.8, REQ-017 | — |
 | D26 | Progress tracking deferred | Confirmed, 2026-12-03 | 9 | — |
 | D27 | No project-specific references in toolkit docs | Confirmed, 2026-12-03 | — | — |
@@ -294,7 +294,7 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 
 ## D24 — Planning skills are a deliverable
 
-**Status:** Proposed, awaiting the user's confirmation. **Spec reference:** F-06 (REQ-032 to REQ-034).
+**Status:** Deferred by the user, 2026-12-03: the skills are for the future, not part of the current backlog. **Spec reference:** F-06 (REQ-032 to REQ-034).
 **Decision:** The AI layer is a set of planning skills that teach agents to produce good planning files: extracting features and requirements, deriving and ordering the WBS, shaping the approach or architecture, estimating, and building staffing and schedule inputs. The existing software-product skills are reused when the planned project is a technical product.
 **Rationale:** The user's answer: new skills will be needed to order tasks, create an architecture that meets the tasks, estimate time and build a schedule.
 
@@ -320,7 +320,7 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 
 ## Still open
 
-- D24 — confirm that the planning skills are a deliverable of the toolkit, and the initial list of skills.
+- D24 — scope and initial list of planning skills, when they are brought back.
 - Overloads stay visible while leveling is deferred (assumed in REQ-021 and §7.7; not explicitly confirmed).
 - Before/after review workflow for leveling (when D25 is revisited).
 

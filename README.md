@@ -1,26 +1,43 @@
 # Project Planner
 
-A locally run project-planning tool in the spirit of the planning side of Microsoft Project. You describe a work breakdown structure (WBS), task durations or effort, dependencies, people with hourly rates, and one shared work calendar. Project Planner then calculates:
+An AI-first, domain-agnostic project planning toolkit. AI agents (Claude and others) and the owner write a project's plan as documented, human-readable files in a folder under Git: features and requirements, a work breakdown structure, estimates, staffing and dependencies. The toolkit validates those files, recalculates the schedule, resource loading and labour cost whenever they change, and shows the plan of the checked-out branch in a local, read-only browser viewer.
 
-- start and finish dates for every task;
-- the project completion date;
-- how loaded each person is over time, flagging overloads;
-- labour cost per assignment, task, group and project.
-
-It can also level resources on request, by delaying whole tasks.
-
-This repository currently holds the **backend**: the scheduling engine, SQLite storage and a Python API. The API can be driven directly from a Jupyter notebook or a script, and it is the layer the desktop UI will be built on.
+> **Direction changed on 2026-12-03.** The desktop Tkinter / SQLite design (spec v1.4) is superseded by [`docs/functional-spec.md`](https://github.com/truffio/project-planner/blob/main/docs/functional-spec.md) v2.0 (decisions D16–D28). The scheduling engine below is kept and reused; its SQLite storage, CSV workflow and Calculate-on-request behaviour belong to v1.4.
 
 ## Project status
 
 | Part | Status |
 |---|---|
-| Functional specification (v1.4) | Agreed — [`Project_Planner_Functional_Specification.md`](Project_Planner_Functional_Specification.md) |
-| Backend: engine, persistence, Python API | Complete; all 26 in-scope acceptance scenarios pass |
-| Spec-conformance and code reviews | Done; high-priority findings fixed ([reviews](#documentation)) |
-| Desktop UI (Tkinter) | Not started |
+| Functional specification v2.0 (AI-first) | Agreed — [`docs/functional-spec.md`](docs/functional-spec.md), decisions in [`docs/decisions.md`](docs/decisions.md) |
+| Original baseline | [`docs/ai_first_requirements.md`](docs/ai_first_requirements.md) |
+| Scheduling engine (calculation rules, spec §7) | Complete and reused |
+| Planning file format, viewer | Not started — see the backlog |
+| v1.4 specification | Superseded — [`Project_Planner_Functional_Specification.md`](Project_Planner_Functional_Specification.md) |
 
-## What it does
+## Backlog
+
+User-level features, grouped in four epics ([all issues](https://github.com/truffio/project-planner/issues)):
+
+| Epic | Features |
+|---|---|
+| [#2 Write a plan as files](https://github.com/truffio/project-planner/issues/2) | file format, validation, provenance, requirements |
+| [#7 Shape the work](https://github.com/truffio/project-planner/issues/7) | WBS, sizing, dependencies, gaps, several structures, deliverables |
+| [#14 Calculate the plan](https://github.com/truffio/project-planner/issues/14) | calendar, automatic schedule, staffing, loading, cost |
+| [#20 View the plan](https://github.com/truffio/project-planner/issues/20) | local viewer, WBS, Gantt, synced selection, live refresh, layouts, details, traceability |
+
+| Milestone | Scope | Features |
+|---|---|---|
+| [M1](https://github.com/truffio/project-planner/milestone/1) | Planning files, validation, automatic schedule, read-only WBS and Gantt viewer | 15 |
+| [M2](https://github.com/truffio/project-planner/milestone/2) | Staffing, loading and overloads, several WBS structures, view arrangement | 4 |
+| [M3](https://github.com/truffio/project-planner/milestone/3) | Cost, task details, deliverables, traceability | 4 |
+
+Deferred (not in the backlog): planning skills (D24), resource leveling (D25), progress tracking (D26), tablet and remote viewing (D18).
+
+## The existing engine (v1.4 backend)
+
+The rest of this README describes the Python engine and API built for v1.4. The calculation rules are still in force (D22); the storage and workflow parts are to be replaced.
+
+### What it does
 
 - **Tasks sized your way.** Enter a duration or a total effort, in hours or days (`"40h"`, `"5d"`). Each task keeps exactly what you entered, and every calculated result is reported in working days.
 - **Multiple people per task.** Each person has their own allocation percentage. Effort-based tasks derive their duration from the combined allocation.
@@ -36,7 +53,8 @@ This repository currently holds the **backend**: the scheduling engine, SQLite s
 ## Repository tour
 
 ```
-Project_Planner_Functional_Specification.md   what the product must do (authoritative)
+docs/functional-spec.md                       what the product must do (authoritative, v2.0)
+Project_Planner_Functional_Specification.md   superseded v1.4 specification
 proposed_architectures_backend.md5            architecture options and the chosen design
 implementation_plan_backend.md5               task plan used to build the backend (incl. test strategy)
 src/project_planner/
@@ -341,7 +359,7 @@ Full results for 1k, 10k and 50k tasks are in [`docs/performance.md`](docs/perfo
 
 - [`docs/api.md`](docs/api.md): Python API reference and the error and issue codes.
 - [`docs/csv_format.md`](docs/csv_format.md): CSV import/export format.
-- [`docs/decisions.md`](docs/decisions.md): every resolved design decision (D1–D15).
+- [`docs/decisions.md`](docs/decisions.md): every resolved design decision (D1–D28).
 - [`docs/performance.md`](docs/performance.md): benchmark results and hotspots.
 - [`docs/review_spec_conformance.md`](docs/review_spec_conformance.md) and [`docs/review_code.md`](docs/review_code.md): independent reviews and their findings.
 - [`docs/contracts.md`](docs/contracts.md): internal module contracts, for contributors.

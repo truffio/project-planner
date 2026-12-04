@@ -135,27 +135,27 @@ flowchart LR
 
 | ID | Title | Workstream | Wave | Depends on | Model | Effort | Features | Test objectives |
 |---|---|---|---|---|---|---|---|---|
-| T01 | Plan-file format v0.1, loaded-plan model and fixtures | WS0 Contract | 0 | — | Opus 5.5 | high | #3, #5, #6, #8, #9, #10, #12, #13, #15, #17, #37, #38 | — |
-| T02 | Viewer snapshot contract | WS0 Contract | 0 | — | Opus 5.5 | high | #16, #18, #21, #22, #23, #24, #25, #26, #27, #28, #31, #32, #33, #34, #35, #42, #43 | — |
-| T03 | Tolerant plan loader and checker | WS1 Plan files | 1 | T01 | Opus 5.5 | high | #3, #4, #5, #8, #9, #10, #11, #15, #17 | #45, #46, #47, #49, #50, #51, #55, #59, #61, #64, #67, #73, #79 |
-| T04 | Requirements, deliverables and structures | WS1 Plan files | 1 | T01 | Sonnet 5.5 | high | #6, #12, #13 | #56, #57, #58, #70, #71 |
-| T05 | Sprint layer: series, capacity, placements and forecast | WS2 Sprints | 1 | T01 | Opus 5.5 | xhigh | #37, #38, #39, #40, #41 | #115, #116, #118, #119, #120, #121, #122, #123, #124, #125 |
-| T06 | Live service: watch, recalculate, push | WS3 Service | 1 | T02 | Opus 5.5 | high | #16, #21, #25 | #75, #76, #86, #87, #94, #95 |
-| T07 | Viewer shell and shared components | WS4 Viewer | 1 | T02 | Sonnet 5.5 | high | #21, #24, #26, #30, #34 | #96, #97 |
-| T08 | Retire SQLite, CSV and the workspace API | WS5 Cleanup | 1 | — | Sonnet 5.5 | medium | — | — |
-| T09 | Snapshot builder and plan analysis | WS1 Plan files | 2 | T02, T03, T04, T05 | Opus 5.5 | high | #11, #16, #18, #19, #34, #35, #42 | #60, #63, #65, #66, #68, #69, #72, #74, #77, #78, #80, #81, #82, #83, #84, #85, #112, #113 |
-| T10 | Command line: planner check and planner view | WS3 Service | 2 | T03, T06 | Sonnet 5.5 | medium | #4, #21 | #49, #50 |
-| T11 | Main view: WBS, Gantt, scrolling, zoom and find | WS4 Viewer | 2 | T07 | Opus 5.5 | high | #22, #23, #29, #30, #33, #42 | #89, #90, #91, #92, #101, #102, #103, #104, #108, #109, #117, #126 |
-| T12 | Columns, details, project info and states | WS4 Viewer | 2 | T07 | Sonnet 5.5 | high | #21, #27, #31, #32, #34 | #52, #53, #54, #88, #98, #105, #106, #107, #110, #111 |
-| T13 | Loading per person and team loading views | WS4 Viewer | 2 | T07 | Sonnet 5.5 | high | #18, #35 | #80, #81, #112, #113, #114 |
-| T14 | Requirements tree view | WS4 Viewer | 2 | T07 | Sonnet 5.5 | medium | #28 | #99, #100 |
-| T15 | Sprint board | WS4 Viewer | 2 | T07 | Sonnet 5.5 | high | #37, #40, #41, #43 | #116, #122, #124, #127, #128 |
-| T16 | Performance benchmarks | WS6 Tests | 3 | T09, T10 | Sonnet 5.5 | medium | #8, #16 | #62, #75 |
-| T17 | Integration: service, builder and viewer as one package | Coordinator | 3 | T06, T09, T10, T11, T12, T13, T14, T15 | Opus 5.5 | high | #16, #21, #25 | #75, #86, #94, #95 |
-| T18 | Python acceptance suite (user-story procedures) | WS6 Tests | 3 | T09 | Sonnet 5.5 | high | #3, #4, #5, #6, #8, #9, #10, #11, #12, #13, #15, #17, #18, #19, #35, #37, #38, #39, #40, #41 | #45, #46, #47, #48, #51, #55, #56, #57, #58, #59, #60, #61, #63, #64, #65, #66, #67, #68, #70, #71, #72, #73, #74, #77, #78, #79, #81, #82, #83, #84, #85, #113, #115, #118, #119, #120, #121, #123, #124, #125 |
-| T19 | Browser user-story tests (Playwright) | WS6 Tests | 4 | T17 | Sonnet 5.5 | high | #4, #5, #11, #16, #18, #21, #22, #23, #24, #25, #26, #27, #28, #29, #30, #31, #32, #33, #34, #35, #37, #40, #41, #42, #43 | #52, #53, #54, #69, #76, #80, #86, #87, #88, #89, #90, #91, #92, #93, #94, #95, #96, #97, #98, #99, #100, #101, #102, #103, #104, #105, #106, #107, #108, #109, #110, #111, #112, #114, #116, #117, #122, #126, #127, #128 |
-| T20 | Format guide, README and agent instructions | WS7 Docs | 4 | T17 | Sonnet 5.5 | medium | #3, #4 | #44 |
-| T21 | Owner review and release | Coordinator | 5 | T18, T19, T20, T16 | Opus 5.5 | high | — | #44, #48, #90, #109 |
+| T01 ([#130](https://github.com/truffio/project-planner/issues/130)) | Plan-file format v0.1, loaded-plan model and fixtures | WS0 Contract | 0 | — | Opus 5.5 | high | #3, #5, #6, #8, #9, #10, #12, #13, #15, #17, #37, #38 | — |
+| T02 ([#131](https://github.com/truffio/project-planner/issues/131)) | Viewer snapshot contract | WS0 Contract | 0 | — | Opus 5.5 | high | #16, #18, #21, #22, #23, #24, #25, #26, #27, #28, #31, #32, #33, #34, #35, #42, #43 | — |
+| T03 ([#132](https://github.com/truffio/project-planner/issues/132)) | Tolerant plan loader and checker | WS1 Plan files | 1 | T01 | Opus 5.5 | high | #3, #4, #5, #8, #9, #10, #11, #15, #17 | #45, #46, #47, #49, #50, #51, #55, #59, #61, #64, #67, #73, #79 |
+| T04 ([#133](https://github.com/truffio/project-planner/issues/133)) | Requirements, deliverables and structures | WS1 Plan files | 1 | T01 | Sonnet 5.5 | high | #6, #12, #13 | #56, #57, #58, #70, #71 |
+| T05 ([#134](https://github.com/truffio/project-planner/issues/134)) | Sprint layer: series, capacity, placements and forecast | WS2 Sprints | 1 | T01 | Opus 5.5 | xhigh | #37, #38, #39, #40, #41 | #115, #116, #118, #119, #120, #121, #122, #123, #124, #125 |
+| T06 ([#135](https://github.com/truffio/project-planner/issues/135)) | Live service: watch, recalculate, push | WS3 Service | 1 | T02 | Opus 5.5 | high | #16, #21, #25 | #75, #76, #86, #87, #94, #95 |
+| T07 ([#136](https://github.com/truffio/project-planner/issues/136)) | Viewer shell and shared components | WS4 Viewer | 1 | T02 | Sonnet 5.5 | high | #21, #24, #26, #30, #34 | #96, #97 |
+| T08 ([#137](https://github.com/truffio/project-planner/issues/137)) | Retire SQLite, CSV and the workspace API | WS5 Cleanup | 1 | — | Sonnet 5.5 | medium | — | — |
+| T09 ([#138](https://github.com/truffio/project-planner/issues/138)) | Snapshot builder and plan analysis | WS1 Plan files | 2 | T02, T03, T04, T05 | Opus 5.5 | high | #11, #16, #18, #19, #34, #35, #42 | #60, #63, #65, #66, #68, #69, #72, #74, #77, #78, #80, #81, #82, #83, #84, #85, #112, #113 |
+| T10 ([#139](https://github.com/truffio/project-planner/issues/139)) | Command line: planner check and planner view | WS3 Service | 2 | T03, T06 | Sonnet 5.5 | medium | #4, #21 | #49, #50 |
+| T11 ([#140](https://github.com/truffio/project-planner/issues/140)) | Main view: WBS, Gantt, scrolling, zoom and find | WS4 Viewer | 2 | T07 | Opus 5.5 | high | #22, #23, #29, #30, #33, #42 | #89, #90, #91, #92, #101, #102, #103, #104, #108, #109, #117, #126 |
+| T12 ([#141](https://github.com/truffio/project-planner/issues/141)) | Columns, details, project info and states | WS4 Viewer | 2 | T07 | Sonnet 5.5 | high | #21, #27, #31, #32, #34 | #52, #53, #54, #88, #98, #105, #106, #107, #110, #111 |
+| T13 ([#142](https://github.com/truffio/project-planner/issues/142)) | Loading per person and team loading views | WS4 Viewer | 2 | T07 | Sonnet 5.5 | high | #18, #35 | #80, #81, #112, #113, #114 |
+| T14 ([#143](https://github.com/truffio/project-planner/issues/143)) | Requirements tree view | WS4 Viewer | 2 | T07 | Sonnet 5.5 | medium | #28 | #99, #100 |
+| T15 ([#144](https://github.com/truffio/project-planner/issues/144)) | Sprint board | WS4 Viewer | 2 | T07 | Sonnet 5.5 | high | #37, #40, #41, #43 | #116, #122, #124, #127, #128 |
+| T16 ([#145](https://github.com/truffio/project-planner/issues/145)) | Performance benchmarks | WS6 Tests | 3 | T09, T10 | Sonnet 5.5 | medium | #8, #16 | #62, #75 |
+| T17 ([#146](https://github.com/truffio/project-planner/issues/146)) | Integration: service, builder and viewer as one package | Coordinator | 3 | T06, T09, T10, T11, T12, T13, T14, T15 | Opus 5.5 | high | #16, #21, #25 | #75, #86, #94, #95 |
+| T18 ([#147](https://github.com/truffio/project-planner/issues/147)) | Python acceptance suite (user-story procedures) | WS6 Tests | 3 | T09 | Sonnet 5.5 | high | #3, #4, #5, #6, #8, #9, #10, #11, #12, #13, #15, #17, #18, #19, #35, #37, #38, #39, #40, #41 | #45, #46, #47, #48, #51, #55, #56, #57, #58, #59, #60, #61, #63, #64, #65, #66, #67, #68, #70, #71, #72, #73, #74, #77, #78, #79, #81, #82, #83, #84, #85, #113, #115, #118, #119, #120, #121, #123, #124, #125 |
+| T19 ([#148](https://github.com/truffio/project-planner/issues/148)) | Browser user-story tests (Playwright) | WS6 Tests | 4 | T17 | Sonnet 5.5 | high | #4, #5, #11, #16, #18, #21, #22, #23, #24, #25, #26, #27, #28, #29, #30, #31, #32, #33, #34, #35, #37, #40, #41, #42, #43 | #52, #53, #54, #69, #76, #80, #86, #87, #88, #89, #90, #91, #92, #93, #94, #95, #96, #97, #98, #99, #100, #101, #102, #103, #104, #105, #106, #107, #108, #109, #110, #111, #112, #114, #116, #117, #122, #126, #127, #128 |
+| T20 ([#149](https://github.com/truffio/project-planner/issues/149)) | Format guide, README and agent instructions | WS7 Docs | 4 | T17 | Sonnet 5.5 | medium | #3, #4 | #44 |
+| T21 ([#150](https://github.com/truffio/project-planner/issues/150)) | Owner review and release | Coordinator | 5 | T18, T19, T20, T16 | Opus 5.5 | high | — | #44, #48, #90, #109 |
 
 Model and effort mix: Opus 5.5 high ×8, Opus 5.5 xhigh ×1, Sonnet 5.5 high ×7, Sonnet 5.5 medium ×5. Reasons are on each task issue.
 

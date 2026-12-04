@@ -30,7 +30,7 @@ import { useTimeArea } from './useTimeArea'
 defineProps<{ viewId?: string }>()
 
 const { snapshot, selection, prefs } = useAppContext()
-const { axis, width, height, scrollLeft, visibleRange, onFooterScroll } = useTimeArea()
+const { axis, footerSpacer, width, height, scrollLeft, visibleRange, onFooterScroll } = useTimeArea()
 
 const GUTTER = 44 // y-axis labels
 const TOP_PAD = 22 // room for the value labels above the tallest bar
@@ -301,7 +301,7 @@ const summaryTitle = computed(() => (pinned.value ? bucketLabel(pinned.value, sc
           <div class="footer-row">
             <TimeFooter>
               <div ref="footerScroll" class="hscroll" data-testid="loading-scrollbar" @scroll="onFooterScroll">
-                <div :style="{ width: `${axis.width}px`, height: '1px' }" />
+                <div :style="{ width: `${footerSpacer}px`, height: '1px' }" />
               </div>
             </TimeFooter>
           </div>

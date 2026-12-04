@@ -24,7 +24,7 @@ import { useTimeArea } from './useTimeArea'
 defineProps<{ viewId?: string }>()
 
 const { snapshot, prefs } = useAppContext()
-const { axis, width, height, scrollLeft, visibleRange, onFooterScroll } = useTimeArea()
+const { axis, footerSpacer, width, height, scrollLeft, visibleRange, onFooterScroll } = useTimeArea()
 
 const GUTTER = 76
 const TOP_PAD = 34 // room for the peak label above the tallest bar
@@ -224,7 +224,7 @@ function setMeasure(m: Measure): void {
         <div class="footer-row">
           <TimeFooter>
             <div ref="footerScroll" class="hscroll" data-testid="team-scrollbar" @scroll="onFooterScroll">
-              <div :style="{ width: `${axis.width}px`, height: '1px' }" />
+              <div :style="{ width: `${footerSpacer}px`, height: '1px' }" />
             </div>
           </TimeFooter>
         </div>

@@ -20,7 +20,7 @@ planner = "project_planner.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-project_planner = ["py.typed"]
+project_planner = ["py.typed", "planfiles/schema/*.json", "service/static/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

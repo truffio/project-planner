@@ -6,6 +6,7 @@ import dataclasses
 import decimal
 import pickle
 import subprocess
+from pathlib import Path
 import sys
 from collections.abc import Iterator
 from decimal import Decimal as D

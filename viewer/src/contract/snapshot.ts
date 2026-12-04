@@ -63,6 +63,8 @@ export interface Provenance {
   /** Who proposed or confirmed the value, e.g. 'agent/claude' or 'owner'. */
   by?: string | null;
   on?: IsoDate | null;
+  /** Free text recorded with the value (reasoning, assumption behind an estimate). */
+  note?: string | null;
 }
 
 /**
@@ -240,7 +242,10 @@ export interface Sizing {
  */
 export interface Need {
   role: string;
+  /** Number of people, as entered. */
   count: DecimalString;
+  /** Allocation of each person, as entered; absent = 100. */
+  percent?: DecimalString;
   provenance?: Provenance;
 }
 
@@ -509,15 +514,18 @@ export interface Card {
   forecast: boolean;
 }
 
-/** One cell of the board grid (track × sprint). */
+/**
+ * One cell of the board grid (track × sprint). start / finish are null when the series has no dates
+ * (its predecessors cannot be scheduled); such a sprint has no bar.
+ */
 export interface Sprint {
   id: string;
   label: string;
   track: string;
   /** 1-based position in its track. */
   index: number;
-  start: IsoDateTime;
-  finish: IsoDateTime;
+  start: IsoDateTime | null;
+  finish: IsoDateTime | null;
   working_days: DecimalString;
   capacity: DecimalString | null;
   load: DecimalString;
@@ -585,7 +593,10 @@ export interface Sprints {
   backlog: BacklogItem[];
 }
 
-/** An entry not used as written, and what was done instead. */
+/**
+ * An entry not used as written and what was done instead, or (fallback reported) a warning about an
+ * entry used as written.
+ */
 export interface Problem {
   code: string;
   file: string;
@@ -599,7 +610,13 @@ export interface Problem {
   /** What is wrong, in plain words. */
   message: string;
   expected: string | null;
-  fallback: "left_out" | "default_used";
+  /**
+   * left_out: the entry is not used; default_used: its documented default is used instead;
+   * reported: the entry is used as written and only reported (a warning, e.g. a source without a
+   * reference). Only left_out and default_used count in totals.counts.not_shown and make the plan
+   * incomplete.
+   */
+  fallback: "left_out" | "default_used" | "reported";
   /** What was done instead, e.g. 'dependency ignored', 'default of 8 h used until fixed'. */
   fallback_text: string;
 }

@@ -1,9 +1,9 @@
-"""STUB snapshot builder -- a stand-in until the real builder (T09) is wired in (T17).
+"""STUB snapshot builder -- for tests only; the service uses the real builder by default.
 
 It does **not** read the plan. It returns the contract example ``contract/examples/
 renovation.json`` for a folder with a ``plan.yaml`` and ``empty.json`` for a folder without
-one, with ``meta`` adjusted (folder, fingerprint of the folder's files, time). Remove the
-default once ``project_planner.snapshot.build`` exists.
+one, with ``meta`` adjusted (folder, fingerprint of the folder's files, time). Useful where a
+test needs a known, fast snapshot without real plan files (source checkout only).
 """
 
 from __future__ import annotations

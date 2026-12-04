@@ -164,7 +164,9 @@ def _inputs(ctx: Context, node: WbsNode, assignment_ids: list[str]) -> RowInputs
     out: RowInputs = {"sizing": sizing}
     needs: list[Need] = []
     for n in ctx.plan.needs_for(node.id):
-        need: Need = {"role": n.role, "count": dec(n.fte, UNIT)}
+        need: Need = {"role": n.role, "count": str(n.count)}
+        if n.percent != Decimal(100):
+            need["percent"] = dec(n.percent, UNIT)
         p = provenance_dict(n.provenance)
         if p is not None:
             need["provenance"] = p

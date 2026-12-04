@@ -187,9 +187,10 @@ def _check(folder: Path) -> None:
         assert d["pred"] in rows and d["succ"] in rows
     n = len(s["team"]["named"])
     assert all(len(p["avg"]) == n for p in s["loading"]["people"])
-    assert s["totals"]["counts"]["not_shown"] == len(s["problems"])
+    not_shown = [p for p in s["problems"] if p["fallback"] != "reported"]
+    assert s["totals"]["counts"]["not_shown"] == len(not_shown)
     if s["meta"]["state"] == "ready":
-        assert not s["gaps"] and not s["problems"]
+        assert not s["gaps"] and not not_shown
         assert s["totals"]["finish_complete"] and s["totals"]["cost_complete"]
 
 

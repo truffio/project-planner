@@ -13,8 +13,8 @@ import uvicorn
 from starlette.applications import Starlette
 
 from .app import create_app
+from .builder import default_build_snapshot
 from .core import BuildSnapshot, PlanService
-from .stub import stub_build_snapshot
 
 __all__ = ["DEFAULT_PORT", "PlannerServer", "bind_socket", "serve"]
 
@@ -85,7 +85,7 @@ def serve(
     port: int = DEFAULT_PORT,
     open_browser: bool = True,
     *,
-    build_snapshot: BuildSnapshot = stub_build_snapshot,
+    build_snapshot: BuildSnapshot = default_build_snapshot,
     log_level: str = "warning",
 ) -> None:
     """Serve the viewer for ``folder`` until Ctrl+C.

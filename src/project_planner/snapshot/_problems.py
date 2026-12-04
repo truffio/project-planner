@@ -6,8 +6,11 @@ left out or default used), once each, in file / line order, with a plain-languag
 ``fallback_text``. Problems reported only for information (``fallback`` ``None``: a
 provenance without ``ref`` or ``by``, the members of a dependency loop besides the one
 whose dependency was cut, a series starting before the project...) are not entries
-left out: they stay in ``planner check`` and, where they concern an item, explain its
-flags (``cycle``, ``start_moved``) instead.
+left out. Those of severity *warning* are listed too, with fallback ``reported`` (the
+value is used as written; contract change of T17), so the owner sees them; they do not
+count as "not shown" and do not make the plan incomplete. The others (errors and
+information) explain an item's flags (``cycle``, ``start_moved``) and stay in
+``planner check``.
 """
 
 from __future__ import annotations
@@ -15,10 +18,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 
-from project_planner.planfiles.model import Fallback, Problem, ProblemCode
+from project_planner.planfiles.model import Fallback, Problem, ProblemCode, Severity
 from project_planner.snapshot.types import Problem as ProblemDict
 
-__all__ = ["fallback_text", "not_used", "problem_dict"]
+__all__ = ["fallback_text", "listed", "not_used", "problem_dict"]
 
 _DEFAULTS = {
     "hours_per_day": "default of 8 h used until fixed",
@@ -74,6 +77,8 @@ _QUOTED = re.compile(r"(?:^|[\s(])'([^'\n]*)'(?=$|[\s,;:.)])")
 
 def fallback_text(problem: Problem) -> str:
     """What was done instead, in a few words (``"dependency left out"``)."""
+    if problem.fallback is None:
+        return "used as written"
     if problem.code in _CODE_TEXT:
         return _CODE_TEXT[problem.code]
     field = problem.field or ""
@@ -106,7 +111,13 @@ def problem_dict(problem: Problem, names: Mapping[str, str]) -> ProblemDict:
         "value": _value(problem.message),
         "message": problem.message,
         "expected": problem.expected,
-        "fallback": "default_used" if problem.fallback is Fallback.DEFAULT_USED else "left_out",
+        "fallback": (
+            "reported"
+            if problem.fallback is None
+            else "default_used"
+            if problem.fallback is Fallback.DEFAULT_USED
+            else "left_out"
+        ),
         "fallback_text": fallback_text(problem),
     }
 
@@ -117,11 +128,21 @@ def not_used(problems: Iterable[Problem]) -> list[Problem]:
     Two problems are the same when they have the same code, place, item, field and
     message (layers may report one entry twice).
     """
+    return _unique(p for p in problems if p.fallback is not None)
+
+
+def listed(problems: Iterable[Problem]) -> list[Problem]:
+    """The snapshot's ``problems``: entries not used, plus warnings about values kept as
+    written (fallback ``reported``), de-duplicated, in :meth:`Problem.sort_key` order."""
+    return _unique(
+        p for p in problems if p.fallback is not None or p.severity is Severity.WARNING
+    )
+
+
+def _unique(problems: Iterable[Problem]) -> list[Problem]:
     seen: set[tuple[object, ...]] = set()
     out: list[Problem] = []
     for p in problems:
-        if p.fallback is None:
-            continue
         key = (p.code, p.file, p.line, p.item_id, p.field, p.message)
         if key in seen:
             continue

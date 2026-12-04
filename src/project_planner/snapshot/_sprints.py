@@ -7,9 +7,8 @@ contract: ``sprints.series`` (summary figures, tracks, the track x sprint grid),
 prefixed with the series.
 
 A sprint whose series has no dates (its predecessors cannot be scheduled) has no
-start or finish; the contract requires both for a grid cell and a bar, so such
-sprints are not listed (the series and its tracks still are, with ``start`` /
-``finish`` null and the series flagged by its rollup).
+start or finish: its grid cell is listed with ``start`` / ``finish`` null (capacity
+and load still shown), but it has no bar, since a bar cannot be drawn without dates.
 
 A backlog item that cannot be forecast because its track has no people carries the
 sprint layer's ``no_team`` flag as a *warning*: the missing input (the people) is the
@@ -40,17 +39,15 @@ from project_planner.sprints.model import SprintResult
 __all__ = ["sprint_parts"]
 
 
-def _sprint(s: SprintResult) -> Sprint | None:
-    if s.start is None or s.finish is None:
-        return None
+def _sprint(s: SprintResult) -> Sprint:
     cards: list[Card] = [{"item": c.item_id, "forecast": c.forecast} for c in s.cards]
     return {
         "id": s.id,
         "label": s.id,
         "track": s.track_id,
         "index": s.index,
-        "start": fmt_datetime(s.start),
-        "finish": fmt_datetime(s.finish),
+        "start": fmt_datetime(s.start) if s.start is not None else None,
+        "finish": fmt_datetime(s.finish) if s.finish is not None else None,
         "working_days": dec(s.working_days, DAYS),
         "capacity": dec(s.capacity, DAYS) if s.capacity is not None else None,
         "load": dec(s.load, DAYS),
@@ -61,7 +58,9 @@ def _sprint(s: SprintResult) -> Sprint | None:
     }
 
 
-def _bar(cell: Sprint) -> Bar:
+def _bar(cell: Sprint) -> Bar | None:
+    if cell["start"] is None or cell["finish"] is None:
+        return None
     return {
         "row": cell["track"],
         "sprint": cell["id"],
@@ -102,10 +101,10 @@ def _series(ctx: Context) -> tuple[list[SprintSeries], list[Bar]]:
         cells: list[Sprint] = []
         for s in res.sprints:
             cell = _sprint(s)
-            if cell is not None:
-                cells.append(cell)
-                if cell["track"] in ctx.row_ids:
-                    bars.append(_bar(cell))
+            cells.append(cell)
+            bar = _bar(cell) if cell["track"] in ctx.row_ids else None
+            if bar is not None:
+                bars.append(bar)
         out.append(
             {
                 "id": res.id,

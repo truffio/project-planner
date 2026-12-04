@@ -37,9 +37,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .builder import default_build_snapshot
 from .gitinfo import GitLocation, LastChangeInfo, find_git, last_commit, read_branch
 from .placeholder import placeholder_snapshot
-from .stub import stub_build_snapshot
 from .watch import ChangeBatch, FolderWatcher
 
 __all__ = [
@@ -135,7 +135,7 @@ class PlanService:
     def __init__(
         self,
         folder: str | os.PathLike[str],
-        build_snapshot: BuildSnapshot = stub_build_snapshot,
+        build_snapshot: BuildSnapshot = default_build_snapshot,
         *,
         quiet_ms: int = 200,
         max_group_ms: int = 1600,

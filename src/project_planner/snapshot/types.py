@@ -176,6 +176,8 @@ class Provenance(TypedDict):
     # Who proposed or confirmed the value, e.g. 'agent/claude' or 'owner'.
     by: NotRequired[str | None]
     on: NotRequired[IsoDate | None]
+    # Free text recorded with the value (reasoning, assumption behind an estimate).
+    note: NotRequired[str | None]
 
 
 class Flag(TypedDict):
@@ -370,7 +372,10 @@ class Need(TypedDict):
     """
 
     role: str
+    # Number of people, as entered.
     count: DecimalString
+    # Allocation of each person, as entered; absent = 100.
+    percent: NotRequired[DecimalString]
     provenance: NotRequired[Provenance]
 
 
@@ -657,15 +662,17 @@ class Card(TypedDict):
 
 
 class Sprint(TypedDict):
-    """One cell of the board grid (track × sprint)."""
+    """One cell of the board grid (track × sprint). start / finish are null when the series has no
+    dates (its predecessors cannot be scheduled); such a sprint has no bar.
+    """
 
     id: str
     label: str
     track: str
     # 1-based position in its track.
     index: int
-    start: IsoDateTime
-    finish: IsoDateTime
+    start: IsoDateTime | None
+    finish: IsoDateTime | None
     working_days: DecimalString
     capacity: DecimalString | None
     load: DecimalString
@@ -736,7 +743,9 @@ class Sprints(TypedDict):
 
 
 class Problem(TypedDict):
-    """An entry not used as written, and what was done instead."""
+    """An entry not used as written and what was done instead, or (fallback reported) a warning
+    about an entry used as written.
+    """
 
     code: str
     file: str
@@ -750,7 +759,11 @@ class Problem(TypedDict):
     # What is wrong, in plain words.
     message: str
     expected: str | None
-    fallback: Literal["left_out", "default_used"]
+    # left_out: the entry is not used; default_used: its documented default is used instead;
+    # reported: the entry is used as written and only reported (a warning, e.g. a source without a
+    # reference). Only left_out and default_used count in totals.counts.not_shown and make the plan
+    # incomplete.
+    fallback: Literal["left_out", "default_used", "reported"]
     # What was done instead, e.g. 'dependency ignored', 'default of 8 h used until fixed'.
     fallback_text: str
 

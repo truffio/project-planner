@@ -19,8 +19,8 @@ from starlette.routing import BaseRoute, Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from .builder import default_build_snapshot
 from .core import BuildSnapshot, PlanService
-from .stub import stub_build_snapshot
 
 __all__ = ["STATIC_DIR", "ReadOnlyMiddleware", "create_app"]
 
@@ -86,7 +86,7 @@ def _accepts_gzip(header: str) -> bool:
 
 def create_app(
     folder: str | os.PathLike[str],
-    build_snapshot: BuildSnapshot = stub_build_snapshot,
+    build_snapshot: BuildSnapshot = default_build_snapshot,
     *,
     static_dir: str | os.PathLike[str] | None = None,
     ping_interval: float = 15.0,
@@ -96,9 +96,10 @@ def create_app(
 ) -> Starlette:
     """Build the read-only viewer app for ``folder``.
 
-    ``build_snapshot(folder) -> dict`` computes a snapshot (default: the STUB builder until
-    T09/T17). The :class:`PlanService` is ``app.state.service``; it starts with the app's
-    lifespan and stops (watcher, worker, event streams) when the app shuts down.
+    ``build_snapshot(folder) -> dict`` computes a snapshot (default: the real builder,
+    :func:`project_planner.snapshot.build_snapshot`). The :class:`PlanService` is
+    ``app.state.service``; it starts with the app's lifespan and stops (watcher, worker,
+    event streams) when the app shuts down.
     """
     service = PlanService(
         folder,

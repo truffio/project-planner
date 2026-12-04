@@ -17,6 +17,8 @@ FORBIDDEN = (
     "project_planner.services",
     "project_planner.notebook",
     "tkinter",
+    "yaml",
+    "starlette",
     "pandas",
 )
 ENGINE_DIR = Path(engine_pkg.__file__).parent

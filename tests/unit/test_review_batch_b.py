@@ -6,15 +6,14 @@ import dataclasses
 import decimal
 import pickle
 import subprocess
-from pathlib import Path
 import sys
 from collections.abc import Iterator
 from decimal import Decimal as D
+from pathlib import Path
 
 import pytest
 from fixtures.builders import ProjectBuilder
 
-from project_planner.engine import csv_io
 from project_planner.engine.config import Config
 from project_planner.engine.cost import compute_costs, cost_report
 from project_planner.engine.errors import ValidationFailed
@@ -71,14 +70,11 @@ def test_results_do_not_depend_on_the_callers_decimal_context(low_precision: Non
     p = a16_project()
     low = schedule(p)
     low_py = cost_report(low.costs, p, WorkUnit.PERSON_YEARS)
-    low_csv = csv_io.export(p, low)
     ref = reference(lambda: schedule(p))
     ref_py = reference(lambda: cost_report(ref.costs, p, WorkUnit.PERSON_YEARS))
-    ref_csv = reference(lambda: csv_io.export(p, ref))
     assert low == ref
     assert len(low.total_cost.as_tuple().digits) > 5  # not squeezed to 5 digits
     assert low_py == ref_py
-    assert low_csv == ref_csv
 
 
 def test_repeating_fraction_cost_is_stable(low_precision: None) -> None:

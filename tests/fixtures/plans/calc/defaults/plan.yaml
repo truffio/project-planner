@@ -1,0 +1,7 @@
+# No calendar, currency or cost report unit: every default applies and is marked as such.
+format: "0.1"
+project: {id: DEFAULTS, name: "All defaults", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+wbs:
+  - {id: T1, name: One-day task, duration: 1d, people: [P-ALICE]}

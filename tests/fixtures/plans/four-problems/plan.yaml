@@ -1,0 +1,29 @@
+# Four seeded problems: a duplicate ID, an unknown reference, a negative duration
+# and an unknown unit. Everything else is valid.
+format: "0.1"
+project: {id: FOUR, name: Shed repair, start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 50}
+wbs:
+  - id: G-SHED
+    name: Shed
+    items:
+      - id: T-ROOF
+        name: Fix the roof
+        duration: 2d
+        people: [P-ALICE]
+      - id: T-ROOF
+        name: Fix the roof again
+        duration: 1d
+      - id: T-DOOR
+        name: Rehang the door
+        duration: 1d
+        people: [P-ALICE]
+        after: [T-HINGES]
+      - id: T-FLOOR
+        name: Replace the floor
+        duration: -2d
+      - id: T-PAINT
+        name: Paint
+        duration: 6m
+        after: [T-ROOF]

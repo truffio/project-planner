@@ -1,0 +1,406 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/truffio/project-planner/planfiles/0.1/planfiles.schema.json",
+  "title": "Plan files, format 0.1",
+  "description": "JSON Schema of the YAML plan files (docs/format/reference.md). The document root validates plan.yaml; $defs wbsFile, backlogFile and sprintsFile validate wbs/*.yaml, backlog.yaml and sprints.yaml. YAML is checked as its JSON data model: dates and times are strings (use project_planner.planfiles.schema.load_yaml_as_json). The schema checks shapes, types, units and ranges; IDs being unique and references existing are checked by the loader.",
+  "$ref": "#/$defs/planFile",
+  "$defs": {
+    "id": {
+      "description": "Stable ID: letters, digits, '_', '.', '-'; starts with a letter or digit. Unique across the plan folder.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "idList": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "text": {"type": "string"},
+    "date": {
+      "description": "ISO date, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "timeQty": {
+      "description": "Non-negative duration or effort with its unit: hours (h, hour, hours) or days (d, day, days). Examples: '40h', '5d', '2.5 days'.",
+      "type": "string",
+      "pattern": "^\\s*[0-9]+(\\.[0-9]+)?\\s*(h|hour|hours|d|day|days)\\s*$"
+    },
+    "lag": {
+      "description": "Signed offset in working time: '2d', '-1d', '+4h', '-0.5d'.",
+      "type": "string",
+      "pattern": "^\\s*[+-]?[0-9]+(\\.[0-9]+)?\\s*(h|hour|hours|d|day|days)\\s*$"
+    },
+    "estimate": {
+      "description": "Backlog estimate in person-days (pd, or d) or person-hours (h): '16pd', '84h'.",
+      "type": "string",
+      "pattern": "^\\s*[0-9]+(\\.[0-9]+)?\\s*(pd|d|h)\\s*$"
+    },
+    "percent": {
+      "description": "Allocation in percent, > 0 (80 means 80%). The upper bound (default 100) is the toolkit's setting, checked by the loader.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "provenance": {
+      "description": "Where a value comes from. source needs ref; proposed and confirmed need by.",
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["source", "proposed", "confirmed"]},
+        "ref": {"type": "string", "minLength": 1},
+        "quote": {"type": "string"},
+        "by": {"type": "string", "minLength": 1},
+        "date": {"$ref": "#/$defs/date"},
+        "note": {"type": "string"}
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "source"}}}, "then": {"required": ["ref"]}},
+        {
+          "if": {"properties": {"kind": {"enum": ["proposed", "confirmed"]}}},
+          "then": {"required": ["by"]}
+        }
+      ]
+    },
+    "provenanceMap": {
+      "description": "Field name as written (or 'item' for the whole item) -> provenance.",
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/provenance"}
+    },
+    "structureTags": {
+      "description": "Structure ID -> tag. At most one tag per structure (D42).",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "dependency": {
+      "description": "A predecessor: its ID (finish-to-start, no lag) or a mapping.",
+      "oneOf": [
+        {"$ref": "#/$defs/id"},
+        {
+          "type": "object",
+          "required": ["item"],
+          "additionalProperties": false,
+          "properties": {
+            "item": {"$ref": "#/$defs/id"},
+            "type": {"enum": ["FS", "SS", "FF", "SF"]},
+            "lag": {"$ref": "#/$defs/lag"},
+            "provenance": {"$ref": "#/$defs/provenance"}
+          }
+        }
+      ]
+    },
+    "dependencyList": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/dependency"}
+    },
+    "personEntry": {
+      "description": "A person on a task or track: their ID (100%) or a mapping.",
+      "oneOf": [
+        {"$ref": "#/$defs/id"},
+        {
+          "type": "object",
+          "required": ["person"],
+          "additionalProperties": false,
+          "properties": {
+            "person": {"$ref": "#/$defs/id"},
+            "percent": {"$ref": "#/$defs/percent"},
+            "provenance": {"$ref": "#/$defs/provenance"}
+          }
+        }
+      ]
+    },
+    "need": {
+      "description": "Staffing need: count people of a role, each at percent. Never capacity (D42).",
+      "type": "object",
+      "required": ["role"],
+      "additionalProperties": false,
+      "properties": {
+        "role": {"type": "string", "minLength": 1},
+        "count": {"type": "integer", "minimum": 1},
+        "percent": {"$ref": "#/$defs/percent"},
+        "provenance": {"$ref": "#/$defs/provenance"}
+      }
+    },
+    "wbsItem": {
+      "description": "A WBS group, task or milestone. type defaults to group when items is present, else task.",
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "type": {"enum": ["group", "task", "milestone"]},
+        "objective": {"type": "string"},
+        "description": {"type": "string"},
+        "duration": {"$ref": "#/$defs/timeQty"},
+        "effort": {"$ref": "#/$defs/timeQty"},
+        "people": {"type": "array", "items": {"$ref": "#/$defs/personEntry"}},
+        "needs": {"type": "array", "items": {"$ref": "#/$defs/need"}},
+        "after": {"$ref": "#/$defs/dependencyList"},
+        "requirements": {"$ref": "#/$defs/idList"},
+        "structure": {"$ref": "#/$defs/structureTags"},
+        "provenance": {"$ref": "#/$defs/provenanceMap"},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/wbsItem"}}
+      },
+      "not": {"required": ["duration", "effort"]},
+      "allOf": [
+        {
+          "if": {"required": ["items"]},
+          "then": {"properties": {"type": {"const": "group"}}}
+        },
+        {
+          "if": {
+            "anyOf": [
+              {"required": ["items"]},
+              {"required": ["type"], "properties": {"type": {"const": "group"}}}
+            ]
+          },
+          "then": {
+            "properties": {
+              "duration": false,
+              "effort": false,
+              "people": false,
+              "needs": false,
+              "after": false,
+              "requirements": false
+            }
+          }
+        },
+        {
+          "if": {"required": ["type"], "properties": {"type": {"const": "milestone"}}},
+          "then": {
+            "properties": {
+              "duration": false,
+              "effort": false,
+              "people": false,
+              "needs": false,
+              "items": false
+            }
+          }
+        }
+      ]
+    },
+    "project": {
+      "type": "object",
+      "required": ["id", "name", "start"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "description": {"type": "string"},
+        "start": {"$ref": "#/$defs/date"},
+        "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+        "cost_report_unit": {"enum": ["person_hours", "person_days", "person_years"]}
+      }
+    },
+    "weekday": {"enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]},
+    "calendar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hours_per_day": {"type": "number", "exclusiveMinimum": 0, "maximum": 24},
+        "working_days_per_year": {"type": "integer", "minimum": 1, "maximum": 366},
+        "working_weekdays": {
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {"$ref": "#/$defs/weekday"}
+            },
+            {
+              "description": "Text form: 'Mon-Fri', 'Sun-Thu', 'Mon, Wed, Fri'.",
+              "type": "string",
+              "pattern": "^\\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(\\s*-\\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun))?(\\s*[,;\\s]\\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(\\s*-\\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun))?)*\\s*$"
+            }
+          ]
+        },
+        "workday_start": {
+          "description": "HH:MM, quoted in YAML.",
+          "type": "string",
+          "pattern": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "holidays": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {"$ref": "#/$defs/date"},
+              {
+                "type": "object",
+                "required": ["date"],
+                "additionalProperties": false,
+                "properties": {
+                  "date": {"$ref": "#/$defs/date"},
+                  "name": {"type": "string"}
+                }
+              }
+            ]
+          }
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["date", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "date": {"$ref": "#/$defs/date"},
+              "kind": {"enum": ["working", "nonworking"]},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "person": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "role": {"type": "string"},
+        "description": {"type": "string"},
+        "hourly_rate": {"type": ["number", "null"], "minimum": 0},
+        "provenance": {"$ref": "#/$defs/provenanceMap"}
+      }
+    },
+    "structure": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "deliverable": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "description": {"type": "string"},
+        "produced_by": {"$ref": "#/$defs/idList"},
+        "milestone": {"$ref": "#/$defs/id"},
+        "provenance": {"$ref": "#/$defs/provenanceMap"}
+      }
+    },
+    "track": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "description": {"type": "string"},
+        "members": {"type": "array", "items": {"$ref": "#/$defs/personEntry"}},
+        "provenance": {"$ref": "#/$defs/provenanceMap"}
+      }
+    },
+    "sprintSeries": {
+      "type": "object",
+      "required": ["id", "name", "sprint_length", "tracks"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "description": {"type": "string"},
+        "parent": {"$ref": "#/$defs/id"},
+        "sprint_length": {
+          "description": "Whole calendar weeks per sprint: '2w', '3 weeks'.",
+          "type": "string",
+          "pattern": "^\\s*[1-9][0-9]*\\s*(w|week|weeks)\\s*$"
+        },
+        "start": {"$ref": "#/$defs/date"},
+        "after": {"$ref": "#/$defs/dependencyList"},
+        "focus_factor": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "tracks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/track"}},
+        "placements": {
+          "description": "Sprint ID (track ID + number, 'A2') -> backlog item IDs placed there.",
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/idList"}
+        },
+        "provenance": {"$ref": "#/$defs/provenanceMap"}
+      },
+      "not": {"required": ["start", "after"]}
+    },
+    "backlogCommon": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "description": {"type": "string"},
+        "track": {"$ref": "#/$defs/id"},
+        "estimate": {"$ref": "#/$defs/estimate"},
+        "provenance": {"$ref": "#/$defs/provenanceMap"}
+      },
+      "not": {"required": ["estimate", "items"]}
+    },
+    "subFeature": {
+      "allOf": [{"$ref": "#/$defs/backlogCommon"}],
+      "unevaluatedProperties": false
+    },
+    "feature": {
+      "allOf": [{"$ref": "#/$defs/backlogCommon"}],
+      "properties": {
+        "items": {"type": "array", "items": {"$ref": "#/$defs/subFeature"}}
+      },
+      "unevaluatedProperties": false
+    },
+    "epic": {
+      "allOf": [{"$ref": "#/$defs/backlogCommon"}],
+      "properties": {
+        "items": {"type": "array", "items": {"$ref": "#/$defs/feature"}}
+      },
+      "unevaluatedProperties": false
+    },
+    "planFile": {
+      "description": "plan.yaml. Only format and project are required; every section may be here or in its own file.",
+      "type": "object",
+      "required": ["format", "project"],
+      "additionalProperties": false,
+      "properties": {
+        "format": {"description": "Format version of the folder.", "enum": ["0.1", 0.1]},
+        "project": {"$ref": "#/$defs/project"},
+        "calendar": {"$ref": "#/$defs/calendar"},
+        "people": {"type": "array", "items": {"$ref": "#/$defs/person"}},
+        "structures": {"type": "array", "items": {"$ref": "#/$defs/structure"}},
+        "deliverables": {"type": "array", "items": {"$ref": "#/$defs/deliverable"}},
+        "wbs": {"type": "array", "items": {"$ref": "#/$defs/wbsItem"}},
+        "backlog": {"type": "array", "items": {"$ref": "#/$defs/epic"}},
+        "sprint_series": {"type": "array", "items": {"$ref": "#/$defs/sprintSeries"}}
+      }
+    },
+    "wbsFile": {
+      "description": "wbs/*.yaml: exactly one top-level WBS item (normally a group).",
+      "$ref": "#/$defs/wbsItem"
+    },
+    "backlogFile": {
+      "description": "backlog.yaml.",
+      "type": "object",
+      "required": ["backlog"],
+      "additionalProperties": false,
+      "properties": {
+        "backlog": {"type": "array", "items": {"$ref": "#/$defs/epic"}}
+      }
+    },
+    "sprintsFile": {
+      "description": "sprints.yaml.",
+      "type": "object",
+      "required": ["sprint_series"],
+      "additionalProperties": false,
+      "properties": {
+        "sprint_series": {"type": "array", "items": {"$ref": "#/$defs/sprintSeries"}}
+      }
+    }
+  }
+}

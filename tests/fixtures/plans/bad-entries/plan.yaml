@@ -1,0 +1,26 @@
+# B13: two entries that cannot be used: a dependency on an unknown ID and a 25-hour day.
+# The rest of the plan is complete and valid.
+format: "0.1"
+project: {id: BAD, name: Loft insulation, start: 2026-10-05}
+calendar:
+  hours_per_day: 25
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 50}
+  - {id: P-BOB, name: Bob, hourly_rate: 40}
+wbs:
+  - id: G-LOFT
+    name: Loft
+    items:
+      - id: T-CLEAR
+        name: Clear the loft
+        duration: 1d
+        people: [P-BOB]
+      - id: T-INSULATE
+        name: Lay the insulation
+        effort: 4d
+        people: [P-ALICE, P-BOB]
+        after: [T-CLEAR, T-SURVEY]
+      - id: M-DONE
+        name: Loft done
+        type: milestone
+        after: [T-INSULATE]

@@ -1,0 +1,18 @@
+# Booking platform: a WBS with a sprint series of two parallel tracks, a 274 pd backlog
+# (backlog.yaml) and the series itself (sprints.yaml).
+format: "0.1"
+project:
+  id: BOOK
+  name: Booking platform
+  start: 2027-03-01
+calendar:
+  holidays:
+    - {date: 2027-05-06, name: Spring holiday}
+people:
+  - {id: P-PO, name: Priya, role: Product owner, hourly_rate: 90}
+  - {id: P-A1, name: Arun, role: Developer, hourly_rate: 80}
+  - {id: P-A2, name: Alba, role: Developer, hourly_rate: 80}
+  - {id: P-A3, name: Amir, role: Developer, hourly_rate: 75}
+  - {id: P-B1, name: Bea, role: Developer, hourly_rate: 80}
+  - {id: P-B2, name: Bruno, role: Developer, hourly_rate: 70}
+  - {id: P-QA, name: Quinn, role: Tester, hourly_rate: 65}

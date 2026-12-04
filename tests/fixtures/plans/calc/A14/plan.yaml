@@ -1,0 +1,10 @@
+# A14: a self-dependency, a dependency on an unknown ID and a three-task loop.
+format: "0.1"
+project: {id: A14, name: "A14 broken dependencies", start: 2026-10-05}
+wbs:
+  - {id: T-OK, name: Unaffected task, duration: 1d}
+  - {id: T-SELF, name: Depends on itself, duration: 1d, after: [T-SELF]}
+  - {id: T-DANGLING, name: Depends on an unknown ID, duration: 1d, after: [T-UNKNOWN]}
+  - {id: L1, name: Loop 1, duration: 1d, after: [L3]}
+  - {id: L2, name: Loop 2, duration: 1d, after: [L1]}
+  - {id: L3, name: Loop 3, duration: 1d, after: [L2]}

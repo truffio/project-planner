@@ -1,0 +1,13 @@
+# B09: a need for 2 developers before anyone is named. The two developers exist in
+# `people` but are not assigned yet; see README.md for the "after naming" edit.
+format: "0.1"
+project: {id: B09, name: "B09 needs then people", start: 2026-10-05}
+people:
+  - {id: P-DEV1, name: Dev One, role: Developer, hourly_rate: 90}
+  - {id: P-DEV2, name: Dev Two, role: Developer, hourly_rate: 70}
+wbs:
+  - id: T-CODE
+    name: Write the code
+    duration: 10d
+    needs:
+      - {role: Developer, count: 2, provenance: {kind: proposed, by: staffing-agent}}

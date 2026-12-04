@@ -1,0 +1,4 @@
+# The sprint series DEV (sprints.yaml) sits in this group.
+id: G-DEV
+name: Development
+type: group

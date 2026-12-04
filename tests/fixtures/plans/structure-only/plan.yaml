@@ -1,0 +1,46 @@
+# A plan with structure only: nested groups, tasks with objectives and descriptions,
+# milestones. No estimates, no people, no dependencies.
+format: "0.1"
+project:
+  id: SHAPE
+  name: Garden office
+  start: 2027-05-03
+wbs:
+  - id: G-DESIGN
+    name: Design
+    items:
+      - id: T-BRIEF
+        name: Write the brief
+        objective: Agree what the office must hold and how it is used.
+        description: One page; sizes, power, network, heating.
+      - id: T-DRAWINGS
+        name: Drawings
+        objective: Drawings a builder can quote from.
+      - id: M-DESIGN-OK
+        name: Design approved
+        type: milestone
+  - id: G-BUILD
+    name: Build
+    items:
+      - id: G-SHELL
+        name: Shell
+        items:
+          - id: T-BASE
+            name: Concrete base
+            objective: A level, dry base.
+            description: Includes the ducts for power and network.
+          - id: T-FRAME
+            name: Timber frame and roof
+            objective: A weathertight shell.
+      - id: G-FITOUT
+        name: Fit-out
+        items:
+          - id: T-POWER
+            name: Power and lighting
+            objective: Safe power for a desk and a heater.
+          - id: T-INSULATE
+            name: Insulation and lining
+            objective: Usable all year.
+  - id: M-READY
+    name: Office ready
+    type: milestone

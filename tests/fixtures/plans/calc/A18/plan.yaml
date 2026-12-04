@@ -1,0 +1,9 @@
+# A18: raising a rate in the file changes costs, never dates.
+format: "0.1"
+project: {id: A18, name: "A18 rate change", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+  - {id: P-BOB, name: Bob, hourly_rate: 60}
+wbs:
+  - {id: T1, name: Task 1, duration: 5d, people: [P-ALICE]}
+  - {id: T2, name: Task 2, duration: 2d, people: [P-BOB], after: [T1]}

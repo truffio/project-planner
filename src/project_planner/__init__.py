@@ -59,7 +59,7 @@ from project_planner.engine.results import (
 from project_planner.engine.schedule import level, schedule
 from project_planner.engine.validation import validate
 
-__version__ = "0.1.0"
+__version__ = "2.0.0"
 
 _FLOAT_LITERAL = re.compile(r"-?\d+(\.\d+)?")
 

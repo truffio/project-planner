@@ -47,3 +47,5 @@ ENV/
 *.key
 .claude/settings.local.json
 .claude/
+src/project_planner/service/static/
+viewer/node_modules/

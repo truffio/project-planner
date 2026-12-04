@@ -221,17 +221,32 @@ export async function startPlanner(opts: StartOptions): Promise<Plan> {
   }
 }
 
-/** The generated 10,000-task folder (tools/plan_to_yaml.py), built once per run into the temp folder. */
+/**
+ * A generated benchmark plan folder (tools/plan_to_yaml.py), made once and kept in the temp folder
+ * (several workers may ask at once: each generates into its own folder and the first to rename wins).
+ */
 export function generatedPlanFolder(tasks: number): string {
   const out = path.join(os.tmpdir(), `pp-e2e-gen-${tasks}`)
-  if (!fs.existsSync(path.join(out, 'plan.yaml'))) {
-    fs.rmSync(out, { recursive: true, force: true })
-    const r = spawnSync(pythonExe(), [path.join(repoRoot, 'tools', 'plan_to_yaml.py'), String(tasks), out, '--force'], {
-      cwd: repoRoot,
-      env: { ...process.env, PYTHONPATH: path.join(repoRoot, 'src') },
-      encoding: 'utf8',
-    })
-    if (r.status !== 0) throw new Error(`plan_to_yaml failed: ${r.stderr}${r.stdout}`)
+  if (fs.existsSync(path.join(out, '.complete'))) return out
+  const tmp = `${out}-${process.pid}-${Date.now()}`
+  const r = spawnSync(pythonExe(), [path.join(repoRoot, 'tools', 'plan_to_yaml.py'), String(tasks), tmp, '--force'], {
+    cwd: repoRoot,
+    env: { ...process.env, PYTHONPATH: path.join(repoRoot, 'src') },
+    encoding: 'utf8',
+  })
+  if (r.status !== 0) throw new Error(`plan_to_yaml failed: ${r.stderr}${r.stdout}`)
+  fs.writeFileSync(path.join(tmp, '.complete'), '')
+  try {
+    fs.renameSync(tmp, out)
+  } catch {
+    fs.rmSync(tmp, { recursive: true, force: true }) // another worker was first
   }
   return out
+}
+
+/** Remove the generated folders (end of a perf run). */
+export function removeGeneratedFolders(): void {
+  for (const e of fs.readdirSync(os.tmpdir())) {
+    if (e.startsWith('pp-e2e-gen-')) fs.rmSync(path.join(os.tmpdir(), e), { recursive: true, force: true })
+  }
 }

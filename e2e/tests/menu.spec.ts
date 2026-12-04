@@ -1,0 +1,156 @@
+import { expect, test, type ViewId } from '../helpers/fixtures'
+
+const VIEWS: { id: ViewId; label: string; digit: string; marker: string }[] = [
+  { id: 'wbs-gantt', label: 'WBS + Gantt', digit: '1', marker: 'gantt' },
+  { id: 'wbs-only', label: 'WBS only', digit: '2', marker: 'wbs-row' },
+  { id: 'gantt-only', label: 'Gantt only', digit: '3', marker: 'gantt' },
+  { id: 'loading-person', label: 'Loading per person', digit: '4', marker: 'loading-chart' },
+  { id: 'team-loading', label: 'Team loading', digit: '5', marker: 'team-chart' },
+  { id: 'requirements', label: 'Requirements', digit: '6', marker: 'req-tree' },
+  { id: 'sprint-board', label: 'Sprint board', digit: '7', marker: 'sprint-board' },
+]
+
+test.describe('sprints plan', () => {
+  test.use({ fixture: 'sprints' })
+
+  test('views (TO #96)', async ({ app, page, plan }) => {
+    plan.git('checkout', '-q', '-b', 'other')
+    plan.edit('wbs/10-inception.yaml', /name: Backlog workshop/, 'name: Backlog workshop (other)')
+    plan.git('commit', '-qam', 'other branch')
+    plan.git('checkout', '-q', 'main')
+    await app.open({ view: 'wbs-gantt' })
+
+    // Each view is reached from the View menu (labelled and checked) ...
+    await app.openMenu('view')
+    for (const v of VIEWS) await expect(page.getByTestId(`menu-item-view-${v.id}`)).toContainText(v.label)
+    await expect(page.getByTestId('menu-item-view-wbs-gantt')).toHaveAttribute('data-checked', 'true')
+    await expect(page.getByTestId('menu-view-list')).toHaveScreenshot('view-menu.png')
+    await app.closeMenus()
+    for (const v of VIEWS) {
+      await app.showView(v.id)
+      await expect(page.getByTestId(v.marker).first(), v.id).toBeVisible()
+      await app.openMenu('view')
+      await expect(page.getByTestId(`menu-item-view-${v.id}`)).toHaveAttribute('data-checked', 'true')
+      for (const other of VIEWS.filter((o) => o.id !== v.id)) {
+        await expect(page.getByTestId(`menu-item-view-${other.id}`)).toHaveAttribute('data-checked', 'false')
+      }
+      await app.closeMenus()
+    }
+
+    // ... and by its keyboard shortcut (Ctrl+1 .. Ctrl+7). The viewer's keydown handler takes them.
+    for (const v of [...VIEWS].reverse().concat(VIEWS[1]!)) {
+      await page.locator('body').click({ position: { x: 5, y: 300 } })
+      await page.keyboard.press(`Control+${v.digit}`)
+      await expect(app.body, `Ctrl+${v.digit}`).toHaveAttribute('data-view', v.id)
+      await expect(page.getByTestId(v.marker).first()).toBeVisible()
+    }
+    await app.openMenu('view')
+    await expect(page.getByTestId('menu-item-view-wbs-only')).toContainText('Ctrl+2')
+    await app.closeMenus()
+
+    // WBS only uses the full width for columns; Gantt only for the timeline.
+    await app.showView('wbs-gantt')
+    const split = await page.getByTestId('wbs-row').first().evaluate((el) => el.getBoundingClientRect().width)
+    const total = await page.getByTestId('app-body').evaluate((el) => el.getBoundingClientRect().width)
+    expect(split).toBeLessThan(total * 0.75)
+    await app.showView('wbs-only')
+    await expect(page.getByTestId('gantt')).toHaveCount(0)
+    const wide = await app.wbsRows.first().evaluate((el) => el.getBoundingClientRect().width)
+    expect(wide).toBeGreaterThan(total * 0.9)
+    // (wbs-only shows more columns than the split view)
+    expect(await page.getByTestId('wbs-column').count()).toBeGreaterThan(7)
+    await expect(page).toHaveScreenshot('wbs-only-sprints.png', { mask: app.volatile })
+    await app.showView('gantt-only')
+    await expect(app.wbsRows).toHaveCount(0)
+    await expect(page.getByTestId('wbs-column')).toHaveCount(0)
+    const gw = await page.getByTestId('gantt').evaluate((el) => el.getBoundingClientRect().width)
+    expect(gw).toBeGreaterThan(total * 0.9)
+    await expect(page).toHaveScreenshot('gantt-only-sprints.png', { mask: app.volatile })
+
+    // The chosen view is kept when the plan updates ...
+    await app.showView('team-loading')
+    plan.edit('wbs/10-inception.yaml', /name: Backlog workshop/, 'name: Backlog workshop (edited)')
+    await expect(app.chip).toHaveAttribute('data-state', /recalculating|ready|incomplete/)
+    await expect(app.chip).toContainText(/Up to date|Incomplete/)
+    await expect.poll(async () => (await plan.snapshot()).rows.find((r: any) => r.id === 'T-WORKSHOP').name).toBe('Backlog workshop (edited)')
+    await expect(app.body).toHaveAttribute('data-view', 'team-loading')
+    await expect(page.getByTestId('team-chart')).toBeVisible()
+    // ... and when the branch changes.
+    plan.git('checkout', '-q', '-f', 'main')
+    plan.git('checkout', '-q', 'other')
+    await expect(page.getByTestId('branch-chip')).toHaveText('Branch: other')
+    await expect.poll(async () => (await plan.snapshot()).rows.find((r: any) => r.id === 'T-WORKSHOP').name).toBe('Backlog workshop (other)')
+    await expect(app.chip).toContainText(/Up to date|Incomplete/)
+    await expect(app.body).toHaveAttribute('data-view', 'team-loading')
+    await expect(page.getByTestId('team-chart')).toBeVisible()
+    await app.showView('sprint-board')
+    plan.git('checkout', '-q', 'main')
+    await expect(page.getByTestId('branch-chip')).toHaveText('Branch: main')
+    await expect(app.chip).toContainText(/Up to date|Incomplete/)
+    await expect(app.body).toHaveAttribute('data-view', 'sprint-board')
+    await expect(page.getByTestId('sprint-board')).toBeVisible()
+  })
+})
+
+test.describe('renovation plan', () => {
+  test.use({ fixture: 'renovation' })
+
+  test('secondary controls (TO #97)', async ({ app, page }) => {
+    await app.open({ view: 'wbs-gantt' })
+    const item = (id: string) => page.getByTestId(`menu-item-${id}`)
+
+    // Columns...
+    await app.menu('view', 'columns')
+    await expect(page.getByTestId('columns-dialog')).toBeVisible()
+    await page.getByTestId('columns-cancel').click()
+    await expect(page.getByTestId('columns-dialog')).toHaveCount(0)
+
+    // Zoom in / out / fit.
+    await page.getByTestId('zoom-fit').click()
+    const fitted = (await app.ganttState()).pxPerDay
+    await app.menu('view', 'zoom-in')
+    await expect.poll(async () => (await app.ganttState()).pxPerDay).toBeGreaterThan(fitted)
+    const zoomed = (await app.ganttState()).pxPerDay
+    await app.menu('view', 'zoom-out')
+    await expect.poll(async () => (await app.ganttState()).pxPerDay).toBeLessThan(zoomed)
+    await app.menu('view', 'zoom-in')
+    await app.menu('view', 'zoom-fit')
+    await expect.poll(async () => (await app.ganttState()).pxPerDay).toBeCloseTo(fitted, 3)
+
+    // Collapse all / expand all.
+    const all = await app.rowIds()
+    expect(all.length).toBe(15)
+    await app.menu('view', 'collapse-all')
+    await expect.poll(() => app.wbsRows.count()).toBeLessThan(all.length)
+    const collapsed = await app.rowIds()
+    expect(collapsed.length).toBeLessThan(all.length)
+    expect(collapsed.every((id) => all.includes(id))).toBe(true)
+    const toggles = page.getByTestId('wbs-toggle')
+    expect(await toggles.evaluateAll((els) => els.every((e) => e.getAttribute('aria-expanded') === 'false'))).toBe(true)
+    await app.menu('view', 'expand-all')
+    await expect(app.wbsRows).toHaveCount(15)
+
+    // Show dependency lines: on / off, checked state follows.
+    await app.openMenu('view')
+    await expect(item('dependency-lines')).toHaveAttribute('data-checked', 'true')
+    await app.closeMenus()
+    expect((await app.items()).filter((i) => i.kind === 'dependency').length).toBeGreaterThan(0)
+    await app.menu('view', 'dependency-lines')
+    await expect.poll(async () => (await app.items()).filter((i) => i.kind === 'dependency').length).toBe(0)
+    await app.openMenu('view')
+    await expect(item('dependency-lines')).toHaveAttribute('data-checked', 'false')
+    await app.closeMenus()
+    await app.menu('view', 'dependency-lines')
+    await expect.poll(async () => (await app.items()).filter((i) => i.kind === 'dependency').length).toBeGreaterThan(0)
+
+    // In views where a control does nothing, its entry is greyed out.
+    await app.showView('requirements')
+    await app.openMenu('view')
+    for (const id of ['columns', 'zoom-in', 'zoom-out', 'zoom-fit', 'dependency-lines']) await expect(item(id), id).toBeDisabled()
+    await expect(item('expand-all')).toBeEnabled()
+    await app.closeMenus()
+    await app.showView('sprint-board')
+    await app.openMenu('view')
+    for (const id of ['columns', 'zoom-in', 'zoom-fit', 'expand-all', 'collapse-all', 'dependency-lines']) await expect(item(id), id).toBeDisabled()
+  })
+})

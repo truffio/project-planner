@@ -53,3 +53,12 @@ export function isViewId(value: unknown): value is ViewId {
 export function viewInfo(id: ViewId): ViewInfo {
   return VIEWS.find((v) => v.id === id) ?? VIEWS[0]!
 }
+
+/**
+ * The view named by the page URL (`?view=<id>`, e.g. `?view=sprint-board`), or null. Lets tests and
+ * links open a view directly; it wins over the view remembered for the folder.
+ */
+export function viewFromUrl(search: string): ViewId | null {
+  const id = new URLSearchParams(search).get('view')
+  return isViewId(id) ? id : null
+}

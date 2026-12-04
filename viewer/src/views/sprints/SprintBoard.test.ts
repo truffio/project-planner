@@ -154,44 +154,47 @@ describe('read only', () => {
 })
 
 describe('selection', () => {
-  it('selecting a card selects the item and shows its details; the backlog and card agree', async () => {
+  it('selecting a card selects the item; the backlog and card agree', async () => {
     const { wrapper, ctx } = await board()
-    expect(wrapper.find('[data-testid="item-details"]').exists()).toBe(false)
     await wrapper.get('[data-testid="card-S-DEV/A1-SF-131"]').trigger('click')
     expect(ctx.selection.selectedId.value).toBe('SF-131')
-    const details = wrapper.get('[data-testid="item-details"]')
-    expect(details.get('[data-testid="details-title"]').text()).toBe('SF-131 Patron login')
-    expect(details.get('[data-testid="details-estimate"]').text()).toBe('72 h = 9 pd')
-    expect(details.get('[data-testid="details-placement"]').text()).toBe('Placed in sprint A1')
-    expect(details.get('[data-testid="details-kind"]').text()).toContain('Sub-feature in F-13 Patron account')
     expect(wrapper.get('[data-testid="card-S-DEV/A1-SF-131"]').classes()).toContain('selected')
   })
 
-  it('selecting a backlog item shows details of an unplaced, unestimated item', async () => {
+  it('a double-click opens the details panel on the item (card or backlog)', async () => {
+    const { wrapper, ctx } = await board()
+    const opened: string[] = []
+    ctx.commands.on('details.open', (p) => opened.push(p.id))
+    await wrapper.get('[data-testid="card-S-DEV/A1-SF-131"]').trigger('dblclick')
+    await wrapper.get('[data-testid="backlog-item-SF-313"]').trigger('dblclick')
+    expect(opened).toEqual(['SF-131', 'SF-313'])
+    expect(ctx.selection.selectedId.value).toBe('SF-313')
+    expect(wrapper.find('[data-testid="item-details"]').exists()).toBe(false) // the board's own strip is gone
+  })
+
+  it('selecting a backlog item marks it', async () => {
     const { wrapper, ctx } = await board()
     await wrapper.get('[data-testid="backlog-item-SF-313"]').trigger('click')
     expect(ctx.selection.selectedId.value).toBe('SF-313')
-    expect(wrapper.get('[data-testid="details-estimate"]').text()).toContain('none')
     expect(wrapper.get('[data-testid="backlog-item-SF-313"]').classes()).toContain('selected')
   })
 
   it('follows a selection made elsewhere and works from the keyboard', async () => {
     const { wrapper, ctx } = await board()
-    ctx.selection.select('F-32')
+    ctx.selection.select('SF-313')
     await flushPromises()
-    expect(wrapper.get('[data-testid="details-title"]').text()).toContain('F-32')
+    expect(wrapper.get('[data-testid="backlog-item-SF-313"]').classes()).toContain('selected')
     await wrapper.get('[data-testid="backlog-item-F-31"]').trigger('keydown', { key: 'Enter' })
     expect(ctx.selection.selectedId.value).toBe('F-31')
   })
 
-  it('keeps the selected item across a new snapshot', async () => {
+  it('keeps the selected item across a new snapshot (the shell keeps backlog ids)', async () => {
     const { wrapper, ctx, service } = await board()
     await wrapper.get('[data-testid="card-S-DEV/A2-F-14"]').trigger('click')
     service.serve(nextBuild(example('sprints'), 2))
     service.emit('ready', { snapshot_id: nextBuild(example('sprints'), 2).meta.snapshot_id } as never)
     await flushPromises()
     expect(ctx.selection.selectedId.value).toBe('F-14')
-    expect(wrapper.find('[data-testid="item-details"]').exists()).toBe(true)
   })
 })
 

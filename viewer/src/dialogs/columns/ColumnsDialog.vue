@@ -8,20 +8,20 @@ import { useEscape } from '../shared/escape'
 import { trapTab } from '../shared/focusTrap'
 import {
   COLUMNS_PREF_KEY,
-  DEFAULT_COLUMNS,
   FIXED_COLUMNS,
   choicesFor,
+  chosenColumnIds,
   columnDef,
+  defaultColumns,
   isDefaultColumns,
   moveChoice,
   moveChoiceTo,
-  normalizeColumns,
   visibleOf,
   type ColumnChoice,
   type ColumnId,
 } from './columns'
 
-const { commands, prefs } = useAppContext()
+const { commands, prefs, view } = useAppContext()
 
 const open = ref(false)
 const draft = ref<ColumnChoice[]>([])
@@ -29,7 +29,9 @@ const dialog = ref<HTMLElement | null>(null)
 const dragId = ref<ColumnId | null>(null)
 const dropIndex = ref<number | null>(null)
 
-const stored = computed(() => normalizeColumns(prefs.get<unknown>(COLUMNS_PREF_KEY, undefined)))
+// The layout the dialog was opened from: its default applies while nothing is stored (columns.ts).
+const wbsOnly = computed(() => view.current.value === 'wbs-only')
+const stored = computed(() => chosenColumnIds(prefs, wbsOnly.value))
 const fixedCount = FIXED_COLUMNS.length
 
 function show(): void {
@@ -49,15 +51,15 @@ useEscape(open, close)
 
 function apply(): void {
   const ids = visibleOf(draft.value)
-  if (isDefaultColumns(ids)) prefs.reset(COLUMNS_PREF_KEY)
+  if (isDefaultColumns(ids, wbsOnly.value)) prefs.reset(COLUMNS_PREF_KEY)
   else prefs.set(COLUMNS_PREF_KEY, ids)
   close()
 }
 
-/** Back to the standard set, at once (the dialog stays open and shows it). */
+/** Back to the layout's default set, at once (the dialog stays open and shows it). */
 function resetToDefault(): void {
   prefs.reset(COLUMNS_PREF_KEY)
-  draft.value = choicesFor([...DEFAULT_COLUMNS])
+  draft.value = choicesFor([...defaultColumns(wbsOnly.value)])
 }
 
 function toggle(choice: ColumnChoice): void {

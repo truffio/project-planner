@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { example } from '@/app/testing'
-import { DEFAULT_COLUMNS_WBS_ONLY } from './columnChoice'
+import { DEFAULT_COLUMNS_WBS_ONLY } from '@/dialogs/columns/columns'
 import { COLUMN_BY_ID, resolveColumns } from './columns'
 import { formatDate, formatDays, formatMoney } from './format'
 import { buildModel } from './model'

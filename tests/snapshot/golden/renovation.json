@@ -125,7 +125,8 @@
    "file": "plan.yaml",
    "provenance": {
     "kind": "proposed",
-    "by": "estimator-agent"
+    "by": "estimator-agent",
+    "note": "typical local rate"
    }
   },
   {
@@ -444,7 +445,8 @@
      },
      "provenance": {
       "kind": "proposed",
-      "by": "estimator-agent"
+      "by": "estimator-agent",
+      "note": "about 1.5 days per room, 8 rooms"
      }
     },
     "assignments": [
@@ -502,7 +504,8 @@
      "provenance": {
       "kind": "confirmed",
       "by": "owner",
-      "on": "2027-02-15"
+      "on": "2027-02-15",
+      "note": "proposed by estimator-agent"
      }
     },
     "assignments": [
@@ -830,7 +833,8 @@
    "lag_days": "1",
    "provenance": {
     "kind": "proposed",
-    "by": "planner-agent"
+    "by": "planner-agent",
+    "note": "bathroom is stripped first"
    }
   },
   {

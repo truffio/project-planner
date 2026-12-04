@@ -45,6 +45,16 @@ The generator supports only the schema features the contract uses (objects with 
 - **States.** `meta.state`: `ready` (nothing missing), `incomplete` (gaps or entries not used), `empty` (no plan), `recalculating` (placeholder before the first build; see events.md).
 - **Project info** settings each carry `value`, `default` (true when not set in the files, or when an invalid value fell back to the default — the matching entry is in `problems`) and `file` to edit.
 
+## Changes agreed at integration (T17, #146)
+
+Kept at `schema_version` 1.0 (nothing released yet; builder and viewer ship together):
+
+- **`Sprint.start` / `finish` nullable.** A sprint of a series that cannot be scheduled keeps its grid cell (capacity, load, cards) with null dates; the board shows "no dates". `Bar.start` / `finish` stay required: such a sprint has no bar.
+- **`Need.percent`** (optional, absent = 100). `Need.count` is the head count as entered (not FTE).
+- **`Provenance.note`** (optional): free text recorded with the value; the details panel shows it after the source.
+- **`Problem.fallback: "reported"`**: warnings about an entry used as written (e.g. `proposed` without `by`, `source` without `ref`) are listed in `problems` with `fallback_text` "used as written". They do not count in `totals.counts.not_shown` and do not make the plan incomplete; the status chip names them ("· 1 warning") and opens the same list.
+- No structure totals field (rows carry their tags; not needed by any screen yet).
+
 ## Examples
 
 | File | Shows |

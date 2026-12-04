@@ -18,6 +18,7 @@ export function useTimeArea() {
   const footerScroll = useTemplateRef<HTMLElement>('footerScroll')
   const measuredWidth = ref(0)
   const measuredHeight = ref(0)
+  const footerWidth = ref(0)
 
   const width = computed(() => measuredWidth.value || FALLBACK_WIDTH)
   const height = computed(() => measuredHeight.value || FALLBACK_HEIGHT)
@@ -29,6 +30,12 @@ export function useTimeArea() {
   })
 
   const maxScroll = computed(() => Math.max(0, (axis.value?.width ?? 0) - width.value))
+  /**
+   * Width of the footer scrollbar's content: its own width plus what the chart can scroll. The footer
+   * is narrower than the chart (the zoom control sits next to it), so sizing it to the axis width would
+   * offer a scroll range the chart does not have (seen after Fit).
+   */
+  const footerSpacer = computed(() => maxScroll.value + (footerWidth.value || width.value))
   /** The scroll position in use: the shared one, kept inside the axis. */
   const scrollLeft = computed(() => Math.min(viewport.scrollLeft.value, maxScroll.value))
   const visibleRange = computed(() => axis.value?.visibleRange(scrollLeft.value, width.value) ?? null)
@@ -70,6 +77,7 @@ export function useTimeArea() {
     if (!el) return
     measuredWidth.value = el.clientWidth
     measuredHeight.value = el.clientHeight
+    footerWidth.value = footerScroll.value?.clientWidth ?? 0
     if (el.clientWidth > 0) viewport.setVisibleWidth(el.clientWidth)
   }
   onMounted(() => {
@@ -79,6 +87,7 @@ export function useTimeArea() {
     if (typeof ResizeObserver !== 'undefined' && area.value) {
       observer = new ResizeObserver(measure)
       observer.observe(area.value)
+      if (footerScroll.value) observer.observe(footerScroll.value)
     }
   })
   onBeforeUnmount(() => {
@@ -86,5 +95,5 @@ export function useTimeArea() {
     observer?.disconnect()
   })
 
-  return { area, footerScroll, axis, width, height, scrollLeft, visibleRange, onFooterScroll, setScrollLeft, viewport }
+  return { area, footerScroll, footerSpacer, axis, width, height, scrollLeft, visibleRange, onFooterScroll, setScrollLeft, viewport }
 }

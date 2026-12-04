@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import shutil
 import threading
 import time
 import warnings
@@ -14,7 +15,7 @@ import jsonschema
 import pytest
 from starlette.routing import Mount, Route
 
-from project_planner.service import create_app
+from project_planner.service import create_app, stub_build_snapshot
 
 with warnings.catch_warnings():  # starlette 1.x suggests httpx2; httpx works the same here
     warnings.simplefilter("ignore")
@@ -24,6 +25,7 @@ from project_planner.service.app import _accepts_gzip
 from .conftest import ContentBuilder, git, write
 
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "contract" / "snapshot.schema.json"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "plans"
 WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 
 
@@ -80,7 +82,7 @@ def test_using_every_endpoint_changes_nothing(plan_repo: Path, tmp_path: Path) -
 
 
 def test_snapshot_is_gzipped_when_accepted(plan_repo: Path) -> None:
-    with TestClient(create_app(plan_repo)) as client:
+    with TestClient(create_app(plan_repo, stub_build_snapshot)) as client:
         wait_first_build(client)
         service = client.app.state.service  # type: ignore[attr-defined]
         zipped = client.get("/api/snapshot", headers={"Accept-Encoding": "gzip"})
@@ -120,7 +122,7 @@ def test_etag_and_304(plan_repo: Path) -> None:
 
 def test_stub_snapshot_matches_the_contract(plan_repo: Path) -> None:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    with TestClient(create_app(plan_repo)) as client:
+    with TestClient(create_app(plan_repo, stub_build_snapshot)) as client:
         wait_first_build(client)
         snap = client.get("/api/snapshot").json()
     jsonschema.validate(snap, schema)
@@ -129,6 +131,21 @@ def test_stub_snapshot_matches_the_contract(plan_repo: Path) -> None:
     assert meta["folder"] == str(plan_repo.resolve())
     assert meta["branch"] == "main"
     assert meta["last_change"]["author"] == "Test Author"
+
+
+def test_default_builder_is_the_real_one(tmp_path: Path) -> None:
+    """The service serves the plan computed from the files (not a contract example)."""
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    folder = tmp_path / "renovation"
+    shutil.copytree(FIXTURES / "renovation", folder)
+    with TestClient(create_app(folder)) as client:
+        wait_first_build(client)
+        snap = client.get("/api/snapshot").json()
+    jsonschema.validate(snap, schema)
+    assert snap["project"]["name"] == "House renovation"
+    assert snap["meta"]["folder"] == str(folder.resolve())
+    assert snap["meta"]["branch"] is None  # not a Git repository
+    assert len(snap["rows"]) > 10
 
 
 def test_folder_without_plan_is_empty(tmp_path: Path) -> None:

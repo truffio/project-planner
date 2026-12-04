@@ -10,7 +10,7 @@ const props = defineProps<{
   selectedId: string | null
   collapsed: ReadonlySet<string>
 }>()
-const emit = defineEmits<{ select: [id: string]; toggle: [id: string] }>()
+const emit = defineEmits<{ select: [id: string]; open: [id: string]; toggle: [id: string] }>()
 
 const rows = computed(() => backlogRows(props.backlog, props.series, props.onlySeries, props.collapsed))
 const baseDepth = computed(() => Math.min(...rows.value.map((r) => r.item.depth), 0))
@@ -45,7 +45,7 @@ const unestimatedItems = computed(() => rows.value.filter((r) => r.unestimated))
           >
             {{ collapsed.has(row.item.id) ? '▸' : '▾' }}
           </button>
-          <span class="name" @click="emit('select', row.item.id)">{{ row.item.id }} {{ row.item.name }}</span>
+          <span class="name" @click="emit('select', row.item.id)" @dblclick="emit('open', row.item.id)">{{ row.item.id }} {{ row.item.name }}</span>
           <span class="muted days" data-testid="epic-days">{{ row.days }} pd</span>
         </div>
         <div
@@ -64,7 +64,8 @@ const unestimatedItems = computed(() => rows.value.filter((r) => r.unestimated))
           :data-unestimated="row.unestimated"
           :aria-pressed="selectedId === row.item.id"
           @click="emit('select', row.item.id)"
-          @keydown.enter.prevent="emit('select', row.item.id)"
+          @dblclick="emit('open', row.item.id)"
+          @keydown.enter.prevent="emit('open', row.item.id)"
           @keydown.space.prevent="emit('select', row.item.id)"
           @dragstart.prevent
         >

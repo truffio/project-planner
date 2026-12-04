@@ -15,7 +15,7 @@ export interface ProblemView {
   message: string
   expected: string | null
   fallback: Problem['fallback']
-  /** "Left out" or "Default used". */
+  /** "Left out", "Default used" or "Used as written" (a warning only). */
   fallbackLabel: string
   /** What was done instead, e.g. "dependency ignored". */
   fallbackText: string
@@ -24,6 +24,7 @@ export interface ProblemView {
 export const FALLBACK_LABEL: Record<Problem['fallback'], string> = {
   left_out: 'Left out',
   default_used: 'Default used',
+  reported: 'Used as written',
 }
 
 export function describeProblem(p: Problem): ProblemView {

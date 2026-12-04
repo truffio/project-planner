@@ -15,7 +15,6 @@
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
-import type { CommandId } from '@/app/commands'
 import type { ViewId } from '@/app/views'
 import TimeFooter from '@/components/time/TimeFooter.vue'
 import TimeScaleHeader from '@/components/time/TimeScaleHeader.vue'
@@ -191,9 +190,7 @@ function select(id: string): void {
 
 function openDetails(id: string): void {
   selection.select(id)
-  // T12's details panel (S3) handles `details.open` with exactly { id }. Its CommandMap entry is a module
-  // augmentation in T12's folder, not on this branch: hence the cast (drop it after the merge).
-  ctx.run('details.open' as CommandId, { id } as never, 'Task details')
+  ctx.run('details.open', { id }, 'Task details')
 }
 
 function toggle(id: string): void {

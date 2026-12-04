@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // The task details panel (S3, wireframe main-pc-details.svg). Opens on a double-click of a row
-// (`details.open` with the row id); ✕ or Esc closes it; hidden otherwise. A single click only selects.
+// (`details.open` with the row id), or of a sprint backlog item on the sprint board (its id); ✕ or Esc closes it; hidden otherwise. A single click only selects.
 // Read-only: it names the file to edit and changes nothing. It follows the snapshot, so a recalculation
 // refreshes it, and it closes by itself when the row is gone.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import { useEscape } from '../shared/escape'
-import { buildDetails } from './details'
+import { buildDetails, buildItemDetails } from './details'
 
 const { commands, snapshot } = useAppContext()
 
@@ -30,7 +30,8 @@ useEscape(open, close)
 const model = computed(() => {
   const snap = snapshot.snapshot.value
   const id = rowId.value
-  return snap && id !== null ? buildDetails(snap, id, (rid) => snapshot.rowsById.value.get(rid)) : null
+  if (!snap || id === null) return null
+  return buildDetails(snap, id, (rid) => snapshot.rowsById.value.get(rid)) ?? buildItemDetails(snap, id)
 })
 
 // The row vanished from a newer snapshot (or the folder changed): nothing to show any more.

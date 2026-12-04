@@ -246,6 +246,13 @@
               "type": "null"
             }
           ]
+        },
+        "note": {
+          "description": "Free text recorded with the value (reasoning, assumption behind an estimate).",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -829,6 +836,11 @@
           "type": "string"
         },
         "count": {
+          "description": "Number of people, as entered.",
+          "$ref": "#/$defs/DecimalString"
+        },
+        "percent": {
+          "description": "Allocation of each person, as entered; absent = 100.",
           "$ref": "#/$defs/DecimalString"
         },
         "provenance": {
@@ -1741,7 +1753,7 @@
       }
     },
     "Sprint": {
-      "description": "One cell of the board grid (track × sprint).",
+      "description": "One cell of the board grid (track × sprint). start / finish are null when the series has no dates (its predecessors cannot be scheduled); such a sprint has no bar.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1775,10 +1787,24 @@
           "minimum": 1
         },
         "start": {
-          "$ref": "#/$defs/IsoDateTime"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IsoDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "finish": {
-          "$ref": "#/$defs/IsoDateTime"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IsoDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "working_days": {
           "$ref": "#/$defs/DecimalString"
@@ -2041,7 +2067,7 @@
       }
     },
     "Problem": {
-      "description": "An entry not used as written, and what was done instead.",
+      "description": "An entry not used as written and what was done instead, or (fallback reported) a warning about an entry used as written.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2110,8 +2136,10 @@
           "type": "string",
           "enum": [
             "left_out",
-            "default_used"
-          ]
+            "default_used",
+            "reported"
+          ],
+          "description": "left_out: the entry is not used; default_used: its documented default is used instead; reported: the entry is used as written and only reported (a warning, e.g. a source without a reference). Only left_out and default_used count in totals.counts.not_shown and make the plan incomplete."
         },
         "fallback_text": {
           "description": "What was done instead, e.g. 'dependency ignored', 'default of 8 h used until fixed'.",

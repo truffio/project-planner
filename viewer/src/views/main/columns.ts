@@ -1,8 +1,8 @@
 // How each WBS column is drawn: header, width (as the wireframes) and the cell of a row. Which columns
-// are shown, and in what order, is the owner's choice from the Columns dialog (columnChoice.ts, T12's
-// ids and rules).
+// are shown, and in what order, is the owner's choice from the Columns dialog (@/dialogs/columns/columns:
+// ids, default sets per layout, storage).
 import type { Row } from '@/contract/snapshot'
-import { chosenColumnIds, type ColumnId } from './columnChoice'
+import { chosenColumnIds, type ColumnId } from '@/dialogs/columns/columns'
 import { DASH, formatDate, formatDays, formatMoney, formatPercent, shortName } from './format'
 import type { PlanModel } from './model'
 
@@ -72,7 +72,7 @@ function people(row: Row, model: PlanModel): Cell {
     else if (p.count > 1) parts.push(`${p.name} ×${p.count}`)
     else parts.push(`${shortName(p.name)} ${formatPercent(a.percent)}`)
   }
-  for (const need of row.inputs?.needs ?? []) parts.push(`${need.role} ×${Number(need.count)} (need)`)
+  for (const need of row.inputs?.needs ?? []) parts.push(`${need.role} ×${Number(need.count)}${need.percent ? ` ${Number(need.percent)}%` : ''} (need)`)
   if (parts.length === 0) return row.inputs?.sizing?.mode === 'duration' ? { text: `${DASH} (waiting)`, className: 'muted' } : EMPTY
   return { text: parts.join(', ') }
 }

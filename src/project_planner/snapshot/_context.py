@@ -118,6 +118,8 @@ def provenance_dict(prov: Provenance | None) -> ProvenanceDict | None:
         out["by"] = prov.by
     if prov.date is not None:
         out["on"] = prov.date.isoformat()
+    if prov.note is not None:
+        out["note"] = prov.note
     return out
 
 

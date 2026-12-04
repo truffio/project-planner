@@ -74,6 +74,20 @@ describe('status chip', () => {
     expect(chipModel({ snapshot: snap, pending: false, buildError: null, loadError: null, connection: 'live' }).label).toBe('1 item not shown')
   })
 
+  it('names warnings about entries used as written (fallback reported) and opens the list', () => {
+    const snap = example('renovation')
+    snap.meta.state = 'ready'
+    snap.totals.counts.gaps = 0
+    snap.totals.counts.not_shown = 0
+    snap.problems = [
+      { code: 'SOURCE_WITHOUT_REF', file: 'plan.yaml', line: 3, item: null, item_name: null, field: 'provenance', value: null, message: 'source without ref', expected: null, fallback: 'reported', fallback_text: 'used as written' },
+    ]
+    const m = chipModel({ snapshot: snap, pending: false, buildError: null, loadError: null, connection: 'live' })
+    expect(m.kind).toBe('ready')
+    expect(m.label).toBe('Up to date · 14:31 · 1 warning')
+    expect(m.clickable).toBe(true)
+  })
+
   it('says "No plan found" for an empty folder', async () => {
     const { chip } = await chipFor(example('empty'))
     expect(chip().attributes('data-state')).toBe('empty')

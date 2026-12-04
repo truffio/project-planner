@@ -4,7 +4,9 @@ import {
   COLUMNS,
   COLUMN_IDS,
   DEFAULT_COLUMNS,
+  DEFAULT_COLUMNS_WBS_ONLY,
   choicesFor,
+  chosenColumnIds,
   isDefaultColumns,
   moveChoice,
   moveChoiceTo,
@@ -87,5 +89,20 @@ describe('visibleColumns (what the WBS table reads)', () => {
     expect(columns.value.map((c) => c.id)).toEqual(DEFAULT_COLUMNS)
     prefs.setFolder('/a')
     expect(columns.value.map((c) => c.id)).toEqual(['wbs', 'name', 'cost'])
+  })
+})
+
+describe('one default rule for both layouts', () => {
+  it('uses the layout default while nothing is stored, the stored choice in both once applied', () => {
+    const prefs = createPrefsStore({ storage: null })
+    prefs.setFolder('/a')
+    expect(chosenColumnIds(prefs, false)).toEqual(DEFAULT_COLUMNS)
+    expect(chosenColumnIds(prefs, true)).toEqual(DEFAULT_COLUMNS_WBS_ONLY)
+    expect(visibleColumns(prefs, true).value.map((c) => c.id)).toEqual(DEFAULT_COLUMNS_WBS_ONLY)
+    expect(isDefaultColumns([...DEFAULT_COLUMNS_WBS_ONLY], true)).toBe(true)
+    expect(isDefaultColumns([...DEFAULT_COLUMNS_WBS_ONLY])).toBe(false)
+    prefs.set('columns', ['wbs', 'name', 'cost'])
+    expect(chosenColumnIds(prefs, false)).toEqual(['wbs', 'name', 'cost'])
+    expect(chosenColumnIds(prefs, true)).toEqual(['wbs', 'name', 'cost'])
   })
 })

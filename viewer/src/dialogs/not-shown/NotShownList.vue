@@ -26,9 +26,13 @@ const off = commands.on('notShown.open', (payload) => {
 onBeforeUnmount(off)
 
 const entries = computed(() => (snapshot.snapshot.value?.problems ?? []).map(describeProblem))
+// Entries with fallback `reported` are used as written (warnings); they are listed but not "not shown".
 const title = computed(() => {
-  const n = entries.value.length
-  return n === 0 ? 'Nothing is left out' : `${pluralize(n, 'item')} ${n === 1 ? 'is' : 'are'} not shown`
+  const warnings = entries.value.filter((e) => e.fallback === 'reported').length
+  const n = entries.value.length - warnings
+  const w = warnings > 0 ? pluralize(warnings, 'warning') : ''
+  if (n === 0) return w ? `Nothing is left out · ${w}` : 'Nothing is left out'
+  return `${pluralize(n, 'item')} ${n === 1 ? 'is' : 'are'} not shown${w ? ` · ${w}` : ''}`
 })
 
 defineExpose({ open })

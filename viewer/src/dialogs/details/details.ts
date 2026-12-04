@@ -1,7 +1,8 @@
 // The details panel's content as plain data (DetailsPanel.vue only draws it): banner, inputs as
 // entered with their source, results, per-person cost, links. Formatting and lookups only; every
 // figure comes computed from the snapshot, nothing is summed here (contract README).
-import type { Dependency, Flag, Row, Snapshot } from '@/contract/snapshot'
+import type { BacklogItem, Dependency, Flag, Row, Snapshot } from '@/contract/snapshot'
+import { fmtDays, placementText } from '@/views/sprints/board'
 import {
   REPORT_UNIT_LABEL,
   describeProvenance,
@@ -13,17 +14,6 @@ import {
   reportUnitSingular,
   type ProvenanceText,
 } from '../shared/format'
-
-// The command that opens the panel (the WBS table runs it on a double-click). Declared here so the
-// typed command bus knows it; the shell's `commands.ts` stays untouched.
-declare module '@/app/commands' {
-  interface CommandMap {
-    /** Open the details panel of a row (double-click in a view). */
-    'details.open': { id: string }
-    /** Close it. */
-    'details.close': void
-  }
-}
 
 export interface Banner {
   /** gap and warning show ⚠; info is plain. */
@@ -67,7 +57,8 @@ export interface DetailsModel {
   id: string
   wbs: string
   name: string
-  kind: Row['kind']
+  /** A WBS row's kind, or a sprint backlog item's (epic, feature, sub_feature). */
+  kind: Row['kind'] | BacklogItem['kind']
   file: string
   description: string | null
   objective: string | null
@@ -137,7 +128,7 @@ function inputLines(snap: Snapshot, row: Row, byId: (id: string) => Row | undefi
     lines.push({
       id: 'needs',
       label: 'Staffing need',
-      entries: inputs.needs.map((n) => ({ text: `${n.role} × ${n.count}`, source: describeProvenance(n.provenance) })),
+      entries: inputs.needs.map((n) => ({ text: `${n.role} × ${n.count}${n.percent ? ` at ${n.percent}%` : ''}`, source: describeProvenance(n.provenance) })),
     })
   }
   if (isTask) {
@@ -259,5 +250,53 @@ export function buildDetails(snap: Snapshot, id: string, byId: (id: string) => R
       return { id: did, key: did, text: d ? `${d.name}${d.date ? ` · ${formatDate(d.date)}` : ''}` : '' }
     }),
     structures: Object.entries(row.structures ?? {}).map(([structure, tag]) => ({ structure, tag })),
+  }
+}
+
+const ITEM_KINDS: Record<BacklogItem['kind'], string> = { epic: 'Epic', feature: 'Feature', sub_feature: 'Sub-feature' }
+
+function estimateText(item: BacklogItem): string {
+  if (item.estimate === null) {
+    return Number(item.total_days) > 0 ? `${fmtDays(item.total_days)} pd in its items` : 'none (flagged, not counted)'
+  }
+  const written = `${fmtDays(item.estimate.value)} ${item.estimate.unit}`
+  return item.estimate_days !== null && item.estimate.unit !== 'd' ? `${written} = ${fmtDays(item.estimate_days)} pd` : `${fmtDays(item.estimate_days)} pd`
+}
+
+/**
+ * What the panel shows for a sprint backlog item (not a WBS row, D31): kind and parent, estimate as
+ * entered with its source, the sprint it is placed or forecast in. Null when the id is not a backlog item.
+ */
+export function buildItemDetails(snap: Snapshot, id: string): DetailsModel | null {
+  const items = snap.sprints.backlog
+  const item = items.find((i) => i.id === id)
+  if (!item) return null
+  const parent = item.parent ? items.find((i) => i.id === item.parent) : undefined
+  const series = snap.sprints.series.find((s) => s.id === item.series)
+  const kind = `${ITEM_KINDS[item.kind]}${parent ? ` in ${parent.id} ${parent.name}` : ''}`
+  return {
+    id: item.id,
+    wbs: item.id,
+    name: item.name,
+    kind: item.kind,
+    file: item.file,
+    description: null,
+    objective: null,
+    banners: (item.flags ?? []).map((f) => ({ severity: f.severity, code: f.code, text: f.text })),
+    inputs: [
+      { id: 'kind', label: 'Kind', entries: [{ text: kind, source: null }] },
+      { id: 'estimate', label: 'Estimate', entries: [{ text: estimateText(item), source: item.estimate ? describeProvenance(item.provenance) : null }] },
+    ],
+    results: [
+      { id: 'sprint', label: 'Sprint', entries: [{ text: placementText(item, series), source: null }] },
+      ...(series ? [{ id: 'series', label: 'Series', entries: [{ text: series.name, source: null }] }] : []),
+    ],
+    people: [],
+    workHeader: '',
+    rateHeader: '',
+    total: null,
+    requirements: [],
+    deliverables: [],
+    structures: [],
   }
 }

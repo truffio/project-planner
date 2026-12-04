@@ -5,6 +5,7 @@ it with uvicorn on localhost (``planner view``). See ``contract/events.md``.
 """
 
 from .app import create_app
+from .builder import default_build_snapshot
 from .core import BUILD_DELAY_ENV, PlanService, ServedSnapshot
 from .server import DEFAULT_PORT, serve
 from .stub import stub_build_snapshot
@@ -15,6 +16,7 @@ __all__ = [
     "PlanService",
     "ServedSnapshot",
     "create_app",
+    "default_build_snapshot",
     "serve",
     "stub_build_snapshot",
 ]

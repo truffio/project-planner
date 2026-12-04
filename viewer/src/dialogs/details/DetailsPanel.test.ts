@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { example, nextBuild, startedContext } from '@/app/testing'
 import { cleanupOverlays, mountOverlay, textOf } from '../shared/testkit'
 import DetailsPanel from './DetailsPanel.vue'
-import { buildDetails } from './details'
+import { buildDetails, buildItemDetails } from './details'
 
 cleanupOverlays()
 
@@ -140,5 +140,24 @@ describe('details panel', () => {
     expect(model.inputs.map((l) => l.id)).not.toContain('sizing')
     expect(model.results.find((l) => l.id === 'cost')!.entries[0]!.text).toMatch(/\*$/)
     expect(buildDetails(snap, 'nope', (id) => byId.get(id))).toBeNull()
+  })
+})
+
+describe('details of a sprint backlog item', () => {
+  it('opens on a backlog item id: kind, estimate with its source, sprint', async () => {
+    const { wrapper, open, text } = await setup(example('sprints'))
+    await open('SF-131')
+    expect(wrapper.find('[data-testid="details-panel"]').exists()).toBe(true)
+    expect(text('details-title')).toBe('SF-131 Patron login')
+    expect(text('details-input-kind')).toContain('Sub-feature in F-13 Patron account')
+    expect(text('details-input-estimate')).toContain('72 h = 9 pd')
+    expect(text('details-result-sprint')).toBe('Placed in sprint A1')
+  })
+
+  it('says when an item has no estimate; null for an unknown id', () => {
+    const snap = example('sprints')
+    const m = buildItemDetails(snap, 'SF-313')!
+    expect(m.inputs.find((l) => l.id === 'estimate')!.entries[0]!.text).toContain('none')
+    expect(buildItemDetails(snap, 'nope')).toBeNull()
   })
 })

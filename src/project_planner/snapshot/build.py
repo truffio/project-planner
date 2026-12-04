@@ -85,7 +85,7 @@ from project_planner.planfiles.model import (
     Problem,
 )
 from project_planner.snapshot._context import Context, flag, provenance_dict, span_text
-from project_planner.snapshot._problems import not_used, problem_dict
+from project_planner.snapshot._problems import listed, not_used, problem_dict
 from project_planner.snapshot._rows import (
     _not_used_flags,
     dependency_dicts,
@@ -264,11 +264,11 @@ def _assemble(ctx: Context, fingerprint: str, extra: dict[str, Any]) -> Snapshot
     people = _people(ctx, people_order, person_overloads)
     sprints, bars = sprint_parts(ctx)
     deliverables = _deliverables(ctx)
-    problems = [problem_dict(p, ctx.names) for p in ctx.not_used]
+    problems = [problem_dict(p, ctx.names) for p in listed(ctx.problems)]
     gaps = _gaps(rows, people, sprints["backlog"], deliverables)
-    totals = _totals(ctx, rows, gaps, len(problems), sprints, len(deliverables))
+    totals = _totals(ctx, rows, gaps, len(ctx.not_used), sprints, len(deliverables))
     state: SnapshotState = "ready"
-    if gaps or problems or not totals["finish_complete"] or not totals["cost_complete"]:
+    if gaps or ctx.not_used or not totals["finish_complete"] or not totals["cost_complete"]:
         state = "incomplete"
     return {
         "meta": _meta(ctx.plan, fingerprint, extra, state),
@@ -337,7 +337,8 @@ def _meta(plan: LoadedPlan, fingerprint: str, extra: dict[str, Any], state: Snap
 
 
 def _empty(plan: LoadedPlan, fingerprint: str, extra: dict[str, Any]) -> Snapshot:
-    problems = [problem_dict(p, {}) for p in not_used(plan.problems)]
+    problems = [problem_dict(p, {}) for p in listed(plan.problems)]
+    not_shown = sum(1 for p in problems if p["fallback"] != "reported")
     return {
         "meta": _meta(plan, fingerprint, extra, "empty"),
         "project": None,
@@ -370,7 +371,7 @@ def _empty(plan: LoadedPlan, fingerprint: str, extra: dict[str, Any]) -> Snapsho
                 "tasks": 0,
                 "milestones": 0,
                 "gaps": 0,
-                "not_shown": len(problems),
+                "not_shown": not_shown,
                 "sprint_series": 0,
                 "sprints": 0,
                 "deliverables": 0,

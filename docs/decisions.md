@@ -400,6 +400,11 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 **Status:** Default accepted, 2026-12-03. **Spec reference:** REQ-009, #12, #17.
 **Decision:** A task carries at most one tag per structure (technical, contractual, management). A staffing need ("2 developers") is shown and counted in team loading but never counts as capacity for scheduling effort tasks.
 
+## D43 — A reference to a missing task does not make the schedule incomplete
+
+**Status:** Confirmed by the owner, 2026-12-04. **Spec reference:** #3, D35, TO #52.
+**Decision:** A dependency on a task that does not exist must not break the schedule: the missing task is treated as completed, so the dependency is satisfied and the rest of the plan is scheduled as usual. The finish date and totals are shown as complete (they stay incomplete only for real gaps, such as unsized tasks or missing rates). The unusable entry is still reported: in `planner check`, the status chip ("N items not shown") and the not-shown list.
+
 ## Still open
 
 - D24 — scope and initial list of planning skills, when they are brought back.

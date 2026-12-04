@@ -110,7 +110,7 @@ One procedure per test objective (issues labelled `test-objective`). Fixtures li
 - **Execution:** pytest — `tests/acceptance_v2/test_check.py::test_problem_locations`
 - **Run by:** T18 ([#147](https://github.com/truffio/project-planner/issues/147))
 
-#### TO [#52](https://github.com/truffio/project-planner/issues/52) — lts built without an unusable entry say so
+#### TO [#52](https://github.com/truffio/project-planner/issues/52) — Results built without an unusable entry say so
 
 - **Preconditions & data:** Fixture `bad-entries`.
 - **Steps:**
@@ -118,7 +118,7 @@ One procedure per test objective (issues labelled `test-objective`). Fixtures li
   2. Read the status chip and the finish date and totals in the status bar and Project info.
 - **Expected results:**
   - With one unusable entry, the viewer still shows results and the status says entries were not used (B13).
-  - The finish date and totals affected are not shown as complete.
+  - A dependency on a missing task is treated as completed (D43): the finish date and totals are still shown as complete; the unusable entry is reported only by the status chip and the not-shown list.
 - **Execution:** Playwright — `e2e/tests/not-shown.spec.ts — 'results say entries were not used'`
 - **Run by:** T19 ([#148](https://github.com/truffio/project-planner/issues/148))
 

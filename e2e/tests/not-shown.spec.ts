@@ -45,19 +45,16 @@ test('results say entries were not used (TO #52)', async ({ app, page }) => {
   await expect(app.cell('T-CLEAR', 'status')).toHaveText('')
   await expect(app.statusbar).toContainText('0 gaps')
 
-  // The finish date and totals affected are not shown as complete (status bar and Project info).
+  // D43: a dependency on a missing task counts as completed, so the schedule and totals
+  // are complete; the unusable entries are reported by the chip and the not-shown list only.
   await page.getByTestId('project-name').click()
   const results = page.getByTestId('project-info-results')
   await expect(results).toBeVisible()
   await expect(results).toContainText('Finish')
   await expect(results).toContainText('Wed 7 Oct 2026')
   await expect(results).toContainText('Cost')
-  const marked = await results.locator('.incomplete, [data-incomplete="true"], .mark').count()
-  const text = (await results.innerText()).toLowerCase()
-  expect.soft(
-    marked > 0 || text.includes('incomplete') || text.includes('not used') || text.includes('not shown'),
-    'PRODUCT FINDING: with 2 entries not used, Project info shows finish, effort and cost without any incomplete / not-used mark (snapshot totals finish_complete/cost_complete are true)',
-  ).toBe(true)
+  await expect(results.locator('.incomplete, [data-incomplete="true"]')).toHaveCount(0)
+  await expect(results).not.toContainText(/incomplete/i)
   await expect(page).toHaveScreenshot('not-shown-project-info.png', { mask: [...app.volatile, page.getByTestId('info-folder')] })
 })
 

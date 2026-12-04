@@ -1,0 +1,16 @@
+# A05: each dependency type with +2d and -1d lags, plus a lead that would start before the project.
+# P0 (2d) -> P (2d) puts P on Wed 7 - Thu 8 October 2026; every S-* task (1d) depends on P.
+format: "0.1"
+project: {id: A05, name: "A05 dependency types", start: 2026-10-05}
+wbs:
+  - {id: P0, name: First predecessor, duration: 2d}
+  - {id: P, name: Predecessor, duration: 2d, after: [P0]}
+  - {id: S-FS-PLUS, name: FS +2d, duration: 1d, after: [{item: P, type: FS, lag: 2d}]}
+  - {id: S-FS-MINUS, name: FS -1d, duration: 1d, after: [{item: P, type: FS, lag: -1d}]}
+  - {id: S-SS-PLUS, name: SS +2d, duration: 1d, after: [{item: P, type: SS, lag: 2d}]}
+  - {id: S-SS-MINUS, name: SS -1d, duration: 1d, after: [{item: P, type: SS, lag: -1d}]}
+  - {id: S-FF-PLUS, name: FF +2d, duration: 1d, after: [{item: P, type: FF, lag: 2d}]}
+  - {id: S-FF-MINUS, name: FF -1d, duration: 1d, after: [{item: P, type: FF, lag: -1d}]}
+  - {id: S-SF-PLUS, name: SF +2d, duration: 1d, after: [{item: P, type: SF, lag: 2d}]}
+  - {id: S-SF-MINUS, name: SF -1d, duration: 1d, after: [{item: P, type: SF, lag: -1d}]}
+  - {id: S-SS-CLAMP, name: SS -3d (before the project start), duration: 1d, after: [{item: P, type: SS, lag: -3d}]}

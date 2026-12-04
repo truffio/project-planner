@@ -1,0 +1,25 @@
+# Group roll-ups: spans are derived (not summed), effort counts each leaf once,
+# milestones take no time and no loading.
+format: "0.1"
+project: {id: GROUPS, name: "Group roll-ups", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+  - {id: P-BOB, name: Bob, hourly_rate: 50}
+wbs:
+  - id: G-OUTER
+    name: Outer group
+    items:
+      - id: G-A
+        name: Two overlapping tasks
+        items:
+          - {id: T1, name: Task 1, duration: 5d, people: [P-ALICE]}
+          - {id: T2, name: Task 2, duration: 5d, people: [P-BOB]}
+      - id: G-B
+        name: Later work
+        items:
+          - id: T3
+            name: Task 3
+            duration: 2d
+            people: [{person: P-ALICE, percent: 50}]
+            after: [T1]
+      - {id: M-DONE, name: Done, type: milestone, after: [T2, T3]}

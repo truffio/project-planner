@@ -1,0 +1,8 @@
+# A25: the cost report unit changes how work and rates are shown, never amounts or dates.
+# Change cost_report_unit to person_hours or person_years to compare.
+format: "0.1"
+project: {id: A25, name: "A25 report unit", start: 2026-10-05, cost_report_unit: person_days}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+wbs:
+  - {id: T1, name: Five-day task, duration: 5d, people: [P-ALICE]}

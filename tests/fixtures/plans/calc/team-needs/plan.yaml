@@ -1,0 +1,17 @@
+# Team loading with an unnamed staffing need for 2 developers in the second week.
+format: "0.1"
+project: {id: NEEDS, name: "Team loading with needs", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, role: Architect, hourly_rate: 100}
+wbs:
+  - id: T-DESIGN
+    name: Design
+    duration: 5d
+    people: [P-ALICE]
+  - id: T-BUILD
+    name: Build
+    duration: 5d
+    people: [{person: P-ALICE, percent: 50}]
+    needs:
+      - {role: Developer, count: 2}
+    after: [T-DESIGN]

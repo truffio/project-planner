@@ -1,0 +1,16 @@
+# A03: one person at 80% and 50% on two overlapping tasks: 130%, shown and flagged.
+format: "0.1"
+project: {id: A03, name: "A03 overload", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+wbs:
+  - id: T-LONG
+    name: Long task at 80%
+    duration: 5d
+    people:
+      - {person: P-ALICE, percent: 80}
+  - id: T-SHORT
+    name: Short task at 50%
+    duration: 3d
+    people:
+      - {person: P-ALICE, percent: 50}

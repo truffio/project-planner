@@ -1,0 +1,46 @@
+id: G-WORKS
+name: Building works
+structure: {management: Site works}
+items:
+  - id: T-DEMO
+    name: Strip-out and demolition
+    duration: 3d
+    people: [P-CARA]
+    after: [M-PERMIT]
+    structure: {technical: Building, contractual: Lot 1}
+    provenance:
+      duration: {kind: proposed, by: estimator-agent}
+
+  - id: T-REWIRE
+    name: Electrical rewiring
+    objective: Replace all wiring, sockets and the distribution board.
+    effort: 12d
+    people:
+      - {person: P-ANA, percent: 100}
+    after: [T-DEMO]
+    requirements: [L1-ELEC-001, L1-ELEC-002]
+    structure: {technical: Electrical, contractual: Lot 2}
+    provenance:
+      effort: {kind: proposed, by: estimator-agent, note: "about 1.5 days per room, 8 rooms"}
+      requirements: {kind: proposed, by: planner-agent}
+
+  - id: T-PLUMB
+    name: Bathroom plumbing
+    effort: 6d
+    people: [P-BEN]
+    after:
+      - {item: T-DEMO, type: SS, lag: 1d, provenance: {kind: proposed, by: planner-agent, note: "bathroom is stripped first"}}
+    requirements: [L1-BATH-001]
+    structure: {technical: Plumbing, contractual: Lot 2}
+    provenance:
+      effort: {kind: confirmed, by: owner, date: 2027-02-15, note: "proposed by estimator-agent"}
+
+  - id: T-PLASTER
+    name: Plastering
+    duration: 4d
+    needs:
+      - {role: Plasterer, count: 2, provenance: {kind: proposed, by: staffing-agent}}
+    after: [T-REWIRE, T-PLUMB]
+    structure: {technical: Building, contractual: Lot 1}
+    provenance:
+      duration: {kind: proposed, by: estimator-agent}

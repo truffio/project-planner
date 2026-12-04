@@ -1,0 +1,9 @@
+# A20: an assigned person without a rate makes the cost total incomplete.
+format: "0.1"
+project: {id: A20, name: "A20 missing rate", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+  - {id: P-BOB, name: Bob}
+wbs:
+  - {id: T1, name: Task with a rate, duration: 2d, people: [P-ALICE]}
+  - {id: T2, name: Task without a rate, duration: 1d, people: [P-BOB]}

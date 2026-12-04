@@ -1,0 +1,21 @@
+# A17: nested groups; group and project costs sum their leaf tasks once; milestones cost nothing.
+format: "0.1"
+project: {id: A17, name: "A17 nested costs", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+  - {id: P-BOB, name: Bob, hourly_rate: 50}
+wbs:
+  - id: G1
+    name: Group 1
+    items:
+      - {id: T1, name: Task 1, duration: 2d, people: [P-ALICE]}
+      - id: G11
+        name: Group 1.1
+        items:
+          - {id: T2, name: Task 2, duration: 1d, people: [P-BOB]}
+          - {id: T3, name: Task 3, duration: 4h, people: [{person: P-ALICE, percent: 50}], after: [T1]}
+      - {id: M1, name: Milestone, type: milestone, after: [T1]}
+  - id: G2
+    name: Group 2
+    items:
+      - {id: T4, name: Task 4, duration: 3d, people: [{person: P-BOB, percent: 50}], after: [T2]}

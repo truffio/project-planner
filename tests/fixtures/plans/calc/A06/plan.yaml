@@ -1,0 +1,14 @@
+# A06: a task with three predecessors starts no earlier than the latest constraint.
+format: "0.1"
+project: {id: A06, name: "A06 several predecessors", start: 2026-10-05}
+wbs:
+  - {id: A, name: A, duration: 1d}
+  - {id: B, name: B, duration: 2d}
+  - {id: C, name: C, duration: 4d}
+  - id: S
+    name: Successor
+    duration: 1d
+    after:
+      - A
+      - {item: B, type: SS, lag: 4h}
+      - {item: C, type: FF}

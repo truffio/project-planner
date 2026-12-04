@@ -1,0 +1,20 @@
+# Team loading: two people at 50% (one FTE) for two weeks, and a three-day peak.
+format: "0.1"
+project: {id: TEAM, name: "Team loading", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, role: Developer, hourly_rate: 100}
+  - {id: P-BOB, name: Bob, role: Developer, hourly_rate: 100}
+  - {id: P-CAROL, name: Carol, role: Tester, hourly_rate: 80}
+  - {id: P-DAN, name: Dan, role: Tester, hourly_rate: 80}
+wbs:
+  - id: T-BASE
+    name: Base work
+    duration: 10d
+    people:
+      - {person: P-ALICE, percent: 50}
+      - {person: P-BOB, percent: 50}
+  - id: T-PEAK
+    name: Test campaign
+    duration: 3d
+    people: [P-CAROL, P-DAN]
+    after: [{item: T-BASE, type: SS, lag: 5d}]

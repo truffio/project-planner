@@ -1,0 +1,17 @@
+id: G-RELEASE
+name: Release
+items:
+  - id: T-INTEGRATION
+    name: Integration testing
+    duration: 10d
+    people: [P-QA]
+    after: [DEV]
+  - id: T-ACCEPT
+    name: Acceptance
+    duration: 5d
+    people: [P-PO]
+    after: [T-INTEGRATION]
+  - id: M-GOLIVE
+    name: Go-live
+    type: milestone
+    after: [T-ACCEPT]

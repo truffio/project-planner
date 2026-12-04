@@ -2,7 +2,9 @@
 
 Used by TO #96, #113–#128. Files: `plan.yaml` (project, holiday, people), `wbs/10-inception.yaml`,
 `wbs/20-development.yaml` (empty group `G-DEV` holding the series), `wbs/30-release.yaml`,
-`backlog.yaml`, `sprints.yaml`, plus `rfp.md` (cited source; not a plan file).
+`backlog.yaml`, `sprints.yaml`, `requirements/L0.md` (two features), plus `rfp.md` (cited
+source; not a plan file). It has data for every view: WBS and Gantt, loading, team loading
+(with a need), requirements and the sprint board.
 Default calendar (Mon–Fri, 8 h from 09:00) with a holiday on Thu **2027-05-06**. Start Mon 2027-03-01.
 
 ## WBS before and after the series
@@ -13,7 +15,7 @@ Default calendar (Mon–Fri, 8 h from 09:00) with a holiday on Thu **2027-05-06*
 | `M-BACKLOG` | Fri 2027-03-05 17:00 |
 | Series `DEV` (after `M-BACKLOG`) | Mon 2027-03-08 09:00 → **Fri 2027-06-11 17:00** |
 | `T-INTEGRATION` 10d, after `DEV` (its end) | **Mon 2027-06-14 09:00** → Fri 2027-06-25 17:00 |
-| `T-ACCEPT` 5d | Mon 2027-06-28 09:00 → Fri 2027-07-02 17:00 |
+| `T-ACCEPT` 5d (Priya + need 2 × Business user) | Mon 2027-06-28 09:00 → Fri 2027-07-02 17:00 |
 | `M-GOLIVE` | Fri 2027-07-02 17:00 |
 
 ## Series `DEV`
@@ -72,5 +74,7 @@ Sprints needed: **7 on track A, 7 on track B**. Development (series) end: **Fri 
 - Unestimated item (TO #116): remove one `estimate` → flagged, excluded from totals.
 - Track without people (TO #121): `members: []` → no capacity, flagged.
 - Placed twice (TO #123): add SF-A04 to `B3` → `MULTIPLE_PLACEMENTS`, counted in neither sprint.
+
+Requirements: `T-INTEGRATION` → L0-BOOK-001, `T-ACCEPT` → L0-BOOK-002 (every requirement covered).
 
 No problems as written.

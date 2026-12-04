@@ -18,17 +18,17 @@ User-level test objectives, one GitHub issue each (label `test-objective`), atta
 | [#9](https://github.com/truffio/project-planner/issues/9) Size tasks by effort or duration, in hours or days | M1 | 3 | Edge case, Main flow |  |
 | [#10](https://github.com/truffio/project-planner/issues/10) Link tasks with FS/SS/FF/SF dependencies and lead/lag | M1 | 2 | Failure & recovery, Main flow |  |
 | [#11](https://github.com/truffio/project-planner/issues/11) See what's missing in an incomplete plan | M1 | 2 | Edge case, Main flow |  |
-| [#12](https://github.com/truffio/project-planner/issues/12) Organise work under several top-level structures | M2 | 1 | Main flow | Open rule (one task in several structures) not covered until decided. |
+| [#12](https://github.com/truffio/project-planner/issues/12) Organise work under several top-level structures | M2 | 1 | Main flow | One tag per structure (D42). |
 | [#13](https://github.com/truffio/project-planner/issues/13) Define deliverables and link them to tasks and milestones | M3 | 1 | Main flow |  |
 | **[#14](https://github.com/truffio/project-planner/issues/14) Calculate the plan** | | | | |
 | [#15](https://github.com/truffio/project-planner/issues/15) Define the working calendar | M1 | 3 | Edge case, Failure & recovery, Main flow |  |
-| [#16](https://github.com/truffio/project-planner/issues/16) Get an up-to-date schedule automatically when files change | M1 | 3 | Failure & recovery, Main flow | AC "results reflect it" had no time bound — objective proposes **within 5 s of saving on a 10,000-task plan** (to confirm). |
-| [#17](https://github.com/truffio/project-planner/issues/17) Staff tasks with role needs, then named people | M2 | 2 | Failure & recovery, Main flow | Open rule (do staffing needs count as capacity for effort tasks?) not covered until decided. |
+| [#16](https://github.com/truffio/project-planner/issues/16) Get an up-to-date schedule automatically when files change | M1 | 3 | Failure & recovery, Main flow | AC "results reflect it" had no time bound — objective proposes **within 5 s of saving on a 10,000-task plan**, confirmed (D41). |
+| [#17](https://github.com/truffio/project-planner/issues/17) Staff tasks with role needs, then named people | M2 | 2 | Failure & recovery, Main flow | Needs never count as capacity (D42). |
 | [#18](https://github.com/truffio/project-planner/issues/18) See each person's loading and overloads | M2 | 2 | Edge case, Main flow |  |
 | [#19](https://github.com/truffio/project-planner/issues/19) Estimate labour cost per task, group and project | M3 | 4 | Edge case, Main flow |  |
 | **[#20](https://github.com/truffio/project-planner/issues/20) View the plan** | | | | |
 | [#21](https://github.com/truffio/project-planner/issues/21) Open the viewer on a project folder and see which branch it shows | M1 | 3 | Edge case, Main flow, Permission |  |
-| [#22](https://github.com/truffio/project-planner/issues/22) Browse the WBS | M1 | 2 | Context (device/language/accessibility), Main flow | AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan** (to confirm). |
+| [#22](https://github.com/truffio/project-planner/issues/22) Browse the WBS | M1 | 2 | Context (device/language/accessibility), Main flow | AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan**, confirmed (D41). |
 | [#23](https://github.com/truffio/project-planner/issues/23) See the Gantt | M1 | 2 | Main flow, Permission |  |
 | [#24](https://github.com/truffio/project-planner/issues/24) Select a task once and see it in every view | M1 | 1 | Main flow |  |
 | [#25](https://github.com/truffio/project-planner/issues/25) Viewer follows file edits and branch switches | M1 | 2 | Concurrency, Main flow |  |
@@ -39,7 +39,7 @@ User-level test objectives, one GitHub issue each (label `test-objective`), atta
 | [#30](https://github.com/truffio/project-planner/issues/30) Zoom the time axis from an on-screen control | M1 | 2 | Context (device/language/accessibility), Main flow |  |
 | [#31](https://github.com/truffio/project-planner/issues/31) Choose and order the WBS columns | M1 | 2 | Edge case, Main flow |  |
 | [#32](https://github.com/truffio/project-planner/issues/32) See the project settings | M1 | 1 | Main flow |  |
-| [#33](https://github.com/truffio/project-planner/issues/33) Find a task by name or ID | M1 | 2 | Context (device/language/accessibility), Main flow | AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan** (to confirm). |
+| [#33](https://github.com/truffio/project-planner/issues/33) Find a task by name or ID | M1 | 2 | Context (device/language/accessibility), Main flow | AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan**, confirmed (D41). |
 | [#34](https://github.com/truffio/project-planner/issues/34) See which entries could not be used, without losing the view | M1 | 2 | Failure & recovery |  |
 | [#35](https://github.com/truffio/project-planner/issues/35) See the whole team's loading over time | M2 | 3 | Edge case, Main flow |  |
 | **[#36](https://github.com/truffio/project-planner/issues/36) Plan technical work in sprints** | | | | |
@@ -51,7 +51,7 @@ User-level test objectives, one GitHub issue each (label `test-objective`), atta
 | [#42](https://github.com/truffio/project-planner/issues/42) See sprint series in the WBS and Gantt | M2 | 1 | Main flow |  |
 | [#43](https://github.com/truffio/project-planner/issues/43) Browse the backlog and sprints on the sprint board | M2 | 2 | Main flow, Permission |  |
 
-Every acceptance criterion of every feature is covered by at least one objective, except the two open rules noted (#12, #17).
+Every acceptance criterion of every feature is covered by at least one objective, (the open rules on #12 and #17 were settled later in D42).
 
 ## [#2](https://github.com/truffio/project-planner/issues/2) Write a plan as files
 
@@ -222,13 +222,13 @@ Every acceptance criterion of every feature is covered by at least one objective
 - [#127](https://github.com/truffio/project-planner/issues/127) The sprint board shows how the technical work is packaged — *Main flow*
 - [#128](https://github.com/truffio/project-planner/issues/128) The sprint board cannot be used to change the plan — *Permission*
 
-## Criteria sharpened (to confirm)
+## Criteria sharpened (confirmed, D41)
 
-- #16: AC "results reflect it" had no time bound — objective proposes **within 5 s of saving on a 10,000-task plan** (to confirm).
-- #22: AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan** (to confirm).
-- #33: AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan** (to confirm).
+- #16: AC "results reflect it" had no time bound — objective proposes **within 5 s of saving on a 10,000-task plan**, confirmed (D41).
+- #22: AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan**, confirmed (D41).
+- #33: AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan**, confirmed (D41).
 
 ## Not covered
 
 - Planning skills (D24), resource leveling (D25), progress tracking (D26), tablet and remote access (D18): deferred, not in the backlog.
-- Open rules on #12 and #17, until decided.
+- Open rules on #12 and #17 are now settled (D42); objectives #70 and #78 cover them.

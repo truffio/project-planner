@@ -102,6 +102,8 @@ export interface Plan {
   read(rel: string): string
   /** Write (atomically-enough for the watcher: plain write) a file in the plan folder. */
   write(rel: string, content: string): void
+  /** Save a file unchanged in content but newer (appends a YAML comment line): triggers a recalculation. */
+  touch(rel: string): void
   /** Replace text in a file; throws if `from` is not found. */
   edit(rel: string, from: string | RegExp, to: string): void
   remove(rel: string): void
@@ -192,6 +194,11 @@ export async function startPlanner(opts: StartOptions): Promise<Plan> {
     write: (rel, content) => {
       fs.mkdirSync(path.dirname(file(rel)), { recursive: true })
       fs.writeFileSync(file(rel), content)
+    },
+    touch(rel) {
+      fs.appendFileSync(file(rel), `
+# touched by the test ${Date.now()}
+`)
     },
     edit(rel, from, to) {
       const text = fs.readFileSync(file(rel), 'utf8')

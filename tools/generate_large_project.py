@@ -2,9 +2,8 @@
 
 Usage::
 
-    python tools/generate_large_project.py 10000 out.csv [--seed N]
-
-or from Python: ``generate(n_tasks, seed=0) -> engine.model.Project``.
+    from generate_large_project import generate
+    project = generate(10000, seed=0)  # engine.model.Project
 
 Structure: phases -> work packages -> leaf nodes (depth 3), about 10 leaves per
 work package and 10 work packages per phase. About 5% of the leaves are
@@ -17,12 +16,9 @@ with signed lags, about 1.3 predecessors per leaf on average.
 
 from __future__ import annotations
 
-import argparse
 import datetime as dt
 import random
-import sys
 from decimal import Decimal
-from pathlib import Path
 
 from project_planner.engine.model import (
     Assignment,
@@ -142,25 +138,3 @@ def generate(n_tasks: int, seed: int = 0) -> Project:
         assignments=tuple(assignments),
         dependencies=tuple(deps),
     )
-
-
-def main(argv: list[str] | None = None) -> int:
-    from project_planner.engine import csv_io
-
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("n_tasks", type=int)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--seed", type=int, default=0)
-    args = parser.parse_args(argv)
-    project = generate(args.n_tasks, args.seed)
-    args.output.write_text(csv_io.export(project), encoding="utf-8", newline="")
-    print(
-        f"wrote {args.output}: {args.n_tasks} leaves, {len(project.nodes)} nodes, "
-        f"{len(project.resources)} resources, {len(project.dependencies)} dependencies",
-        file=sys.stderr,
-    )
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

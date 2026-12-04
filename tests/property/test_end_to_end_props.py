@@ -1,4 +1,4 @@
-"""Cross-module property tests (T41): random projects through the public API."""
+"""Cross-module property tests (T41): random projects through the engine."""
 
 from __future__ import annotations
 
@@ -11,25 +11,17 @@ from fixtures.generators import projects
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-import project_planner as pp
-from project_planner.engine import csv_io
 from project_planner.engine.model import NodeKind, Project
+from project_planner.engine.schedule import level, with_kind
 from project_planner.engine.schedule import schedule as engine_schedule
 
 pytestmark = pytest.mark.property
 
 _SETTINGS = settings(deadline=None, suppress_health_check=[HealthCheck.too_slow])
-_FILE_SETTINGS = settings(
-    deadline=None,
-    suppress_health_check=[HealthCheck.too_slow],
-    max_examples=min(settings().max_examples, 60),
-)
 
 
-def _load(p: Project, ws: pp.Workspace | None = None) -> pp.Workspace:
-    ws = ws or pp.open_workspace(":memory:")
-    ws.import_csv(csv_io.export(p), discard_unsaved=True)
-    return ws
+def _leveled(p: Project, base: Any) -> Any:
+    return with_kind(level(p, base).result, "leveled")
 
 
 def _leaf_tasks(p: Project) -> list[str]:
@@ -64,30 +56,6 @@ def _check_dependencies(p: Project, res: Any) -> None:
         assert ok, (dep, a, s, lag)
 
 
-def _signature(res: Any) -> dict[str, Any]:
-    """Comparable summary of a result: dates, costs, delays, kind, fingerprints."""
-    return {
-        "kind": res.kind,
-        "complete": res.complete,
-        "finish": res.project_finish,
-        "total_cost": res.total_cost,
-        "schedule_fp": res.schedule_fp,
-        "cost_fp": res.cost_fp,
-        "nodes": {
-            nid: (
-                n.status,
-                n.start,
-                n.finish,
-                n.duration_minutes,
-                n.cost,
-                n.cost_complete,
-                n.leveling_delay_minutes,
-            )
-            for nid, n in res.nodes.items()
-        },
-    }
-
-
 def _dates_and_costs(res: Any) -> dict[str, Any]:
     return {
         "total": res.total_cost,
@@ -99,23 +67,18 @@ def _dates_and_costs(res: Any) -> dict[str, Any]:
 @_SETTINGS
 @given(projects())
 def test_dependencies_hold_before_and_after_leveling(p: Project) -> None:
-    ws = _load(p)
-    base = ws.schedule()
-    _check_dependencies(ws.project(), base)
-    ws.level_preview()
-    leveled = ws.apply_leveling()
+    base = engine_schedule(p)
+    _check_dependencies(p, base)
+    leveled = _leveled(p, base)
     assert leveled.kind == "leveled"
-    _check_dependencies(ws.project(), leveled)
-    ws.close()
+    _check_dependencies(p, leveled)
 
 
 @_SETTINGS
 @given(projects())
 def test_leveling_preserves_cost_and_durations(p: Project) -> None:
-    ws = _load(p)
-    base = ws.schedule()
-    ws.level_preview()
-    leveled = ws.apply_leveling()
+    base = engine_schedule(p)
+    leveled = _leveled(p, base)
     assert leveled.total_cost == base.total_cost
     assert leveled.cost_complete == base.cost_complete
     assert leveled.complete == base.complete
@@ -128,15 +91,13 @@ def test_leveling_preserves_cost_and_durations(p: Project) -> None:
         assert m.status == n.status, nid
         if n.start_minutes is not None:
             assert m.start_minutes is not None and m.start_minutes >= n.start_minutes
-    ws.close()
 
 
 @_SETTINGS
 @given(projects())
 def test_group_sums_equal_leaf_sums(p: Project) -> None:
-    ws = _load(p)
-    res = ws.schedule()
-    proj = ws.project()
+    res = engine_schedule(p)
+    proj = p
     leaf_cost = {t: res.node(t).cost for t in _leaf_tasks(proj)}
     assert res.total_cost == sum(leaf_cost.values(), Decimal(0))
     for n in proj.nodes:
@@ -153,53 +114,6 @@ def test_group_sums_equal_leaf_sums(p: Project) -> None:
             assert row.effort_person_minutes == sum(
                 (e for e in efforts if e is not None), Decimal(0)
             ), n.id
-    ws.close()
-
-
-@_SETTINGS
-@given(projects())
-def test_csv_round_trip_gives_same_schedule(p: Project) -> None:
-    ws = _load(p)
-    first = ws.schedule()
-    ws.level_preview()
-    ws.apply_leveling()
-    text = ws.export_csv()
-    ws.schedule()  # back to dependency-only so the comparison is like for like
-    ws2 = pp.open_workspace(":memory:")
-    ws2.import_csv(text, discard_unsaved=True)
-    again = ws2.schedule()
-    assert _dates_and_costs(again) == _dates_and_costs(first)
-    assert (again.schedule_fp, again.cost_fp) == (first.schedule_fp, first.cost_fp)
-    ws.close()
-    ws2.close()
-
-
-@_FILE_SETTINGS
-@given(projects(), st.booleans())
-def test_save_reopen_load_is_identical(
-    tmp_path_factory: pytest.TempPathFactory, p: Project, level: bool
-) -> None:
-    path = tmp_path_factory.mktemp("db") / "ws.sqlite"
-    ws = _load(p, pp.open_workspace(path))
-    ws.schedule()
-    if level:
-        ws.level_preview()
-        ws.apply_leveling()
-    expected = ws.result()
-    assert expected is not None
-    info = ws.save_as("saved")
-    ws.close()
-
-    with pp.open_workspace(path) as ws2:
-        listed = ws2.list_projects()
-        assert [i.name for i in listed] == ["saved"]
-        ws2.load(info.id, discard_unsaved=True)
-        got = ws2.result()
-        assert got is not None
-        assert _signature(got) == _signature(expected)
-        assert got.kind == ("leveled" if level else "dependency_only")
-        assert ws2.project() == ws2.project()
-        assert not ws2.state().stale_dates and not ws2.state().stale_costs
 
 
 @_SETTINGS
@@ -221,29 +135,18 @@ def test_fingerprints_ignore_insertion_order(p: Project, rnd: Any) -> None:
     assert (a.schedule_fp, a.cost_fp) == (b.schedule_fp, b.cost_fp)
     assert _dates_and_costs(a) == _dates_and_costs(b)
 
-    ws = _load(p)
-    assert (ws.schedule().schedule_fp, ws.schedule().cost_fp) == (a.schedule_fp, a.cost_fp)
-    ws.close()
-
 
 @_SETTINGS
 @given(projects())
 def test_loading_is_never_capped(p: Project) -> None:
-    ws = _load(p)
-    res = ws.schedule()
-    proj = ws.project()
-    for stage in (res, _leveled(ws)):
+    res = engine_schedule(p)
+    proj = p
+    for stage in (res, _leveled(p, res)):
         for rid, segs in stage.loading.items():
             for seg in segs:
                 total = sum((proj.assignment(t, rid).percent for t in seg.task_ids), Decimal(0))
                 assert seg.percent == total, (rid, seg)
                 assert seg.overloaded == (total > 100)
-    ws.close()
-
-
-def _leveled(ws: pp.Workspace) -> Any:
-    ws.level_preview()
-    return ws.apply_leveling()
 
 
 def test_overlapping_assignments_sum_beyond_100() -> None:
@@ -260,25 +163,19 @@ def test_overlapping_assignments_sum_beyond_100() -> None:
         .assign("c", "r1", 60)
         .build()
     )
-    ws = _load(p)
-    res = ws.schedule()
+    res = engine_schedule(p)
     (seg,) = res.loading["r1"]
     assert seg.percent == 230 and seg.overloaded
-    view = ws.loading("r1")
-    assert [s.percent for s in view.segments] == [Decimal(230)]
-    ws.close()
 
 
 @_SETTINGS
 @given(projects())
 def test_unschedulable_propagation(p: Project) -> None:
-    ws = _load(p)
-    res = ws.schedule()
-    proj = ws.project()
+    res = engine_schedule(p)
+    proj = p
     if res.complete:
         for n in res.nodes.values():
             assert n.status != "blocked" and n.status != "unschedulable"
-        ws.close()
         return
     assert res.project_finish is None
     assert res.working_span_days is None
@@ -309,7 +206,6 @@ def test_unschedulable_propagation(p: Project) -> None:
             continue
         if res.node(wn.id).status == "scheduled":
             assert not (ancestors(wn.id) & bad), wn.id
-    ws.close()
 
 
 def test_generator_covers_interesting_cases() -> None:

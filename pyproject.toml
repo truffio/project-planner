@@ -5,20 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "project_planner"
 version = "0.1.0"
-description = "Project Planner backend: scheduling engine, persistence, and Python API"
+description = "AI-first, file-based project planning toolkit"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["pyyaml>=6", "starlette>=0.40", "uvicorn>=0.30", "watchfiles>=0.24"]
 
 [project.optional-dependencies]
-notebook = ["pandas"]
-dev = ["pytest", "pytest-cov", "hypothesis", "ruff", "mypy", "nbclient", "ipykernel"]
+dev = ["pytest", "pytest-cov", "hypothesis", "ruff", "mypy", "httpx", "jsonschema", "types-PyYAML"]
+
+[project.scripts]
+planner = "project_planner.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-project_planner = ["py.typed", "persistence/schema.sql"]
+project_planner = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -27,13 +29,10 @@ markers = [
     "unit: unit tests",
     "acceptance: acceptance tests",
     "property: property-based tests",
-    "services: service layer tests",
-    "csv: CSV import/export tests",
-    "notebook: notebook integration tests",
     "perf: performance tests",
     "slow: slow tests",
 ]
-addopts = "-m 'not perf and not notebook'"
+addopts = "-m 'not perf'"
 xfail_strict = true
 
 [tool.coverage.run]

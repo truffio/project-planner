@@ -37,6 +37,8 @@ Deferred (not in the backlog): planning skills (D24), resource leveling (D25), p
 
 ## The existing engine (v1.4 backend)
 
+> **Removed (D39):** the SQLite workspace, CSV import/export and the notebook API no longer exist; only the scheduling engine remains. The sections below that describe `open_workspace`, CSV or notebooks are historical until the README rewrite (T20).
+
 The rest of this README describes the Python engine and API built for v1.4. The calculation rules are still in force (D22); the storage and workflow parts are to be replaced.
 
 ### What it does
@@ -87,6 +89,8 @@ python -m venv .venv
 On Linux or macOS, use `.venv/bin/python` instead of `.venv\Scripts\python`. The `dev` extra installs the test and lint tools. To get pandas DataFrames in notebooks as well, install `".[dev,notebook]"`.
 
 ## Using the project planner
+
+> **Removed (D39):** the workspace API described in this section (SQLite, CSV, notebook helpers) was removed. Kept for reference until the README rewrite (T20).
 
 Everything goes through a **workspace**. A workspace is either an SQLite file holding your saved projects, or `":memory:"` for a throwaway session. The workspace always has one working project open.
 

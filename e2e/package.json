@@ -1,0 +1,19 @@
+{
+  "name": "project-planner-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Browser user-story tests (Playwright) for the planner viewer (T19, #148).",
+  "scripts": {
+    "e2e": "playwright test --grep-invert @perf",
+    "e2e:perf": "playwright test --grep @perf",
+    "e2e:all": "playwright test",
+    "e2e:update": "playwright test --grep-invert @perf --update-snapshots",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

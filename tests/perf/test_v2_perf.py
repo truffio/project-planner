@@ -1,4 +1,4 @@
-"""Performance of the file-based toolkit (T16). Run: ``pytest -m perf tests/perf/test_v2_perf.py -s``.
+"""Performance of the file-based toolkit (T16). Run: pytest -m perf tests/perf/test_v2_perf.py -s.
 
 Plan folders of 1k, 10k and 50k tasks come from ``tools/plan_to_yaml.py``. Timed per size:
 ``load_folder`` (cold: parse cache cleared; cached: second call), the engine schedule,

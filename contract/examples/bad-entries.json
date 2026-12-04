@@ -1,0 +1,1711 @@
+{
+ "meta": {
+  "schema_version": "1.0",
+  "snapshot_id": "20261203T143312-bad-entries",
+  "fingerprint": "sha256:9b04e1c37d2a",
+  "generated_at": "2026-12-03T14:31:07+01:00",
+  "state": "incomplete",
+  "folder": "C:\\Users\\owner\\plans\\library-renovation",
+  "branch": "agent/estimates-v2",
+  "plan_format": "0.1",
+  "last_change": {
+   "file": "plan.yaml",
+   "time": "2026-12-03T14:33:00+01:00",
+   "author": "owner"
+  }
+ },
+ "project": {
+  "id": "library-renovation",
+  "name": "Library renovation",
+  "file": "plan.yaml",
+  "settings": {
+   "start": {
+    "value": "2027-03-01",
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "working_weekdays": {
+    "value": [
+     "Mon",
+     "Tue",
+     "Wed",
+     "Thu",
+     "Fri"
+    ],
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "workday_start": {
+    "value": "09:00",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "hours_per_day": {
+    "value": "8",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "working_days_per_year": {
+    "value": 220,
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "holidays": {
+    "value": [
+     {
+      "date": "2027-03-26",
+      "name": "Good Friday"
+     },
+     {
+      "date": "2027-05-31",
+      "name": "Spring bank holiday"
+     }
+    ],
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "exceptions": {
+    "value": [
+     {
+      "date": "2027-05-08",
+      "kind": "working",
+      "name": "Saturday catch-up day"
+     }
+    ],
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "currency": {
+    "value": "USD",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "cost_report_unit": {
+    "value": "person_days",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "max_assignment_percent": {
+    "value": "100",
+    "default": true,
+    "file": "plan.yaml"
+   }
+  },
+  "schedule_start": "2027-03-01T09:00",
+  "start_note": null
+ },
+ "people": [
+  {
+   "id": "P-RUIZ",
+   "name": "Ana Ruiz",
+   "role": "Architect",
+   "count": 1,
+   "hourly_rate": "105",
+   "rate": "840",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-OKAFOR",
+   "name": "Jo Okafor",
+   "role": "Librarian",
+   "count": 1,
+   "hourly_rate": "70",
+   "rate": "560",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-CARP",
+   "name": "Carpenter",
+   "role": "Carpenter",
+   "count": 2,
+   "hourly_rate": "87.5",
+   "rate": "700",
+   "file": "plan.yaml",
+   "provenance": {
+    "kind": "proposed",
+    "by": "agent/claude",
+    "on": "2026-12-03"
+   }
+  }
+ ],
+ "rows": [
+  {
+   "id": "G-ALL",
+   "wbs": "1",
+   "parent": null,
+   "depth": 0,
+   "kind": "group",
+   "name": "Library renovation",
+   "file": "plan.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-01T09:00",
+    "finish": "2027-05-19T17:00",
+    "duration_days": "58",
+    "calendar_days": "80",
+    "effort_days": "66.2",
+    "cost": "37072",
+    "cost_complete": false
+   },
+   "flags": [
+    {
+     "code": "incomplete",
+     "severity": "info",
+     "label": "incomplete",
+     "text": "Includes tasks with missing inputs: 1.2.1 Strip-out, 1.2.2 Electrical rewiring."
+    }
+   ]
+  },
+  {
+   "id": "G-DESIGN",
+   "wbs": "1.1",
+   "parent": "G-ALL",
+   "depth": 1,
+   "kind": "group",
+   "name": "Design and permits",
+   "file": "wbs/10-design.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-01T09:00",
+    "finish": "2027-04-19T17:00",
+    "duration_days": "35",
+    "calendar_days": "50",
+    "effort_days": "15",
+    "cost": "12600",
+    "cost_complete": true
+   }
+  },
+  {
+   "id": "T-SURVEY",
+   "wbs": "1.1.1",
+   "parent": "G-DESIGN",
+   "depth": 2,
+   "kind": "task",
+   "name": "Site survey",
+   "file": "wbs/10-design.yaml",
+   "objective": "Record the condition of the existing building.",
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "5",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "source",
+      "ref": "brief.md §2.1",
+      "quote": "a five-day survey of the existing building"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-RUIZ",
+      "percent": "100",
+      "provenance": {
+       "kind": "proposed",
+       "by": "agent/claude",
+       "on": "2026-12-03"
+      }
+     }
+    ]
+   },
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-01T09:00",
+    "finish": "2027-03-05T17:00",
+    "duration_days": "5",
+    "calendar_days": "5",
+    "effort_days": "5",
+    "cost": "4200",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-RUIZ",
+      "work": "5",
+      "cost": "4200"
+     }
+    ]
+   },
+   "structures": {
+    "management": "Phase A"
+   },
+   "requirements": [
+    "L0-LIB-001"
+   ]
+  },
+  {
+   "id": "T-DESIGN",
+   "wbs": "1.1.2",
+   "parent": "G-DESIGN",
+   "depth": 2,
+   "kind": "task",
+   "name": "Architectural design",
+   "file": "wbs/10-design.yaml",
+   "inputs": {
+    "sizing": {
+     "mode": "effort",
+     "qty": {
+      "value": "80",
+      "unit": "h"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "agent/claude",
+      "on": "2026-12-03"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-RUIZ",
+      "percent": "100",
+      "provenance": {
+       "kind": "proposed",
+       "by": "agent/claude",
+       "on": "2026-12-03"
+      }
+     }
+    ]
+   },
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-08T09:00",
+    "finish": "2027-03-19T17:00",
+    "duration_days": "10",
+    "calendar_days": "12",
+    "effort_days": "10",
+    "cost": "8400",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-RUIZ",
+      "work": "10",
+      "cost": "8400"
+     }
+    ]
+   },
+   "structures": {
+    "management": "Phase A"
+   },
+   "requirements": [
+    "L0-LIB-001"
+   ]
+  },
+  {
+   "id": "M-PERMIT-SUB",
+   "wbs": "1.1.3",
+   "parent": "G-DESIGN",
+   "depth": 2,
+   "kind": "milestone",
+   "name": "Building permit submitted",
+   "file": "wbs/10-design.yaml",
+   "inputs": {
+    "sizing": null
+   },
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-19T17:00",
+    "finish": "2027-03-19T17:00",
+    "duration_days": "0",
+    "calendar_days": "0",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   }
+  },
+  {
+   "id": "T-PERMIT-WAIT",
+   "wbs": "1.1.4",
+   "parent": "G-DESIGN",
+   "depth": 2,
+   "kind": "task",
+   "name": "Permit approval wait",
+   "file": "wbs/10-design.yaml",
+   "description": "Waiting for the building permit; nobody works on it.",
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "20",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "source",
+      "ref": "brief.md §4",
+      "quote": "the council answers within four weeks"
+     }
+    },
+    "assumptions": [
+     {
+      "text": "The council does not ask for changes.",
+      "provenance": {
+       "kind": "proposed",
+       "by": "agent/claude",
+       "on": "2026-12-03"
+      }
+     }
+    ]
+   },
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-22T09:00",
+    "finish": "2027-04-19T17:00",
+    "duration_days": "20",
+    "calendar_days": "29",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   }
+  },
+  {
+   "id": "G-BUILD",
+   "wbs": "1.2",
+   "parent": "G-ALL",
+   "depth": 1,
+   "kind": "group",
+   "name": "Construction",
+   "file": "wbs/20-construction.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-04-20T09:00",
+    "finish": "2027-05-08T17:00",
+    "duration_days": "15",
+    "calendar_days": "19",
+    "effort_days": "45",
+    "cost": "21000",
+    "cost_complete": false
+   },
+   "flags": [
+    {
+     "code": "incomplete",
+     "severity": "info",
+     "label": "incomplete",
+     "text": "Includes tasks with missing inputs: 1.2.1 Strip-out, 1.2.2 Electrical rewiring."
+    }
+   ]
+  },
+  {
+   "id": "T-STRIP",
+   "wbs": "1.2.1",
+   "parent": "G-BUILD",
+   "depth": 2,
+   "kind": "task",
+   "name": "Strip-out",
+   "file": "wbs/20-construction.yaml",
+   "inputs": {
+    "sizing": null
+   },
+   "results": {
+    "status": "unschedulable",
+    "start": null,
+    "finish": null,
+    "duration_days": null,
+    "calendar_days": null,
+    "effort_days": null,
+    "cost": null,
+    "cost_complete": false,
+    "reason": "Not scheduled — sizing missing"
+   },
+   "structures": {
+    "technical": "Interior works",
+    "contractual": "Lot 1 Demolition"
+   },
+   "flags": [
+    {
+     "code": "missing_sizing",
+     "severity": "gap",
+     "label": "sizing",
+     "text": "No duration or effort is given, so this task cannot be scheduled."
+    }
+   ]
+  },
+  {
+   "id": "T-REWIRE",
+   "wbs": "1.2.2",
+   "parent": "G-BUILD",
+   "depth": 2,
+   "kind": "task",
+   "name": "Electrical rewiring",
+   "file": "wbs/20-construction.yaml",
+   "inputs": {
+    "sizing": {
+     "mode": "effort",
+     "qty": {
+      "value": "120",
+      "unit": "h"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "agent/claude",
+      "on": "2026-12-03"
+     }
+    },
+    "needs": [
+     {
+      "role": "Electrician",
+      "count": "1",
+      "provenance": {
+       "kind": "source",
+       "ref": "brief.md §3.2",
+       "quote": "licensed electrician"
+      }
+     }
+    ]
+   },
+   "results": {
+    "status": "unschedulable",
+    "start": null,
+    "finish": null,
+    "duration_days": null,
+    "calendar_days": null,
+    "effort_days": "15",
+    "cost": null,
+    "cost_complete": false,
+    "reason": "Not scheduled — people missing"
+   },
+   "structures": {
+    "technical": "Building services",
+    "contractual": "Lot 3 Electrical"
+   },
+   "requirements": [
+    "L1-ELC-020",
+    "L1-ELC-021"
+   ],
+   "flags": [
+    {
+     "code": "missing_people",
+     "severity": "gap",
+     "label": "people",
+     "text": "Not scheduled: effort task with no named people. The staffing need (Electrician × 1) does not count as people, so the duration cannot be worked out."
+    }
+   ]
+  },
+  {
+   "id": "T-CARPENTRY",
+   "wbs": "1.2.3",
+   "parent": "G-BUILD",
+   "depth": 2,
+   "kind": "task",
+   "name": "Carpentry and shelving",
+   "file": "wbs/20-construction.yaml",
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "15",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "agent/claude",
+      "on": "2026-12-03"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-CARP",
+      "percent": "100",
+      "provenance": {
+       "kind": "proposed",
+       "by": "agent/claude",
+       "on": "2026-12-03"
+      }
+     }
+    ]
+   },
+   "results": {
+    "status": "scheduled",
+    "start": "2027-04-20T09:00",
+    "finish": "2027-05-08T17:00",
+    "duration_days": "15",
+    "calendar_days": "19",
+    "effort_days": "30",
+    "cost": "21000",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-CARP",
+      "work": "30",
+      "cost": "21000"
+     }
+    ]
+   },
+   "structures": {
+    "technical": "Interior works",
+    "contractual": "Lot 2 Joinery",
+    "management": "Phase B"
+   },
+   "requirements": [
+    "L1-LIB-010"
+   ],
+   "flags": [
+    {
+     "code": "not_used",
+     "severity": "warning",
+     "label": "not used",
+     "text": "A dependency on \"T-PAINT\" was left out: no task or milestone has that ID."
+    }
+   ]
+  },
+  {
+   "id": "G-FITOUT",
+   "wbs": "1.3",
+   "parent": "G-ALL",
+   "depth": 1,
+   "kind": "group",
+   "name": "Fit-out and reopening",
+   "file": "wbs/30-fitout.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-05-10T09:00",
+    "finish": "2027-05-19T17:00",
+    "duration_days": "8",
+    "calendar_days": "10",
+    "effort_days": "6.2",
+    "cost": "3472",
+    "cost_complete": true
+   }
+  },
+  {
+   "id": "T-FURNITURE",
+   "wbs": "1.3.1",
+   "parent": "G-FITOUT",
+   "depth": 2,
+   "kind": "task",
+   "name": "Furniture installation",
+   "file": "wbs/30-fitout.yaml",
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "4",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "confirmed",
+      "by": "owner",
+      "on": "2026-12-02"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-OKAFOR",
+      "percent": "80",
+      "provenance": {
+       "kind": "proposed",
+       "by": "agent/claude",
+       "on": "2026-12-03"
+      }
+     }
+    ]
+   },
+   "results": {
+    "status": "scheduled",
+    "start": "2027-05-10T09:00",
+    "finish": "2027-05-13T17:00",
+    "duration_days": "4",
+    "calendar_days": "4",
+    "effort_days": "3.2",
+    "cost": "1792",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-OKAFOR",
+      "work": "3.2",
+      "cost": "1792"
+     }
+    ]
+   },
+   "requirements": [
+    "L1-LIB-010"
+   ],
+   "deliverables": [
+    "DL-01"
+   ],
+   "flags": [
+    {
+     "code": "overload",
+     "severity": "warning",
+     "label": "130%",
+     "text": "Jo Okafor is loaded at 130% on Wed 12 May – Thu 13 May (with 1.3.2 Catalogue system setup)."
+    }
+   ]
+  },
+  {
+   "id": "T-CATALOGUE",
+   "wbs": "1.3.2",
+   "parent": "G-FITOUT",
+   "depth": 2,
+   "kind": "task",
+   "name": "Catalogue system setup",
+   "file": "wbs/30-fitout.yaml",
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "6",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "agent/claude",
+      "on": "2026-12-03"
+     }
+    },
+    "needs": [
+     {
+      "role": "IT technician",
+      "count": "1",
+      "provenance": {
+       "kind": "proposed",
+       "by": "agent/claude",
+       "on": "2026-12-03"
+      }
+     }
+    ],
+    "assignments": [
+     {
+      "person": "P-OKAFOR",
+      "percent": "50",
+      "provenance": {
+       "kind": "proposed",
+       "by": "agent/claude",
+       "on": "2026-12-03"
+      }
+     }
+    ]
+   },
+   "results": {
+    "status": "scheduled",
+    "start": "2027-05-12T09:00",
+    "finish": "2027-05-19T17:00",
+    "duration_days": "6",
+    "calendar_days": "8",
+    "effort_days": "3",
+    "cost": "1680",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-OKAFOR",
+      "work": "3",
+      "cost": "1680"
+     }
+    ]
+   },
+   "requirements": [
+    "L1-CAT-030"
+   ],
+   "deliverables": [
+    "DL-01"
+   ],
+   "flags": [
+    {
+     "code": "overload",
+     "severity": "warning",
+     "label": "130%",
+     "text": "Jo Okafor is loaded at 130% on Wed 12 May – Thu 13 May (with 1.3.1 Furniture installation)."
+    }
+   ]
+  },
+  {
+   "id": "M-REOPEN",
+   "wbs": "1.3.3",
+   "parent": "G-FITOUT",
+   "depth": 2,
+   "kind": "milestone",
+   "name": "Public reopening",
+   "file": "wbs/30-fitout.yaml",
+   "inputs": {
+    "sizing": null
+   },
+   "results": {
+    "status": "scheduled",
+    "start": "2027-05-19T17:00",
+    "finish": "2027-05-19T17:00",
+    "duration_days": "0",
+    "calendar_days": "0",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   },
+   "deliverables": [
+    "DL-01"
+   ]
+  }
+ ],
+ "bars": [],
+ "dependencies": [
+  {
+   "id": "D-01",
+   "pred": "T-SURVEY",
+   "succ": "T-DESIGN",
+   "type": "FS",
+   "provenance": {
+    "kind": "proposed",
+    "by": "agent/claude",
+    "on": "2026-12-03"
+   }
+  },
+  {
+   "id": "D-02",
+   "pred": "T-DESIGN",
+   "succ": "M-PERMIT-SUB",
+   "type": "FS",
+   "provenance": {
+    "kind": "proposed",
+    "by": "agent/claude",
+    "on": "2026-12-03"
+   }
+  },
+  {
+   "id": "D-03",
+   "pred": "M-PERMIT-SUB",
+   "succ": "T-PERMIT-WAIT",
+   "type": "FS",
+   "provenance": {
+    "kind": "source",
+    "ref": "brief.md §4"
+   }
+  },
+  {
+   "id": "D-04",
+   "pred": "T-PERMIT-WAIT",
+   "succ": "T-STRIP",
+   "type": "FS",
+   "provenance": {
+    "kind": "source",
+    "ref": "brief.md §4"
+   }
+  },
+  {
+   "id": "D-05",
+   "pred": "T-PERMIT-WAIT",
+   "succ": "T-REWIRE",
+   "type": "FS",
+   "provenance": {
+    "kind": "source",
+    "ref": "brief.md §4"
+   }
+  },
+  {
+   "id": "D-06",
+   "pred": "T-PERMIT-WAIT",
+   "succ": "T-CARPENTRY",
+   "type": "FS",
+   "provenance": {
+    "kind": "source",
+    "ref": "brief.md §4"
+   }
+  },
+  {
+   "id": "D-07",
+   "pred": "T-CARPENTRY",
+   "succ": "T-FURNITURE",
+   "type": "FS",
+   "provenance": {
+    "kind": "proposed",
+    "by": "agent/claude",
+    "on": "2026-12-03"
+   }
+  },
+  {
+   "id": "D-08",
+   "pred": "T-FURNITURE",
+   "succ": "T-CATALOGUE",
+   "type": "SS",
+   "lag": {
+    "value": "2",
+    "unit": "d"
+   },
+   "lag_days": "2",
+   "provenance": {
+    "kind": "proposed",
+    "by": "agent/claude",
+    "on": "2026-12-03"
+   }
+  },
+  {
+   "id": "D-09",
+   "pred": "T-CATALOGUE",
+   "succ": "M-REOPEN",
+   "type": "FS",
+   "provenance": {
+    "kind": "proposed",
+    "by": "agent/claude",
+    "on": "2026-12-03"
+   }
+  },
+  {
+   "id": "D-10",
+   "pred": "T-FURNITURE",
+   "succ": "M-REOPEN",
+   "type": "FS",
+   "provenance": {
+    "kind": "proposed",
+    "by": "agent/claude",
+    "on": "2026-12-03"
+   }
+  }
+ ],
+ "calendar": {
+  "start": "2027-03-01",
+  "end": "2027-05-23",
+  "non_working": [
+   {
+    "start": "2027-03-06",
+    "end": "2027-03-07",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-13",
+    "end": "2027-03-14",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-20",
+    "end": "2027-03-21",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-26",
+    "end": "2027-03-26",
+    "kind": "holiday",
+    "name": "Good Friday"
+   },
+   {
+    "start": "2027-03-27",
+    "end": "2027-03-28",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-03",
+    "end": "2027-04-04",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-10",
+    "end": "2027-04-11",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-17",
+    "end": "2027-04-18",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-24",
+    "end": "2027-04-25",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-01",
+    "end": "2027-05-02",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-09",
+    "end": "2027-05-09",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-15",
+    "end": "2027-05-16",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-22",
+    "end": "2027-05-23",
+    "kind": "weekend"
+   }
+  ]
+ },
+ "loading": {
+  "people": [
+   {
+    "person": "P-RUIZ",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-SURVEY",
+     "T-DESIGN"
+    ]
+   },
+   {
+    "person": "P-OKAFOR",
+    "peak_percent": "130",
+    "overloaded": true,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     "80",
+     "80",
+     "130",
+     "130",
+     "50",
+     null,
+     null,
+     "50",
+     "50",
+     "50",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [
+     {
+      "start": "2027-05-12T09:00",
+      "finish": "2027-05-13T17:00",
+      "peak": "130",
+      "tasks": [
+       {
+        "task": "T-FURNITURE",
+        "percent": "80",
+        "start": "2027-05-10T09:00",
+        "finish": "2027-05-13T17:00"
+       },
+       {
+        "task": "T-CATALOGUE",
+        "percent": "50",
+        "start": "2027-05-12T09:00",
+        "finish": "2027-05-19T17:00"
+       }
+      ]
+     }
+    ],
+    "tasks": [
+     "T-FURNITURE",
+     "T-CATALOGUE"
+    ]
+   },
+   {
+    "person": "P-CARP",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-CARPENTRY"
+    ]
+   }
+  ],
+  "needs": [
+   {
+    "role": "Electrician",
+    "count": "1",
+    "tasks": [
+     "T-REWIRE"
+    ]
+   },
+   {
+    "role": "IT technician",
+    "count": "1",
+    "tasks": [
+     "T-CATALOGUE"
+    ]
+   }
+  ]
+ },
+ "team": {
+  "team_size": "4",
+  "named": [
+   "1",
+   "1",
+   "1",
+   "1",
+   "1",
+   null,
+   null,
+   "1",
+   "1",
+   "1",
+   "1",
+   "1",
+   null,
+   null,
+   "1",
+   "1",
+   "1",
+   "1",
+   "1",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "2",
+   "2",
+   "2",
+   "2",
+   null,
+   null,
+   "2",
+   "2",
+   "2",
+   "2",
+   "2",
+   null,
+   null,
+   "2",
+   "2",
+   "2",
+   "2",
+   "2",
+   "2",
+   null,
+   "0.8",
+   "0.8",
+   "1.3",
+   "1.3",
+   "0.5",
+   null,
+   null,
+   "0.5",
+   "0.5",
+   "0.5",
+   "0",
+   "0",
+   null,
+   null
+  ],
+  "needs": [
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   "0",
+   "0",
+   "1",
+   "1",
+   "1",
+   null,
+   null,
+   "1",
+   "1",
+   "1",
+   "0",
+   "0",
+   null,
+   null
+  ]
+ },
+ "requirements": {
+  "files": [
+   "requirements/L0.md",
+   "requirements/L1.md",
+   "requirements/needs.md"
+  ],
+  "records": [
+   {
+    "id": "N-001",
+    "level": "need",
+    "type": null,
+    "statement": "Patrons need modern, accessible reading spaces.",
+    "parents": [],
+    "children": [
+     "L0-LIB-001"
+    ],
+    "source": "brief.md §1",
+    "status": "Approved",
+    "file": "requirements/needs.md",
+    "tasks": [],
+    "uncovered": false
+   },
+   {
+    "id": "L0-LIB-001",
+    "level": "L0",
+    "type": "Functional",
+    "statement": "The library shall reopen with modern reading spaces.",
+    "parents": [
+     "N-001"
+    ],
+    "children": [
+     "L1-LIB-010",
+     "L1-LIB-011"
+    ],
+    "source": "N-001 · brief.md §1",
+    "status": "Approved",
+    "file": "requirements/L0.md",
+    "tasks": [
+     "T-SURVEY",
+     "T-DESIGN"
+    ],
+    "uncovered": false
+   },
+   {
+    "id": "L1-LIB-010",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "The reading room shall seat 80 patrons.",
+    "parents": [
+     "L0-LIB-001"
+    ],
+    "children": [],
+    "source": "brief.md §2",
+    "status": "Approved",
+    "file": "requirements/L1.md",
+    "tasks": [
+     "T-CARPENTRY",
+     "T-FURNITURE"
+    ],
+    "uncovered": false
+   },
+   {
+    "id": "L1-LIB-011",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "The entrance shall be step-free.",
+    "parents": [
+     "L0-LIB-001"
+    ],
+    "children": [],
+    "source": "brief.md §2",
+    "status": "Draft",
+    "file": "requirements/L1.md",
+    "tasks": [],
+    "uncovered": true
+   },
+   {
+    "id": "N-002",
+    "level": "need",
+    "type": null,
+    "statement": "Patrons need power and safe wiring.",
+    "parents": [],
+    "children": [
+     "L0-ELC-001"
+    ],
+    "source": "brief.md §3",
+    "status": "Approved",
+    "file": "requirements/needs.md",
+    "tasks": [],
+    "uncovered": false
+   },
+   {
+    "id": "L0-ELC-001",
+    "level": "L0",
+    "type": "Functional",
+    "statement": "The building shall meet current electrical code.",
+    "parents": [
+     "N-002"
+    ],
+    "children": [
+     "L1-ELC-020",
+     "L1-ELC-021"
+    ],
+    "source": "N-002 · brief.md §3",
+    "status": "Approved",
+    "file": "requirements/L0.md",
+    "tasks": [],
+    "uncovered": false
+   },
+   {
+    "id": "L1-ELC-020",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "Reading room wiring shall meet current code.",
+    "parents": [
+     "L0-ELC-001"
+    ],
+    "children": [],
+    "source": "N-002 · brief.md §3.2",
+    "status": "Draft",
+    "file": "requirements/L1.md",
+    "tasks": [
+     "T-REWIRE"
+    ],
+    "uncovered": false
+   },
+   {
+    "id": "L1-ELC-021",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "Every study desk shall have a power outlet.",
+    "parents": [
+     "L0-ELC-001"
+    ],
+    "children": [],
+    "source": null,
+    "status": "Draft",
+    "file": "requirements/L1.md",
+    "tasks": [
+     "T-REWIRE"
+    ],
+    "uncovered": false,
+    "provenance": {
+     "kind": "proposed",
+     "by": "agent/claude",
+     "on": "2026-12-03"
+    }
+   },
+   {
+    "id": "N-003",
+    "level": "need",
+    "type": null,
+    "statement": "Patrons need to find books on site.",
+    "parents": [],
+    "children": [
+     "L1-CAT-030"
+    ],
+    "source": "brief.md §5",
+    "status": "Approved",
+    "file": "requirements/needs.md",
+    "tasks": [],
+    "uncovered": false
+   },
+   {
+    "id": "L1-CAT-030",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "Patrons shall search the catalogue on site.",
+    "parents": [
+     "N-003"
+    ],
+    "children": [],
+    "source": "N-003 · brief.md §5",
+    "status": "Approved",
+    "file": "requirements/L1.md",
+    "tasks": [
+     "T-CATALOGUE"
+    ],
+    "uncovered": false
+   }
+  ],
+  "tasks_without_requirement": [
+   "T-PERMIT-WAIT",
+   "T-STRIP"
+  ]
+ },
+ "deliverables": [
+  {
+   "id": "DL-01",
+   "name": "Reopened library",
+   "file": "wbs/30-fitout.yaml",
+   "tasks": [
+    "T-FURNITURE",
+    "T-CATALOGUE"
+   ],
+   "milestone": "M-REOPEN",
+   "date": "2027-05-19T17:00",
+   "provenance": {
+    "kind": "source",
+    "ref": "brief.md §6"
+   }
+  }
+ ],
+ "sprints": {
+  "series": [],
+  "backlog": []
+ },
+ "problems": [
+  {
+   "code": "DEP_UNKNOWN_ID",
+   "file": "wbs/20-construction.yaml",
+   "line": 41,
+   "item": "T-CARPENTRY",
+   "item_name": "Carpentry and shelving",
+   "field": "depends_on",
+   "value": "T-PAINT",
+   "message": "depends on \"T-PAINT\", which doesn't exist",
+   "expected": "the ID of a task or milestone in this plan",
+   "fallback": "left_out",
+   "fallback_text": "dependency ignored"
+  },
+  {
+   "code": "CAL_HOURS_PER_DAY_RANGE",
+   "file": "plan.yaml",
+   "line": 9,
+   "item": "calendar",
+   "item_name": "Calendar",
+   "field": "hours_per_day",
+   "value": "25",
+   "message": "hours per day must be at most 24",
+   "expected": "a number of hours greater than 0 and at most 24",
+   "fallback": "default_used",
+   "fallback_text": "default of 8 h used until fixed"
+  }
+ ],
+ "gaps": [
+  {
+   "item": "T-STRIP",
+   "item_kind": "row",
+   "name": "Strip-out",
+   "file": "wbs/20-construction.yaml",
+   "missing": [
+    {
+     "code": "missing_sizing",
+     "severity": "gap",
+     "label": "sizing",
+     "text": "No duration or effort is given, so this task cannot be scheduled."
+    }
+   ]
+  },
+  {
+   "item": "T-REWIRE",
+   "item_kind": "row",
+   "name": "Electrical rewiring",
+   "file": "wbs/20-construction.yaml",
+   "missing": [
+    {
+     "code": "missing_people",
+     "severity": "gap",
+     "label": "people",
+     "text": "Not scheduled: effort task with no named people. The staffing need (Electrician × 1) does not count as people, so the duration cannot be worked out."
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "start": "2027-03-01T09:00",
+  "finish": "2027-05-19T17:00",
+  "finish_complete": false,
+  "working_span_days": "58",
+  "calendar_span_days": "80",
+  "effort_days": "66.2",
+  "effort_complete": false,
+  "cost": "37072",
+  "cost_complete": false,
+  "work": "51.2",
+  "missing_rates": [],
+  "counts": {
+   "nodes": 14,
+   "tasks": 8,
+   "milestones": 2,
+   "gaps": 2,
+   "not_shown": 2,
+   "sprint_series": 0,
+   "sprints": 0,
+   "deliverables": 1
+  }
+ }
+}

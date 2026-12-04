@@ -6,6 +6,10 @@ example plan, a house renovation. The [complete example](#complete-example) at t
 working plan folder (it is also the test fixture `tests/fixtures/plans/renovation`). Every key
 is described in [`reference.md`](reference.md).
 
+You need no other document. To check what you write you need the `planner` command (install the
+toolkit with `pip install .` from its repository, or from a released wheel; it needs Python 3.11
+or newer). Without it, follow the guide and have the owner run the check.
+
 ## The rules that matter most
 
 1. **The files are the plan.** Nothing else holds planning data. Write everything in the files.
@@ -17,6 +21,39 @@ is described in [`reference.md`](reference.md).
 4. **IDs are forever.** Give every item a short, stable ID (`T-REWIRE`). Never rename an ID to
    follow a name change; never reuse one. References use IDs only.
 5. **Quote times** (`"08:00"`) and **write units** on every duration (`5d`, `40h`).
+
+## Quick start — the smallest plan
+
+A complete plan in one file. Save it as `plan.yaml` in an empty folder and run
+`planner check <folder>`: it reports no problems. Everything else in this guide adds to it.
+
+<!-- complete: plan.yaml -->
+
+```yaml
+format: "0.1"
+project:
+  id: SHED
+  name: Garden shed
+  start: 2027-05-03          # a Monday
+people:
+  - {id: P-JO, name: Jo, role: Builder, hourly_rate: 40}
+wbs:
+  - id: G-BUILD
+    name: Build
+    items:
+      - id: T-BASE
+        name: Lay the base
+        effort: 2d
+        people: [P-JO]
+      - id: T-DRY
+        name: Concrete dries
+        duration: 3d
+        after: [T-BASE]
+      - id: M-READY
+        name: Base ready
+        type: milestone
+        after: [T-DRY]
+```
 
 ## Step 1 — the folder and plan.yaml
 
@@ -47,7 +84,9 @@ requirements/L1.md
 ```
 
 Separate files let several agents work on different phases without Git conflicts. There are no
-include directives: the toolkit finds the files by their names.
+include directives: the toolkit finds the files by their names. A file in `wbs/` is one group
+(`id`, `name`, `items` at its top level, not a list); the same group under `wbs:` in `plan.yaml`
+is an entry of a list. Do both for the same ID and the second is reported as a duplicate.
 
 ## Step 2 — the calendar
 
@@ -100,6 +139,8 @@ items:
 ```
 
 - An item with `items` is a group; otherwise it is a task, unless you write `type: milestone`.
+  Groups can contain groups. An empty group needs `type: group`.
+- Names that contain `: ` (colon and space) or start with a special character must be in quotes.
 - You can write the structure first (groups, tasks with `objective` and `description`,
   milestones) and add estimates and people later. Tasks without sizing are flagged, not refused.
 
@@ -217,15 +258,59 @@ Other WBS items depend on the series' end with `after: [DEV]`. See
 
 ## Step 12 — check your work
 
-Run `planner check <folder>`. It lists every problem with file, line, item and field, and what
-was done instead (left out or default used). Fix them all. Then `planner view <folder>` shows the
-WBS and the Gantt. Before you hand over, check:
+Run `planner check <folder>` (or `python -m project_planner check <folder>`; `--json` prints the
+problems as JSON). It reads every file, lists every problem in one pass, and exits with 1 if
+there is any error, 0 otherwise. A clean run prints:
+
+```text
+No problems found.
+```
+
+A problem line reads `file:line: severity CODE item.field: message (expected: ...; what was done)`:
+
+```text
+wbs/20-build.yaml:7: error UNKNOWN_REF T-BOARD.after: item T-HINGES does not exist; this reference is left out (expected: the ID of an existing task, milestone or sprint series; left out)
+plan.yaml:25: error NEGATIVE_VALUE T-FLOOR.duration: duration '-2d' is negative; the task is unsized (expected: a duration >= 0 with a unit, such as '2d' or '40h'; left out)
+2 errors, 0 other problems.
+```
+
+Fix what the `expected` part says, run again, and repeat until it prints `No problems found.`
+Warnings (such as `UNKNOWN_KEY`, a misspelt key that was ignored) deserve a look too.
+
+`planner check` reports **problems in the files**. It does not report **gaps**: a task without
+sizing, an effort task without people, a person without a rate. Those are allowed (nothing is
+invented) and `check` stays silent about them; the viewer flags them and shows the results as
+incomplete. So a clean check does not mean the plan is complete: compare the plan with the source
+document and say in your hand-over which values are missing. `planner view <folder>` opens the
+WBS, the Gantt and the gaps in a browser (read-only).
+
+Before you hand over, check:
 
 - [ ] `format: "0.1"` and `project` with `id`, `name`, `start`.
+- [ ] `planner check` prints `No problems found.`
 - [ ] Every ID is unique in the folder; every reference points to an existing ID.
 - [ ] Every duration, effort and lag has a unit; times are quoted.
-- [ ] Every effort task has people; nothing is invented to make it so.
+- [ ] Every effort task has people, or the owner is told it has none; nothing is invented to fill it.
 - [ ] Every estimate and assumption has provenance.
+- [ ] You changed only the files you were asked to.
+
+## Common mistakes
+
+| Mistake | What happens | Do this |
+|---|---|---|
+| `duration: 5` | Refused (`UNITLESS`): the unit would be a guess; the task is unsized. | `5d` or `40h`. |
+| `workday_start: 08:00` unquoted | YAML reads a number, not a time. | `"08:00"`. |
+| Both `duration` and `effort` | Both dropped (`SIZING_CONFLICT`). | Keep one. |
+| `effort` with no `people` | Cannot be scheduled; a gap. | Name a person, or leave it as a gap. A `needs` entry does not make it schedulable. |
+| Dependency on a group, itself, or in a loop | Reference left out. | Depend on tasks or milestones; write predecessors under `after` of the successor. |
+| Same ID twice | The later item is left out (`DUPLICATE_ID`). | Give every item its own ID. IDs are unique across all files. |
+| Changing an ID to match a rename | Breaks references and history. | Keep the ID, change `name`. |
+| Milestone without `type: milestone` | Read as a task without sizing. | Add `type: milestone`. |
+| `sizing`, `people` or `after` on a group | Left out (`SIZING_NOT_ALLOWED`). | Put them on the tasks inside. |
+| `requirements: [L1-X-001]` with no such requirement | `UNKNOWN_REF`. | Add the requirement to `requirements/`, or drop the link. |
+| Invented rate or estimate with no provenance | A silent error in costs and dates. | Leave it out, or write it with `provenance` `proposed` and `by`. |
+| Misspelt key (`durration`) | `UNKNOWN_KEY` warning; the value is ignored. | Fix the spelling. |
+| `percent: 0.5` meaning half | That is 0.5%. | `percent: 50`. |
 
 ## Complete example
 

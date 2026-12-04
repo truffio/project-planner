@@ -111,6 +111,9 @@ test.describe('edits and branch switches', () => {
     // Selection, scroll and zoom to keep.
     await page.getByTestId('zoom-in').click()
     await app.row('T-REWIRE').click()
+    // wait until the selection has settled everywhere (the Gantt may move to the selected bar) before scrolling ourselves
+    await expect.poll(async () => (await app.ganttState()).selectedId).toBe('T-REWIRE')
+    await expect.poll(async () => (await app.items()).filter((i) => i.kind === 'selection').length).toBe(1)
     await page.getByTestId('main-scroller').evaluate((el) => {
       el.scrollTop = 90
     })
@@ -118,7 +121,7 @@ test.describe('edits and branch switches', () => {
       el.scrollLeft = 250
     })
     await expect.poll(async () => (await app.ganttState()).scrollTop).toBe(90)
-    await expect.poll(async () => (await app.ganttState()).scrollLeft).toBeGreaterThan(200)
+    await expect.poll(async () => (await app.ganttState()).scrollLeft).toBe(250)
     const before = await app.ganttState()
     const keep = async (): Promise<void> => {
       const st = await app.ganttState()

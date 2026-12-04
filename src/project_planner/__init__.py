@@ -1,21 +1,22 @@
-"""Project Planner backend: scheduling engine, persistence, and Python API.
+"""Project Planner: the scheduling engine API.
+
+The engine is pure and file-agnostic: build a :class:`Project`, then call
+:func:`schedule`, :func:`level` and :func:`validate` from ``project_planner.engine``.
+Plans are authored as YAML files (loader and viewer live in other modules); the
+SQLite workspace, CSV and notebook API were removed (decision D39).
 
 Typical use::
 
     import project_planner as pp
+    from project_planner.engine.schedule import schedule
 
-    ws = pp.open_workspace(":memory:")
-    ws.new_project("Demo", start=date(2026, 10, 5))
-    t = ws.add_task("Design", effort=pp.hours(40))
-    result = ws.schedule()
-
-See ``docs/api.md`` for the reference.
+    result = schedule(project)
+    effort = pp.hours(40)
 """
 
 import re
 from decimal import Decimal
 
-from project_planner import notebook as _notebook  # registers _repr_html_ / to_records
 from project_planner.engine import model as _model
 from project_planner.engine.config import Config
 from project_planner.engine.errors import (
@@ -55,22 +56,10 @@ from project_planner.engine.results import (
     NodeResult,
     ScheduleResult,
 )
-from project_planner.services.dto import DeletePreview, WorkspaceState
-from project_planner.services.files import ImportSummary, ProjectInfo
-from project_planner.services.jobs import InlineExecutor, Job
-from project_planner.services.read_models import (
-    CostReportView,
-    GanttRow,
-    Link,
-    LoadingView,
-    ProjectSummary,
-    TaskDetails,
-    WbsPage,
-    WbsRow,
-)
-from project_planner.services.workspace import CalendarApi, Workspace, open_workspace
+from project_planner.engine.schedule import level, schedule
+from project_planner.engine.validation import validate
 
-__version__ = "0.1.0"
+__version__ = "2.0.0"
 
 _FLOAT_LITERAL = re.compile(r"-?\d+(\.\d+)?")
 
@@ -114,56 +103,40 @@ def _suggest(x: float) -> str:
 __all__ = [
     "Assignment",
     "AssignmentResult",
-    "CalendarApi",
     "CalendarException",
     "CalendarSettings",
     "Cancelled",
     "Config",
     "Conflict",
-    "CostReportView",
-    "DeletePreview",
     "Dependency",
     "DependencyResult",
     "DependencyType",
     "ExceptionKind",
-    "GanttRow",
     "Holiday",
     "ImportFailed",
-    "ImportSummary",
-    "InlineExecutor",
     "Issue",
-    "Job",
     "LevelingResult",
-    "Link",
-    "LoadingView",
     "NodeKind",
     "NodeResult",
     "NotFound",
     "ObjectType",
     "PlannerError",
     "Project",
-    "ProjectInfo",
-    "ProjectSummary",
     "Resource",
     "ScheduleResult",
     "Severity",
     "SizingMode",
-    "TaskDetails",
     "TimeQty",
     "TimeUnit",
     "UnsavedChanges",
     "ValidationFailed",
     "WbsNode",
-    "WbsPage",
-    "WbsRow",
     "Weekday",
     "WorkUnit",
-    "Workspace",
-    "WorkspaceState",
     "__version__",
     "days",
     "hours",
-    "open_workspace",
+    "level",
+    "schedule",
+    "validate",
 ]
-
-del _notebook

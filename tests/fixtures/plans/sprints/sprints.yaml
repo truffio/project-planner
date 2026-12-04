@@ -1,0 +1,26 @@
+sprint_series:
+  - id: DEV
+    name: Development sprints
+    parent: G-DEV
+    sprint_length: 2w
+    after: [M-BACKLOG]
+    focus_factor: 0.8
+    tracks:
+      - id: A
+        name: Portal team
+        members:
+          - {person: P-A1, percent: 100}
+          - {person: P-A2, percent: 100}
+          - {person: P-A3, percent: 100}
+      - id: B
+        name: Back-office team
+        members:
+          - {person: P-B1, percent: 100}
+          - {person: P-B2, percent: 100}
+    placements:
+      A1: [SF-A01, SF-A02]
+      A2: [SF-A03, SF-A04]
+      A3: [SF-A05, SF-A06]
+    provenance:
+      sprint_length: {kind: confirmed, by: owner}
+      focus_factor: {kind: proposed, by: planner-agent, note: "meetings and support take a fifth"}

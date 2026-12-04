@@ -1,0 +1,26 @@
+# Three gaps: a task without sizing, an effort task without people, a person without a rate.
+format: "0.1"
+project: {id: GAPS, name: Kitchen refit, start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, role: Fitter, hourly_rate: 60}
+  - {id: P-NORATE, name: Noor, role: Tiler}
+wbs:
+  - id: G-KITCHEN
+    name: Kitchen
+    items:
+      - id: T-MEASURE
+        name: Measure the room
+        duration: 1d
+        people: [P-ALICE]
+      - id: T-ORDER
+        name: Order the units
+        after: [T-MEASURE]
+      - id: T-FIT
+        name: Fit the units
+        effort: 16h
+        after: [T-MEASURE]
+      - id: T-TILE
+        name: Tile the walls
+        duration: 2d
+        people: [P-NORATE]
+        after: [T-MEASURE]

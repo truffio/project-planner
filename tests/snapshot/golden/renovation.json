@@ -1,0 +1,1786 @@
+{
+ "meta": {
+  "schema_version": "1.0",
+  "snapshot_id": "test",
+  "fingerprint": "<fingerprint>",
+  "generated_at": "2026-12-04T10:00:00+01:00",
+  "state": "ready",
+  "folder": "renovation",
+  "branch": "main",
+  "plan_format": "0.1",
+  "last_change": null
+ },
+ "project": {
+  "id": "RENO",
+  "name": "House renovation",
+  "file": "plan.yaml",
+  "settings": {
+   "start": {
+    "value": "2027-03-01",
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "working_weekdays": {
+    "value": [
+     "Mon",
+     "Tue",
+     "Wed",
+     "Thu",
+     "Fri"
+    ],
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "workday_start": {
+    "value": "08:00",
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "hours_per_day": {
+    "value": "8",
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "working_days_per_year": {
+    "value": 220,
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "holidays": {
+    "value": [
+     {
+      "date": "2027-04-05",
+      "name": "Easter Monday"
+     }
+    ],
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "exceptions": {
+    "value": [
+     {
+      "date": "2027-04-10",
+      "kind": "working",
+      "name": "Saturday shift"
+     }
+    ],
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "currency": {
+    "value": "EUR",
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "cost_report_unit": {
+    "value": "person_days",
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "max_assignment_percent": {
+    "value": "100",
+    "default": true,
+    "file": "plan.yaml"
+   }
+  },
+  "schedule_start": "2027-03-01T08:00",
+  "start_note": null
+ },
+ "people": [
+  {
+   "id": "P-ANA",
+   "name": "Ana",
+   "role": "Electrician",
+   "count": 1,
+   "hourly_rate": "55",
+   "rate": "440",
+   "file": "plan.yaml",
+   "provenance": {
+    "kind": "source",
+    "ref": "brief.md §6",
+    "quote": "the electrician charges 55 an hour"
+   }
+  },
+  {
+   "id": "P-BEN",
+   "name": "Ben",
+   "role": "Plumber",
+   "count": 1,
+   "hourly_rate": "50",
+   "rate": "400",
+   "file": "plan.yaml",
+   "provenance": {
+    "kind": "confirmed",
+    "by": "owner",
+    "on": "2027-02-15"
+   }
+  },
+  {
+   "id": "P-CARA",
+   "name": "Cara",
+   "role": "Carpenter",
+   "count": 1,
+   "hourly_rate": "45",
+   "rate": "360",
+   "file": "plan.yaml",
+   "provenance": {
+    "kind": "proposed",
+    "by": "estimator-agent",
+    "note": "typical local rate"
+   }
+  },
+  {
+   "id": "P-DAN",
+   "name": "Dan",
+   "role": "Site manager",
+   "count": 1,
+   "hourly_rate": "60",
+   "rate": "480",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-EVA",
+   "name": "Eva",
+   "role": "Painter",
+   "count": 1,
+   "hourly_rate": "40",
+   "rate": "320",
+   "file": "plan.yaml"
+  }
+ ],
+ "rows": [
+  {
+   "id": "G-PREP",
+   "wbs": "1",
+   "parent": null,
+   "depth": 0,
+   "kind": "group",
+   "name": "Preparation",
+   "file": "wbs/10-preparation.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-01T08:00",
+    "finish": "2027-03-25T16:00",
+    "duration_days": "19",
+    "calendar_days": "25",
+    "effort_days": "3",
+    "cost": "1440",
+    "cost_complete": true
+   },
+   "structures": {
+    "management": "Permits"
+   }
+  },
+  {
+   "id": "T-SURVEY",
+   "wbs": "1.1",
+   "parent": "G-PREP",
+   "depth": 1,
+   "kind": "task",
+   "name": "Site survey",
+   "file": "wbs/10-preparation.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-01T08:00",
+    "finish": "2027-03-02T16:00",
+    "duration_days": "2",
+    "calendar_days": "2",
+    "effort_days": "2",
+    "cost": "960",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-DAN",
+      "work": "2",
+      "cost": "960"
+     }
+    ]
+   },
+   "objective": "Know the state of the walls, wiring and pipes before any work.",
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "2",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "source",
+      "ref": "brief.md §3",
+      "quote": "a two-day survey"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-DAN",
+      "percent": "100"
+     }
+    ]
+   },
+   "structures": {
+    "management": "Permits"
+   }
+  },
+  {
+   "id": "T-PERMIT-APP",
+   "wbs": "1.2",
+   "parent": "G-PREP",
+   "depth": 1,
+   "kind": "task",
+   "name": "Permit application",
+   "file": "wbs/10-preparation.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-03T08:00",
+    "finish": "2027-03-04T16:00",
+    "duration_days": "2",
+    "calendar_days": "2",
+    "effort_days": "1",
+    "cost": "480",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-DAN",
+      "work": "1",
+      "cost": "480"
+     }
+    ]
+   },
+   "description": "Fill in and file the building permit application with the survey report.",
+   "inputs": {
+    "sizing": {
+     "mode": "effort",
+     "qty": {
+      "value": "1",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "planner-agent"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-DAN",
+      "percent": "50"
+     }
+    ]
+   },
+   "structures": {
+    "management": "Permits"
+   },
+   "deliverables": [
+    "D-PERMIT"
+   ]
+  },
+  {
+   "id": "T-PERMIT-WAIT",
+   "wbs": "1.3",
+   "parent": "G-PREP",
+   "depth": 1,
+   "kind": "task",
+   "name": "Permit approval wait",
+   "file": "wbs/10-preparation.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-05T08:00",
+    "finish": "2027-03-25T16:00",
+    "duration_days": "15",
+    "calendar_days": "21",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   },
+   "description": "The council reviews the application. Nobody works on it.",
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "15",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "source",
+      "ref": "brief.md §4",
+      "quote": "approval takes about three weeks"
+     }
+    }
+   },
+   "structures": {
+    "management": "Permits"
+   },
+   "deliverables": [
+    "D-PERMIT"
+   ]
+  },
+  {
+   "id": "M-PERMIT",
+   "wbs": "1.4",
+   "parent": "G-PREP",
+   "depth": 1,
+   "kind": "milestone",
+   "name": "Permit granted",
+   "file": "wbs/10-preparation.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-25T16:00",
+    "finish": "2027-03-25T16:00",
+    "duration_days": "0",
+    "calendar_days": "0",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   },
+   "inputs": {
+    "sizing": null
+   },
+   "structures": {
+    "management": "Permits"
+   }
+  },
+  {
+   "id": "G-WORKS",
+   "wbs": "2",
+   "parent": null,
+   "depth": 0,
+   "kind": "group",
+   "name": "Building works",
+   "file": "wbs/20-works.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-26T08:00",
+    "finish": "2027-04-21T16:00",
+    "duration_days": "19",
+    "calendar_days": "27",
+    "effort_days": "21",
+    "cost": "8760",
+    "cost_complete": true
+   },
+   "structures": {
+    "management": "Site works"
+   }
+  },
+  {
+   "id": "T-DEMO",
+   "wbs": "2.1",
+   "parent": "G-WORKS",
+   "depth": 1,
+   "kind": "task",
+   "name": "Strip-out and demolition",
+   "file": "wbs/20-works.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-26T08:00",
+    "finish": "2027-03-30T16:00",
+    "duration_days": "3",
+    "calendar_days": "5",
+    "effort_days": "3",
+    "cost": "1080",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-CARA",
+      "work": "3",
+      "cost": "1080"
+     }
+    ]
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "3",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "estimator-agent"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-CARA",
+      "percent": "100"
+     }
+    ]
+   },
+   "structures": {
+    "technical": "Building",
+    "contractual": "Lot 1",
+    "management": "Site works"
+   }
+  },
+  {
+   "id": "T-REWIRE",
+   "wbs": "2.2",
+   "parent": "G-WORKS",
+   "depth": 1,
+   "kind": "task",
+   "name": "Electrical rewiring",
+   "file": "wbs/20-works.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-31T08:00",
+    "finish": "2027-04-15T16:00",
+    "duration_days": "12",
+    "calendar_days": "16",
+    "effort_days": "12",
+    "cost": "5280",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-ANA",
+      "work": "12",
+      "cost": "5280"
+     }
+    ]
+   },
+   "objective": "Replace all wiring, sockets and the distribution board.",
+   "inputs": {
+    "sizing": {
+     "mode": "effort",
+     "qty": {
+      "value": "12",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "estimator-agent",
+      "note": "about 1.5 days per room, 8 rooms"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-ANA",
+      "percent": "100"
+     }
+    ]
+   },
+   "structures": {
+    "technical": "Electrical",
+    "contractual": "Lot 2",
+    "management": "Site works"
+   },
+   "requirements": [
+    "L1-ELEC-001",
+    "L1-ELEC-002"
+   ],
+   "deliverables": [
+    "D-ELEC-CERT"
+   ]
+  },
+  {
+   "id": "T-PLUMB",
+   "wbs": "2.3",
+   "parent": "G-WORKS",
+   "depth": 1,
+   "kind": "task",
+   "name": "Bathroom plumbing",
+   "file": "wbs/20-works.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-29T08:00",
+    "finish": "2027-04-06T16:00",
+    "duration_days": "6",
+    "calendar_days": "9",
+    "effort_days": "6",
+    "cost": "2400",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-BEN",
+      "work": "6",
+      "cost": "2400"
+     }
+    ]
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "effort",
+     "qty": {
+      "value": "6",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "confirmed",
+      "by": "owner",
+      "on": "2027-02-15",
+      "note": "proposed by estimator-agent"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-BEN",
+      "percent": "100"
+     }
+    ]
+   },
+   "structures": {
+    "technical": "Plumbing",
+    "contractual": "Lot 2",
+    "management": "Site works"
+   },
+   "requirements": [
+    "L1-BATH-001"
+   ]
+  },
+  {
+   "id": "T-PLASTER",
+   "wbs": "2.4",
+   "parent": "G-WORKS",
+   "depth": 1,
+   "kind": "task",
+   "name": "Plastering",
+   "file": "wbs/20-works.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-04-16T08:00",
+    "finish": "2027-04-21T16:00",
+    "duration_days": "4",
+    "calendar_days": "6",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "4",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "estimator-agent"
+     }
+    },
+    "needs": [
+     {
+      "role": "Plasterer",
+      "count": "2",
+      "provenance": {
+       "kind": "proposed",
+       "by": "staffing-agent"
+      }
+     }
+    ]
+   },
+   "structures": {
+    "technical": "Building",
+    "contractual": "Lot 1",
+    "management": "Site works"
+   }
+  },
+  {
+   "id": "G-FINISH",
+   "wbs": "3",
+   "parent": null,
+   "depth": 0,
+   "kind": "group",
+   "name": "Finishing",
+   "file": "wbs/30-finishing.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-04-20T08:00",
+    "finish": "2027-04-28T16:00",
+    "duration_days": "7",
+    "calendar_days": "9",
+    "effort_days": "7.5",
+    "cost": "2600",
+    "cost_complete": true
+   }
+  },
+  {
+   "id": "T-PAINT",
+   "wbs": "3.1",
+   "parent": "G-FINISH",
+   "depth": 1,
+   "kind": "task",
+   "name": "Painting",
+   "file": "wbs/30-finishing.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-04-22T08:00",
+    "finish": "2027-04-27T16:00",
+    "duration_days": "4",
+    "calendar_days": "6",
+    "effort_days": "6",
+    "cost": "2000",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-EVA",
+      "work": "4",
+      "cost": "1280"
+     },
+     {
+      "person": "P-CARA",
+      "work": "2",
+      "cost": "720"
+     }
+    ]
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "effort",
+     "qty": {
+      "value": "6",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "estimator-agent"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-EVA",
+      "percent": "100",
+      "provenance": {
+       "kind": "confirmed",
+       "by": "owner"
+      }
+     },
+     {
+      "person": "P-CARA",
+      "percent": "50",
+      "provenance": {
+       "kind": "confirmed",
+       "by": "owner"
+      }
+     }
+    ]
+   },
+   "structures": {
+    "technical": "Finishes",
+    "contractual": "Lot 3"
+   },
+   "requirements": [
+    "L1-FIN-001"
+   ]
+  },
+  {
+   "id": "T-INSPECT",
+   "wbs": "3.2",
+   "parent": "G-FINISH",
+   "depth": 1,
+   "kind": "task",
+   "name": "Electrical inspection",
+   "file": "wbs/30-finishing.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-04-20T08:00",
+    "finish": "2027-04-20T12:00",
+    "duration_days": "0.5",
+    "calendar_days": "1",
+    "effort_days": "0.5",
+    "cost": "240",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-DAN",
+      "work": "0.5",
+      "cost": "240"
+     }
+    ]
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "4",
+      "unit": "h"
+     },
+     "provenance": {
+      "kind": "source",
+      "ref": "brief.md §5",
+      "quote": "the inspection takes half a day"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-DAN",
+      "percent": "100"
+     }
+    ]
+   },
+   "structures": {
+    "technical": "Electrical",
+    "management": "Handover"
+   },
+   "requirements": [
+    "L1-ELEC-001"
+   ],
+   "deliverables": [
+    "D-ELEC-CERT"
+   ]
+  },
+  {
+   "id": "T-CLEAN",
+   "wbs": "3.3",
+   "parent": "G-FINISH",
+   "depth": 1,
+   "kind": "task",
+   "name": "Final cleaning",
+   "file": "wbs/30-finishing.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-04-28T08:00",
+    "finish": "2027-04-28T16:00",
+    "duration_days": "1",
+    "calendar_days": "1",
+    "effort_days": "1",
+    "cost": "360",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-CARA",
+      "work": "1",
+      "cost": "360"
+     }
+    ]
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "1",
+      "unit": "d"
+     },
+     "provenance": {
+      "kind": "proposed",
+      "by": "estimator-agent"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-CARA",
+      "percent": "100"
+     }
+    ]
+   },
+   "structures": {
+    "management": "Handover"
+   }
+  },
+  {
+   "id": "M-HANDOVER",
+   "wbs": "3.4",
+   "parent": "G-FINISH",
+   "depth": 1,
+   "kind": "milestone",
+   "name": "Handover",
+   "file": "wbs/30-finishing.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-04-28T16:00",
+    "finish": "2027-04-28T16:00",
+    "duration_days": "0",
+    "calendar_days": "0",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   },
+   "inputs": {
+    "sizing": null
+   },
+   "structures": {
+    "management": "Handover"
+   }
+  }
+ ],
+ "bars": [],
+ "dependencies": [
+  {
+   "id": "T-SURVEY->T-PERMIT-APP",
+   "pred": "T-SURVEY",
+   "succ": "T-PERMIT-APP",
+   "type": "FS"
+  },
+  {
+   "id": "T-PERMIT-APP->T-PERMIT-WAIT",
+   "pred": "T-PERMIT-APP",
+   "succ": "T-PERMIT-WAIT",
+   "type": "FS"
+  },
+  {
+   "id": "T-PERMIT-WAIT->M-PERMIT",
+   "pred": "T-PERMIT-WAIT",
+   "succ": "M-PERMIT",
+   "type": "FS"
+  },
+  {
+   "id": "M-PERMIT->T-DEMO",
+   "pred": "M-PERMIT",
+   "succ": "T-DEMO",
+   "type": "FS"
+  },
+  {
+   "id": "T-DEMO->T-REWIRE",
+   "pred": "T-DEMO",
+   "succ": "T-REWIRE",
+   "type": "FS"
+  },
+  {
+   "id": "T-DEMO->T-PLUMB",
+   "pred": "T-DEMO",
+   "succ": "T-PLUMB",
+   "type": "SS",
+   "lag": {
+    "value": "1",
+    "unit": "d"
+   },
+   "lag_days": "1",
+   "provenance": {
+    "kind": "proposed",
+    "by": "planner-agent",
+    "note": "bathroom is stripped first"
+   }
+  },
+  {
+   "id": "T-REWIRE->T-PLASTER",
+   "pred": "T-REWIRE",
+   "succ": "T-PLASTER",
+   "type": "FS"
+  },
+  {
+   "id": "T-PLUMB->T-PLASTER",
+   "pred": "T-PLUMB",
+   "succ": "T-PLASTER",
+   "type": "FS"
+  },
+  {
+   "id": "T-PLASTER->T-PAINT",
+   "pred": "T-PLASTER",
+   "succ": "T-PAINT",
+   "type": "FS"
+  },
+  {
+   "id": "T-REWIRE->T-INSPECT",
+   "pred": "T-REWIRE",
+   "succ": "T-INSPECT",
+   "type": "FS",
+   "lag": {
+    "value": "2",
+    "unit": "d"
+   },
+   "lag_days": "2",
+   "provenance": {
+    "kind": "source",
+    "ref": "brief.md §5",
+    "quote": "the inspector needs two working days' notice"
+   }
+  },
+  {
+   "id": "T-PAINT->T-CLEAN",
+   "pred": "T-PAINT",
+   "succ": "T-CLEAN",
+   "type": "FS"
+  },
+  {
+   "id": "T-CLEAN->M-HANDOVER",
+   "pred": "T-CLEAN",
+   "succ": "M-HANDOVER",
+   "type": "FS"
+  },
+  {
+   "id": "T-INSPECT->M-HANDOVER",
+   "pred": "T-INSPECT",
+   "succ": "M-HANDOVER",
+   "type": "FS"
+  }
+ ],
+ "calendar": {
+  "start": "2027-03-01",
+  "end": "2027-05-02",
+  "non_working": [
+   {
+    "start": "2027-03-06",
+    "end": "2027-03-07",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-13",
+    "end": "2027-03-14",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-20",
+    "end": "2027-03-21",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-27",
+    "end": "2027-03-28",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-03",
+    "end": "2027-04-04",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-05",
+    "end": "2027-04-05",
+    "kind": "holiday",
+    "name": "Easter Monday"
+   },
+   {
+    "start": "2027-04-11",
+    "end": "2027-04-11",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-17",
+    "end": "2027-04-18",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-24",
+    "end": "2027-04-25",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-01",
+    "end": "2027-05-02",
+    "kind": "weekend"
+   }
+  ]
+ },
+ "loading": {
+  "people": [
+   {
+    "person": "P-ANA",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-REWIRE"
+    ]
+   },
+   {
+    "person": "P-BEN",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     null,
+     "100",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-PLUMB"
+    ]
+   },
+   {
+    "person": "P-CARA",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "50",
+     "50",
+     null,
+     null,
+     "50",
+     "50",
+     "100",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-DEMO",
+     "T-PAINT",
+     "T-CLEAN"
+    ]
+   },
+   {
+    "person": "P-DAN",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "100",
+     "100",
+     "50",
+     "50",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "50",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-SURVEY",
+     "T-PERMIT-APP",
+     "T-INSPECT"
+    ],
+    "peak": [
+     "100",
+     "100",
+     "50",
+     "50",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "100",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ]
+   },
+   {
+    "person": "P-EVA",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-PAINT"
+    ]
+   }
+  ],
+  "needs": [
+   {
+    "role": "Plasterer",
+    "count": "2",
+    "tasks": [
+     "T-PLASTER"
+    ]
+   }
+  ]
+ },
+ "team": {
+  "team_size": "5",
+  "named": [
+   "1",
+   "1",
+   "0.5",
+   "0.5",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "1",
+   null,
+   null,
+   "2",
+   "2",
+   "2",
+   "2",
+   "2",
+   null,
+   null,
+   null,
+   "2",
+   "1",
+   "1",
+   "1",
+   "1",
+   null,
+   "1",
+   "1",
+   "1",
+   "1",
+   "0",
+   null,
+   null,
+   "0",
+   "0.5",
+   "0",
+   "1.5",
+   "1.5",
+   null,
+   null,
+   "1.5",
+   "1.5",
+   "1",
+   "0",
+   "0",
+   null,
+   null
+  ],
+  "needs": [
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "2",
+   null,
+   null,
+   "2",
+   "2",
+   "2",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null
+  ]
+ },
+ "requirements": {
+  "files": [],
+  "records": [
+   {
+    "id": "L0-REN-001",
+    "level": "L0",
+    "type": "Feature",
+    "statement": "The house shall have safe, modern electrics.",
+    "parents": [],
+    "children": [
+     "L1-ELEC-001",
+     "L1-ELEC-002"
+    ],
+    "source": "brief.md §2",
+    "status": "Approved",
+    "file": "requirements/L0.md",
+    "tasks": [],
+    "uncovered": false,
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §2"
+    }
+   },
+   {
+    "id": "L1-ELEC-001",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "All the wiring shall be replaced with an installation that passes the electrical inspection.",
+    "parents": [
+     "L0-REN-001"
+    ],
+    "children": [],
+    "source": "brief.md §2",
+    "status": "Approved",
+    "file": "requirements/L1.md",
+    "tasks": [
+     "T-REWIRE",
+     "T-INSPECT"
+    ],
+    "uncovered": false,
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §2"
+    }
+   },
+   {
+    "id": "L1-ELEC-002",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "Each room shall have at least four double sockets.",
+    "parents": [
+     "L0-REN-001"
+    ],
+    "children": [],
+    "source": null,
+    "status": "Draft",
+    "file": "requirements/L1.md",
+    "tasks": [
+     "T-REWIRE"
+    ],
+    "uncovered": false,
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent"
+    }
+   },
+   {
+    "id": "L0-REN-002",
+    "level": "L0",
+    "type": "Feature",
+    "statement": "The bathroom shall be renewed.",
+    "parents": [],
+    "children": [
+     "L1-BATH-001",
+     "L1-HEAT-001"
+    ],
+    "source": "brief.md §2",
+    "status": "Approved",
+    "file": "requirements/L0.md",
+    "tasks": [],
+    "uncovered": false,
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §2"
+    }
+   },
+   {
+    "id": "L1-BATH-001",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "The bathroom water pipes shall be replaced.",
+    "parents": [
+     "L0-REN-002"
+    ],
+    "children": [],
+    "source": "brief.md §2",
+    "status": "Approved",
+    "file": "requirements/L1.md",
+    "tasks": [
+     "T-PLUMB"
+    ],
+    "uncovered": false,
+    "provenance": {
+     "kind": "confirmed",
+     "ref": "brief.md §2",
+     "by": "owner"
+    }
+   },
+   {
+    "id": "L1-HEAT-001",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "The bathroom shall have underfloor heating.",
+    "parents": [
+     "L0-REN-002"
+    ],
+    "children": [],
+    "source": "brief.md §2",
+    "status": "Draft",
+    "file": "requirements/L1.md",
+    "tasks": [],
+    "uncovered": true,
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §2"
+    }
+   },
+   {
+    "id": "L0-REN-003",
+    "level": "L0",
+    "type": "Feature",
+    "statement": "The rooms shall be pleasant to live in.",
+    "parents": [],
+    "children": [
+     "L1-FIN-001"
+    ],
+    "source": null,
+    "status": "Draft",
+    "file": "requirements/L0.md",
+    "tasks": [],
+    "uncovered": false,
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent"
+    }
+   },
+   {
+    "id": "L1-FIN-001",
+    "level": "L1",
+    "type": "Functional",
+    "statement": "The rooms shall look nice and bright.",
+    "parents": [
+     "L0-REN-003"
+    ],
+    "children": [],
+    "source": null,
+    "status": "Draft",
+    "file": "requirements/L1.md",
+    "tasks": [
+     "T-PAINT"
+    ],
+    "uncovered": false,
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent"
+    }
+   },
+   {
+    "id": "L0-ASM-001",
+    "level": "L0",
+    "type": null,
+    "statement": "The load-bearing walls need no reinforcement.",
+    "parents": [],
+    "children": [],
+    "source": null,
+    "status": "Open",
+    "file": "requirements/L0.md",
+    "tasks": [],
+    "uncovered": false,
+    "provenance": {
+     "kind": "proposed",
+     "by": "survey-agent"
+    }
+   }
+  ],
+  "tasks_without_requirement": [
+   "T-SURVEY",
+   "T-PERMIT-APP",
+   "T-PERMIT-WAIT",
+   "T-DEMO",
+   "T-PLASTER",
+   "T-CLEAN"
+  ]
+ },
+ "deliverables": [
+  {
+   "id": "D-PERMIT",
+   "name": "Building permit",
+   "file": "plan.yaml",
+   "tasks": [
+    "T-PERMIT-APP",
+    "T-PERMIT-WAIT"
+   ],
+   "milestone": "M-PERMIT",
+   "date": "2027-03-25T16:00"
+  },
+  {
+   "id": "D-ELEC-CERT",
+   "name": "Electrical safety certificate",
+   "file": "plan.yaml",
+   "tasks": [
+    "T-REWIRE",
+    "T-INSPECT"
+   ],
+   "milestone": "M-HANDOVER",
+   "date": "2027-04-28T16:00",
+   "provenance": {
+    "kind": "source",
+    "ref": "brief.md §5"
+   }
+  }
+ ],
+ "sprints": {
+  "series": [],
+  "backlog": []
+ },
+ "problems": [],
+ "gaps": [],
+ "totals": {
+  "start": "2027-03-01T08:00",
+  "finish": "2027-04-28T16:00",
+  "finish_complete": true,
+  "working_span_days": "43",
+  "calendar_span_days": "59",
+  "effort_days": "31.5",
+  "effort_complete": true,
+  "cost": "12800",
+  "cost_complete": true,
+  "work": "31.5",
+  "missing_rates": [],
+  "counts": {
+   "nodes": 15,
+   "tasks": 10,
+   "milestones": 2,
+   "gaps": 0,
+   "not_shown": 0,
+   "sprint_series": 0,
+   "sprints": 0,
+   "deliverables": 2
+  }
+ }
+}

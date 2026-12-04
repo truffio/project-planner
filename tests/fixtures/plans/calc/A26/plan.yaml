@@ -1,0 +1,10 @@
+# A26: 7.5-hour days and 250 working days per year.
+format: "0.1"
+project: {id: A26, name: "A26 short days", start: 2026-10-05}
+calendar:
+  hours_per_day: 7.5
+  working_days_per_year: 250
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+wbs:
+  - {id: T1, name: Five-day task, duration: 5d, people: [P-ALICE]}

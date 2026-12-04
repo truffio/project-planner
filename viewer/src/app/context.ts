@@ -1,0 +1,108 @@
+// The application context: every store, the command bus and the wiring between them, created once
+// (main.ts) and provided to the component tree. Tests build their own with a fake api.
+import { effectScope, inject, watch, type InjectionKey } from 'vue'
+import { createCommandBus, type CommandBus, type CommandId, type CommandMap } from './commands'
+import { createHttpApi, type SnapshotApi } from '@/stores/api'
+import { createPrefsStore, type PrefsOptions } from '@/stores/prefs'
+import { createSelectionStore } from '@/stores/selection'
+import { createSnapshotStore } from '@/stores/snapshot'
+import { browserScheduler, createToastStore, type Scheduler } from '@/stores/toasts'
+import { createViewStore } from '@/stores/view'
+import { createViewportStore } from '@/stores/viewport'
+
+export interface AppContextOptions {
+  api?: SnapshotApi
+  storage?: PrefsOptions['storage']
+  schedule?: Scheduler
+}
+
+export function createAppContext(options: AppContextOptions = {}) {
+  const scope = effectScope(true)
+  return scope.run(() => {
+    const schedule = options.schedule ?? browserScheduler
+    const commands: CommandBus = createCommandBus()
+    const toasts = createToastStore(schedule)
+    const prefs = createPrefsStore(options.storage === undefined ? {} : { storage: options.storage })
+    const snapshot = createSnapshotStore({ api: options.api ?? createHttpApi(), toasts, schedule })
+    const selection = createSelectionStore()
+    const view = createViewStore(prefs)
+    const viewport = createViewportStore({
+      range: () => {
+        const cal = snapshot.snapshot.value?.calendar
+        if (cal?.start && cal.end) return { start: cal.start, end: cal.end }
+        const totals = snapshot.snapshot.value?.totals
+        return totals?.start && totals.finish ? { start: totals.start, end: totals.finish } : null
+      },
+      groupIds: () => snapshot.groupIds.value,
+      parentOf: (id) => snapshot.rowsById.value.get(id)?.parent ?? null,
+    })
+
+    // A new snapshot: remember which folder it is for; keep the selection while its row (or sprint
+    // backlog item: those are not rows, D31) still exists.
+    snapshot.onApplied((snap) => {
+      prefs.setFolder(snap.meta.folder)
+      const placeholder = snap.project === null && snap.meta.state === 'recalculating'
+      if (placeholder) return
+      const backlog = new Set(snap.sprints.backlog.map((item) => item.id))
+      selection.reconcile((id) => snapshot.rowsById.value.has(id) || backlog.has(id))
+    })
+
+    // A reveal request expands the groups above the row before any view looks for it.
+    watch(
+      selection.revealRequest,
+      (request) => {
+        if (request) viewport.expandAncestors(request.id)
+      },
+      { flush: 'sync' },
+    )
+
+    // Commands the shell itself handles.
+    commands.on('view.show', (p) => view.setView(p.view))
+    commands.on('zoom.in', () => viewport.zoomIn())
+    commands.on('zoom.out', () => viewport.zoomOut())
+    commands.on('zoom.fit', () => viewport.fit())
+    commands.on('tree.expandAll', () => viewport.expandAll())
+    commands.on('tree.collapseAll', () => viewport.collapseAll())
+    commands.on('deps.toggle', () => view.toggleDependencyLines())
+
+    /**
+     * Run a command; when nobody handles it yet (a placeholder, until its task lands) say so in a
+     * brief notice instead of doing nothing silently.
+     */
+    function run<K extends CommandId>(id: K, payload?: CommandMap[K], label?: string): boolean {
+      const handled = (commands.run as (id: CommandId, payload?: unknown) => boolean)(id, payload)
+      if (!handled) toasts.push(`${label ?? id} is not available yet`)
+      return handled
+    }
+
+    return {
+      commands,
+      toasts,
+      prefs,
+      snapshot,
+      selection,
+      view,
+      viewport,
+      run,
+      /** Connect to the service: event stream and first snapshot. */
+      start: () => snapshot.start(),
+      /** Disconnect and stop every watcher. */
+      stop: () => {
+        snapshot.stop()
+        toasts.clear()
+        scope.stop()
+      },
+    }
+  })!
+}
+
+export type AppContext = ReturnType<typeof createAppContext>
+
+export const APP_CONTEXT: InjectionKey<AppContext> = Symbol('project-planner.app')
+
+/** The application context, inside a component. */
+export function useAppContext(): AppContext {
+  const ctx = inject(APP_CONTEXT)
+  if (!ctx) throw new Error('The app context is not provided (createApp(...).provide(APP_CONTEXT, ctx)).')
+  return ctx
+}

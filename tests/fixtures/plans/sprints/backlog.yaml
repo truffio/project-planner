@@ -1,0 +1,59 @@
+backlog:
+  - id: E-PORTAL
+    name: Customer portal
+    track: A
+    items:
+      - id: F-ACCOUNT
+        name: Accounts
+        items:
+          - {id: SF-A01, name: Sign-up form, estimate: 6pd, provenance: {estimate: {kind: source, ref: "rfp.md §4"}}}
+          - {id: SF-A02, name: Sign-in and sessions, estimate: 16pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A03, name: Password reset, estimate: 16pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A04, name: Profile page, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A05, name: Two-factor sign-in, estimate: 16pd, provenance: {estimate: {kind: source, ref: "rfp.md §4"}}}
+          - {id: SF-A06, name: Account deletion, estimate: 84h, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+      - id: F-BOOKING
+        name: Booking
+        items:
+          - {id: SF-A07, name: Search availability, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A08, name: Choose a slot, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A09, name: Confirm a booking, estimate: 64h, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A10, name: Change a booking, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A11, name: Cancel a booking, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A12, name: Booking reminders, estimate: 4pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+      - id: F-PAYMENT
+        name: Payment
+        items:
+          - {id: SF-A13, name: Card payment, estimate: 8pd, provenance: {estimate: {kind: source, ref: "rfp.md §4"}}}
+          - {id: SF-A14, name: Refunds, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A15, name: Invoices, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A16, name: Vouchers, estimate: 64h, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A17, name: Payment history, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-A18, name: Failed payment retries, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+  - id: E-OPS
+    name: Back office
+    track: B
+    items:
+      - id: F-SCHED
+        name: Scheduling
+        items:
+          - {id: SF-B01, name: Opening hours, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B02, name: Staff rota, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B03, name: Closures, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B04, name: Capacity per slot, estimate: 8pd, provenance: {estimate: {kind: source, ref: "rfp.md §4"}}}
+          - {id: SF-B05, name: Waiting list, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+      - id: F-REPORTS
+        name: Reports
+        items:
+          - {id: SF-B06, name: Daily bookings, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B07, name: Revenue, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B08, name: No-shows, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B09, name: CSV export, estimate: 44h, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B10, name: Monthly summary, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+      - id: F-ADMIN
+        name: Administration
+        items:
+          - {id: SF-B11, name: User roles, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B12, name: Audit log, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B13, name: Settings, estimate: 8pd, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}
+          - {id: SF-B14, name: Data retention, estimate: 64h, provenance: {estimate: {kind: proposed, by: tech-lead-agent}}}

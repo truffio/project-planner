@@ -1,17 +1,14 @@
 from __future__ import annotations
 
-import csv
 import dataclasses
-import io
 import pickle
 from decimal import Decimal as D
 
 import pytest
 from fixtures.builders import ProjectBuilder
 
-from project_planner.engine.csv_io import ExportableResult, export
 from project_planner.engine.model import Project, WorkUnit
-from project_planner.engine.results import LevelingResult, ScheduleResult
+from project_planner.engine.results import LevelingResult
 from project_planner.engine.schedule import level, recost, schedule
 
 pytestmark = pytest.mark.unit
@@ -29,32 +26,20 @@ def a16() -> Project:
     )
 
 
-def records(text: str, record_type: str) -> list[dict[str, str]]:
-    rows = list(csv.DictReader(io.StringIO(text)))
-    return [r for r in rows if r["record_type"] == record_type]
-
-
-def as_exportable(r: ScheduleResult) -> ExportableResult:
-    return r  # mypy: ScheduleResult must satisfy the protocol structurally
-
-
-def test_csv_export_of_a16() -> None:
+def test_result_values_of_a16() -> None:
     p = a16()
-    text = export(p, as_exportable(schedule(p)))
-    (proj,) = records(text, "RESULT_PROJECT")
-    assert proj["cost"] in ("3600", "3600.00")
-    assert proj["schedule_status"] == "current"
-    assert proj["work_unit"] == "person_days"
-    nodes = records(text, "RESULT_NODE")
-    assert [n["id"] for n in nodes] == ["t1"]
-    assert nodes[0]["node_status"] == "scheduled"
-    assert nodes[0]["cost"] in ("3600", "3600.00")
-    assigns = {a["resource_id"]: a for a in records(text, "RESULT_ASSIGNMENT")}
-    assert assigns["alice"]["cost"] in ("3200", "3200.00")
-    assert assigns["bob"]["cost"] in ("400", "400.00")
-    assert D(assigns["alice"]["work_qty"]) == D(4)
-    assert D(assigns["alice"]["rate_per_unit"]) == D(800)
-    assert D(assigns["alice"]["assignment_days"]) == D(4)
+    r = schedule(p)
+    assert r.total_cost == 3600
+    assert r.work_unit == "person_days"
+    assert [n.node_id for n in r.node_results] == ["t1"]
+    assert r.node("t1").status == "scheduled"
+    assert r.node("t1").cost == 3600
+    assigns = {a.resource_id: a for a in r.assignment_results}
+    assert assigns["alice"].cost == 3200
+    assert assigns["bob"].cost == 400
+    assert assigns["alice"].work_qty == D(4)
+    assert assigns["alice"].rate_per_unit == D(800)
+    assert assigns["alice"].assignment_days == D(4)
 
 
 def test_export_views_follow_report_unit() -> None:
@@ -78,8 +63,7 @@ def test_export_rows_status_and_issue_codes() -> None:
     assert by_id["t1"].issue_codes == ("TASK_UNSIZED",)
     assert by_id["t2"].status == "scheduled" and by_id["t2"].issue_codes == ()
     assert by_id["g1"].status == "scheduled" and by_id["g1"].work_unit == "person_days"
-    text = export(p, as_exportable(r))
-    assert records(text, "RESULT_PROJECT")[0]["schedule_status"] == "incomplete"
+    assert not r.complete
 
 
 def test_leveling_result_shape() -> None:
@@ -95,7 +79,6 @@ def test_leveling_result_shape() -> None:
     lv = level(p, schedule(p))
     assert isinstance(lv, LevelingResult)
     assert lv.result.kind == "leveling_preview"
-    assert export(p, as_exportable(lv.result))
     assert {n.node_id: n.leveling_delay_days for n in lv.result.node_results}["t2"] == 3
 
 

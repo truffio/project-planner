@@ -1,0 +1,13 @@
+# A01: a 40-hour effort task shared 80% / 20% on eight-hour days.
+format: "0.1"
+project: {id: A01, name: "A01 effort split", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+  - {id: P-BOB, name: Bob, hourly_rate: 50}
+wbs:
+  - id: T-EFFORT
+    name: Forty-hour effort task
+    effort: 40h
+    people:
+      - {person: P-ALICE, percent: 80}
+      - {person: P-BOB, percent: 20}

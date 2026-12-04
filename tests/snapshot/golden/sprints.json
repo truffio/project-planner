@@ -1,0 +1,3295 @@
+{
+ "meta": {
+  "schema_version": "1.0",
+  "snapshot_id": "test",
+  "fingerprint": "<fingerprint>",
+  "generated_at": "2026-12-04T10:00:00+01:00",
+  "state": "ready",
+  "folder": "sprints",
+  "branch": "main",
+  "plan_format": "0.1",
+  "last_change": null
+ },
+ "project": {
+  "id": "BOOK",
+  "name": "Booking platform",
+  "file": "plan.yaml",
+  "settings": {
+   "start": {
+    "value": "2027-03-01",
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "working_weekdays": {
+    "value": [
+     "Mon",
+     "Tue",
+     "Wed",
+     "Thu",
+     "Fri"
+    ],
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "workday_start": {
+    "value": "09:00",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "hours_per_day": {
+    "value": "8",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "working_days_per_year": {
+    "value": 220,
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "holidays": {
+    "value": [
+     {
+      "date": "2027-05-06",
+      "name": "Spring holiday"
+     }
+    ],
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "exceptions": {
+    "value": [],
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "currency": {
+    "value": "USD",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "cost_report_unit": {
+    "value": "person_days",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "max_assignment_percent": {
+    "value": "100",
+    "default": true,
+    "file": "plan.yaml"
+   }
+  },
+  "schedule_start": "2027-03-01T09:00",
+  "start_note": null
+ },
+ "people": [
+  {
+   "id": "P-PO",
+   "name": "Priya",
+   "role": "Product owner",
+   "count": 1,
+   "hourly_rate": "90",
+   "rate": "720",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-A1",
+   "name": "Arun",
+   "role": "Developer",
+   "count": 1,
+   "hourly_rate": "80",
+   "rate": "640",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-A2",
+   "name": "Alba",
+   "role": "Developer",
+   "count": 1,
+   "hourly_rate": "80",
+   "rate": "640",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-A3",
+   "name": "Amir",
+   "role": "Developer",
+   "count": 1,
+   "hourly_rate": "75",
+   "rate": "600",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-B1",
+   "name": "Bea",
+   "role": "Developer",
+   "count": 1,
+   "hourly_rate": "80",
+   "rate": "640",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-B2",
+   "name": "Bruno",
+   "role": "Developer",
+   "count": 1,
+   "hourly_rate": "70",
+   "rate": "560",
+   "file": "plan.yaml"
+  },
+  {
+   "id": "P-QA",
+   "name": "Quinn",
+   "role": "Tester",
+   "count": 1,
+   "hourly_rate": "65",
+   "rate": "520",
+   "file": "plan.yaml"
+  }
+ ],
+ "rows": [
+  {
+   "id": "G-INCEPTION",
+   "wbs": "1",
+   "parent": null,
+   "depth": 0,
+   "kind": "group",
+   "name": "Inception",
+   "file": "wbs/10-inception.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-01T09:00",
+    "finish": "2027-03-05T17:00",
+    "duration_days": "5",
+    "calendar_days": "5",
+    "effort_days": "5",
+    "cost": "3600",
+    "cost_complete": true
+   }
+  },
+  {
+   "id": "T-WORKSHOP",
+   "wbs": "1.1",
+   "parent": "G-INCEPTION",
+   "depth": 1,
+   "kind": "task",
+   "name": "Backlog workshop",
+   "file": "wbs/10-inception.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-01T09:00",
+    "finish": "2027-03-05T17:00",
+    "duration_days": "5",
+    "calendar_days": "5",
+    "effort_days": "5",
+    "cost": "3600",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-PO",
+      "work": "5",
+      "cost": "3600"
+     }
+    ]
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "5",
+      "unit": "d"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-PO",
+      "percent": "100"
+     }
+    ]
+   }
+  },
+  {
+   "id": "M-BACKLOG",
+   "wbs": "1.2",
+   "parent": "G-INCEPTION",
+   "depth": 1,
+   "kind": "milestone",
+   "name": "Backlog agreed",
+   "file": "wbs/10-inception.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-03-05T17:00",
+    "finish": "2027-03-05T17:00",
+    "duration_days": "0",
+    "calendar_days": "0",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   },
+   "inputs": {
+    "sizing": null
+   }
+  },
+  {
+   "id": "G-DEV",
+   "wbs": "2",
+   "parent": null,
+   "depth": 0,
+   "kind": "group",
+   "name": "Development",
+   "file": "wbs/20-development.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-08T09:00",
+    "finish": "2027-06-11T17:00",
+    "duration_days": "69",
+    "calendar_days": "96",
+    "effort_days": "345",
+    "cost": "212520",
+    "cost_complete": true
+   }
+  },
+  {
+   "id": "DEV",
+   "wbs": "2.1",
+   "parent": "G-DEV",
+   "depth": 1,
+   "kind": "sprint_series",
+   "name": "Development sprints",
+   "file": "sprints.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-08T09:00",
+    "finish": "2027-06-11T17:00",
+    "duration_days": "69",
+    "calendar_days": "96",
+    "effort_days": "345",
+    "cost": "212520",
+    "cost_complete": true
+   },
+   "flags": [
+    {
+     "code": "forecast",
+     "severity": "info",
+     "label": "forecast",
+     "text": "The end of the series depends on forecast placements."
+    }
+   ]
+  },
+  {
+   "id": "A",
+   "wbs": "2.1.A",
+   "parent": "DEV",
+   "depth": 2,
+   "kind": "track",
+   "name": "Portal team",
+   "file": "sprints.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-08T09:00",
+    "finish": "2027-06-11T17:00",
+    "duration_days": "69",
+    "calendar_days": "96",
+    "effort_days": "207",
+    "cost": "129720",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-A1",
+      "work": "69",
+      "cost": "44160"
+     },
+     {
+      "person": "P-A2",
+      "work": "69",
+      "cost": "44160"
+     },
+     {
+      "person": "P-A3",
+      "work": "69",
+      "cost": "41400"
+     }
+    ]
+   },
+   "flags": [
+    {
+     "code": "over_capacity",
+     "severity": "warning",
+     "label": "A3 over",
+     "text": "Sprint A3 holds 26.5 pd for 24 pd of capacity."
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "wbs": "2.1.B",
+   "parent": "DEV",
+   "depth": 2,
+   "kind": "track",
+   "name": "Back-office team",
+   "file": "sprints.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-03-08T09:00",
+    "finish": "2027-06-11T17:00",
+    "duration_days": "69",
+    "calendar_days": "96",
+    "effort_days": "138",
+    "cost": "82800",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-B1",
+      "work": "69",
+      "cost": "44160"
+     },
+     {
+      "person": "P-B2",
+      "work": "69",
+      "cost": "38640"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G-RELEASE",
+   "wbs": "3",
+   "parent": null,
+   "depth": 0,
+   "kind": "group",
+   "name": "Release",
+   "file": "wbs/30-release.yaml",
+   "results": {
+    "status": "rollup",
+    "start": "2027-06-14T09:00",
+    "finish": "2027-07-02T17:00",
+    "duration_days": "15",
+    "calendar_days": "19",
+    "effort_days": "15",
+    "cost": "8800",
+    "cost_complete": true
+   }
+  },
+  {
+   "id": "T-INTEGRATION",
+   "wbs": "3.1",
+   "parent": "G-RELEASE",
+   "depth": 1,
+   "kind": "task",
+   "name": "Integration testing",
+   "file": "wbs/30-release.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-06-14T09:00",
+    "finish": "2027-06-25T17:00",
+    "duration_days": "10",
+    "calendar_days": "12",
+    "effort_days": "10",
+    "cost": "5200",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-QA",
+      "work": "10",
+      "cost": "5200"
+     }
+    ]
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "10",
+      "unit": "d"
+     }
+    },
+    "assignments": [
+     {
+      "person": "P-QA",
+      "percent": "100"
+     }
+    ]
+   },
+   "requirements": [
+    "L0-BOOK-001"
+   ]
+  },
+  {
+   "id": "T-ACCEPT",
+   "wbs": "3.2",
+   "parent": "G-RELEASE",
+   "depth": 1,
+   "kind": "task",
+   "name": "Acceptance",
+   "file": "wbs/30-release.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-06-28T09:00",
+    "finish": "2027-07-02T17:00",
+    "duration_days": "5",
+    "calendar_days": "5",
+    "effort_days": "5",
+    "cost": "3600",
+    "cost_complete": true,
+    "people": [
+     {
+      "person": "P-PO",
+      "work": "5",
+      "cost": "3600"
+     }
+    ]
+   },
+   "inputs": {
+    "sizing": {
+     "mode": "duration",
+     "qty": {
+      "value": "5",
+      "unit": "d"
+     }
+    },
+    "needs": [
+     {
+      "role": "Business user",
+      "count": "2",
+      "provenance": {
+       "kind": "proposed",
+       "by": "staffing-agent"
+      }
+     }
+    ],
+    "assignments": [
+     {
+      "person": "P-PO",
+      "percent": "100"
+     }
+    ]
+   },
+   "requirements": [
+    "L0-BOOK-002"
+   ]
+  },
+  {
+   "id": "M-GOLIVE",
+   "wbs": "3.3",
+   "parent": "G-RELEASE",
+   "depth": 1,
+   "kind": "milestone",
+   "name": "Go-live",
+   "file": "wbs/30-release.yaml",
+   "results": {
+    "status": "scheduled",
+    "start": "2027-07-02T17:00",
+    "finish": "2027-07-02T17:00",
+    "duration_days": "0",
+    "calendar_days": "0",
+    "effort_days": "0",
+    "cost": "0",
+    "cost_complete": true
+   },
+   "inputs": {
+    "sizing": null
+   }
+  }
+ ],
+ "bars": [
+  {
+   "row": "A",
+   "sprint": "A1",
+   "label": "A1",
+   "start": "2027-03-08T09:00",
+   "finish": "2027-03-19T17:00",
+   "load": "22",
+   "capacity": "24",
+   "state": "room",
+   "forecast": false
+  },
+  {
+   "row": "A",
+   "sprint": "A2",
+   "label": "A2",
+   "start": "2027-03-22T09:00",
+   "finish": "2027-04-02T17:00",
+   "load": "24",
+   "capacity": "24",
+   "state": "full",
+   "forecast": false
+  },
+  {
+   "row": "A",
+   "sprint": "A3",
+   "label": "A3",
+   "start": "2027-04-05T09:00",
+   "finish": "2027-04-16T17:00",
+   "load": "26.5",
+   "capacity": "24",
+   "state": "over",
+   "forecast": false
+  },
+  {
+   "row": "A",
+   "sprint": "A4",
+   "label": "A4",
+   "start": "2027-04-19T09:00",
+   "finish": "2027-04-30T17:00",
+   "load": "24",
+   "capacity": "24",
+   "state": "full",
+   "forecast": true
+  },
+  {
+   "row": "A",
+   "sprint": "A5",
+   "label": "A5",
+   "start": "2027-05-03T09:00",
+   "finish": "2027-05-14T17:00",
+   "load": "20",
+   "capacity": "21.6",
+   "state": "room",
+   "forecast": true
+  },
+  {
+   "row": "A",
+   "sprint": "A6",
+   "label": "A6",
+   "start": "2027-05-17T09:00",
+   "finish": "2027-05-28T17:00",
+   "load": "24",
+   "capacity": "24",
+   "state": "full",
+   "forecast": true
+  },
+  {
+   "row": "A",
+   "sprint": "A7",
+   "label": "A7",
+   "start": "2027-05-31T09:00",
+   "finish": "2027-06-11T17:00",
+   "load": "24",
+   "capacity": "24",
+   "state": "full",
+   "forecast": true
+  },
+  {
+   "row": "B",
+   "sprint": "B1",
+   "label": "B1",
+   "start": "2027-03-08T09:00",
+   "finish": "2027-03-19T17:00",
+   "load": "16",
+   "capacity": "16",
+   "state": "full",
+   "forecast": true
+  },
+  {
+   "row": "B",
+   "sprint": "B2",
+   "label": "B2",
+   "start": "2027-03-22T09:00",
+   "finish": "2027-04-02T17:00",
+   "load": "16",
+   "capacity": "16",
+   "state": "full",
+   "forecast": true
+  },
+  {
+   "row": "B",
+   "sprint": "B3",
+   "label": "B3",
+   "start": "2027-04-05T09:00",
+   "finish": "2027-04-16T17:00",
+   "load": "16",
+   "capacity": "16",
+   "state": "full",
+   "forecast": true
+  },
+  {
+   "row": "B",
+   "sprint": "B4",
+   "label": "B4",
+   "start": "2027-04-19T09:00",
+   "finish": "2027-04-30T17:00",
+   "load": "16",
+   "capacity": "16",
+   "state": "full",
+   "forecast": true
+  },
+  {
+   "row": "B",
+   "sprint": "B5",
+   "label": "B5",
+   "start": "2027-05-03T09:00",
+   "finish": "2027-05-14T17:00",
+   "load": "13.5",
+   "capacity": "14.4",
+   "state": "room",
+   "forecast": true
+  },
+  {
+   "row": "B",
+   "sprint": "B6",
+   "label": "B6",
+   "start": "2027-05-17T09:00",
+   "finish": "2027-05-28T17:00",
+   "load": "16",
+   "capacity": "16",
+   "state": "full",
+   "forecast": true
+  },
+  {
+   "row": "B",
+   "sprint": "B7",
+   "label": "B7",
+   "start": "2027-05-31T09:00",
+   "finish": "2027-06-11T17:00",
+   "load": "16",
+   "capacity": "16",
+   "state": "full",
+   "forecast": true
+  }
+ ],
+ "dependencies": [
+  {
+   "id": "T-WORKSHOP->M-BACKLOG",
+   "pred": "T-WORKSHOP",
+   "succ": "M-BACKLOG",
+   "type": "FS"
+  },
+  {
+   "id": "DEV->T-INTEGRATION",
+   "pred": "DEV",
+   "succ": "T-INTEGRATION",
+   "type": "FS"
+  },
+  {
+   "id": "T-INTEGRATION->T-ACCEPT",
+   "pred": "T-INTEGRATION",
+   "succ": "T-ACCEPT",
+   "type": "FS"
+  },
+  {
+   "id": "T-ACCEPT->M-GOLIVE",
+   "pred": "T-ACCEPT",
+   "succ": "M-GOLIVE",
+   "type": "FS"
+  },
+  {
+   "id": "M-BACKLOG->DEV",
+   "pred": "M-BACKLOG",
+   "succ": "DEV",
+   "type": "FS"
+  }
+ ],
+ "calendar": {
+  "start": "2027-03-01",
+  "end": "2027-07-04",
+  "non_working": [
+   {
+    "start": "2027-03-06",
+    "end": "2027-03-07",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-13",
+    "end": "2027-03-14",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-20",
+    "end": "2027-03-21",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-03-27",
+    "end": "2027-03-28",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-03",
+    "end": "2027-04-04",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-10",
+    "end": "2027-04-11",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-17",
+    "end": "2027-04-18",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-04-24",
+    "end": "2027-04-25",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-01",
+    "end": "2027-05-02",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-06",
+    "end": "2027-05-06",
+    "kind": "holiday",
+    "name": "Spring holiday"
+   },
+   {
+    "start": "2027-05-08",
+    "end": "2027-05-09",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-15",
+    "end": "2027-05-16",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-22",
+    "end": "2027-05-23",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-05-29",
+    "end": "2027-05-30",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-06-05",
+    "end": "2027-06-06",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-06-12",
+    "end": "2027-06-13",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-06-19",
+    "end": "2027-06-20",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-06-26",
+    "end": "2027-06-27",
+    "kind": "weekend"
+   },
+   {
+    "start": "2027-07-03",
+    "end": "2027-07-04",
+    "kind": "weekend"
+   }
+  ]
+ },
+ "loading": {
+  "people": [
+   {
+    "person": "P-PO",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     null,
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-WORKSHOP",
+     "T-ACCEPT"
+    ]
+   },
+   {
+    "person": "P-A1",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     null,
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "A"
+    ]
+   },
+   {
+    "person": "P-A2",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     null,
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "A"
+    ]
+   },
+   {
+    "person": "P-A3",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     null,
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "A"
+    ]
+   },
+   {
+    "person": "P-B1",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     null,
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "B"
+    ]
+   },
+   {
+    "person": "P-B2",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     null,
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "B"
+    ]
+   },
+   {
+    "person": "P-QA",
+    "peak_percent": "100",
+    "overloaded": false,
+    "avg": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     null,
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "100",
+     "100",
+     "100",
+     "100",
+     "100",
+     null,
+     null,
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     null,
+     null
+    ],
+    "overloads": [],
+    "tasks": [
+     "T-INTEGRATION"
+    ]
+   }
+  ],
+  "needs": [
+   {
+    "role": "Business user",
+    "count": "2",
+    "tasks": [
+     "T-ACCEPT"
+    ]
+   }
+  ]
+ },
+ "team": {
+  "team_size": "7",
+  "named": [
+   "1",
+   "1",
+   "1",
+   "1",
+   "1",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   null,
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "5",
+   "5",
+   "5",
+   "5",
+   "5",
+   null,
+   null,
+   "1",
+   "1",
+   "1",
+   "1",
+   "1",
+   null,
+   null,
+   "1",
+   "1",
+   "1",
+   "1",
+   "1",
+   null,
+   null,
+   "1",
+   "1",
+   "1",
+   "1",
+   "1",
+   null,
+   null
+  ],
+  "needs": [
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   null,
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null,
+   "2",
+   "2",
+   "2",
+   "2",
+   "2",
+   null,
+   null
+  ]
+ },
+ "requirements": {
+  "files": [],
+  "records": [
+   {
+    "id": "L0-BOOK-001",
+    "level": "L0",
+    "type": "Feature",
+    "statement": "Customers shall book and pay for a slot online.",
+    "parents": [],
+    "children": [],
+    "source": "rfp.md §4",
+    "status": "Approved",
+    "file": "requirements/L0.md",
+    "tasks": [
+     "T-INTEGRATION"
+    ],
+    "uncovered": false,
+    "provenance": {
+     "kind": "source",
+     "ref": "rfp.md §4"
+    }
+   },
+   {
+    "id": "L0-BOOK-002",
+    "level": "L0",
+    "type": "Feature",
+    "statement": "The platform shall be accepted by the business before go-live.",
+    "parents": [],
+    "children": [],
+    "source": null,
+    "status": "Draft",
+    "file": "requirements/L0.md",
+    "tasks": [
+     "T-ACCEPT"
+    ],
+    "uncovered": false,
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent"
+    }
+   }
+  ],
+  "tasks_without_requirement": [
+   "T-WORKSHOP"
+  ]
+ },
+ "deliverables": [],
+ "sprints": {
+  "series": [
+   {
+    "id": "DEV",
+    "name": "Development sprints",
+    "sprint_length": {
+     "value": "2",
+     "unit": "w"
+    },
+    "focus_factor": "0.8",
+    "start": "2027-03-08T09:00",
+    "finish": "2027-06-11T17:00",
+    "finish_forecast": true,
+    "backlog_days": "274",
+    "unplaced_days": "201.5",
+    "unestimated": 0,
+    "tracks": [
+     {
+      "id": "A",
+      "name": "Portal team",
+      "team": [
+       {
+        "person": "P-A1",
+        "percent": "100"
+       },
+       {
+        "person": "P-A2",
+        "percent": "100"
+       },
+       {
+        "person": "P-A3",
+        "percent": "100"
+       }
+      ],
+      "team_fte": "3",
+      "capacity_per_sprint": "24",
+      "sprints_needed": 7,
+      "finish": "2027-06-11T17:00",
+      "flags": [
+       {
+        "code": "over_capacity",
+        "severity": "warning",
+        "label": "A3 over",
+        "text": "Sprint A3 holds 26.5 pd for 24 pd of capacity."
+       }
+      ]
+     },
+     {
+      "id": "B",
+      "name": "Back-office team",
+      "team": [
+       {
+        "person": "P-B1",
+        "percent": "100"
+       },
+       {
+        "person": "P-B2",
+        "percent": "100"
+       }
+      ],
+      "team_fte": "2",
+      "capacity_per_sprint": "16",
+      "sprints_needed": 7,
+      "finish": "2027-06-11T17:00"
+     }
+    ],
+    "sprints": [
+     {
+      "id": "A1",
+      "label": "A1",
+      "track": "A",
+      "index": 1,
+      "start": "2027-03-08T09:00",
+      "finish": "2027-03-19T17:00",
+      "working_days": "10",
+      "capacity": "24",
+      "load": "22",
+      "room": "2",
+      "state": "room",
+      "forecast": false,
+      "cards": [
+       {
+        "item": "SF-A01",
+        "forecast": false
+       },
+       {
+        "item": "SF-A02",
+        "forecast": false
+       }
+      ]
+     },
+     {
+      "id": "A2",
+      "label": "A2",
+      "track": "A",
+      "index": 2,
+      "start": "2027-03-22T09:00",
+      "finish": "2027-04-02T17:00",
+      "working_days": "10",
+      "capacity": "24",
+      "load": "24",
+      "room": "0",
+      "state": "full",
+      "forecast": false,
+      "cards": [
+       {
+        "item": "SF-A03",
+        "forecast": false
+       },
+       {
+        "item": "SF-A04",
+        "forecast": false
+       }
+      ]
+     },
+     {
+      "id": "A3",
+      "label": "A3",
+      "track": "A",
+      "index": 3,
+      "start": "2027-04-05T09:00",
+      "finish": "2027-04-16T17:00",
+      "working_days": "10",
+      "capacity": "24",
+      "load": "26.5",
+      "room": "-2.5",
+      "state": "over",
+      "forecast": false,
+      "cards": [
+       {
+        "item": "SF-A05",
+        "forecast": false
+       },
+       {
+        "item": "SF-A06",
+        "forecast": false
+       }
+      ]
+     },
+     {
+      "id": "A4",
+      "label": "A4",
+      "track": "A",
+      "index": 4,
+      "start": "2027-04-19T09:00",
+      "finish": "2027-04-30T17:00",
+      "working_days": "10",
+      "capacity": "24",
+      "load": "24",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-A07",
+        "forecast": true
+       },
+       {
+        "item": "SF-A08",
+        "forecast": true
+       },
+       {
+        "item": "SF-A09",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "A5",
+      "label": "A5",
+      "track": "A",
+      "index": 5,
+      "start": "2027-05-03T09:00",
+      "finish": "2027-05-14T17:00",
+      "working_days": "9",
+      "capacity": "21.6",
+      "load": "20",
+      "room": "1.6",
+      "state": "room",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-A10",
+        "forecast": true
+       },
+       {
+        "item": "SF-A11",
+        "forecast": true
+       },
+       {
+        "item": "SF-A12",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "A6",
+      "label": "A6",
+      "track": "A",
+      "index": 6,
+      "start": "2027-05-17T09:00",
+      "finish": "2027-05-28T17:00",
+      "working_days": "10",
+      "capacity": "24",
+      "load": "24",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-A13",
+        "forecast": true
+       },
+       {
+        "item": "SF-A14",
+        "forecast": true
+       },
+       {
+        "item": "SF-A15",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "A7",
+      "label": "A7",
+      "track": "A",
+      "index": 7,
+      "start": "2027-05-31T09:00",
+      "finish": "2027-06-11T17:00",
+      "working_days": "10",
+      "capacity": "24",
+      "load": "24",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-A16",
+        "forecast": true
+       },
+       {
+        "item": "SF-A17",
+        "forecast": true
+       },
+       {
+        "item": "SF-A18",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "B1",
+      "label": "B1",
+      "track": "B",
+      "index": 1,
+      "start": "2027-03-08T09:00",
+      "finish": "2027-03-19T17:00",
+      "working_days": "10",
+      "capacity": "16",
+      "load": "16",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-B01",
+        "forecast": true
+       },
+       {
+        "item": "SF-B02",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "B2",
+      "label": "B2",
+      "track": "B",
+      "index": 2,
+      "start": "2027-03-22T09:00",
+      "finish": "2027-04-02T17:00",
+      "working_days": "10",
+      "capacity": "16",
+      "load": "16",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-B03",
+        "forecast": true
+       },
+       {
+        "item": "SF-B04",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "B3",
+      "label": "B3",
+      "track": "B",
+      "index": 3,
+      "start": "2027-04-05T09:00",
+      "finish": "2027-04-16T17:00",
+      "working_days": "10",
+      "capacity": "16",
+      "load": "16",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-B05",
+        "forecast": true
+       },
+       {
+        "item": "SF-B06",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "B4",
+      "label": "B4",
+      "track": "B",
+      "index": 4,
+      "start": "2027-04-19T09:00",
+      "finish": "2027-04-30T17:00",
+      "working_days": "10",
+      "capacity": "16",
+      "load": "16",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-B07",
+        "forecast": true
+       },
+       {
+        "item": "SF-B08",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "B5",
+      "label": "B5",
+      "track": "B",
+      "index": 5,
+      "start": "2027-05-03T09:00",
+      "finish": "2027-05-14T17:00",
+      "working_days": "9",
+      "capacity": "14.4",
+      "load": "13.5",
+      "room": "0.9",
+      "state": "room",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-B09",
+        "forecast": true
+       },
+       {
+        "item": "SF-B10",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "B6",
+      "label": "B6",
+      "track": "B",
+      "index": 6,
+      "start": "2027-05-17T09:00",
+      "finish": "2027-05-28T17:00",
+      "working_days": "10",
+      "capacity": "16",
+      "load": "16",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-B11",
+        "forecast": true
+       },
+       {
+        "item": "SF-B12",
+        "forecast": true
+       }
+      ]
+     },
+     {
+      "id": "B7",
+      "label": "B7",
+      "track": "B",
+      "index": 7,
+      "start": "2027-05-31T09:00",
+      "finish": "2027-06-11T17:00",
+      "working_days": "10",
+      "capacity": "16",
+      "load": "16",
+      "room": "0",
+      "state": "full",
+      "forecast": true,
+      "cards": [
+       {
+        "item": "SF-B13",
+        "forecast": true
+       },
+       {
+        "item": "SF-B14",
+        "forecast": true
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "backlog": [
+   {
+    "id": "E-PORTAL",
+    "kind": "epic",
+    "name": "Customer portal",
+    "parent": null,
+    "depth": 0,
+    "series": "DEV",
+    "estimate": null,
+    "estimate_days": null,
+    "total_days": "164.5",
+    "placement": "none",
+    "sprint": null,
+    "file": "backlog.yaml"
+   },
+   {
+    "id": "F-ACCOUNT",
+    "kind": "feature",
+    "name": "Accounts",
+    "parent": "E-PORTAL",
+    "depth": 1,
+    "series": "DEV",
+    "estimate": null,
+    "estimate_days": null,
+    "total_days": "72.5",
+    "placement": "none",
+    "sprint": null,
+    "file": "backlog.yaml"
+   },
+   {
+    "id": "SF-A01",
+    "kind": "sub_feature",
+    "name": "Sign-up form",
+    "parent": "F-ACCOUNT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "6",
+     "unit": "d"
+    },
+    "estimate_days": "6",
+    "total_days": "6",
+    "placement": "explicit",
+    "sprint": "A1",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "source",
+     "ref": "rfp.md §4"
+    }
+   },
+   {
+    "id": "SF-A02",
+    "kind": "sub_feature",
+    "name": "Sign-in and sessions",
+    "parent": "F-ACCOUNT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "16",
+     "unit": "d"
+    },
+    "estimate_days": "16",
+    "total_days": "16",
+    "placement": "explicit",
+    "sprint": "A1",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A03",
+    "kind": "sub_feature",
+    "name": "Password reset",
+    "parent": "F-ACCOUNT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "16",
+     "unit": "d"
+    },
+    "estimate_days": "16",
+    "total_days": "16",
+    "placement": "explicit",
+    "sprint": "A2",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A04",
+    "kind": "sub_feature",
+    "name": "Profile page",
+    "parent": "F-ACCOUNT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "explicit",
+    "sprint": "A2",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A05",
+    "kind": "sub_feature",
+    "name": "Two-factor sign-in",
+    "parent": "F-ACCOUNT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "16",
+     "unit": "d"
+    },
+    "estimate_days": "16",
+    "total_days": "16",
+    "placement": "explicit",
+    "sprint": "A3",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "source",
+     "ref": "rfp.md §4"
+    }
+   },
+   {
+    "id": "SF-A06",
+    "kind": "sub_feature",
+    "name": "Account deletion",
+    "parent": "F-ACCOUNT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "84",
+     "unit": "h"
+    },
+    "estimate_days": "10.5",
+    "total_days": "10.5",
+    "placement": "explicit",
+    "sprint": "A3",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "F-BOOKING",
+    "kind": "feature",
+    "name": "Booking",
+    "parent": "E-PORTAL",
+    "depth": 1,
+    "series": "DEV",
+    "estimate": null,
+    "estimate_days": null,
+    "total_days": "44",
+    "placement": "none",
+    "sprint": null,
+    "file": "backlog.yaml"
+   },
+   {
+    "id": "SF-A07",
+    "kind": "sub_feature",
+    "name": "Search availability",
+    "parent": "F-BOOKING",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A4",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A08",
+    "kind": "sub_feature",
+    "name": "Choose a slot",
+    "parent": "F-BOOKING",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A4",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A09",
+    "kind": "sub_feature",
+    "name": "Confirm a booking",
+    "parent": "F-BOOKING",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "64",
+     "unit": "h"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A4",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A10",
+    "kind": "sub_feature",
+    "name": "Change a booking",
+    "parent": "F-BOOKING",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A5",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A11",
+    "kind": "sub_feature",
+    "name": "Cancel a booking",
+    "parent": "F-BOOKING",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A5",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A12",
+    "kind": "sub_feature",
+    "name": "Booking reminders",
+    "parent": "F-BOOKING",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "4",
+     "unit": "d"
+    },
+    "estimate_days": "4",
+    "total_days": "4",
+    "placement": "forecast",
+    "sprint": "A5",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "F-PAYMENT",
+    "kind": "feature",
+    "name": "Payment",
+    "parent": "E-PORTAL",
+    "depth": 1,
+    "series": "DEV",
+    "estimate": null,
+    "estimate_days": null,
+    "total_days": "48",
+    "placement": "none",
+    "sprint": null,
+    "file": "backlog.yaml"
+   },
+   {
+    "id": "SF-A13",
+    "kind": "sub_feature",
+    "name": "Card payment",
+    "parent": "F-PAYMENT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A6",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "source",
+     "ref": "rfp.md §4"
+    }
+   },
+   {
+    "id": "SF-A14",
+    "kind": "sub_feature",
+    "name": "Refunds",
+    "parent": "F-PAYMENT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A6",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A15",
+    "kind": "sub_feature",
+    "name": "Invoices",
+    "parent": "F-PAYMENT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A6",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A16",
+    "kind": "sub_feature",
+    "name": "Vouchers",
+    "parent": "F-PAYMENT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "64",
+     "unit": "h"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A7",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A17",
+    "kind": "sub_feature",
+    "name": "Payment history",
+    "parent": "F-PAYMENT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A7",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-A18",
+    "kind": "sub_feature",
+    "name": "Failed payment retries",
+    "parent": "F-PAYMENT",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "A7",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "E-OPS",
+    "kind": "epic",
+    "name": "Back office",
+    "parent": null,
+    "depth": 0,
+    "series": "DEV",
+    "estimate": null,
+    "estimate_days": null,
+    "total_days": "109.5",
+    "placement": "none",
+    "sprint": null,
+    "file": "backlog.yaml"
+   },
+   {
+    "id": "F-SCHED",
+    "kind": "feature",
+    "name": "Scheduling",
+    "parent": "E-OPS",
+    "depth": 1,
+    "series": "DEV",
+    "estimate": null,
+    "estimate_days": null,
+    "total_days": "40",
+    "placement": "none",
+    "sprint": null,
+    "file": "backlog.yaml"
+   },
+   {
+    "id": "SF-B01",
+    "kind": "sub_feature",
+    "name": "Opening hours",
+    "parent": "F-SCHED",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B1",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B02",
+    "kind": "sub_feature",
+    "name": "Staff rota",
+    "parent": "F-SCHED",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B1",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B03",
+    "kind": "sub_feature",
+    "name": "Closures",
+    "parent": "F-SCHED",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B2",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B04",
+    "kind": "sub_feature",
+    "name": "Capacity per slot",
+    "parent": "F-SCHED",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B2",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "source",
+     "ref": "rfp.md §4"
+    }
+   },
+   {
+    "id": "SF-B05",
+    "kind": "sub_feature",
+    "name": "Waiting list",
+    "parent": "F-SCHED",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B3",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "F-REPORTS",
+    "kind": "feature",
+    "name": "Reports",
+    "parent": "E-OPS",
+    "depth": 1,
+    "series": "DEV",
+    "estimate": null,
+    "estimate_days": null,
+    "total_days": "37.5",
+    "placement": "none",
+    "sprint": null,
+    "file": "backlog.yaml"
+   },
+   {
+    "id": "SF-B06",
+    "kind": "sub_feature",
+    "name": "Daily bookings",
+    "parent": "F-REPORTS",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B3",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B07",
+    "kind": "sub_feature",
+    "name": "Revenue",
+    "parent": "F-REPORTS",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B4",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B08",
+    "kind": "sub_feature",
+    "name": "No-shows",
+    "parent": "F-REPORTS",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B4",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B09",
+    "kind": "sub_feature",
+    "name": "CSV export",
+    "parent": "F-REPORTS",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "44",
+     "unit": "h"
+    },
+    "estimate_days": "5.5",
+    "total_days": "5.5",
+    "placement": "forecast",
+    "sprint": "B5",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B10",
+    "kind": "sub_feature",
+    "name": "Monthly summary",
+    "parent": "F-REPORTS",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B5",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "F-ADMIN",
+    "kind": "feature",
+    "name": "Administration",
+    "parent": "E-OPS",
+    "depth": 1,
+    "series": "DEV",
+    "estimate": null,
+    "estimate_days": null,
+    "total_days": "32",
+    "placement": "none",
+    "sprint": null,
+    "file": "backlog.yaml"
+   },
+   {
+    "id": "SF-B11",
+    "kind": "sub_feature",
+    "name": "User roles",
+    "parent": "F-ADMIN",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B6",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B12",
+    "kind": "sub_feature",
+    "name": "Audit log",
+    "parent": "F-ADMIN",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B6",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B13",
+    "kind": "sub_feature",
+    "name": "Settings",
+    "parent": "F-ADMIN",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "8",
+     "unit": "d"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B7",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   },
+   {
+    "id": "SF-B14",
+    "kind": "sub_feature",
+    "name": "Data retention",
+    "parent": "F-ADMIN",
+    "depth": 2,
+    "series": "DEV",
+    "estimate": {
+     "value": "64",
+     "unit": "h"
+    },
+    "estimate_days": "8",
+    "total_days": "8",
+    "placement": "forecast",
+    "sprint": "B7",
+    "file": "backlog.yaml",
+    "provenance": {
+     "kind": "proposed",
+     "by": "tech-lead-agent"
+    }
+   }
+  ]
+ },
+ "problems": [],
+ "gaps": [],
+ "totals": {
+  "start": "2027-03-01T09:00",
+  "finish": "2027-07-02T17:00",
+  "finish_complete": true,
+  "working_span_days": "89",
+  "calendar_span_days": "124",
+  "effort_days": "365",
+  "effort_complete": true,
+  "cost": "224920",
+  "cost_complete": true,
+  "work": "365",
+  "missing_rates": [],
+  "counts": {
+   "nodes": 11,
+   "tasks": 3,
+   "milestones": 2,
+   "gaps": 0,
+   "not_shown": 0,
+   "sprint_series": 1,
+   "sprints": 14,
+   "deliverables": 0
+  }
+ }
+}

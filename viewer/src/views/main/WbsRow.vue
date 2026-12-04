@@ -1,0 +1,144 @@
+<script setup lang="ts">
+// One WBS line: the chosen columns, with the hierarchy (indent, expand / collapse) in the Name column.
+// A click selects; a double-click opens the details (S3); the triangle expands or collapses.
+import { computed } from 'vue'
+import type { Row } from '@/contract/snapshot'
+import type { ColumnDef } from './columns'
+import type { PlanModel } from './model'
+
+const props = defineProps<{
+  row: Row
+  model: PlanModel
+  columns: readonly ColumnDef[]
+  widths: readonly number[]
+  hasChildren: boolean
+  collapsed: boolean
+  selected: boolean
+}>()
+const emit = defineEmits<{ select: [id: string]; open: [id: string]; toggle: [id: string] }>()
+
+const INDENT = 16
+const MARKER: Partial<Record<Row['kind'], string>> = { milestone: '◆', track: '↻' }
+
+const cells = computed(() => props.columns.map((c) => c.cell(props.row, props.model)))
+const strong = computed(() => props.row.kind === 'group' || props.row.kind === 'sprint_series')
+const band = computed(() => props.row.kind === 'sprint_series' || props.row.kind === 'track')
+</script>
+
+<template>
+  <div
+    class="wbs-row"
+    :class="{ selected, strong, band }"
+    data-testid="wbs-row"
+    :data-row-id="row.id"
+    :data-kind="row.kind"
+    :data-depth="row.depth"
+    :aria-selected="selected"
+    role="row"
+    @click="emit('select', row.id)"
+    @dblclick="emit('open', row.id)"
+  >
+    <template v-for="(col, i) in columns" :key="col.id">
+      <div
+        v-if="col.id === 'name'"
+        class="cell name"
+        :style="{ width: `${widths[i]}px`, paddingLeft: `${4 + row.depth * INDENT}px` }"
+        :title="cells[i]!.text"
+        data-column="name"
+      >
+        <button
+          v-if="hasChildren"
+          type="button"
+          class="toggle"
+          tabindex="-1"
+          data-testid="wbs-toggle"
+          :aria-expanded="!collapsed"
+          :aria-label="collapsed ? 'Expand' : 'Collapse'"
+          @click.stop="emit('toggle', row.id)"
+          @dblclick.stop
+        >
+          {{ collapsed ? '▸' : '▾' }}
+        </button>
+        <span v-if="MARKER[row.kind]" class="marker">{{ MARKER[row.kind] }}</span>
+        <span class="text">{{ cells[i]!.text }}</span>
+      </div>
+      <div
+        v-else
+        class="cell"
+        :class="cells[i]!.className"
+        :style="{ width: `${widths[i]}px` }"
+        :title="cells[i]!.title"
+        :data-column="col.id"
+      >
+        {{ cells[i]!.text }}
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.wbs-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  min-width: 100%;
+  border-bottom: 1px solid var(--pp-hairline);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+.wbs-row.band {
+  background: #f7f7f7;
+}
+.wbs-row.selected {
+  background: var(--pp-selected);
+}
+.cell {
+  flex: none;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell.name {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+.strong .cell.name {
+  font-weight: 700;
+}
+.cell.muted {
+  color: var(--pp-muted);
+}
+.cell.strong,
+.cell.flag {
+  font-weight: 700;
+}
+.toggle {
+  flex: none;
+  width: 14px;
+  margin-right: 2px;
+}
+.toggle {
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 10px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.marker {
+  flex: none;
+  margin-right: 5px;
+  font-size: 10px;
+}
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>

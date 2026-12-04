@@ -1,0 +1,11 @@
+id: G-INCEPTION
+name: Inception
+items:
+  - id: T-WORKSHOP
+    name: Backlog workshop
+    duration: 5d
+    people: [P-PO]
+  - id: M-BACKLOG
+    name: Backlog agreed
+    type: milestone
+    after: [T-WORKSHOP]

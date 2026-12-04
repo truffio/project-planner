@@ -1,0 +1,224 @@
+<script setup lang="ts">
+// The menu bar: View, Project, Help (S1, S1a). Entries come from app/menus.ts; the same table drives
+// the keyboard shortcuts. The `end` slot is the right end of the bar (the Find box, T11).
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useAppContext } from '@/app/context'
+import { MENUS, type MenuEntry } from '@/app/menus'
+
+const ctx = useAppContext()
+const open = ref<string | null>(null)
+const root = ref<HTMLElement | null>(null)
+
+const state = computed(() => ({
+  view: ctx.view.current.value,
+  showDependencyLines: ctx.view.showDependencyLines.value,
+}))
+
+const isEnabled = (entry: MenuEntry): boolean => !entry.enabled || entry.enabled(state.value)
+const isChecked = (entry: MenuEntry): boolean => !!entry.checked && entry.checked(state.value)
+
+function close(): void {
+  open.value = null
+}
+
+function toggle(id: string): void {
+  open.value = open.value === id ? null : id
+}
+
+function hover(id: string): void {
+  if (open.value !== null) open.value = id
+}
+
+function activate(entry: MenuEntry): void {
+  if (!isEnabled(entry)) return
+  close()
+  ctx.run(entry.command, entry.payload as never, entry.label)
+}
+
+function onOutside(event: MouseEvent): void {
+  if (root.value && !root.value.contains(event.target as Node)) close()
+}
+
+watch(open, (id) => {
+  if (id === null) document.removeEventListener('mousedown', onOutside)
+  else document.addEventListener('mousedown', onOutside)
+})
+onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
+
+// --- keyboard: arrows move, Esc closes, Enter activates (native button) ---
+function items(menuId: string): HTMLButtonElement[] {
+  const list = root.value?.querySelector(`[data-testid="menu-${menuId}-list"]`)
+  return list ? [...list.querySelectorAll<HTMLButtonElement>('button:not([disabled])')] : []
+}
+
+async function onTitleKey(event: KeyboardEvent, id: string): Promise<void> {
+  const index = MENUS.findIndex((m) => m.id === id)
+  if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    open.value = id
+    await nextTick()
+    items(id)[0]?.focus()
+  } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    event.preventDefault()
+    const next = MENUS[(index + (event.key === 'ArrowRight' ? 1 : MENUS.length - 1)) % MENUS.length]!
+    if (open.value !== null) open.value = next.id
+    root.value?.querySelector<HTMLButtonElement>(`[data-testid="menu-${next.id}"]`)?.focus()
+  }
+}
+
+async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
+  const list = items(menuId)
+  const at = list.indexOf(document.activeElement as HTMLButtonElement)
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    list[(at + 1) % list.length]?.focus()
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    list[(at - 1 + list.length) % list.length]?.focus()
+  } else if (event.key === 'Escape') {
+    event.preventDefault()
+    close()
+    root.value?.querySelector<HTMLButtonElement>(`[data-testid="menu-${menuId}"]`)?.focus()
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault()
+    const index = MENUS.findIndex((m) => m.id === menuId)
+    const next = MENUS[(index + (event.key === 'ArrowRight' ? 1 : MENUS.length - 1)) % MENUS.length]!
+    open.value = next.id
+    await nextTick()
+    items(next.id)[0]?.focus()
+  }
+}
+</script>
+
+<template>
+  <nav ref="root" class="menubar" role="menubar" aria-label="Main menu" data-testid="menubar">
+    <div v-for="menu in MENUS" :key="menu.id" class="menu">
+      <button
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        class="title"
+        :class="{ active: open === menu.id }"
+        :aria-expanded="open === menu.id"
+        :data-testid="`menu-${menu.id}`"
+        @click="toggle(menu.id)"
+        @mouseenter="hover(menu.id)"
+        @keydown="onTitleKey($event, menu.id)"
+      >
+        {{ menu.label }}
+      </button>
+      <ul
+        v-if="open === menu.id"
+        class="dropdown"
+        role="menu"
+        :aria-label="menu.label"
+        :data-testid="`menu-${menu.id}-list`"
+        @keydown="onItemKey($event, menu.id)"
+      >
+        <template v-for="entry in menu.entries" :key="entry.id">
+          <li v-if="entry.separatorBefore" class="separator" role="separator" />
+          <li role="none">
+            <button
+              type="button"
+              class="entry"
+              :role="entry.checked ? 'menuitemcheckbox' : 'menuitem'"
+              :aria-checked="entry.checked ? isChecked(entry) : undefined"
+              :disabled="!isEnabled(entry)"
+              :data-testid="`menu-item-${entry.id}`"
+              :data-checked="entry.checked ? isChecked(entry) : undefined"
+              @click="activate(entry)"
+            >
+              <span class="check" aria-hidden="true">{{ isChecked(entry) ? '✓' : '' }}</span>
+              <span class="label">{{ entry.label }}</span>
+              <span v-if="entry.shortcut" class="shortcut">{{ entry.shortcut.display }}</span>
+            </button>
+          </li>
+        </template>
+      </ul>
+    </div>
+    <div class="end"><slot name="end" /></div>
+  </nav>
+</template>
+
+<style scoped>
+.menubar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--pp-menubar-height);
+  padding: 0 12px;
+  background: var(--pp-bg);
+  border-bottom: 1px solid var(--pp-border);
+  flex: none;
+  z-index: 100;
+}
+.menu {
+  position: relative;
+}
+.title {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.title.active,
+.title:hover {
+  background: var(--pp-selected);
+  font-weight: 600;
+}
+.dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 300px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-border);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+}
+.entry {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 30px;
+  padding: 0 14px 0 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.entry:hover:not(:disabled),
+.entry:focus-visible {
+  background: var(--pp-selected);
+}
+.entry:disabled {
+  color: var(--pp-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+.check {
+  width: 26px;
+  text-align: center;
+  font-weight: 700;
+}
+.label {
+  flex: 1;
+}
+.shortcut {
+  font-size: 12px;
+  color: var(--pp-muted);
+}
+.separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--pp-hairline);
+}
+.end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+</style>

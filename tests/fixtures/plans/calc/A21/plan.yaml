@@ -1,0 +1,13 @@
+# A21: 16-hour duration task; Alice 75% at 100/h, Bob 25% at 60/h.
+format: "0.1"
+project: {id: A21, name: "A21 duration cost", start: 2026-10-05}
+people:
+  - {id: P-ALICE, name: Alice, hourly_rate: 100}
+  - {id: P-BOB, name: Bob, hourly_rate: 60}
+wbs:
+  - id: T-WORK
+    name: Sixteen-hour duration task
+    duration: 16h
+    people:
+      - {person: P-ALICE, percent: 75}
+      - {person: P-BOB, percent: 25}

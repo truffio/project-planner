@@ -46,3 +46,4 @@ ENV/
 *.pem
 *.key
 .claude/settings.local.json
+.claude/

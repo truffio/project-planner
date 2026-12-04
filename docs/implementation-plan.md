@@ -7,8 +7,9 @@ Status: **for review** (pull request). Nothing is implemented until it is merged
 - Spec [`functional-spec.md`](functional-spec.md) v2.0, decisions D16–D39 in [`decisions.md`](decisions.md), UI [`ui/ui-proposal.md`](ui/ui-proposal.md) (all screens agreed), backlog #2–#43 (37 features), 85 test objectives #44–#128 ([`test-objectives.md`](test-objectives.md)), architecture Option B with Vue 3 ([`architecture-options.md`](architecture-options.md), D39).
 - Existing code: the engine (`src/project_planner/engine/`, 634 tests) is kept **unchanged**; SQLite, CSV and the workspace API are retired (T08).
 - The plan covers all three milestones. Most tasks serve M1; T05 and T15 are mainly M2, T14 mainly M3. Running only M1 means skipping T05/T15/T14 and the sprint and requirements procedures.
-- Proposed bounds from the test objectives are used as targets until you confirm them: save → screen ≤ 5 s on 10,000 tasks; WBS expand/collapse/scroll and find ≤ 0.5 s.
-- Open rules defaulted (please confirm): a task carries at most one tag per structure (#12); a staffing need never counts as capacity for scheduling (#17).
+- Speed targets confirmed (D41): save → screen ≤ 5 s on 10,000 tasks; WBS expand/collapse/scroll and find ≤ 0.5 s.
+- File layout decided (D40): `plan.yaml` plus optional section files by convention (`wbs/*.yaml`, `backlog.yaml`, `sprints.yaml`, `requirements/`), no include directives.
+- Open rules settled (D42): a task carries at most one tag per structure (#12); a staffing need never counts as capacity for scheduling (#17).
 
 ## 2. Architecture recap
 
@@ -179,15 +180,12 @@ Model and effort mix: Opus 5.5 high ×8, Opus 5.5 xhigh ×1, Sonnet 5.5 high ×7
 
 ## 9. Risks and open questions for the reviewer
 
-1. **File layout** — one `plan.yaml` or a folder with includes (per-file caching favours includes for large plans). T01 proposes; you decide before wave 1.
-2. **Bounds** — confirm 5 s (save → screen) and 0.5 s (WBS, find) on 10,000 tasks.
-3. **Open rules** — #12 one tag per structure; #17 needs never count as capacity. Defaults above.
-4. **ReqViewer dependency** — Git dependency on `truffio/ReqViewer` (simple, needs network to install) or a vendored copy (works offline, must be refreshed). Recommendation: Git dependency, pinned to a tag.
-5. **Column choice** is remembered in the browser per folder, not in the project files (keeps D30: the viewer never writes).
-6. **Cost report unit** is changed in the plan file, not from the viewer (read-only).
-7. **Retiring the old Python API** (`open_workspace`, notebook helpers): confirm nothing else of yours imports it.
-8. **Risk — custom Gantt performance** at 10,000 rows: canvas from the start, measured in T11 and T16.
-9. **Risk — sprint forecast rules** (D33) may meet cases the spec doesn't settle; T05 records them on the task issue for you to decide.
+1. **ReqViewer dependency** — Git dependency on `truffio/ReqViewer` (simple, needs network to install) or a vendored copy (works offline, must be refreshed). Recommendation: Git dependency, pinned to a tag.
+2. **Column choice** is remembered in the browser per folder, not in the project files (keeps D30: the viewer never writes).
+3. **Cost report unit** is changed in the plan file, not from the viewer (read-only).
+4. **Retiring the old Python API** (`open_workspace`, notebook helpers): confirm nothing else of yours imports it.
+5. **Risk — custom Gantt performance** at 10,000 rows: canvas from the start, measured in T11 and T16.
+6. **Risk — sprint forecast rules** (D33) may meet cases the spec doesn't settle; T05 records them on the task issue for you to decide.
 
 ## 10. How to run (once built)
 

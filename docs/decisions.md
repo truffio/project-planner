@@ -384,6 +384,22 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 **Status:** Confirmed, 2026-12-03. **Spec reference:** architecture-options.md.
 **Decision:** Option B of [`architecture-options.md`](architecture-options.md), with Vue 3 instead of React (owner's preference). The engine is kept unchanged. A tolerant YAML loader and a sprint layer sit above it, and SQLite/CSV are retired. A Starlette service watches the folder (watchfiles) and pushes changes to a Vue 3 + TypeScript viewer (Vite, TanStack Virtual; our own Gantt and loading charts). The built viewer ships inside the Python package, so running it needs only Python. `planner check` and `planner view` are the commands. Supersedes the Tkinter/no-Node constraint (D20).
 
+## D40 — Plan file layout
+
+**Status:** Default (recommended by Claude, owner had no preference), 2026-12-03. **Spec reference:** D28, REQ-006.
+**Decision:** A plan is a folder. `plan.yaml` is required and holds the project, calendar, people and rates; it may hold everything for a small plan. Larger plans move sections into files found by convention, with no include directives: `wbs/*.yaml` (one file per top-level group, ordered by file name, e.g. `10-design.yaml`), `backlog.yaml`, `sprints.yaml`, and `requirements/` (ReqViewer levels). IDs are unique across the folder, and references work across files.
+**Why:** agents working on different phases edit different files, so Git merges rarely conflict; small files are easy for an agent to read whole; only the changed file is re-read; a one-file plan stays possible.
+
+## D41 — Speed targets
+
+**Status:** Confirmed, 2026-12-03. **Spec reference:** #16, #22, #33.
+**Decision:** On a 10,000-task plan: results on screen within 5 s of saving a file; WBS expand, collapse and scroll, and find, respond within 0.5 s.
+
+## D42 — Structures and staffing needs
+
+**Status:** Default accepted, 2026-12-03. **Spec reference:** REQ-009, #12, #17.
+**Decision:** A task carries at most one tag per structure (technical, contractual, management). A staffing need ("2 developers") is shown and counted in team loading but never counts as capacity for scheduling effort tasks.
+
 ## Still open
 
 - D24 — scope and initial list of planning skills, when they are brought back.

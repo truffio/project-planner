@@ -1,0 +1,326 @@
+<script setup lang="ts">
+// The task details panel (S3, wireframe main-pc-details.svg). Opens on a double-click of a row
+// (`details.open` with the row id); ✕ or Esc closes it; hidden otherwise. A single click only selects.
+// Read-only: it names the file to edit and changes nothing. It follows the snapshot, so a recalculation
+// refreshes it, and it closes by itself when the row is gone.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useAppContext } from '@/app/context'
+import { useEscape } from '../shared/escape'
+import { buildDetails } from './details'
+
+const { commands, snapshot } = useAppContext()
+
+const rowId = ref<string | null>(null)
+const open = computed(() => rowId.value !== null)
+
+const offOpen = commands.on('details.open', (payload) => {
+  rowId.value = payload.id
+})
+const offClose = commands.on('details.close', () => close())
+onBeforeUnmount(() => {
+  offOpen()
+  offClose()
+})
+
+function close(): void {
+  rowId.value = null
+}
+useEscape(open, close)
+
+const model = computed(() => {
+  const snap = snapshot.snapshot.value
+  const id = rowId.value
+  return snap && id !== null ? buildDetails(snap, id, (rid) => snapshot.rowsById.value.get(rid)) : null
+})
+
+// The row vanished from a newer snapshot (or the folder changed): nothing to show any more.
+watch(model, (m) => {
+  if (m === null && rowId.value !== null) close()
+})
+
+defineExpose({ rowId })
+</script>
+
+<template>
+  <aside v-if="model" class="panel" role="complementary" :aria-label="`Details of ${model.wbs} ${model.name}`" data-testid="details-panel" :data-row="model.id">
+    <header class="head">
+      <h2 data-testid="details-title">
+        <span class="wbs">{{ model.wbs }}</span> {{ model.name }}
+      </h2>
+      <button type="button" class="x" aria-label="Close details" data-testid="details-close" @click="close">✕</button>
+    </header>
+    <div class="scroll">
+      <p class="ids" data-testid="details-ids">
+        ID {{ model.id }} · <span class="file" data-testid="details-file">{{ model.file }}</span>
+      </p>
+
+      <div
+        v-for="(b, i) in model.banners"
+        :key="`${b.code}-${i}`"
+        class="banner"
+        :class="b.severity"
+        role="note"
+        data-testid="details-banner"
+        :data-code="b.code"
+      >
+        <span class="icon" aria-hidden="true">{{ b.severity === 'info' ? 'ⓘ' : '⚠' }}</span>
+        <span>{{ b.text }}</span>
+      </div>
+
+      <p v-if="model.objective" class="text" data-testid="details-objective">{{ model.objective }}</p>
+      <p v-if="model.description" class="text" data-testid="details-description">{{ model.description }}</p>
+
+      <template v-if="model.inputs.length">
+        <h3>Inputs</h3>
+        <dl data-testid="details-inputs">
+          <template v-for="line in model.inputs" :key="line.id">
+            <dt>{{ line.label }}</dt>
+            <dd :data-testid="`details-input-${line.id}`">
+              <div v-for="(e, i) in line.entries" :key="i" class="entry">
+                <span class="v">{{ e.text }}</span>
+                <span v-if="e.source" class="source" :class="e.source.tone" data-testid="details-source">{{ e.source.text }}</span>
+              </div>
+            </dd>
+          </template>
+        </dl>
+      </template>
+
+      <h3>Results</h3>
+      <dl data-testid="details-results">
+        <template v-for="line in model.results" :key="line.id">
+          <dt>{{ line.label }}</dt>
+          <dd :data-testid="`details-result-${line.id}`">
+            <div v-for="(e, i) in line.entries" :key="i" class="entry">
+              <span class="v">{{ e.text }}</span>
+              <span v-if="line.note" class="note">({{ line.note }})</span>
+            </div>
+          </dd>
+        </template>
+      </dl>
+
+      <table v-if="model.people.length" class="people" data-testid="details-people">
+        <caption>Work and cost per person</caption>
+        <thead>
+          <tr><th>Person</th><th class="num">{{ model.workHeader }}</th><th class="num">{{ model.rateHeader }}</th><th class="num">Cost</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="p in model.people" :key="p.personId" data-testid="details-person">
+            <td>{{ p.name }}<span v-if="p.percent" class="pct">{{ " " + p.percent }}</span></td>
+            <td class="num">{{ p.work }}</td>
+            <td class="num">{{ p.rate }}</td>
+            <td class="num" data-testid="details-person-cost">{{ p.cost }}</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="3">Task cost</th>
+            <td class="num" data-testid="details-total">{{ model.total }}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <template v-if="model.requirements.length || model.deliverables.length || model.structures.length">
+        <h3>Links</h3>
+        <dl data-testid="details-links">
+          <template v-if="model.requirements.length">
+            <dt>Requirements</dt>
+            <dd data-testid="details-requirements">
+              <div v-for="r in model.requirements" :key="r.id" class="entry" data-testid="details-requirement">
+                <span class="v key">{{ r.key }}</span> <span v-if="r.text" class="text-sm">{{ r.text }}</span>
+              </div>
+            </dd>
+          </template>
+          <template v-if="model.deliverables.length">
+            <dt>Deliverables</dt>
+            <dd data-testid="details-deliverables">
+              <div v-for="d in model.deliverables" :key="d.id" class="entry" data-testid="details-deliverable">
+                <span class="v key">{{ d.key }}</span> <span v-if="d.text" class="text-sm">{{ d.text }}</span>
+              </div>
+            </dd>
+          </template>
+          <template v-if="model.structures.length">
+            <dt>Structures</dt>
+            <dd data-testid="details-structures">
+              <div v-for="s in model.structures" :key="s.structure" class="entry">
+                <span class="v">{{ s.structure }}: {{ s.tag }}</span>
+              </div>
+            </dd>
+          </template>
+        </dl>
+      </template>
+
+      <p class="edit" data-testid="details-edit-note">Read-only. To change anything, edit <span class="file">{{ model.file }}</span>.</p>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.panel {
+  position: fixed;
+  z-index: 40;
+  top: calc(var(--pp-header-height) + var(--pp-menubar-height));
+  bottom: var(--pp-statusbar-height);
+  right: 0;
+  width: 400px;
+  max-width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--pp-bg);
+  border-left: 1px solid var(--pp-border);
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.08);
+}
+.head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 32px;
+  padding: 0 8px 0 16px;
+  background: var(--pp-chrome);
+  border-bottom: 1px solid var(--pp-border);
+}
+h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wbs {
+  font-weight: 700;
+}
+.x {
+  width: 28px;
+  height: 24px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  cursor: pointer;
+}
+.x:hover {
+  background: var(--pp-hover);
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 16px 16px;
+  overflow: auto;
+}
+.ids {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  color: var(--pp-muted);
+}
+.file {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+.banner {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--pp-border);
+  border-radius: 4px;
+  background: var(--pp-hover);
+  font-weight: 600;
+}
+.banner.info {
+  font-weight: 400;
+  color: var(--pp-muted);
+}
+.text {
+  margin: 8px 0;
+}
+h3 {
+  margin: 14px 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--pp-muted);
+}
+dl {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  row-gap: 8px;
+  margin: 0;
+}
+dt {
+  color: var(--pp-muted);
+}
+dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry + .entry {
+  margin-top: 6px;
+}
+.source,
+.note {
+  display: block;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--pp-muted);
+}
+.source.proposed::before {
+  content: '◦ ';
+}
+.source.source::before {
+  content: '▪ ';
+}
+.source.confirmed::before {
+  content: '✓ ';
+}
+.note {
+  font-style: normal;
+}
+.key {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+.text-sm {
+  font-size: 12px;
+  color: var(--pp-muted);
+}
+.people {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.people caption {
+  margin-bottom: 4px;
+  text-align: left;
+  color: var(--pp-muted);
+}
+.people th,
+.people td {
+  padding: 3px 4px;
+  text-align: left;
+  border-bottom: 1px solid var(--pp-hairline);
+}
+.people thead th {
+  font-weight: 600;
+  color: var(--pp-muted);
+}
+.people .num {
+  text-align: right;
+}
+.people tfoot th,
+.people tfoot td {
+  font-weight: 700;
+  border-top: 1px solid var(--pp-border);
+  border-bottom: none;
+}
+.pct {
+  color: var(--pp-muted);
+}
+.edit {
+  margin: 18px 0 0;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--pp-muted);
+}
+</style>

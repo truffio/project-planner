@@ -4,7 +4,8 @@
 // visible placeholder rather than a silent no-op.
 //
 // The shell itself handles view.show, zoom.*, tree.* and deps.toggle (see wiring.ts). Later tasks
-// handle the rest: columns.open, projectInfo.open, notShown.open, find.focus, help.formatGuide.
+// handle the rest: columns.open, projectInfo.open, notShown.open, details.open / details.close,
+// find.focus, help.formatGuide.
 import type { ViewId } from './views'
 
 export interface CommandMap {
@@ -29,6 +30,13 @@ export interface CommandMap {
   'find.focus': void
   /** Open the plan-format guide (T12). */
   'help.formatGuide': void
+  /**
+   * Open the details panel (T12) of a WBS row or a sprint backlog item (double-click in a view);
+   * `id` is the row or item id.
+   */
+  'details.open': { id: string }
+  /** Close the details panel. */
+  'details.close': void
 }
 
 export type CommandId = keyof CommandMap

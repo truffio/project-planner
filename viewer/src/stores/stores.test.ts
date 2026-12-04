@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { createCommandBus } from '@/app/commands'
 import { createRegistry } from '@/app/registry'
+import { viewFromUrl } from '@/app/views'
 import { example, memoryStorage, nextBuild, startedContext } from '@/app/testing'
 import { createPrefsStore, PREFS_STORAGE_KEY } from './prefs'
 import { createSelectionStore } from './selection'
@@ -198,6 +199,18 @@ describe('prefs store', () => {
 })
 
 describe('view store', () => {
+  it('takes the view from ?view=<id> (tests, links); ignores unknown ids', () => {
+    expect(viewFromUrl('?view=sprint-board')).toBe('sprint-board')
+    expect(viewFromUrl('?testhooks&view=team-loading')).toBe('team-loading')
+    expect(viewFromUrl('?view=nope')).toBeNull()
+    expect(viewFromUrl('')).toBeNull()
+    const storage = memoryStorage()
+    const p = createPrefsStore({ storage })
+    const v = createViewStore(p)
+    v.setView('requirements') // as main.ts does before the first snapshot
+    p.setFolder('/f') // a remembered view for the folder does not override the URL's
+    expect(v.current.value).toBe('requirements')
+  })
   it('remembers the view per folder', () => {
     const storage = memoryStorage()
     const p = createPrefsStore({ storage })

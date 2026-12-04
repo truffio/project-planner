@@ -10,7 +10,7 @@ const props = defineProps<{
   itemsById: ReadonlyMap<string, BacklogItem>
   selectedId: string | null
 }>()
-const emit = defineEmits<{ select: [id: string] }>()
+const emit = defineEmits<{ select: [id: string]; open: [id: string] }>()
 
 const rows = computed(() =>
   props.series.tracks.map((track) => ({
@@ -39,6 +39,7 @@ const year = computed(() => startYear(props.series))
           :selected-id="selectedId"
           :reference-year="year"
           @select="(id) => emit('select', id)"
+          @open="(id) => emit('open', id)"
         />
       </div>
     </section>

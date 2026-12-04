@@ -9,7 +9,7 @@ const props = defineProps<{
   selectedId: string | null
   referenceYear: number | null
 }>()
-const emit = defineEmits<{ select: [id: string] }>()
+const emit = defineEmits<{ select: [id: string]; open: [id: string] }>()
 
 const load = computed(() => loadView(props.sprint))
 const dates = computed(() => fmtRange(props.sprint.start, props.sprint.finish, props.referenceYear))
@@ -63,7 +63,8 @@ const cards = computed(() =>
         :data-forecast="card.forecast"
         :aria-pressed="selectedId === card.id"
         @click="emit('select', card.id)"
-        @keydown.enter.prevent="emit('select', card.id)"
+        @dblclick="emit('open', card.id)"
+        @keydown.enter.prevent="emit('open', card.id)"
         @keydown.space.prevent="emit('select', card.id)"
         @dragstart.prevent
       >

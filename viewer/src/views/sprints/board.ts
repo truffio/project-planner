@@ -40,7 +40,9 @@ export function fmtLongDate(iso: string): string {
  * "22 Mar–2 Apr", "5–16 Apr". The year is added only when it differs from `referenceYear` (the year the
  * series starts in), so a board spanning New Year stays unambiguous without cluttering the usual case.
  */
-export function fmtRange(start: string, finish: string, referenceYear: number | null): string {
+/** "3–14 May"; "no dates" when the series cannot be scheduled (start / finish null). */
+export function fmtRange(start: string | null, finish: string | null, referenceYear: number | null): string {
+  if (start === null || finish === null) return 'no dates'
   const a = ymd(start)
   const b = ymd(finish)
   const withYear = referenceYear !== null && (a.y !== referenceYear || b.y !== referenceYear)

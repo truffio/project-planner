@@ -97,9 +97,14 @@ function dated(on: string | null | undefined): string {
   return on ? ` · ${formatDate(on, true).replace(/^\w{3} /, '')}` : ''
 }
 
-/** The source line under an input: where the value came from, in plain words. */
+/** The source line under an input: where the value came from, in plain words (with its note, if any). */
 export function describeProvenance(p: Provenance | undefined): ProvenanceText {
   if (!p) return { tone: 'none', text: 'no source recorded' }
+  const base = provenanceText(p)
+  return p.note ? { ...base, text: `${base.text} · ${p.note}` } : base
+}
+
+function provenanceText(p: Provenance): ProvenanceText {
   if (p.kind === 'source') {
     const ref = p.ref ? ` ${p.ref}` : ''
     const quote = p.quote ? ` “${p.quote}”` : ''

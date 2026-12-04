@@ -8,6 +8,12 @@
 //
 // Storage: `prefs.get('columns')` is a `ColumnId[]`: the ticked columns in display order. Nothing is
 // stored while the folder keeps the default set. The value is never written to the plan files (D30).
+//
+// The default set (one rule for the table and the dialog): while nothing is stored, each layout shows
+// its own default: WBS + Gantt the standard set (DEFAULT_COLUMNS), WBS only the wider set of
+// wbs-only-pc.svg (DEFAULT_COLUMNS_WBS_ONLY), since it has the whole width. Once the owner applies a
+// choice in the Columns dialog, that choice is used in both layouts. The dialog opens on the current
+// layout's columns, and "Reset to default" returns to the current layout's default (nothing stored).
 import { computed, type ComputedRef } from 'vue'
 import type { PrefsStore } from '@/stores/prefs'
 
@@ -109,6 +115,27 @@ export function columnDef(id: ColumnId): ColumnDef {
 /** The standard set: WBS, Name, Sizing, Duration, Start, Finish, Status. */
 export const DEFAULT_COLUMNS: readonly ColumnId[] = COLUMNS.filter((c) => c.default).map((c) => c.id)
 
+/** The default of the WBS only layout (wbs-only-pc.svg): every column but Structure and Task ID. */
+export const DEFAULT_COLUMNS_WBS_ONLY: readonly ColumnId[] = [
+  'wbs',
+  'name',
+  'sizing',
+  'source',
+  'duration',
+  'effort',
+  'start',
+  'finish',
+  'people',
+  'cost',
+  'status',
+  'file',
+]
+
+/** The default set of a layout (see the rule at the top of this file). */
+export function defaultColumns(wbsOnly: boolean): readonly ColumnId[] {
+  return wbsOnly ? DEFAULT_COLUMNS_WBS_ONLY : DEFAULT_COLUMNS
+}
+
 /** The key under which the choice is stored in the prefs store (per folder). */
 export const COLUMNS_PREF_KEY = 'columns'
 
@@ -132,14 +159,21 @@ export function normalizeColumns(stored: unknown): ColumnId[] {
   return [...FIXED_COLUMNS, ...optional]
 }
 
-/** True when the list is the default set in the default order. */
-export function isDefaultColumns(ids: readonly ColumnId[]): boolean {
-  return ids.length === DEFAULT_COLUMNS.length && ids.every((id, i) => id === DEFAULT_COLUMNS[i])
+/** True when the list is the layout's default set in the default order. */
+export function isDefaultColumns(ids: readonly ColumnId[], wbsOnly = false): boolean {
+  const def = defaultColumns(wbsOnly)
+  return ids.length === def.length && ids.every((id, i) => id === def[i])
+}
+
+/** The column ids shown in a layout: the stored choice, or the layout's default. Reactive in a computed. */
+export function chosenColumnIds(prefs: Pick<PrefsStore, 'get'>, wbsOnly = false): ColumnId[] {
+  const stored = prefs.get<unknown>(COLUMNS_PREF_KEY, undefined)
+  return stored === undefined ? [...defaultColumns(wbsOnly)] : normalizeColumns(stored)
 }
 
 /** The visible columns of the current plan folder, in order. Reactive: follows the Columns dialog. */
-export function visibleColumns(prefs: PrefsStore): ComputedRef<ColumnDef[]> {
-  return computed(() => normalizeColumns(prefs.get<unknown>(COLUMNS_PREF_KEY, undefined)).map(columnDef))
+export function visibleColumns(prefs: PrefsStore, wbsOnly = false): ComputedRef<ColumnDef[]> {
+  return computed(() => chosenColumnIds(prefs, wbsOnly).map(columnDef))
 }
 
 /** One line of the dialog's list: a column and whether it is ticked. */

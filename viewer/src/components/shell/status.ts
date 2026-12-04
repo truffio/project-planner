@@ -85,19 +85,24 @@ export function chipModel(input: ChipInput): ChipModel {
       clickable: true,
     }
   }
+  // Warnings about values used as written (problems with fallback `reported`): the chip names them and
+  // opens the same list; they never make the plan incomplete.
+  const warnings = (snapshot.problems ?? []).filter((p) => p.fallback === 'reported').length
+  const warningText = warnings > 0 ? ` · ${plural(warnings, 'warning')}` : ''
+  const warningTitle = warnings > 0 ? ' Click to see the warnings about entries used as written.' : ''
   if (meta.state === 'incomplete') {
     return {
       kind: 'incomplete',
-      label: `Incomplete${gapText}`,
-      title: 'Some tasks lack inputs; they are flagged in the Status column, never guessed.',
-      clickable: false,
+      label: `Incomplete${gapText}${warningText}`,
+      title: `Some tasks lack inputs; they are flagged in the Status column, never guessed.${warningTitle}`,
+      clickable: warnings > 0,
     }
   }
   return {
     kind: 'ready',
-    label: `Up to date · ${clock(meta.generated_at)}`,
-    title: 'Results match the files.',
-    clickable: false,
+    label: `Up to date · ${clock(meta.generated_at)}${warningText}`,
+    title: `Results match the files.${warningTitle}`,
+    clickable: warnings > 0,
   }
 }
 

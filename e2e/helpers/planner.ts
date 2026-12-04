@@ -250,3 +250,51 @@ export function removeGeneratedFolders(): void {
     if (e.startsWith('pp-e2e-gen-')) fs.rmSync(path.join(os.tmpdir(), e), { recursive: true, force: true })
   }
 }
+
+export interface SseEvent {
+  name: string
+  t: number
+  data: any
+}
+
+/** Listens to GET /api/events (Server-Sent Events) from Node, recording every event with its arrival time. */
+export async function watchEvents(url: string): Promise<{ events: SseEvent[]; stop(): void; waitFor(name: string, after?: number, timeoutMs?: number): Promise<SseEvent> }> {
+  const events: SseEvent[] = []
+  const ctl = new AbortController()
+  const res = await fetch(`${url}/api/events`, { signal: ctl.signal, headers: { accept: 'text/event-stream' } })
+  const reader = res.body!.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  void (async () => {
+    try {
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) return
+        buffer += decoder.decode(value, { stream: true })
+        let at: number
+        while ((at = buffer.indexOf('\n\n')) >= 0) {
+          const block = buffer.slice(0, at)
+          buffer = buffer.slice(at + 2)
+          const name = /^event: (.*)$/m.exec(block)?.[1]
+          const data = /^data: (.*)$/m.exec(block)?.[1]
+          if (name) events.push({ name, t: performance.now(), data: data ? JSON.parse(data) : null })
+        }
+      }
+    } catch {
+      /* aborted */
+    }
+  })()
+  return {
+    events,
+    stop: () => ctl.abort(),
+    async waitFor(name, after = 0, timeoutMs = 30_000) {
+      const deadline = Date.now() + timeoutMs
+      while (Date.now() < deadline) {
+        const hit = events.find((e) => e.name === name && e.t >= after)
+        if (hit) return hit
+        await sleep(20)
+      }
+      throw new Error(`no '${name}' event within ${timeoutMs} ms; got ${events.map((e) => e.name).join(',')}`)
+    },
+  }
+}

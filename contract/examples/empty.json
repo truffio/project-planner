@@ -1,0 +1,67 @@
+{
+ "meta": {
+  "schema_version": "1.0",
+  "snapshot_id": "20261203T090000-empty",
+  "fingerprint": "sha256:e3b0c44298fc",
+  "generated_at": "2026-12-03T14:31:07+01:00",
+  "state": "empty",
+  "folder": "C:\\Users\\owner\\plans\\new-folder",
+  "branch": "main",
+  "plan_format": null,
+  "last_change": null
+ },
+ "project": null,
+ "people": [],
+ "rows": [],
+ "bars": [],
+ "dependencies": [],
+ "calendar": {
+  "start": null,
+  "end": null,
+  "non_working": []
+ },
+ "loading": {
+  "people": [],
+  "needs": []
+ },
+ "team": {
+  "team_size": "0",
+  "named": [],
+  "needs": []
+ },
+ "requirements": {
+  "files": [],
+  "records": [],
+  "tasks_without_requirement": []
+ },
+ "deliverables": [],
+ "sprints": {
+  "series": [],
+  "backlog": []
+ },
+ "problems": [],
+ "gaps": [],
+ "totals": {
+  "start": null,
+  "finish": null,
+  "finish_complete": false,
+  "working_span_days": null,
+  "calendar_span_days": null,
+  "effort_days": null,
+  "effort_complete": true,
+  "cost": null,
+  "cost_complete": true,
+  "work": null,
+  "missing_rates": [],
+  "counts": {
+   "nodes": 0,
+   "tasks": 0,
+   "milestones": 0,
+   "gaps": 0,
+   "not_shown": 0,
+   "sprint_series": 0,
+   "sprints": 0,
+   "deliverables": 0
+  }
+ }
+}

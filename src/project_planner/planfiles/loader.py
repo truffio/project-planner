@@ -329,8 +329,19 @@ class Loader:
     def check(
         self, folder: str | os.PathLike[str], config: Config = DEFAULT_CONFIG
     ) -> list[Problem]:
-        """Every problem of a plan folder, sorted (file, line, item, field, code)."""
-        return list(self.load(folder, config).problems)
+        """Every problem of a plan folder, sorted (file, line, item, field, code).
+
+        Includes the problems of the links layer (requirement links, deliverables,
+        structures), so ``planner check`` reports everything the viewer would.
+        """
+        plan = self.load(folder, config)
+        problems = list(plan.problems)
+        if plan_found(plan):
+            from project_planner.links import link_plan  # lazy: links imports planfiles
+
+            seen = set(problems)
+            problems.extend(p for p in link_plan(plan, Path(folder)).plan.problems if p not in seen)
+        return sorted(dict.fromkeys(problems), key=Problem.sort_key)
 
     def _parsed(self, root: Path, rel: str) -> tuple[ParsedFile, bool]:
         path = root / rel

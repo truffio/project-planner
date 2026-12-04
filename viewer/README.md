@@ -14,7 +14,7 @@ This folder holds the shell (T07): header, menu bar, status bar, stores, command
 | `npm run mock` | The mock service alone (`node mock/server.mjs`). |
 | `npm test` | Vitest: stores, time axis, shell components, mock server. |
 | `npm run typecheck` | `vue-tsc --noEmit`. |
-| `npm run build` | Typecheck, then build into `../src/project_planner/service/static/` (relative asset paths). The built files are **not** committed; packaging is T17's. |
+| `npm run build` | Typecheck, then build into `../src/project_planner/service/static/` (relative asset paths). The built files are **not** committed. |
 
 ### Mock service
 
@@ -24,6 +24,17 @@ This folder holds the shell (T07): header, menu bar, status bar, stores, command
 - on a timer with `--tick <ms>`;
 - `--startup-delay <ms>` serves the "before the first build" placeholder first.
 - `GET /api/snapshot?example=<name>` returns one other example for that request only (handy with curl).
+
+## Packaging
+
+The wheel carries the built viewer as package data (`service/static/**/*`), so an installed `planner view` needs Python only. Build the viewer before the wheel:
+
+```
+python tools/build_viewer.py            # npm ci if needed, npm run build
+python tools/build_viewer.py --wheel    # ... then python -m build --wheel into dist/ (pip install build)
+```
+
+A wheel built without this step serves a placeholder page (the API still works). `tests/packaging/test_wheel.py` (marker `slow`, needs the network) builds the wheel, installs it into a fresh virtual environment and fetches the page and a real snapshot with no Node on the PATH.
 
 ## Structure
 

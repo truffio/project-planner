@@ -246,6 +246,7 @@ def test_calendar_repr_is_identical_across_hash_seeds() -> None:
         subprocess.run(
             [sys.executable, "-c", code],
             env={"PYTHONHASHSEED": str(seed), "SYSTEMROOT": "C:\\Windows"},
+            cwd=str(Path(__file__).resolve().parents[2] / "src"),
             capture_output=True,
             text=True,
             check=True,

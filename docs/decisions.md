@@ -379,6 +379,10 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 **Status:** Default, 2026-12-03. **Spec reference:** REQ-009.
 **Decision:** Alternative top-level structures (technical, contractual, management) are recorded per WBS item and shown as an optional column; there is no structure picker.
 
+## D39 — Architecture: local Python service and Vue front end
+
+Option B of [`architecture-options.md`](architecture-options.md), with Vue 3 instead of React (owner's preference). The engine is kept unchanged. A tolerant YAML loader and a sprint layer sit above it, and SQLite/CSV are retired. A Starlette service watches the folder (watchfiles) and pushes changes to a Vue 3 + TypeScript viewer (Vite, TanStack Virtual; our own Gantt and loading charts). The built viewer ships inside the Python package, so running it needs only Python. `planner check` and `planner view` are the commands. Supersedes the Tkinter/no-Node constraint (D20).
+
 ## Still open
 
 - D24 — scope and initial list of planning skills, when they are brought back.

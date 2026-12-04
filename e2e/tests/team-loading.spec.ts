@@ -129,7 +129,6 @@ test.describe('sprints plan', () => {
     // Month: every bar is a calendar month (28-31 days apart).
     expect(monthly.length).toBeGreaterThanOrEqual(3)
     for (let i = 1; i < monthly.length; i++) expect(monthly[i]!.start - monthly[i - 1]!.start).toBeGreaterThanOrEqual(28)
-    const first = monthly[0]!.start
 
     // Week: each bar turns into a week (7 days apart), so there are more of them.
     await zoomTo(app, 'week')
@@ -146,7 +145,6 @@ test.describe('sprints plan', () => {
     const span = await scroller.evaluate((el) => el.scrollWidth - el.clientWidth)
     expect(span, 'a day-by-day plan of a 4-month project is wider than the screen').toBeGreaterThan(200)
     const firstBar = page.getByTestId('team-bar').first()
-    const peak = page.getByTestId('team-peak')
     await scroller.evaluate((el) => {
       el.scrollLeft = 0
     })
@@ -164,7 +162,6 @@ test.describe('sprints plan', () => {
     expect(lastBox.x).toBeLessThan(area.x + area.width)
     expect(lastBox.x + lastBox.width).toBeGreaterThan(area.x + area.width - 200)
     expect(xStart).toBeGreaterThan(0)
-    void peak
     await expect(page).toHaveScreenshot('team-loading-sprints-scrolled.png', { mask: app.volatile })
   })
 })

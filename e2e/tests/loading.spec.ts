@@ -82,7 +82,6 @@ test.describe('week summary', () => {
   test('zoom and scroll (TO #81)', async ({ app, page, startMore }) => {
     await app.open({ view: 'loading-person' })
     const scale = page.getByTestId('zoom-scale')
-    const xs = async (): Promise<number[]> => page.getByTestId('load-bar').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left))
     const bar50 = async (): Promise<(string | null)[]> => page.getByTestId('load-bar').evaluateAll((els) => els.map((e) => e.getAttribute('data-average')))
 
     // The period summary keeps average, peak and assigned work apart (a week with one 130% day and four 50% days).

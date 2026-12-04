@@ -68,7 +68,7 @@ test('source column and details (TO #53)', async ({ app, page, plan }) => {
   expect(kinds.has('proposed')).toBe(true)
 })
 
-test('confirming a value (TO #54)', async ({ app, page, plan }) => {
+test('confirming a value (TO #54)', async ({ app, plan }) => {
   await app.open({ view: 'wbs-gantt' })
   await showSourceColumn(app)
   await expect(app.cell('T-PERMIT-APP', 'source')).toHaveText('proposed')
@@ -97,5 +97,4 @@ test('confirming a value (TO #54)', async ({ app, page, plan }) => {
   expect(survey.inputs.sizing.provenance.kind).toBe('proposed')
   // and the other direction: a source claim stays as written
   await expect(app.cell('T-PERMIT-WAIT', 'source')).toHaveText('from brief')
-  void page
 })

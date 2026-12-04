@@ -5,10 +5,9 @@ test.use({ fixture: 'sprints' })
 
 const SPRINTS_A = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']
 const SPRINTS_B = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7']
-const original = (file: string, plan: { read(f: string): string }) => plan.read(file)
 
 test('unestimated (TO #116)', async ({ app, page, plan }) => {
-  const backlog = original('backlog.yaml', plan)
+  const backlog = plan.read('backlog.yaml')
   expect(backlog).toContain('{id: SF-A07, name: Search availability, estimate: 8pd')
   plan.edit('backlog.yaml', /\{id: SF-A07, name: Search availability, estimate: 8pd, provenance: \{estimate: \{kind: proposed, by: tech-lead-agent\}\}\}/, '{id: SF-A07, name: Search availability}')
   await app.open({ view: 'sprint-board' })
@@ -142,8 +141,6 @@ test('board (TO #127)', async ({ app, page }) => {
   await expect(page.getByTestId('card-A1-SF-A01')).toContainText('6 pd')
   for (let i = 1; i < SPRINTS_A.length; i++) expect(a[i]!.x, SPRINTS_A[i]).toBeGreaterThan(a[i - 1]!.x) // in time order, left to right
   // Later sprints are reached by scrolling sideways.
-  const grid = page.getByTestId('sprint-grid')
-  const scroller = grid.locator('xpath=ancestor-or-self::*[contains(@class,"scroll")][1]')
   const hasScroll = await page.evaluate(() => {
     const g = document.querySelector('[data-testid="sprint-grid"]')!
     for (let el: Element | null = g; el; el = el.parentElement) {
@@ -152,7 +149,6 @@ test('board (TO #127)', async ({ app, page }) => {
     return false
   })
   expect(hasScroll).toBe(true)
-  void scroller
   const before = (await box('sprint-A7')).x
   await page.getByTestId('sprint-A7').scrollIntoViewIfNeeded()
   const viewport = page.viewportSize()!

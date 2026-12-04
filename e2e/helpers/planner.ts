@@ -140,7 +140,9 @@ ${log()}`)
 
 export async function startPlanner(opts: StartOptions): Promise<Plan> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pp-e2e-'))
-  const src = path.isAbsolute(opts.fixture) ? opts.fixture : path.join(fixturesDir, opts.fixture)
+  // 'generated:10000' = the generated plan of that many tasks (made once, on first use).
+  const generated = /^generated:(\d+)$/.exec(opts.fixture)
+  const src = generated ? generatedPlanFolder(Number(generated[1])) : path.isAbsolute(opts.fixture) ? opts.fixture : path.join(fixturesDir, opts.fixture)
   if (!fs.existsSync(src)) throw new Error(`no such fixture: ${src}`)
   copyDir(src, dir)
   if (opts.git !== false) gitInitCommit(dir, opts.branch ?? 'main')

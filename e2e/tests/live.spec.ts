@@ -10,6 +10,7 @@ test('save updates results (TO #75)', async ({ app, page, plan }) => {
   })
   const events = await watchEvents(plan.url)
   try {
+    await events.waitFor('ready') // the status the service sends on connect: not the answer to our save
     await expect(app.cell('T-DEMO', 'duration')).toHaveText('3.00')
     await expect(app.cell('G-WORKS', 'finish')).toHaveText('Wed 21 Apr')
 
@@ -186,8 +187,10 @@ test('half-written file (TO #95)', async ({ app, page, plan }) => {
     await app.chip.click().catch(() => undefined)
     await expect(page.getByTestId('not-shown-list')).toBeVisible()
     await expect(page.getByTestId('not-shown-list')).toContainText('20-works.yaml')
-    await expect(page).toHaveScreenshot('half-written.png', { mask: app.volatile })
+    // (screenshot of the body with the list closed: the list's width depends on the temporary folder's name)
     await page.keyboard.press('Escape')
+    await expect(page.getByTestId('not-shown')).toHaveCount(0)
+    await expect(app.body).toHaveScreenshot('half-written.png')
 
     // Saving the corrected file restores the full plan without any action.
     plan.write('wbs/20-works.yaml', good)

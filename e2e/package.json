@@ -6,7 +6,7 @@
   "description": "Browser user-story tests (Playwright) for the planner viewer (T19, #148).",
   "scripts": {
     "e2e": "playwright test --grep-invert @perf",
-    "e2e:perf": "playwright test --grep @perf",
+    "e2e:perf": "playwright test --grep @perf --workers=1",
     "e2e:all": "playwright test",
     "e2e:update": "playwright test --grep-invert @perf --update-snapshots",
     "typecheck": "tsc --noEmit"

@@ -95,7 +95,7 @@ export interface LastChange {
 
 export interface Meta {
   /** Version of this contract. */
-  schema_version: "1.0";
+  schema_version: "2.0";
   /** Unique per build; sent in the ready event and as the ETag. */
   snapshot_id: string;
   /** Hash of the plan content used; the same files give the same fingerprint. */
@@ -106,7 +106,7 @@ export interface Meta {
   folder: string;
   /** Checked-out branch; null when not a Git repository or detached. */
   branch: string | null;
-  /** Plan format version declared by the files, e.g. '0.1'; null when none. */
+  /** Plan format version declared by the files, e.g. '0.2'; null when none. */
   plan_format: string | null;
   last_change: LastChange | null;
 }
@@ -321,8 +321,6 @@ export interface Row {
   results: RowResults;
   /** At most one tag per structure, e.g. {technical: 'Building works'}. */
   structures?: Record<string, string>;
-  /** Ids of requirements this row implements. */
-  requirements?: string[];
   /** Ids of deliverables this row produces. */
   deliverables?: string[];
   flags?: Flag[];
@@ -449,33 +447,141 @@ export interface Team {
   needs: DailySeries;
 }
 
-/** A record of the requirements tree (ReqViewer format): needs, then L0, L1 ... requirements. */
+/**
+ * First 12 hex characters of the SHA-1 of an item's exact source lines, line endings normalised to
+ * \n (planfiles/fingerprint.py). A requirement's lines are its list entry in requirements.yaml; a
+ * register row's line is its single line in register.yaml. Sent back unchanged in edits so that
+ * another author's change is detected.
+ */
+export type Fingerprint = string;
+
+/**
+ * requirement (the default when the record has no kind) or assumption (D53). Both are records of
+ * requirements.yaml with an ID; an assumption is shown with the assumption marker.
+ */
+export type RequirementKind = "requirement" | "assumption";
+
+/**
+ * Where the requirements were read from. yaml: requirements.yaml at the plan root. legacy: old
+ * requirements/L*.md level files (REQ_LEGACY_LEVEL_FILES is reported); the register is read-only
+ * until 'planner migrate', and edits answer 400 LEGACY_LAYOUT. none: no requirements file yet;
+ * adding the first requirement creates requirements.yaml.
+ */
+export type RequirementsLayout = "yaml" | "legacy" | "none";
+
+/**
+ * A requirement or assumption record (D50, D53). No links: no parents, children or tasks (D48,
+ * D49). Where it is shown is in register.rows.
+ */
 export interface Requirement {
+  /** Permanent and unique in the plan; never edited (set_field refuses it). */
   id: string;
-  /** 'need', 'L0', 'L1', ... */
-  level: string;
-  /** Record type as written, e.g. 'Functional'. */
-  type: string | null;
+  kind: RequirementKind;
+  /**
+   * Level as written, free text such as 'L0', 'L1'; null when the record has none (shown empty, not
+   * a problem).
+   */
+  level: string | null;
+  /**
+   * The requirement type as written (D46), e.g. 'Functional', 'Constraint'; labelled 'Requirement
+   * type'. Also filled from an old 'type' key (REQ_TYPE_RENAMED). null when none.
+   */
+  requirement_type: string | null;
   statement: string;
-  parents: string[];
-  children: string[];
-  /** Source as written, e.g. 'N-002 · brief.md §3.2'. */
-  source: string | null;
-  status: string | null;
-  file: string;
+  /**
+   * Every other key of the record except provenance, in file order, with its value as written:
+   * scalars as their text, lists and mappings in YAML flow style. For example rationale, status and
+   * any key the author added. Empty object when none.
+   */
+  fields: Record<string, string>;
   provenance?: Provenance;
-  /** Row ids of the WBS tasks implementing it directly. */
-  tasks: string[];
-  /** True for a requirement with no children and no implementing task (flagged). */
-  uncovered: boolean;
+  /** File relative to the plan folder, e.g. 'requirements.yaml'. */
+  file: string;
+  /** 1-based line where the record starts (its '- id:' line). */
+  line: number;
+  fingerprint: Fingerprint;
 }
 
+/**
+ * Requirement and assumption records. Nothing here or anywhere else in the snapshot reports
+ * coverage: no tasks, no 'no task' flags and no counts of them (D48).
+ */
 export interface Requirements {
+  layout: RequirementsLayout;
+  /** Files the records were read from, relative to the plan folder. */
   files: string[];
-  /** In tree display order (depth-first from the needs). */
+  /** In file order. The display order is register.rows. */
   records: Requirement[];
-  /** Task row ids serving no requirement; informational, not a warning. */
-  tasks_without_requirement: string[];
+}
+
+/** A tag column declared in register.yaml, in declared order. */
+export interface RegisterColumn {
+  /** Stable id, the key of the row tags (a rename changes only the name). */
+  id: string;
+  /** Header shown. */
+  name: string;
+}
+
+/**
+ * req: a requirement or an assumption (see its record's kind). title: a bold heading. note: free
+ * text, shown in italics.
+ */
+export type RegisterRowKind = "req" | "title" | "note";
+
+/**
+ * One line of the register, in display order: the usable rows of register.yaml, then the
+ * requirements missing from it (arranged false), unindented, in file order. Every requirement
+ * record appears exactly once.
+ */
+export interface RegisterRow {
+  /**
+   * 0-based position of the row in the rows list of register.yaml; with fingerprint it addresses
+   * the row in edits. Rows that were left out (e.g. REGISTER_UNKNOWN_ID, a requirement listed
+   * twice) keep their position, so indexes may skip numbers. null when arranged is false.
+   */
+  index: number | null;
+  kind: RegisterRowKind;
+  /** Requirement id; present only for kind req (its record is in requirements.records). */
+  id?: string;
+  /** Title or note text; present only for kind title and note. */
+  text?: string;
+  /**
+   * Outline level, 0 at the left. Layout only, never a parent link (D45). At most the indent of the
+   * row above plus one; a deeper indent in the file is clamped and reported.
+   */
+  indent: number;
+  /** Tag values by column id, free text; only declared columns; empty object when none. */
+  tags: Record<string, string>;
+  /**
+   * Fingerprint of the row's line in register.yaml; null when arranged is false (the row has no
+   * line yet).
+   */
+  fingerprint: Fingerprint | null;
+  /**
+   * false for a requirement missing from register.yaml, shown at the bottom until it is moved.
+   * Nothing marks or counts these rows (S8).
+   */
+  arranged: boolean;
+}
+
+/** Figures for the register's status bar. No task or coverage counts (D48). */
+export interface RegisterCounts {
+  /** Rows of kind req whose record is a requirement. */
+  requirements: number;
+  /** Rows of kind req whose record is an assumption; not included in requirements. */
+  assumptions: number;
+  titles: number;
+  notes: number;
+}
+
+/**
+ * The requirements register (S8, D45): a hand-arranged outline of requirements, titles and notes
+ * with the owner's tag columns, from register.yaml.
+ */
+export interface Register {
+  columns: RegisterColumn[];
+  rows: RegisterRow[];
+  counts: RegisterCounts;
 }
 
 export interface Deliverable {
@@ -598,6 +704,11 @@ export interface Sprints {
  * entry used as written.
  */
 export interface Problem {
+  /**
+   * Stable code of the problem: a plan-file code (e.g. 'BAD_VALUE', 'UNKNOWN_REF'), an engine code
+   * (e.g. 'DEP_CYCLE') or one of RequirementsProblemCode. Tests and the viewer match on codes,
+   * never on messages.
+   */
   code: string;
   file: string;
   line: number | null;
@@ -620,6 +731,16 @@ export interface Problem {
   /** What was done instead, e.g. 'dependency ignored', 'default of 8 h used until fixed'. */
   fallback_text: string;
 }
+
+/**
+ * Problem codes of the requirements layout (Problem.code), with their fallback.
+ * REQ_LEGACY_LEVEL_FILES: requirements were read from old requirements/L*.md level files; used as
+ * written (reported), run planner migrate. REQ_TYPE_RENAMED: a record uses the old 'type' key; read
+ * as requirement_type (reported). LINK_NOT_USED: a task's 'requirements:' or a requirement's
+ * 'Parent(s)' (D49), once per entry; ignored (left_out). REGISTER_UNKNOWN_ID: a register row names
+ * an ID that is not in requirements.yaml; the row is left out (left_out).
+ */
+export type RequirementsProblemCode = "REQ_LEGACY_LEVEL_FILES" | "REQ_TYPE_RENAMED" | "LINK_NOT_USED" | "REGISTER_UNKNOWN_ID";
 
 export type GapItemKind = "row" | "person" | "backlog_item" | "track" | "deliverable";
 
@@ -696,10 +817,10 @@ export interface ErrorEvent {
 }
 
 /**
- * Everything the read-only viewer shows, computed by the service from the plan folder. The viewer
- * does layout, zoom bucketing and formatting only; it never calculates planning results. Decimal
- * values are strings already rounded for display by the builder; dates are ISO; datetimes are plan-
- * local without time zone.
+ * Everything the viewer shows, computed by the service from the plan folder. The viewer does
+ * layout, zoom bucketing and formatting only; it never calculates planning results. Decimal values
+ * are strings already rounded for display by the builder; dates are ISO; datetimes are plan-local
+ * without time zone.
  */
 export interface Snapshot {
   meta: Meta;
@@ -732,6 +853,7 @@ export interface Snapshot {
   loading: Loading;
   team: Team;
   requirements: Requirements;
+  register: Register;
   deliverables: Deliverable[];
   sprints: Sprints;
   /** Entries not used as written (D35): left out or replaced by a default. Never blocks the view. */

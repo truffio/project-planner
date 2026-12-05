@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/truffio/project-planner/contract/snapshot.schema.json",
   "title": "Snapshot",
-  "description": "Everything the read-only viewer shows, computed by the service from the plan folder. The viewer does layout, zoom bucketing and formatting only; it never calculates planning results. Decimal values are strings already rounded for display by the builder; dates are ISO; datetimes are plan-local without time zone.",
+  "description": "Everything the viewer shows, computed by the service from the plan folder. The viewer does layout, zoom bucketing and formatting only; it never calculates planning results. Decimal values are strings already rounded for display by the builder; dates are ISO; datetimes are plan-local without time zone.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,6 +16,7 @@
     "loading",
     "team",
     "requirements",
+    "register",
     "deliverables",
     "sprints",
     "problems",
@@ -76,6 +77,9 @@
     },
     "requirements": {
       "$ref": "#/$defs/Requirements"
+    },
+    "register": {
+      "$ref": "#/$defs/Register"
     },
     "deliverables": {
       "type": "array",
@@ -349,7 +353,7 @@
       "properties": {
         "schema_version": {
           "description": "Version of this contract.",
-          "const": "1.0"
+          "const": "2.0"
         },
         "snapshot_id": {
           "description": "Unique per build; sent in the ready event and as the ETag.",
@@ -377,7 +381,7 @@
           ]
         },
         "plan_format": {
-          "description": "Plan format version declared by the files, e.g. '0.1'; null when none.",
+          "description": "Plan format version declared by the files, e.g. '0.2'; null when none.",
           "type": [
             "string",
             "null"
@@ -1113,13 +1117,6 @@
             "type": "string"
           }
         },
-        "requirements": {
-          "description": "Ids of requirements this row implements.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
         "deliverables": {
           "description": "Ids of deliverables this row produces.",
           "type": "array",
@@ -1492,33 +1489,60 @@
         }
       }
     },
+    "Fingerprint": {
+      "description": "First 12 hex characters of the SHA-1 of an item's exact source lines, line endings normalised to \\n (planfiles/fingerprint.py). A requirement's lines are its list entry in requirements.yaml; a register row's line is its single line in register.yaml. Sent back unchanged in edits so that another author's change is detected.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    },
+    "RequirementKind": {
+      "description": "requirement (the default when the record has no kind) or assumption (D53). Both are records of requirements.yaml with an ID; an assumption is shown with the assumption marker.",
+      "type": "string",
+      "enum": [
+        "requirement",
+        "assumption"
+      ]
+    },
+    "RequirementsLayout": {
+      "description": "Where the requirements were read from. yaml: requirements.yaml at the plan root. legacy: old requirements/L*.md level files (REQ_LEGACY_LEVEL_FILES is reported); the register is read-only until 'planner migrate', and edits answer 400 LEGACY_LAYOUT. none: no requirements file yet; adding the first requirement creates requirements.yaml.",
+      "type": "string",
+      "enum": [
+        "yaml",
+        "legacy",
+        "none"
+      ]
+    },
     "Requirement": {
-      "description": "A record of the requirements tree (ReqViewer format): needs, then L0, L1 ... requirements.",
+      "description": "A requirement or assumption record (D50, D53). No links: no parents, children or tasks (D48, D49). Where it is shown is in register.rows.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "id",
+        "kind",
         "level",
-        "type",
+        "requirement_type",
         "statement",
-        "parents",
-        "children",
-        "source",
-        "status",
+        "fields",
         "file",
-        "tasks",
-        "uncovered"
+        "line",
+        "fingerprint"
       ],
       "properties": {
         "id": {
+          "description": "Permanent and unique in the plan; never edited (set_field refuses it).",
           "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RequirementKind"
         },
         "level": {
-          "description": "'need', 'L0', 'L1', ...",
-          "type": "string"
+          "description": "Level as written, free text such as 'L0', 'L1'; null when the record has none (shown empty, not a problem).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
-        "type": {
-          "description": "Record type as written, e.g. 'Functional'.",
+        "requirement_type": {
+          "description": "The requirement type as written (D46), e.g. 'Functional', 'Constraint'; labelled 'Requirement type'. Also filled from an old 'type' key (REQ_TYPE_RENAMED). null when none.",
           "type": [
             "string",
             "null"
@@ -1527,78 +1551,203 @@
         "statement": {
           "type": "string"
         },
-        "parents": {
-          "type": "array",
-          "items": {
+        "fields": {
+          "description": "Every other key of the record except provenance, in file order, with its value as written: scalars as their text, lists and mappings in YAML flow style. For example rationale, status and any key the author added. Empty object when none.",
+          "type": "object",
+          "additionalProperties": {
             "type": "string"
           }
-        },
-        "children": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "source": {
-          "description": "Source as written, e.g. 'N-002 · brief.md §3.2'.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "status": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "file": {
-          "type": "string"
         },
         "provenance": {
           "$ref": "#/$defs/Provenance"
         },
-        "tasks": {
-          "description": "Row ids of the WBS tasks implementing it directly.",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "file": {
+          "description": "File relative to the plan folder, e.g. 'requirements.yaml'.",
+          "type": "string"
         },
-        "uncovered": {
-          "description": "True for a requirement with no children and no implementing task (flagged).",
-          "type": "boolean"
+        "line": {
+          "description": "1-based line where the record starts (its '- id:' line).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/Fingerprint"
         }
       }
     },
     "Requirements": {
+      "description": "Requirement and assumption records. Nothing here or anywhere else in the snapshot reports coverage: no tasks, no 'no task' flags and no counts of them (D48).",
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "layout",
         "files",
-        "records",
-        "tasks_without_requirement"
+        "records"
       ],
       "properties": {
+        "layout": {
+          "$ref": "#/$defs/RequirementsLayout"
+        },
         "files": {
+          "description": "Files the records were read from, relative to the plan folder.",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "records": {
-          "description": "In tree display order (depth-first from the needs).",
+          "description": "In file order. The display order is register.rows.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/Requirement"
           }
+        }
+      }
+    },
+    "RegisterColumn": {
+      "description": "A tag column declared in register.yaml, in declared order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "description": "Stable id, the key of the row tags (a rename changes only the name).",
+          "type": "string"
         },
-        "tasks_without_requirement": {
-          "description": "Task row ids serving no requirement; informational, not a warning.",
-          "type": "array",
-          "items": {
+        "name": {
+          "description": "Header shown.",
+          "type": "string"
+        }
+      }
+    },
+    "RegisterRowKind": {
+      "description": "req: a requirement or an assumption (see its record's kind). title: a bold heading. note: free text, shown in italics.",
+      "type": "string",
+      "enum": [
+        "req",
+        "title",
+        "note"
+      ]
+    },
+    "RegisterRow": {
+      "description": "One line of the register, in display order: the usable rows of register.yaml, then the requirements missing from it (arranged false), unindented, in file order. Every requirement record appears exactly once.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "kind",
+        "indent",
+        "tags",
+        "fingerprint",
+        "arranged"
+      ],
+      "properties": {
+        "index": {
+          "description": "0-based position of the row in the rows list of register.yaml; with fingerprint it addresses the row in edits. Rows that were left out (e.g. REGISTER_UNKNOWN_ID, a requirement listed twice) keep their position, so indexes may skip numbers. null when arranged is false.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/RegisterRowKind"
+        },
+        "id": {
+          "description": "Requirement id; present only for kind req (its record is in requirements.records).",
+          "type": "string"
+        },
+        "text": {
+          "description": "Title or note text; present only for kind title and note.",
+          "type": "string"
+        },
+        "indent": {
+          "description": "Outline level, 0 at the left. Layout only, never a parent link (D45). At most the indent of the row above plus one; a deeper indent in the file is clamped and reported.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "tags": {
+          "description": "Tag values by column id, free text; only declared columns; empty object when none.",
+          "type": "object",
+          "additionalProperties": {
             "type": "string"
           }
+        },
+        "fingerprint": {
+          "description": "Fingerprint of the row's line in register.yaml; null when arranged is false (the row has no line yet).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fingerprint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "arranged": {
+          "description": "false for a requirement missing from register.yaml, shown at the bottom until it is moved. Nothing marks or counts these rows (S8).",
+          "type": "boolean"
+        }
+      }
+    },
+    "RegisterCounts": {
+      "description": "Figures for the register's status bar. No task or coverage counts (D48).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirements",
+        "assumptions",
+        "titles",
+        "notes"
+      ],
+      "properties": {
+        "requirements": {
+          "description": "Rows of kind req whose record is a requirement.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "assumptions": {
+          "description": "Rows of kind req whose record is an assumption; not included in requirements.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "titles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Register": {
+      "description": "The requirements register (S8, D45): a hand-arranged outline of requirements, titles and notes with the owner's tag columns, from register.yaml.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows",
+        "counts"
+      ],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RegisterColumn"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RegisterRow"
+          }
+        },
+        "counts": {
+          "$ref": "#/$defs/RegisterCounts"
         }
       }
     },
@@ -2085,6 +2234,7 @@
       ],
       "properties": {
         "code": {
+          "description": "Stable code of the problem: a plan-file code (e.g. 'BAD_VALUE', 'UNKNOWN_REF'), an engine code (e.g. 'DEP_CYCLE') or one of RequirementsProblemCode. Tests and the viewer match on codes, never on messages.",
           "type": "string"
         },
         "file": {
@@ -2146,6 +2296,16 @@
           "type": "string"
         }
       }
+    },
+    "RequirementsProblemCode": {
+      "description": "Problem codes of the requirements layout (Problem.code), with their fallback. REQ_LEGACY_LEVEL_FILES: requirements were read from old requirements/L*.md level files; used as written (reported), run planner migrate. REQ_TYPE_RENAMED: a record uses the old 'type' key; read as requirement_type (reported). LINK_NOT_USED: a task's 'requirements:' or a requirement's 'Parent(s)' (D49), once per entry; ignored (left_out). REGISTER_UNKNOWN_ID: a register row names an ID that is not in requirements.yaml; the row is left out (left_out).",
+      "type": "string",
+      "enum": [
+        "REQ_LEGACY_LEVEL_FILES",
+        "REQ_TYPE_RENAMED",
+        "LINK_NOT_USED",
+        "REGISTER_UNKNOWN_ID"
+      ]
     },
     "GapItemKind": {
       "type": "string",

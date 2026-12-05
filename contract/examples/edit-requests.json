@@ -1,0 +1,118 @@
+{
+ "add_row": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "add_row",
+  "kind": "note",
+  "after": {
+   "index": 3,
+   "fingerprint": "0dd98eefbbbb"
+  },
+  "indent": 2,
+  "text": "Ramp gradient to be checked by the access officer."
+ },
+ "set_row_text": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "set_row_text",
+  "row": {
+   "index": 5,
+   "fingerprint": "29ac24a5581e"
+  },
+  "text": "Power, data and lighting"
+ },
+ "delete_rows": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "delete_rows",
+  "rows": [
+   {
+    "index": 4,
+    "fingerprint": "a2c139efd35c"
+   }
+  ]
+ },
+ "move_rows": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "move_rows",
+  "rows": [
+   {
+    "index": 10,
+    "fingerprint": "4d05347951e3"
+   },
+   {
+    "index": 11,
+    "fingerprint": "a388da1b575a"
+   }
+  ],
+  "after": {
+   "index": 4,
+   "fingerprint": "a2c139efd35c"
+  }
+ },
+ "indent_rows": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "indent_rows",
+  "rows": [
+   {
+    "id": "L1-LIB-012"
+   }
+  ],
+  "delta": 1
+ },
+ "add_requirement": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "add_requirement",
+  "kind": "requirement",
+  "after": {
+   "index": 3,
+   "fingerprint": "0dd98eefbbbb"
+  },
+  "indent": 2,
+  "statement": "Study desks shall have task lighting."
+ },
+ "set_field": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "set_field",
+  "id": "L1-LIB-011",
+  "fingerprint": "918ac466d514",
+  "field": "status",
+  "value": "Approved"
+ },
+ "delete_requirement": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "delete_requirement",
+  "id": "L1-ELC-021",
+  "fingerprint": "6a1841063104"
+ },
+ "set_tag": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "set_tag",
+  "row": {
+   "index": 6,
+   "fingerprint": "679ea5b3cd0c"
+  },
+  "column": "origin",
+  "value": "Brief"
+ },
+ "add_column": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "add_column",
+  "name": "Owner",
+  "at": 1
+ },
+ "rename_column": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "rename_column",
+  "id": "category",
+  "name": "Theme"
+ },
+ "move_column": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "move_column",
+  "id": "category",
+  "to": 0
+ },
+ "remove_column": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "remove_column",
+  "id": "origin"
+ }
+}

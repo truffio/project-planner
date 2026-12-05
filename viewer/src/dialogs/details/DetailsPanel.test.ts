@@ -81,7 +81,7 @@ describe('details panel', () => {
     expect(text('details-people')).toContain('Work (person-days)')
     expect(text('details-people')).toContain('Rate (per person-day)')
     expect(text('details-total')).toBe('$4,200.00')
-    expect(text('details-requirements')).toContain('L0-LIB-001')
+    expect(wrapper.find('[data-testid="details-requirements"]').exists()).toBe(false) // no links to requirements (D49)
     expect(text('details-file')).toBe('wbs/10-design.yaml')
     expect(text('details-objective')).toBe('Record the condition of the existing building.')
   })
@@ -94,7 +94,6 @@ describe('details panel', () => {
     expect(wrapper.get('[data-testid="details-banner"]').text()).toContain('Jo Okafor is loaded at 130%')
     expect(text('details-deliverables')).toContain('DL-01')
     expect(text('details-deliverables')).toContain('Reopened library')
-    expect(text('details-requirements')).toContain('L1-LIB-010')
 
     await open('T-CATALOGUE')
     expect(text('details-input-depends')).toContain('SS with 1.3.1 Furniture installation + 2 d')
@@ -159,5 +158,72 @@ describe('details of a sprint backlog item', () => {
     const m = buildItemDetails(snap, 'SF-313')!
     expect(m.inputs.find((l) => l.id === 'estimate')!.entries[0]!.text).toContain('none')
     expect(buildItemDetails(snap, 'nope')).toBeNull()
+  })
+})
+
+describe('details of a requirement or assumption (S8)', () => {
+  it('lists ID, Level, Requirement type, Statement, Source, Status, Rationale, the other fields and the tags', async () => {
+    const { wrapper, open, text } = await setup()
+    await open('L1-ELC-021')
+    expect(wrapper.get('[data-testid="details-panel"]').attributes('data-kind')).toBe('requirement')
+    expect(text('details-title')).toBe('L1-ELC-021')
+    const labels = wrapper.findAll('[data-testid="details-fields"] dt').map((d) => d.text())
+    expect(labels).toEqual(['ID', 'Level', 'Requirement type', 'Statement', 'Source', 'Status', 'Rationale', 'Verification'])
+    expect(text('details-field-id')).toContain('L1-ELC-021')
+    expect(wrapper.find('[data-testid="details-locked"]').exists()).toBe(true)
+    expect(text('details-field-level')).toBe('L1')
+    expect(text('details-field-requirement_type')).toBe('Functional')
+    expect(text('details-field-statement')).toBe('Every study desk shall have a power outlet.')
+    expect(text('details-field-source')).toContain('proposed by agent/claude')
+    expect(text('details-field-status')).toBe('Draft')
+    expect(text('details-field-rationale')).toBe('—')
+    expect(text('details-field-field-verification')).toBe('Inspection')
+    expect(text('details-tag-origin')).toBe('Agent')
+    expect(text('details-tag-category')).toBe('—')
+  })
+
+  it('shows the source reference and quote, and marks an assumption', async () => {
+    const { open, text } = await setup()
+    await open('L1-LIB-010')
+    expect(text('details-field-source')).toContain('brief.md')
+    expect(text('details-field-source')).toContain('“seating for 80”')
+    await open('ASM-001')
+    expect(text('details-assumption')).toContain('Assumption')
+    expect(text('details-field-level')).toBe('—')
+  })
+
+  it('has no task or coverage content and nothing to edit', async () => {
+    const { wrapper, open } = await setup()
+    await open('L1-LIB-010')
+    expect(wrapper.text()).not.toMatch(/task|coverage|implemented/i)
+    expect(wrapper.find('input, textarea, select, [contenteditable]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="details-edit-note"]').text()).toContain('requirements.yaml')
+  })
+
+  it('closes when the requirement is gone from a newer snapshot', async () => {
+    const { wrapper, open, service, ctx } = await setup()
+    await open('L1-LIB-010')
+    service.serve(
+      nextBuild(example('renovation'), 2, (s) => {
+        s.requirements.records = s.requirements.records.filter((r) => r.id !== 'L1-LIB-010')
+      }),
+    )
+    await ctx.snapshot.refresh()
+    expect(wrapper.find('[data-testid="details-panel"]').exists()).toBe(false)
+  })
+
+  it('draws a registered field editor in place of the text', async () => {
+    const { defineComponent, h } = await import('vue')
+    const { registerRequirementPanelParts } = await import('./fieldEditor')
+    registerRequirementPanelParts({ fieldEditor: defineComponent({ props: ['field', 'value'], setup: (p) => () => h('input', { 'data-testid': `ed-${p.field}`, value: p.value }) }) })
+    try {
+      const { wrapper, open } = await setup()
+      await open('L1-LIB-010')
+      expect(wrapper.find('[data-testid="ed-statement"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="ed-level"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="ed-id"]').exists()).toBe(false) // the ID is never edited
+    } finally {
+      registerRequirementPanelParts({ fieldEditor: null })
+    }
   })
 })

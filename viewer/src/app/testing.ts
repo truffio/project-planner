@@ -7,7 +7,7 @@ import type { Component } from 'vue'
 import type { Snapshot } from '@/contract/snapshot'
 import type { EventStream, EventStreamHandlers, ServiceEventName, ServiceEvents, SnapshotApi } from '@/stores/api'
 import type { Scheduler } from '@/stores/toasts'
-import { APP_CONTEXT, createAppContext, type AppContext } from './context'
+import { APP_CONTEXT, createAppContext, type AppContext, type AppContextOptions } from './context'
 
 export function example(name: 'renovation' | 'sprints' | 'bad-entries' | 'empty'): Snapshot {
   // Tests run with the viewer folder as the working directory (npm test).
@@ -119,11 +119,11 @@ export function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 /** A started app context on a fake service showing `snapshot`. */
-export async function startedContext(snapshot: Snapshot = example('renovation')) {
+export async function startedContext(snapshot: Snapshot = example('renovation'), extra: Pick<AppContextOptions, 'edits'> = {}) {
   const service = createFakeService(snapshot)
   const scheduler = manualScheduler()
   const storage = memoryStorage()
-  const ctx = createAppContext({ api: service.api, storage, schedule: scheduler.schedule })
+  const ctx = createAppContext({ api: service.api, storage, schedule: scheduler.schedule, ...extra })
   ctx.start()
   await flushPromises()
   return { ctx, service, scheduler, storage }

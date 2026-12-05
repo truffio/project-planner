@@ -7,8 +7,10 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import { useEscape } from '../shared/escape'
 import { buildDetails, buildItemDetails } from './details'
+import { requirementPanelParts } from './fieldEditor'
+import { buildRequirementDetails } from './requirement'
 
-const { commands, snapshot } = useAppContext()
+const { commands, snapshot, edits } = useAppContext()
 
 const rowId = ref<string | null>(null)
 const open = computed(() => rowId.value !== null)
@@ -34,10 +36,31 @@ const model = computed(() => {
   return buildDetails(snap, id, (rid) => snapshot.rowsById.value.get(rid)) ?? buildItemDetails(snap, id)
 })
 
-// The row vanished from a newer snapshot (or the folder changed): nothing to show any more.
-watch(model, (m) => {
-  if (m === null && rowId.value !== null) close()
+// A requirement or assumption (the register's panel), shown with the edits not yet reflected.
+const reqModel = computed(() => {
+  const snap = snapshot.snapshot.value
+  const id = rowId.value
+  if (!snap || id === null || model.value) return null
+  const shown = edits.view.value
+  return buildRequirementDetails(shown?.requirements ?? snap.requirements, shown?.register ?? snap.register, id)
 })
+const parts = requirementPanelParts
+
+// The row vanished from a newer snapshot (or the folder changed): nothing to show any more.
+watch([model, reqModel], ([m, r]) => {
+  if (m === null && r === null && rowId.value !== null) close()
+})
+
+// The register makes room for the panel instead of lying under it.
+watch(
+  open,
+  (isOpen) => {
+    if (isOpen) document.documentElement.style.setProperty('--pp-details-width', '400px')
+    else document.documentElement.style.removeProperty('--pp-details-width')
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => document.documentElement.style.removeProperty('--pp-details-width'))
 
 defineExpose({ rowId })
 </script>
@@ -120,17 +143,9 @@ defineExpose({ rowId })
         </tfoot>
       </table>
 
-      <template v-if="model.requirements.length || model.deliverables.length || model.structures.length">
+      <template v-if="model.deliverables.length || model.structures.length">
         <h3>Links</h3>
         <dl data-testid="details-links">
-          <template v-if="model.requirements.length">
-            <dt>Requirements</dt>
-            <dd data-testid="details-requirements">
-              <div v-for="r in model.requirements" :key="r.id" class="entry" data-testid="details-requirement">
-                <span class="v key">{{ r.key }}</span> <span v-if="r.text" class="text-sm">{{ r.text }}</span>
-              </div>
-            </dd>
-          </template>
           <template v-if="model.deliverables.length">
             <dt>Deliverables</dt>
             <dd data-testid="details-deliverables">
@@ -151,6 +166,72 @@ defineExpose({ rowId })
       </template>
 
       <p class="edit" data-testid="details-edit-note">Read-only. To change anything, edit <span class="file">{{ model.file }}</span>.</p>
+    </div>
+  </aside>
+
+  <aside
+    v-else-if="reqModel"
+    class="panel"
+    role="complementary"
+    :aria-label="`Details of ${reqModel.id}`"
+    data-testid="details-panel"
+    data-kind="requirement"
+    :data-row="reqModel.id"
+  >
+    <header class="head">
+      <h2 data-testid="details-title">
+        <span class="wbs">{{ reqModel.id }}</span>
+        <span v-if="reqModel.kind === 'assumption'" class="kind" data-testid="details-assumption"> · Assumption</span>
+      </h2>
+      <button type="button" class="x" aria-label="Close details" data-testid="details-close" @click="close">✕</button>
+    </header>
+    <div class="scroll">
+      <dl data-testid="details-fields" class="fields">
+        <template v-for="line in reqModel.lines" :key="line.id">
+          <dt>{{ line.label }}</dt>
+          <dd :data-testid="`details-field-${line.id}`" :class="{ block: line.multiline }">
+            <component
+              :is="parts.fieldEditor"
+              v-if="parts.fieldEditor && line.field !== null"
+              :id="reqModel.id"
+              :field="line.field"
+              :label="line.label"
+              :value="line.value"
+              :fingerprint="reqModel.fingerprint"
+              :multiline="!!line.multiline"
+            />
+            <template v-else>
+              <div v-for="(e, i) in line.entries" :key="i" class="entry">
+                <span class="v">{{ e.text }}</span>
+                <span v-if="line.locked" class="lock" role="img" aria-label="locked" data-testid="details-locked">🔒</span>
+                <span v-if="e.source" class="source" :class="e.source.tone" data-testid="details-source">{{ e.source.text }}</span>
+              </div>
+            </template>
+          </dd>
+        </template>
+      </dl>
+
+      <template v-if="reqModel.tags.length">
+        <h3>Tags</h3>
+        <dl data-testid="details-tags">
+          <template v-for="t in reqModel.tags" :key="t.column">
+            <dt>{{ t.name }}</dt>
+            <dd :data-testid="`details-tag-${t.column}`">{{ t.value || '—' }}</dd>
+          </template>
+        </dl>
+      </template>
+
+      <component
+        :is="parts.footer"
+        v-if="parts.footer"
+        :id="reqModel.id"
+        :fingerprint="reqModel.fingerprint"
+        :kind="reqModel.kind"
+        :statement="reqModel.statement"
+      />
+      <p v-else class="edit" data-testid="details-edit-note">
+        Read-only. To change anything, edit <span class="file">{{ reqModel.file }}</span> (line {{ reqModel.line }}).
+      </p>
     </div>
   </aside>
 </template>
@@ -243,7 +324,7 @@ h3 {
 }
 dl {
   display: grid;
-  grid-template-columns: 100px 1fr;
+  grid-template-columns: 110px 1fr;
   row-gap: 8px;
   margin: 0;
 }
@@ -276,6 +357,17 @@ dd {
 }
 .note {
   font-style: normal;
+}
+.kind {
+  font-weight: 400;
+  color: var(--pp-muted);
+}
+.lock {
+  margin-left: 6px;
+  font-size: 11px;
+}
+.fields dd.block .v {
+  white-space: pre-wrap;
 }
 .key {
   font-family: ui-monospace, Consolas, monospace;

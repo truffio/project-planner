@@ -1,5 +1,5 @@
 # Team loading: two people at 50% (one FTE) for two weeks, and a three-day peak.
-format: "0.1"
+format: "0.2"
 project: {id: TEAM, name: "Team loading", start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, role: Developer, hourly_rate: 100}

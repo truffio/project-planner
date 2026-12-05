@@ -1,5 +1,5 @@
 # A02: a five-day duration task keeps five days whatever the allocation.
-format: "0.1"
+format: "0.2"
 project: {id: A02, name: "A02 duration fixed", start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

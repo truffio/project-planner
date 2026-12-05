@@ -1,5 +1,5 @@
 # A24: the same task entered as 40h and as 5d gives identical results; each keeps its entry.
-format: "0.1"
+format: "0.2"
 project: {id: A24, name: "A24 units kept", start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

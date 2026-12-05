@@ -440,6 +440,11 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 **Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** D36, D40, REQ-047.
 **Decision:** All project requirements live in a single requirements file instead of one file per level (`requirements/L0.md`, `L1.md`…). A requirement's level (`L0`, `L1`…) becomes a field of the record. A requirement written in the viewer goes into that file. *Amends D36 and D40 (the ReqViewer level-file layout no longer applies); the file's name and format are settled in the architecture.*
 
+## D51 — Saving from the viewer always works
+
+**Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** D44, #165.
+**Decision:** An edit made in the viewer is always saved: the plan files are kept writable, and a read-only file is not a reason to refuse an edit. The only case where the viewer does not save is a conflict with another author's change to the same item while the owner was editing it; the owner's text is then shown so it is not lost. How files are kept writable is settled in the architecture.
+
 ## Still open
 
 - Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it.

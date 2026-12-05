@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="940" viewBox="0 0 1440 940" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"><title>S8 — Requirements register: editing states (PC)</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="20" y="20" width="460" height="420" rx="6" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="34" y="44" font-size="14" font-weight="700" fill="#222" text-anchor="start">a · Indent several rows at once</text>
+<text x="364" y="70" font-size="11" font-weight="700" fill="#666" text-anchor="start">Before</text>
+<text x="364" y="180" font-size="11" font-weight="700" fill="#666" text-anchor="start">After</text>
+<text x="40" y="70" font-size="12" font-weight="700" fill="#222" text-anchor="start">Schedule</text>
+<rect x="34" y="80" width="200" height="26" rx="0" fill="#d0d0d0" stroke="none" stroke-width="1"/>
+<text x="40" y="98" font-size="12" font-weight="400" fill="#222" text-anchor="start">PRJ-004  Phase A within six weeks…</text>
+<rect x="34" y="108" width="200" height="26" rx="0" fill="#d0d0d0" stroke="none" stroke-width="1"/>
+<text x="40" y="126" font-size="12" font-weight="400" fill="#222" text-anchor="start">PRJ-005  Reopen by 1 September</text>
+<text x="246" y="100" font-size="13" font-weight="700" fill="#d9480f" text-anchor="start">⇥ Indent</text>
+<text x="40" y="180" font-size="12" font-weight="700" fill="#222" text-anchor="start">Schedule</text>
+<text x="62" y="208" font-size="12" font-weight="400" fill="#222" text-anchor="start">PRJ-004  Phase A within six weeks…</text>
+<text x="62" y="236" font-size="12" font-weight="400" fill="#222" text-anchor="start">PRJ-005  Reopen by 1 September</text>
+<text x="34" y="290" font-size="12" font-weight="400" fill="#666" text-anchor="start">Shift/Ctrl-click to select. Tab = indent, Shift+Tab = outdent,</text>
+<text x="34" y="308" font-size="12" font-weight="400" fill="#666" text-anchor="start">Alt+↑/↓ = move. Rows can also be dragged by ⋮⋮.</text>
+<text x="34" y="336" font-size="12" font-weight="400" fill="#666" text-anchor="start">A row can&#x27;t go more than one level deeper than the row above.</text>
+<text x="34" y="354" font-size="12" font-weight="400" fill="#666" text-anchor="start">Moving a title moves the rows nested under it.</text>
+<rect x="490" y="20" width="460" height="420" rx="6" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="504" y="44" font-size="14" font-weight="700" fill="#222" text-anchor="start">b · Type a tag in a cell</text>
+<rect x="504" y="70" width="420" height="30" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="512" y="90" font-size="12" font-weight="700" fill="#666" text-anchor="start">ID          Text</text>
+<text x="804" y="90" font-size="12" font-weight="700" fill="#666" text-anchor="start">Origin</text>
+<text x="512" y="124" font-size="12" font-weight="400" fill="#222" text-anchor="start">TEC-031  Emergency lighting…</text>
+<rect x="800" y="106" width="110" height="26" rx="3" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="806" y="124" font-size="13" font-weight="400" fill="#222" text-anchor="start">De|</text>
+<rect x="800" y="134" width="110" height="28" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="808" y="153" font-size="12" font-weight="400" fill="#222" text-anchor="start">Design</text>
+<text x="504" y="200" font-size="12" font-weight="400" fill="#666" text-anchor="start">Click a cell and type; Enter saves, Esc cancels.</text>
+<text x="504" y="218" font-size="12" font-weight="400" fill="#666" text-anchor="start">Free text, one value per cell. Values already used in the</text>
+<text x="504" y="236" font-size="12" font-weight="400" fill="#666" text-anchor="start">column are suggested as you type; any new value is accepted.</text>
+<text x="504" y="264" font-size="12" font-weight="400" fill="#666" text-anchor="start">Titles and notes take tags too.</text>
+<rect x="960" y="20" width="460" height="420" rx="6" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="974" y="44" font-size="14" font-weight="700" fill="#222" text-anchor="start">c · Add a column (+ in the header)</text>
+<rect x="994" y="70" width="400" height="150" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="1010" y="98" font-size="14" font-weight="700" fill="#222" text-anchor="start">New column</text>
+<text x="1010" y="130" font-size="12" font-weight="400" fill="#666" text-anchor="start">Name</text>
+<rect x="1074" y="114" width="300" height="26" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1082" y="132" font-size="13" font-weight="400" fill="#222" text-anchor="start">Responsible</text>
+<rect x="1210" y="170" width="65" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1242.5" y="188.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">Cancel</text>
+<rect x="1290" y="170" width="43" height="28" rx="4" fill="#d0d0d0" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1311.5" y="188.5" font-size="13" font-weight="600" fill="#222" text-anchor="middle">Add</text>
+<text x="974" y="260" font-size="12" font-weight="400" fill="#666" text-anchor="start">Column header menu (right-click): Rename, Move left,</text>
+<text x="974" y="278" font-size="12" font-weight="400" fill="#666" text-anchor="start">Move right, Remove column… (removes its tags, asks first).</text>
+<rect x="20" y="460" width="460" height="420" rx="6" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="34" y="484" font-size="14" font-weight="700" fill="#222" text-anchor="start">d · + Element, with its type</text>
+<rect x="34" y="506" width="86" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="77.0" y="524.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">+ Element</text>
+<rect x="126" y="506" width="130" height="28" rx="4" fill="#d0d0d0" stroke="#9a9a9a" stroke-width="1"/>
+<text x="191.0" y="524.5" font-size="13" font-weight="600" fill="#222" text-anchor="middle">Requirement  ▾</text>
+<rect x="126" y="536" width="130" height="84" rx="4" fill="#fff" stroke="#222" stroke-width="1"/>
+<text x="134" y="556" font-size="12" font-weight="700" fill="#222" text-anchor="start">✓ Requirement</text>
+<text x="134" y="582" font-size="12" font-weight="400" fill="#222" text-anchor="start">   Title</text>
+<text x="134" y="608" font-size="12" font-weight="400" fill="#222" text-anchor="start">   Note</text>
+<rect x="34" y="636" width="430" height="30" rx="0" fill="#d0d0d0" stroke="none" stroke-width="1"/>
+<text x="42" y="656" font-size="12" font-weight="600" fill="#222" text-anchor="start">TEC-033</text>
+<rect x="114" y="640" width="340" height="22" rx="3" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="120" y="656" font-size="13" font-weight="400" fill="#222" text-anchor="start">|</text>
+<text x="34" y="692" font-size="12" font-weight="400" fill="#666" text-anchor="start">The type defaults to Requirement and stays as last chosen.</text>
+<text x="34" y="710" font-size="12" font-weight="400" fill="#666" text-anchor="start">The new row goes below the selected row, at the same indent,</text>
+<text x="34" y="728" font-size="12" font-weight="400" fill="#666" text-anchor="start">with the cursor in its text. A requirement gets a new ID</text>
+<text x="34" y="746" font-size="12" font-weight="400" fill="#666" text-anchor="start">that is never reused, formed automatically (not editable yet).</text>
+<rect x="490" y="460" width="460" height="420" rx="6" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="504" y="484" font-size="14" font-weight="700" fill="#222" text-anchor="start">e · Delete a requirement</text>
+<rect x="514" y="510" width="410" height="170" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="530" y="540" font-size="14" font-weight="700" fill="#222" text-anchor="start">Delete PRJ-010?</text>
+<text x="530" y="568" font-size="12" font-weight="400" fill="#222" text-anchor="start">&quot;Weekly progress reports shall go to the city</text>
+<text x="530" y="586" font-size="12" font-weight="400" fill="#222" text-anchor="start">architect.&quot; is removed from the requirements file.</text>
+<text x="530" y="604" font-size="12" font-weight="400" fill="#666" text-anchor="start">Its ID will not be reused. Undo: revert the file in Git.</text>
+<rect x="740" y="636" width="65" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="772.5" y="654.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">Cancel</text>
+<rect x="820" y="636" width="65" height="28" rx="4" fill="#d0d0d0" stroke="#9a9a9a" stroke-width="1"/>
+<text x="852.5" y="654.5" font-size="13" font-weight="600" fill="#222" text-anchor="middle">Delete</text>
+<text x="504" y="720" font-size="12" font-weight="400" fill="#666" text-anchor="start">Titles and notes are deleted without asking; the rows</text>
+<text x="504" y="738" font-size="12" font-weight="400" fill="#666" text-anchor="start">nested under them move up one level and are kept.</text>
+<rect x="960" y="460" width="460" height="420" rx="6" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="974" y="484" font-size="14" font-weight="700" fill="#222" text-anchor="start">f · Saving always works; one rare case</text>
+<text x="974" y="526" font-size="12" font-weight="700" fill="#222" text-anchor="start">Edits are always saved: the plan files are kept writable.</text>
+<text x="974" y="550" font-size="12" font-weight="400" fill="#666" text-anchor="start">The only case the viewer won&#x27;t save over:</text>
+<rect x="974" y="584" width="430" height="72" rx="4" fill="#f3f3f3" stroke="#222" stroke-width="1"/>
+<text x="984" y="606" font-size="12" font-weight="700" fill="#222" text-anchor="start">⚠ TEC-013 was changed by agent/claude while you</text>
+<text x="984" y="624" font-size="12" font-weight="400" fill="#222" text-anchor="start">were editing its statement. Your text was not saved:</text>
+<text x="984" y="644" font-size="12" font-weight="400" fill="#666" text-anchor="start">&quot;Every study desk shall have two power outlets.&quot;   Copy</text>
+<text x="974" y="690" font-size="12" font-weight="400" fill="#666" text-anchor="start">Other edits of the same file are kept: the viewer only</text>
+<text x="974" y="708" font-size="12" font-weight="400" fill="#666" text-anchor="start">changes the lines of the row you edited.</text></svg>

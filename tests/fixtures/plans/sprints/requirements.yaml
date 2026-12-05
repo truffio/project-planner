@@ -1,0 +1,15 @@
+# What the booking platform must offer.
+requirements:
+  - id: L0-BOOK-001
+    level: L0
+    requirement_type: Feature
+    statement: Customers shall book and pay for a slot online.
+    status: Approved
+    provenance: {kind: source, ref: "rfp.md §4"}
+
+  - id: L0-BOOK-002
+    level: L0
+    requirement_type: Feature
+    statement: The platform shall be accepted by the business before go-live.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}

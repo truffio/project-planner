@@ -15,8 +15,12 @@ jsonschema = pytest.importorskip("jsonschema")
 REPO = Path(__file__).resolve().parents[2]
 PLANS = REPO / "tests" / "fixtures" / "plans"
 
-BROKEN = {"four-problems", "bad-entries", "calc/A27"}
-"""Fixtures seeded with shape errors on purpose: they must fail the schema."""
+BROKEN = {"four-problems", "bad-entries", "calc/A27", "legacy-requirements"}
+"""Fixtures seeded with shape errors on purpose: they must fail the schema.
+
+``legacy-requirements`` is a plan in the old requirements layout (format 0.1): its tasks
+name requirements, which format 0.2 no longer has (D49).
+"""
 
 
 def fixture_folders() -> list[str]:

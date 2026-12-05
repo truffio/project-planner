@@ -2,9 +2,9 @@
 
 Used by TO #96, #113–#128. Files: `plan.yaml` (project, holiday, people), `wbs/10-inception.yaml`,
 `wbs/20-development.yaml` (empty group `G-DEV` holding the series), `wbs/30-release.yaml`,
-`backlog.yaml`, `sprints.yaml`, `requirements/L0.md` (two features), plus `rfp.md` (cited
-source; not a plan file). It has data for every view: WBS and Gantt, loading, team loading
-(with a need), requirements and the sprint board.
+`backlog.yaml`, `sprints.yaml`, `requirements.yaml` (two features) and `register.yaml`, plus
+`rfp.md` (cited source; not a plan file). Format **0.2**. It has data for every view: WBS and
+Gantt, loading, team loading (with a need), requirements and the sprint board.
 Default calendar (Mon–Fri, 8 h from 09:00) with a holiday on Thu **2027-05-06**. Start Mon 2027-03-01.
 
 ## WBS before and after the series
@@ -75,6 +75,8 @@ Sprints needed: **7 on track A, 7 on track B**. Development (series) end: **Fri 
 - Track without people (TO #121): `members: []` → no capacity, flagged.
 - Placed twice (TO #123): add SF-A04 to `B3` → `MULTIPLE_PLACEMENTS`, counted in neither sprint.
 
-Requirements: `T-INTEGRATION` → L0-BOOK-001, `T-ACCEPT` → L0-BOOK-002 (every requirement covered).
+Requirements (`requirements.yaml`): L0-BOOK-001 (level L0, Feature, source `rfp.md §4`,
+Approved) and L0-BOOK-002 (L0, Feature, proposed by requirements-agent, Draft). The register
+(`register.yaml`) lists both, unindented, with no columns. No task names a requirement (D49).
 
 No problems as written.

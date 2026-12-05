@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/truffio/project-planner/planfiles/0.1/planfiles.schema.json",
-  "title": "Plan files, format 0.1",
-  "description": "JSON Schema of the YAML plan files (docs/format/reference.md). The document root validates plan.yaml; $defs wbsFile, backlogFile and sprintsFile validate wbs/*.yaml, backlog.yaml and sprints.yaml. YAML is checked as its JSON data model: dates and times are strings (use project_planner.planfiles.schema.load_yaml_as_json). The schema checks shapes, types, units and ranges; IDs being unique and references existing are checked by the loader.",
+  "$id": "https://github.com/truffio/project-planner/planfiles/0.2/planfiles.schema.json",
+  "title": "Plan files, format 0.2",
+  "description": "JSON Schema of the YAML plan files (docs/format/reference.md). The document root validates plan.yaml; $defs wbsFile, backlogFile, sprintsFile, requirementsFile and registerFile validate wbs/*.yaml, backlog.yaml, sprints.yaml, requirements.yaml and register.yaml. YAML is checked as its JSON data model: dates and times are strings (use project_planner.planfiles.schema.load_yaml_as_json). The schema checks shapes, types, units and ranges; rules across entries (IDs unique, references existing, register indents and tag columns) are checked by the loader and by project_planner.planfiles.schema.rule_errors.",
   "$ref": "#/$defs/planFile",
   "$defs": {
     "id": {
@@ -137,7 +137,6 @@
         "people": {"type": "array", "items": {"$ref": "#/$defs/personEntry"}},
         "needs": {"type": "array", "items": {"$ref": "#/$defs/need"}},
         "after": {"$ref": "#/$defs/dependencyList"},
-        "requirements": {"$ref": "#/$defs/idList"},
         "structure": {"$ref": "#/$defs/structureTags"},
         "provenance": {"$ref": "#/$defs/provenanceMap"},
         "items": {"type": "array", "items": {"$ref": "#/$defs/wbsItem"}}
@@ -161,8 +160,7 @@
               "effort": false,
               "people": false,
               "needs": false,
-              "after": false,
-              "requirements": false
+              "after": false
             }
           }
         },
@@ -369,7 +367,10 @@
       "required": ["format", "project"],
       "additionalProperties": false,
       "properties": {
-        "format": {"description": "Format version of the folder.", "enum": ["0.1", 0.1]},
+        "format": {
+          "description": "Format version of the folder: 0.2 is current; 0.1 is still read (and reported by the loader).",
+          "enum": ["0.2", 0.2, "0.1", 0.1]
+        },
         "project": {"$ref": "#/$defs/project"},
         "calendar": {"$ref": "#/$defs/calendar"},
         "people": {"type": "array", "items": {"$ref": "#/$defs/person"}},
@@ -400,6 +401,82 @@
       "additionalProperties": false,
       "properties": {
         "sprint_series": {"type": "array", "items": {"$ref": "#/$defs/sprintSeries"}}
+      }
+    },
+    "requirementRecord": {
+      "description": "A record of requirements.yaml: a requirement or an assumption (D50, D52, D53). Any key not named here is kept and shown as written (a list or mapping in YAML flow style). The old keys type, parents and Parent(s) are not part of the format (the loader reads type as requirement_type and ignores the links, reporting both).",
+      "type": "object",
+      "required": ["id", "statement"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["requirement", "assumption"]},
+        "level": {
+          "description": "Free text such as L0, L1.",
+          "type": ["string", "number"],
+          "minLength": 1
+        },
+        "requirement_type": {
+          "description": "The requirement type (D46), e.g. Functional, Constraint; shown as Requirement type.",
+          "type": "string",
+          "minLength": 1
+        },
+        "statement": {"type": "string", "minLength": 1},
+        "rationale": {"type": "string"},
+        "status": {"type": "string", "minLength": 1},
+        "provenance": {"$ref": "#/$defs/provenance"}
+      },
+      "propertyNames": {"not": {"enum": ["type", "parents", "Parent(s)"]}},
+      "additionalProperties": true
+    },
+    "registerColumn": {
+      "description": "A tag column: a stable id (key of the row tags) and the name shown.",
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string", "minLength": 1}
+      }
+    },
+    "registerRow": {
+      "description": "One row of the register, written on one line: exactly one of req (a record ID), title or note. indent defaults to 0 and is at most one more than the row above (checked by the loader).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "req": {"$ref": "#/$defs/id"},
+        "title": {"type": "string", "minLength": 1},
+        "note": {"type": "string", "minLength": 1},
+        "indent": {"type": "integer", "minimum": 0},
+        "tags": {
+          "description": "Column id -> value. Free text, one value per column; null or empty means no value.",
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"type": ["string", "number", "boolean", "null"]}
+        }
+      },
+      "oneOf": [
+        {"required": ["req"]},
+        {"required": ["title"]},
+        {"required": ["note"]}
+      ]
+    },
+    "requirementsFile": {
+      "description": "requirements.yaml: every requirement and assumption record of the plan, in one list (D50).",
+      "type": "object",
+      "required": ["requirements"],
+      "additionalProperties": false,
+      "properties": {
+        "requirements": {"type": "array", "items": {"$ref": "#/$defs/requirementRecord"}}
+      }
+    },
+    "registerFile": {
+      "description": "register.yaml: the register's tag columns, its rows in display order (one per line) and the retired IDs (D45, D52).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {"type": "array", "items": {"$ref": "#/$defs/registerColumn"}},
+        "rows": {"type": "array", "items": {"$ref": "#/$defs/registerRow"}},
+        "retired_ids": {"$ref": "#/$defs/idList"}
       }
     }
   }

@@ -1,0 +1,320 @@
+# Requirements of the Northgate Library renovation, extracted from the city's request for tender
+# (RFT-2026-114) and the architect's design brief. 41 requirements and 2 assumptions.
+# Their arrangement in View > Requirements is in register.yaml.
+
+requirements:
+  # Commercial (RFT-2026-114 §2)
+
+  - id: COM-001
+    level: L0
+    requirement_type: Constraint
+    statement: The contractor shall hold liability insurance of at least $5M.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §2.1"}
+
+  - id: COM-002
+    level: L0
+    requirement_type: Constraint
+    statement: Payment shall follow the milestone schedule in Annex C.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §2.3", quote: "Payments follow the milestones of Annex C."}
+
+  - id: COM-003
+    level: L0
+    requirement_type: Constraint
+    statement: The contractor shall provide a performance bond of 10% of the contract value.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §2.2"}
+
+  # Project (RFT-2026-114 §4)
+
+  - id: PRJ-001
+    level: L0
+    requirement_type: Constraint
+    statement: The contractor shall name a site manager who is on site every working day.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §4.1"}
+
+  - id: PRJ-002
+    level: L0
+    requirement_type: Constraint
+    statement: Noisy work shall be limited to weekdays between 8 am and 5 pm.
+    rationale: The neighbouring school is open during the works.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §4.4"}
+
+  - id: PRJ-003
+    level: L0
+    requirement_type: Constraint
+    statement: The site shall be fenced off and closed to the public throughout the works.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §4.6"}
+
+  - id: PRJ-004
+    level: L0
+    requirement_type: Constraint
+    statement: >-
+      Phase A shall be complete within six weeks of contract award.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §4.2"}
+
+  - id: PRJ-005
+    level: L0
+    requirement_type: Constraint
+    statement: The library shall reopen to the public by 1 September.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §4.3"}
+
+  - id: PRJ-010
+    level: L0
+    requirement_type: Constraint
+    statement: Weekly progress reports shall go to the city architect.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §4.5"}
+
+  - id: ASM-001
+    kind: assumption
+    level: L0
+    statement: The library stays closed to the public for the whole of the works.
+    rationale: The tender does not say whether part of the building must stay open.
+    status: Open
+    provenance: {kind: proposed, by: requirements-agent}
+
+  # Technical (RFT-2026-114 §5 and the design brief)
+
+  - id: TEC-001
+    level: L1
+    requirement_type: Constraint
+    statement: The works shall comply with the current building code for public buildings.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.1"}
+    verification: Inspection
+
+  - id: TEC-002
+    level: L1
+    requirement_type: Safety
+    statement: All new materials shall be rated at least Class B for reaction to fire.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.1"}
+    verification: Inspection
+
+  - id: TEC-003
+    level: L1
+    requirement_type: Constraint
+    statement: The listed street façade shall be kept unchanged.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.2"}
+
+  - id: TEC-004
+    level: L1
+    requirement_type: Functional
+    statement: >-
+      Heating, ventilation and lighting shall be controlled from one building
+      management system.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.4"}
+
+  - id: TEC-005
+    level: L1
+    requirement_type: Performance
+    statement: The renovated building shall use at least 30% less energy than before the works.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.4"}
+
+  - id: TEC-006
+    level: L1
+    requirement_type: Performance
+    statement: The reading room shall seat at least 120 readers.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §3"}
+
+  - id: TEC-007
+    level: L1
+    requirement_type: Functional
+    statement: Daylight shall reach every reading desk.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §3"}
+
+  - id: TEC-008
+    level: L1
+    requirement_type: Performance
+    statement: Background noise in the reading room shall stay below 35 dB(A).
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §3"}
+
+  - id: TEC-009
+    level: L1
+    requirement_type: Functional
+    statement: The reading room shall have a quiet zone behind glass walls.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §3"}
+
+  - id: TEC-010
+    level: L1
+    requirement_type: Functional
+    statement: Every reading desk shall have its own task light.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §3"}
+
+  - id: TEC-011
+    level: L1
+    requirement_type: Functional
+    statement: The reading room floor shall be covered with sound-absorbing carpet.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §3"}
+
+  - id: TEC-012
+    level: L1
+    requirement_type: Functional
+    statement: The entrance shall be step-free.
+    status: Approved
+    provenance: {kind: source, ref: "design-brief.md §2"}
+
+  - id: TEC-013
+    level: L1
+    requirement_type: Functional
+    statement: Every study desk shall have a power outlet.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §3"}
+
+  - id: TEC-014
+    level: L1
+    requirement_type: Functional
+    statement: A lift shall serve every public floor.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.3"}
+
+  - id: TEC-015
+    level: L1
+    requirement_type: Functional
+    statement: Each floor shall have at least one accessible public toilet.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.3"}
+
+  - id: TEC-016
+    level: L1
+    requirement_type: Functional
+    statement: Wi-Fi shall cover every public area.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §5"}
+
+  - id: TEC-017
+    level: L1
+    requirement_type: Constraint
+    statement: The children's area shall be on the ground floor.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §4"}
+
+  - id: TEC-018
+    level: L1
+    requirement_type: Performance
+    statement: The archive room shall be kept between 16 and 20 °C.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.5"}
+
+  - id: TEC-019
+    level: L1
+    requirement_type: Performance
+    statement: The relative humidity of the archive room shall stay between 40% and 55%.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.5"}
+
+  - id: TEC-020
+    level: L1
+    requirement_type: Functional
+    statement: Books shall be returnable from the street when the library is closed.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §2"}
+
+  - id: TEC-021
+    level: L1
+    requirement_type: Performance
+    statement: The roof shall be insulated to the current energy standard.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.4"}
+
+  - id: TEC-022
+    level: L1
+    requirement_type: Functional
+    statement: All windows shall be replaced with double-glazed units.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.4"}
+
+  - id: TEC-023
+    level: L1
+    requirement_type: Safety
+    statement: The fire alarm shall be connected to the city's emergency centre.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.6"}
+
+  - id: TEC-024
+    level: L1
+    requirement_type: Safety
+    statement: Every public area shall be covered by sprinklers.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §5.6"}
+
+  - id: TEC-025
+    level: L1
+    requirement_type: Functional
+    statement: The staff area shall have a kitchen and a rest room.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §6"}
+
+  - id: TEC-026
+    level: L1
+    requirement_type: Functional
+    statement: A meeting room for 30 people shall be bookable by the public.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §4"}
+
+  - id: TEC-027
+    level: L1
+    requirement_type: Functional
+    statement: Parking for 40 bicycles shall be provided at the entrance.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §2"}
+
+  - id: TEC-028
+    level: L1
+    requirement_type: Functional
+    statement: Self-service lending stations shall stand near the entrance.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §2"}
+
+  - id: TEC-029
+    level: L1
+    requirement_type: Interface
+    statement: Network cabling shall reach every desk and service point.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §5"}
+
+  - id: TEC-030
+    level: L1
+    requirement_type: Interface
+    statement: The security gates shall read the library's existing RFID tags.
+    status: Draft
+    provenance: {kind: source, ref: "design-brief.md §5"}
+
+  - id: ASM-002
+    kind: assumption
+    level: L1
+    statement: The existing electrical supply can carry the new outlets and lighting.
+    status: Open
+    provenance: {kind: proposed, by: requirements-agent, note: "to be checked in the survey"}
+
+  # Added later by an agent; not yet arranged in the register.
+
+  - id: TEC-031
+    level: L1
+    requirement_type: Safety
+    statement: Emergency lighting shall cover all reading areas.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent, note: "building code for public buildings"}
+
+  - id: TEC-032
+    level: L1
+    requirement_type: Performance
+    statement: Shelving shall carry 150 kg per metre run.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}

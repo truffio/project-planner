@@ -1,0 +1,62 @@
+# The register of the Northgate Library renovation (screen S8): the records of requirements.yaml
+# arranged by hand, one row per line, with two tag columns. Indentation is layout only (D45).
+columns:
+  - {id: origin, name: Origin}
+  - {id: category, name: Category}
+
+rows:
+  # Commercial
+  - {title: Commercial, tags: {origin: RFT}}
+  - {req: COM-001, indent: 1, tags: {origin: RFT, category: Commercial}}
+  - {req: COM-002, indent: 1, tags: {origin: RFT, category: Commercial}}
+  - {note: "Clarify the retention percentage with the city before bidding.", indent: 1}
+  - {req: COM-003, indent: 1, tags: {origin: RFT, category: Commercial}}
+
+  # Project
+  - {title: Project, tags: {origin: RFT}}
+  - {req: PRJ-001, indent: 1, tags: {origin: RFT, category: Project}}
+  - {req: PRJ-002, indent: 1, tags: {origin: RFT, category: Project}}
+  - {req: PRJ-003, indent: 1, tags: {origin: RFT, category: Project}}
+  - {title: Schedule, indent: 1}
+  - {req: PRJ-004, indent: 2, tags: {origin: RFT, category: Project}}
+  - {req: PRJ-005, indent: 2, tags: {origin: RFT, category: Project}}
+  - {req: PRJ-010, indent: 1, tags: {origin: RFT, category: Project}}
+  - {req: ASM-001, indent: 1, tags: {category: Project}}
+
+  # Technical (TEC-031 and TEC-032 have no row yet: they are shown at the bottom)
+  - {title: Technical}
+  - {req: TEC-001, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-002, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-003, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-004, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-005, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {title: Reading room, indent: 1}
+  - {req: TEC-006, indent: 2, tags: {origin: Design, category: Technical}}
+  - {req: TEC-007, indent: 2, tags: {origin: Design, category: Technical}}
+  - {req: TEC-008, indent: 2, tags: {origin: Design, category: Technical}}
+  - {req: TEC-009, indent: 2, tags: {origin: Design, category: Technical}}
+  - {req: TEC-010, indent: 2, tags: {origin: Design, category: Technical}}
+  - {req: TEC-011, indent: 2, tags: {origin: Design, category: Technical}}
+  - {req: TEC-012, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-013, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-014, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-015, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-016, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-017, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-018, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-019, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-020, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-021, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-022, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-023, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-024, indent: 1, tags: {origin: RFT, category: Technical}}
+  - {req: TEC-025, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-026, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-027, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-028, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-029, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: TEC-030, indent: 1, tags: {origin: Design, category: Technical}}
+  - {req: ASM-002, indent: 1, tags: {category: Technical}}
+
+# PRJ-006 to PRJ-009 were deleted (merged into PRJ-004 and PRJ-005); their IDs are never reused.
+retired_ids: [PRJ-006, PRJ-007, PRJ-008, PRJ-009]

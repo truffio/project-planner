@@ -1,7 +1,7 @@
 # Test procedures — requirements register (M4)
 
 One procedure per test objective (#174–#207), grouped by feature. They use these fixtures, created by R01 in `tests/fixtures/plans/`:
-- `register`: 41 requirements, the titles Commercial, Project › Schedule, Technical › Reading room, one note, the columns Origin and Category, and the two unarranged requirements TEC-031 and TEC-032. This is the S8 example content.
+- `register`: 41 requirements and 2 assumptions (ASM-001, ASM-002), the titles Commercial, Project › Schedule, Technical › Reading room, one note, the columns Origin and Category, and the two unarranged requirements TEC-031 and TEC-032. This is the S8 example content.
 - `legacy-requirements`: `requirements/L0.md` and `L1.md`, `Type`, `Parent(s)` and task `requirements:`.
 - `renovation` and `sprints`, converted to the new layout.
 
@@ -199,6 +199,7 @@ One procedure per test objective (#174–#207), grouped by feature. They use the
   - The new row is TEC-033, below TEC-013 at the same indent, also after reload.
   - It is in `requirements.yaml` and placed in `register.yaml`.
   - pytest: with prefix REQ and no requirement above, the ID is REQ-001; a retired TEC-040 makes the next ID TEC-041.
+  - Choosing Assumption gives ASM-003 (after ASM-001 and ASM-002), stored with `kind: assumption` and shown with the assumption marker.
 - *Execution:* automated, Playwright `register-fields.spec.ts` and pytest `test_register_edit.py` for the ID rule.
 - *Run by:* R14, R12.
 
@@ -249,7 +250,8 @@ One procedure per test objective (#174–#207), grouped by feature. They use the
 - *Steps:* POST one requirement edit and one register edit.
 - *Expected:*
   - Both answer `200` and both files hold the changes.
-  - A file held open with an exclusive lock answers `503` after the 5 s of retries, and the next attempt succeeds once the lock is released.
+  - With a file held under an exclusive lock that is released after 3 s, the edit answers `200` once the lock is gone, and the file holds the change.
+  - With a lock held for 40 s, the API answers `503` after 30 s, the viewer resends automatically and shows *Saving…*, and the change is in the file once the lock is released. No failure message is shown at any point (D53).
 - *Execution:* automated, pytest `test_register_service.py`.
 - *Run by:* R12.
 
@@ -330,7 +332,7 @@ One procedure per test objective (#174–#207), grouped by feature. They use the
   3. Choose Note and add again.
   4. Clear the selection and add.
 - *Expected:*
-  - The type is Requirement at first.
+  - The type is Requirement at first, and the drop-down offers Requirement, Assumption, Title and Note.
   - The new requirement is below PRJ-005 at its indent, with focus in its text.
   - The type stays Note after use.
   - With no selection, the row is added at the end.

@@ -182,7 +182,7 @@ The whole team's loading over the project: a manloading curve, which typically l
 
 Opened from **View ▸ Requirements**. An outline of requirements, titles and notes that the owner arranges by hand, with tag columns the owner defines. This is the first view that edits the plan (D44): every change is saved to the plan files at once, and appears in `git diff` as a small change.
 
-1. **Toolbar:** **+ Element** with a type drop-down beside it (**Requirement** by default; Title or Note), inserted below the selected row at its indent; Outdent / Indent; move up / down; Delete. Works on one or several selected rows. Each row has a drag handle ⋮⋮ (about 25% larger than first proposed, so it is easy to see).
+1. **Toolbar:** **+ Element** with a type drop-down beside it (**Requirement** by default; Assumption, Title or Note; Assumption added in plan review, D53), inserted below the selected row at its indent; Outdent / Indent; move up / down; Delete. Works on one or several selected rows. Each row has a drag handle ⋮⋮ (about 25% larger than first proposed, so it is easy to see).
 2. **Titles** in bold with ▾/▸ and, when collapsed, the number of rows inside. Rows nested under a title move with it. Indentation is layout only (D45).
 3. **Tag columns** declared by the owner (here *Origin*, *Category*). Free-text value per cell, on any row: requirement, title or note.
 4. **+ in the header** adds a column (name only); a column's header menu renames, moves or removes it.

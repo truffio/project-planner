@@ -759,15 +759,15 @@ def register_states():
     # d) new requirement
     x, y = panel(20, 460, "d · + Element, with its type")
     s.button(x, y + 6, "+ Element"); s.button(x + 92, y + 6, "Requirement  ▾", w=130, active=True)
-    s.rect(x + 92, y + 36, 130, 84, fill="#fff", stroke=INK, rx=4)
-    for i, t in enumerate(["✓ Requirement", "   Title", "   Note"]):
+    s.rect(x + 92, y + 36, 130, 110, fill="#fff", stroke=INK, rx=4)
+    for i, t in enumerate(["✓ Requirement", "   Assumption", "   Title", "   Note"]):
         s.text(x + 100, y + 56 + i * 26, t, size=12, weight=700 if i == 0 else 400)
-    s.rect(x, y + 136, 430, 30, fill=SEL, stroke="none")
-    s.text(x + 8, y + 156, "TEC-033", size=12, weight=600); s.rect(x + 80, y + 140, 340, 22, fill="#fff", stroke=INK, sw=1.5, rx=3); s.text(x + 86, y + 156, "|", size=13)
-    s.text(x, y + 192, "The type defaults to Requirement and stays as last chosen.", size=12, fill=MID)
-    s.text(x, y + 210, "The new row goes below the selected row, at the same indent,", size=12, fill=MID)
-    s.text(x, y + 228, "with the cursor in its text. A requirement gets a new ID", size=12, fill=MID)
-    s.text(x, y + 246, "that is never reused, formed automatically (not editable yet).", size=12, fill=MID)
+    s.rect(x, y + 156, 430, 30, fill=SEL, stroke="none")
+    s.text(x + 8, y + 176, "TEC-033", size=12, weight=600); s.rect(x + 80, y + 160, 340, 22, fill="#fff", stroke=INK, sw=1.5, rx=3); s.text(x + 86, y + 176, "|", size=13)
+    s.text(x, y + 212, "The type defaults to Requirement and stays as last chosen.", size=12, fill=MID)
+    s.text(x, y + 230, "The new row goes below the selected row, at the same indent,", size=12, fill=MID)
+    s.text(x, y + 248, "with the cursor in its text. A requirement gets a new ID", size=12, fill=MID)
+    s.text(x, y + 266, "that is never reused, formed automatically (not editable yet).", size=12, fill=MID)
     # e) delete confirmation
     x, y = panel(490, 460, "e · Delete a requirement")
     s.rect(x + 10, y + 10, 410, 170, fill="#fff", stroke=INK, rx=6, sw=1.5)

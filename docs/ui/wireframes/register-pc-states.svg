@@ -48,18 +48,19 @@
 <text x="77.0" y="524.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">+ Element</text>
 <rect x="126" y="506" width="130" height="28" rx="4" fill="#d0d0d0" stroke="#9a9a9a" stroke-width="1"/>
 <text x="191.0" y="524.5" font-size="13" font-weight="600" fill="#222" text-anchor="middle">Requirement  ▾</text>
-<rect x="126" y="536" width="130" height="84" rx="4" fill="#fff" stroke="#222" stroke-width="1"/>
+<rect x="126" y="536" width="130" height="110" rx="4" fill="#fff" stroke="#222" stroke-width="1"/>
 <text x="134" y="556" font-size="12" font-weight="700" fill="#222" text-anchor="start">✓ Requirement</text>
-<text x="134" y="582" font-size="12" font-weight="400" fill="#222" text-anchor="start">   Title</text>
-<text x="134" y="608" font-size="12" font-weight="400" fill="#222" text-anchor="start">   Note</text>
-<rect x="34" y="636" width="430" height="30" rx="0" fill="#d0d0d0" stroke="none" stroke-width="1"/>
-<text x="42" y="656" font-size="12" font-weight="600" fill="#222" text-anchor="start">TEC-033</text>
-<rect x="114" y="640" width="340" height="22" rx="3" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<text x="120" y="656" font-size="13" font-weight="400" fill="#222" text-anchor="start">|</text>
-<text x="34" y="692" font-size="12" font-weight="400" fill="#666" text-anchor="start">The type defaults to Requirement and stays as last chosen.</text>
-<text x="34" y="710" font-size="12" font-weight="400" fill="#666" text-anchor="start">The new row goes below the selected row, at the same indent,</text>
-<text x="34" y="728" font-size="12" font-weight="400" fill="#666" text-anchor="start">with the cursor in its text. A requirement gets a new ID</text>
-<text x="34" y="746" font-size="12" font-weight="400" fill="#666" text-anchor="start">that is never reused, formed automatically (not editable yet).</text>
+<text x="134" y="582" font-size="12" font-weight="400" fill="#222" text-anchor="start">   Assumption</text>
+<text x="134" y="608" font-size="12" font-weight="400" fill="#222" text-anchor="start">   Title</text>
+<text x="134" y="634" font-size="12" font-weight="400" fill="#222" text-anchor="start">   Note</text>
+<rect x="34" y="656" width="430" height="30" rx="0" fill="#d0d0d0" stroke="none" stroke-width="1"/>
+<text x="42" y="676" font-size="12" font-weight="600" fill="#222" text-anchor="start">TEC-033</text>
+<rect x="114" y="660" width="340" height="22" rx="3" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="120" y="676" font-size="13" font-weight="400" fill="#222" text-anchor="start">|</text>
+<text x="34" y="712" font-size="12" font-weight="400" fill="#666" text-anchor="start">The type defaults to Requirement and stays as last chosen.</text>
+<text x="34" y="730" font-size="12" font-weight="400" fill="#666" text-anchor="start">The new row goes below the selected row, at the same indent,</text>
+<text x="34" y="748" font-size="12" font-weight="400" fill="#666" text-anchor="start">with the cursor in its text. A requirement gets a new ID</text>
+<text x="34" y="766" font-size="12" font-weight="400" fill="#666" text-anchor="start">that is never reused, formed automatically (not editable yet).</text>
 <rect x="490" y="460" width="460" height="420" rx="6" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
 <text x="504" y="484" font-size="14" font-weight="700" fill="#222" text-anchor="start">e · Delete a requirement</text>
 <rect x="514" y="510" width="410" height="170" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>

@@ -459,6 +459,17 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 
 *Amends D36 and D40 (file layout); settles the parked register and write-safety topics.*
 
+## D53 — Implementation plan review: format v0.2, assumptions, locks, branches
+
+**Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** D52; [`implementation-plan-register.md`](implementation-plan-register.md) §9.
+**Decision:**
+- **Format:** the plan format becomes **v0.2** with the new requirements layout, and `planner migrate` sets it.
+- **Assumptions stay a kind of element** (`kind: assumption`) beside requirements, titles and notes. The **+ Element** type drop-down offers Assumption, and assumptions get their own ID prefix (`ASM-` by default).
+- **Rows without an ID:** titles and notes are addressed by position plus fingerprint.
+- **Deleting by hand:** an agent that deletes a requirement by hand adds its ID to `retired_ids`.
+- **Locked files:** a lock is a short, one-off event, so a save is retried until it succeeds and is never shown as failed.
+- **Branches:** work on the register stays off `main`. Plan and implementation pull requests go into `feat/requirements-register`.
+
 ## Still open
 
 - Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it.

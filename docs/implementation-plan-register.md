@@ -1,6 +1,6 @@
 # Implementation plan — requirements register (M4)
 
-Status: **for review** (pull request "Implementation plan: requirements register"). Merging the pull request is the go-ahead for `/implement`. Nothing has been built yet.
+Status: **for review** (pull request #208 into `feat/requirements-register`). Merging the pull request is the go-ahead for `/implement`. Nothing has been built yet. Review answers of 2026-12-05 are applied (§9, D53).
 
 ## 1. Inputs and assumptions
 
@@ -33,10 +33,11 @@ flowchart LR
 
 - **Files:** `requirements.yaml` holds the records and `register.yaml` holds the arrangement, tag columns and retired IDs. Both sit at the plan root and are read by the plan loader.
 - **Old layouts:** a plan with `requirements/L*.md` files still opens. They are read by a small fallback reader and reported (D35). `requirements:` on tasks and `Parent(s)` on requirements are ignored and reported (D49).
+- **Plan format v0.2** (D53): the new requirements layout raises the plan format version; `planner migrate` sets it, and v0.1 plans still open and are reported.
 - **Writes:**
   - Every write goes through the edit layer. Its pure functions turn *(file text, operation)* into *new text* and change only the lines of the record or row concerned.
   - The service applies edits one at a time, re-reads the file first, and checks the item's **fingerprint**.
-  - It writes atomically (a temporary file, then `os.replace`), clearing the read-only flag first (D51). If another program holds the file locked, it retries.
+  - It writes atomically (a temporary file, then `os.replace`), clearing the read-only flag first (D51). If another program holds the file locked, it retries until the write succeeds (D53).
 - **Who may write:** the guard accepts writes only on `POST /api/edit`, from the viewer's own origin, with the session token the server put in the page.
 - **Refresh:** the watcher rebuilds the snapshot as for any other change. The viewer shows an edit at once and then reconciles with the new snapshot.
 - **Coverage removed:** no task links, no "no task" flags and no coverage anywhere (D48). ReqViewer is removed.
@@ -50,7 +51,7 @@ Fixed before anyone builds, by R01 and R02. Changes after wave 0 go through the 
 ```yaml
 requirements:
   - id: PRJ-004                    # required, permanent, unique in the plan
-    kind: requirement              # requirement (default) | assumption
+    kind: requirement              # requirement (default) | assumption: assumptions stay a kind of element (D53)
     level: L0                      # optional, free text such as L0, L1…
     requirement_type: Constraint   # optional (D46); shown as "Requirement type"
     statement: >-                  # required
@@ -83,7 +84,7 @@ Rules:
 **Fingerprint** (R01, `planfiles/fingerprint.py`): the first 12 hex characters of the SHA-1 of the item's exact source lines, with line endings normalised to `\n`. A requirement's lines are its list entry; a row's lines are its single line. The loader, the snapshot and the edit layer all use this one function.
 
 **New ID rule** (R01, implemented by R05):
-- Take the prefix of the nearest requirement row above the insertion point. The prefix is the ID minus its trailing number, for example `TEC-` from `TEC-013`; it is `REQ-` when there is no requirement above.
+- Take the prefix of the nearest record **of the same kind** above the insertion point. The prefix is the ID minus its trailing number, for example `TEC-` from `TEC-013`; it is `REQ-` for a requirement and `ASM-` for an assumption when there is no record of that kind above.
 - Add 1 to the highest number ever used with that prefix, counting current and retired IDs, and keep the width of the existing numbers (`TEC-033`).
 
 **Snapshot** (R02):
@@ -100,7 +101,7 @@ Rules:
 | Area | Operations |
 |---|---|
 | Rows | `add_row {kind: title\|note, after, indent, text}` · `set_row_text {row, text}` · `delete_rows {rows}` · `move_rows {rows, after}` · `indent_rows {rows, delta: +1\|-1}` |
-| Requirements | `add_requirement {after, indent, statement}` → `{created_id}` · `set_field {id, field, value}` (refused for `id`) · `delete_requirement {id}` (moves the ID to `retired_ids`) |
+| Requirements | `add_requirement {after, indent, statement, kind: requirement\|assumption}` → `{created_id}` · `set_field {id, field, value}` (refused for `id`) · `delete_requirement {id}` (moves the ID to `retired_ids`) |
 | Tags and columns | `set_tag {row, column, value\|null}` · `add_column {name, at?}` · `rename_column {id, name}` · `move_column {id, to}` · `remove_column {id}` |
 
 - **Row identity:** a row is addressed as `{index, fingerprint}`, and a requirement as `{id, fingerprint}`. The server re-reads the file and finds the row at `index`. If the fingerprint differs there, it looks for a single row with that fingerprint; if there is none, the answer is `409`.
@@ -109,11 +110,11 @@ Rules:
   - `409 {conflict: {item, yours, theirs}}`: the item was changed by someone else, and the viewer shows *yours* with *Copy*.
   - `400 {problem}`: an invalid operation.
   - `403`: the guard refused the request.
-  - `503 {retry}`: the file is locked; the service retried for 5 s first.
+  - `503 {retry}`: the file is still locked after the service's own retries for 30 s; the viewer then resends automatically. A lock is a short, one-off event, so a save is **retried until it succeeds** and never shown as failed; the owner only sees *Saving…* while it waits (D53).
 
 **Fixtures** (R01):
 - `renovation` and `sprints` converted to the new layout.
-- New `register` fixture: 41 requirements, titles, notes, two columns and the S8 example content.
+- New `register` fixture: 41 requirements and 2 assumptions, titles, notes, two columns and the S8 example content.
 - New `legacy-requirements` fixture: `L*.md` files, `Type`, `Parent(s)` and task `requirements:`.
 
 ## 4. Workstreams and ownership
@@ -213,14 +214,19 @@ Reasons for the models and effort levels are on each task issue. In short:
   - **Partly manual:** 1, the visibility of the drag handle (#204). Its size is measured automatically, and the owner confirms it is easy to see in the manual checklist (R15).
 - **Regression:** the full existing suites (pytest, Vitest, Playwright) must pass at R13. The old requirements-tree tests are removed with the tree (#99 and #100 are superseded).
 
-## 9. Risks and open questions for the reviewer
+## 9. Questions settled in review (2026-12-05, D53)
 
-1. **Plan-format version.** The requirements layout change breaks old plans, which still open and are reported. *Proposed:* raise the plan format from v0.1 to **v0.2**, and have `planner migrate` set it. Agree?
-2. **Row identity for titles and notes.** They have no ID, so the edit API addresses them by position plus fingerprint, which gives a `409` if they can't be found. *Alternative:* store a short `key` on every title and note row. That makes the API more robust, but adds noise to `register.yaml`. *Proposed:* position plus fingerprint.
-3. **Deleting requirements by hand.** An agent that deletes a requirement by hand must add its ID to `retired_ids`, and `planner check` can't tell if it forgot. `planner edit delete-requirement` does it automatically, and AGENTS.md will say so. Acceptable?
-4. **Assumption records:** these are ReqViewer's `asm` blocks, kept as `kind: assumption` in `requirements.yaml`. Keep them, or drop them?
-5. **Locked files:** the service retries for 5 s, then reports the save as pending and retries again when the file next changes, or on the owner's *Retry*. This is the one place D51 can't promise.
-6. **Pull request base.** This plan's pull request goes to `main` and contains the whole register preparation: decisions, spec, UI, objectives, architecture and plan. Merging it puts all of it on `main` before any code. The build then happens on `impl/requirements-register`.
+1. **Plan format:** raised to **v0.2**. `planner migrate` sets it, and v0.1 plans still open and are reported (R01, R03, R06).
+2. **Titles and notes** are addressed by **position plus fingerprint**; no `key` is stored. The edit answers `409` if the row can't be found.
+3. **Deleting by hand:** an agent that deletes a requirement by hand adds its ID to `retired_ids`, and `planner edit` does it automatically. This rule goes into AGENTS.md (R11).
+4. **Assumptions stay** as a kind of element, `kind: assumption`. The **+ Element** type drop-down offers Requirement, Assumption, Title and Note. Assumptions get their own ID prefix (`ASM-` by default) and are shown with an assumption marker (R01, R05, R08, R09).
+5. **Locked files:** a lock is a short, one-off event, so the save is retried until it succeeds. The service retries for 30 s with backoff, and the viewer keeps resending after that. The owner sees *Saving…*, never a failure (R07, R10).
+6. **Branches:** nothing is done on `main`. This plan merges into `feat/requirements-register`. The build happens on `impl/requirements-register`, branched from `feat/requirements-register`, and its pull request goes back into `feat/requirements-register`. Whether and when it reaches `main` is the owner's decision.
+
+## Remaining risks
+
+- **Agents writing unusual YAML.** An agent may write YAML in a style the edit layer doesn't produce. The first viewer edit of such a record re-renders only that record, so the diff stays small.
+- **Locked files on Windows.** Antivirus scanners and sync clients can hold a file briefly; the retries cover that.
 
 ## 10. How to run (once built)
 

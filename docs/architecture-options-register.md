@@ -220,4 +220,15 @@ flowchart LR
 
 ## 9. Decision
 
-**Pending.**
+**Option B chosen** by the owner, 2026-12-05 (D52).
+
+- **Chosen:** requirements in `requirements.yaml`, read by the plan loader. The arrangement and tag columns are in `register.yaml`, one row per line, with `retired_ids`. One edit layer (`project_planner/edits/`) is shared by `POST /api/edit` and `planner edit`. `planner migrate` converts old plans. ReqViewer is no longer used.
+- **Key reasons:**
+  - one format, one loader and one set of checks and provenance for the whole plan;
+  - the edit layer is where small exact diffs are proven, and where undo and other views can be added later;
+  - D49 and D50 require a migration anyway.
+- **Accepted risks:**
+  - plans in the old format must be migrated (they still open and are reported until then);
+  - requirements are no longer Markdown;
+  - a file locked by another program can delay a save, which is retried and then reported;
+  - no undo until later (D47).

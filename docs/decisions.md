@@ -445,6 +445,20 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 **Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** D44, #165.
 **Decision:** An edit made in the viewer is always saved: the plan files are kept writable, and a read-only file is not a reason to refuse an edit. The only case where the viewer does not save is a conflict with another author's change to the same item while the owner was editing it; the owner's text is then shown so it is not lost. How files are kept writable is settled in the architecture.
 
+## D52 — Requirements register architecture: YAML records and one edit layer
+
+**Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** F-08, D44–D51; [`architecture-options-register.md`](architecture-options-register.md) option B.
+**Decision:**
+- **Files:** requirements are kept in `requirements.yaml` at the plan's root, read by the plan loader with the plan's `provenance` records. The register (rows, indents, tag columns, `retired_ids`) is in `register.yaml`, one row per line. ReqViewer is no longer used.
+- **Writes:**
+  - The viewer writes through `POST /api/edit`, accepted only from its own origin with a session token.
+  - A shared edit layer re-renders only the record or row concerned. Writes are atomic, with the read-only flag cleared (D51).
+  - Every edit is checked against the item's fingerprint, so another author's change is never overwritten.
+- **Commands:** `planner edit` exposes the same operations to agents. `planner migrate` converts `requirements/L*.md` plans.
+- **New IDs:** the prefix of the nearest requirement above plus the next number never used with it (`REQ` when there is none).
+
+*Amends D36 and D40 (file layout); settles the parked register and write-safety topics.*
+
 ## Still open
 
 - Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it.
@@ -465,8 +479,8 @@ Technology and implementation topics raised during discovery, for `/architecture
 - Where files and viewer live for tablet or remote access (possibly a VPS).
 - An AI built into the toolkit.
 - How the viewer reuses or embeds ReqViewer for the Requirements tree (D36).
-- Register outline file: name, layout and format of rows, indents, columns and tag values (D45).
-- How the viewer writes its edits safely while agents may edit the same files (D44).
-- How the ID of a requirement written in the viewer is given (D47), and the name and format of the single requirements file (D50).
+- Register outline file: name, layout and format of rows, indents, columns and tag values (D45). *Settled: D52.*
+- How the viewer writes its edits safely while agents may edit the same files (D44). *Settled: D52.*
+- How the ID of a requirement written in the viewer is given (D47), and the name and format of the single requirements file (D50). *Settled: D52.*
 - Exact field names for the requirement type and the register row kind (D46), and the effect on the ReqViewer format.
 - Sprint file layout; how forecast sprints are computed by the engine (D33).

@@ -47,7 +47,6 @@ _LEFT_OUT = {
     "members": "team member left out",
     "duration": "sizing left out; the task is unsized",
     "effort": "sizing left out; the task is unsized",
-    "requirements": "requirement link left out",
     "structure": "structure tag left out",
     "produced_by": "link left out",
     "milestone": "milestone link left out",
@@ -65,6 +64,8 @@ _CODE_TEXT = {
     ProblemCode.UNKNOWN_KEY.value: "key ignored",
     ProblemCode.MULTIPLE_PLACEMENTS.value: "counted in no sprint until fixed",
     ProblemCode.DUPLICATE_ID.value: "the later item left out",
+    ProblemCode.LINK_NOT_USED.value: "link ignored",
+    ProblemCode.REGISTER_UNKNOWN_ID.value: "row left out",
     "DEP_CYCLE": "the loop's dependency left out; the loop's items are not scheduled",
     ProblemCode.YAML_SYNTAX.value: "file left out",
     ProblemCode.FILE_SHAPE.value: "file left out",
@@ -134,9 +135,7 @@ def not_used(problems: Iterable[Problem]) -> list[Problem]:
 def listed(problems: Iterable[Problem]) -> list[Problem]:
     """The snapshot's ``problems``: entries not used, plus warnings about values kept as
     written (fallback ``reported``), de-duplicated, in :meth:`Problem.sort_key` order."""
-    return _unique(
-        p for p in problems if p.fallback is not None or p.severity is Severity.WARNING
-    )
+    return _unique(p for p in problems if p.fallback is not None or p.severity is Severity.WARNING)
 
 
 def _unique(problems: Iterable[Problem]) -> list[Problem]:

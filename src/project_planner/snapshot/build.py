@@ -4,7 +4,9 @@ Pipeline
 --------
 1. **Load** the folder with the tolerant loader (:func:`~project_planner.planfiles.load_folder`,
    cached per file). A folder without a plan gives a normal snapshot in state ``empty``.
-2. **Link** requirements, deliverables and structures (:func:`~project_planner.links.link_plan`).
+2. **Link** deliverables and structures (:func:`~project_planner.links.attach_deliverables`,
+   :func:`~project_planner.links.attach_structures`). Requirements and the register are not
+   linked to anything (D48): they are read as the loader gave them (:mod:`._register`).
 3. **Plan sprints** (:func:`~project_planner.sprints.plan_sprints`): it expands the sprint series
    into engine nodes and **schedules** the expanded project; that schedule is the one used
    everywhere (no second engine run).
@@ -39,7 +41,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 from project_planner.analysis.axis import DayAxis, day_axis, non_working_spans
 from project_planner.analysis.loading import (
@@ -70,12 +72,11 @@ from project_planner.engine.model import (
 )
 from project_planner.engine.schedule import schedule as engine_schedule
 from project_planner.links import (
-    PlanLinks,
+    DeliverableLinks,
+    StructureLinks,
     attach_deliverables,
-    attach_requirements,
     attach_structures,
     deliverable_dates,
-    link_plan,
 )
 from project_planner.planfiles import load_folder, plan_found
 from project_planner.planfiles.model import (
@@ -86,6 +87,12 @@ from project_planner.planfiles.model import (
 )
 from project_planner.snapshot._context import Context, flag, provenance_dict, span_text
 from project_planner.snapshot._problems import listed, not_used, problem_dict
+from project_planner.snapshot._register import (
+    empty_register,
+    empty_requirements,
+    register,
+    requirements,
+)
 from project_planner.snapshot._rows import (
     _not_used_flags,
     dependency_dicts,
@@ -107,8 +114,6 @@ from project_planner.snapshot.types import (
     Person,
     PersonLoading,
     ProjectSettings,
-    Requirement,
-    Requirements,
     Row,
     Snapshot,
     SnapshotState,
@@ -122,7 +127,7 @@ from project_planner.sprints import GeneratedRole, SprintPlan, plan_sprints
 
 __all__ = ["SCHEMA_VERSION", "build_snapshot"]
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION: Final = "2.0"
 """Contract version this builder produces (``meta.schema_version``)."""
 
 _ZERO = Decimal(0)
@@ -159,22 +164,10 @@ def build_snapshot(folder: str | Path, *, meta_extra: Mapping[str, Any] | None =
 # ------------------------------------------------------------------------- pipeline
 
 
-def _link(plan: LoadedPlan) -> PlanLinks:
-    try:
-        return link_plan(plan)
-    except Exception as exc:  # ReqViewer failed on unusual files: no requirements
-        reqs = attach_requirements(
-            plan, records=(), read_problems=(_calc_problem("requirements/", exc),)
-        )
-        dels = attach_deliverables(reqs.plan)
-        structs = attach_structures(dels.plan)
-        return PlanLinks(
-            plan=structs.plan,
-            requirements=reqs,
-            deliverables=dels,
-            structures=structs,
-            problems=(*reqs.problems, *dels.problems, *structs.problems),
-        )
+def _link(plan: LoadedPlan) -> tuple[LoadedPlan, DeliverableLinks, StructureLinks]:
+    dels = attach_deliverables(plan)
+    structs = attach_structures(dels.plan)
+    return structs.plan, dels, structs
 
 
 def _calc_problem(file: str, exc: BaseException) -> Problem:
@@ -212,8 +205,7 @@ def _bare(project: Project) -> Project:
 
 
 def _context(plan: LoadedPlan) -> Context:
-    links = _link(plan)
-    lp = links.plan
+    lp, dels, structs = _link(plan)
     sp, extra_problems = _plan_sprints(lp)
     project = sp.project
     problems = (*lp.problems, *sp.problems, *extra_problems)
@@ -241,7 +233,8 @@ def _context(plan: LoadedPlan) -> Context:
                 sprint_track[g] = parent
     return Context(
         plan=lp,
-        links=links,
+        deliverables=dels,
+        structures=structs,
         sprints=sp,
         project=project,
         schedule=sp.schedule,
@@ -284,7 +277,8 @@ def _assemble(ctx: Context, fingerprint: str, extra: dict[str, Any]) -> Snapshot
         },
         "loading": loading,
         "team": team,
-        "requirements": _requirements(ctx),
+        "requirements": requirements(ctx.plan),
+        "register": register(ctx.plan),
         "deliverables": deliverables,
         "sprints": sprints,
         "problems": problems,
@@ -324,7 +318,7 @@ def _meta(plan: LoadedPlan, fingerprint: str, extra: dict[str, Any], state: Snap
         }
     branch = extra.get("branch")
     return {
-        "schema_version": "1.0",
+        "schema_version": SCHEMA_VERSION,
         "snapshot_id": str(extra.get("snapshot_id") or fingerprint.removeprefix("sha256:")[:16]),
         "fingerprint": fingerprint,
         "generated_at": str(extra.get("generated_at") or _now()),
@@ -349,7 +343,8 @@ def _empty(plan: LoadedPlan, fingerprint: str, extra: dict[str, Any]) -> Snapsho
         "calendar": {"start": None, "end": None, "non_working": []},
         "loading": {"people": [], "needs": []},
         "team": {"team_size": "0", "named": [], "needs": []},
-        "requirements": {"files": [], "records": [], "tasks_without_requirement": []},
+        "requirements": empty_requirements(),
+        "register": empty_register(),
         "deliverables": [],
         "sprints": {"series": [], "backlog": []},
         "problems": problems,
@@ -690,42 +685,11 @@ def _need_summaries(ctx: Context) -> list[NeedSummary]:
     ]
 
 
-# --------------------------------------------------------- requirements, deliverables
-
-
-def _requirements(ctx: Context) -> Requirements:
-    links = ctx.links.requirements
-    records: list[Requirement] = []
-    for node in links.nodes:
-        rec = node.record
-        item: Requirement = {
-            "id": rec.id,
-            "level": rec.level,
-            "type": rec.type,
-            "statement": rec.statement,
-            "parents": list(rec.parent_ids),
-            "children": list(node.children),
-            "source": node.source,
-            "status": rec.status,
-            "file": rec.location.file,
-            "tasks": [t for t in node.tasks if t in ctx.row_ids],
-            "uncovered": node.uncovered,
-        }
-        prov = provenance_dict(rec.provenance)
-        if prov is not None:
-            item["provenance"] = prov
-        records.append(item)
-    return {
-        "files": [f for f in ctx.plan.files if f.startswith("requirements/")],
-        "records": records,
-        "tasks_without_requirement": (
-            [t for t in links.tasks_without_requirement if t in ctx.row_ids] if records else []
-        ),
-    }
+# ---------------------------------------------------------------------- deliverables
 
 
 def _deliverables(ctx: Context) -> list[Deliverable]:
-    links = ctx.links.deliverables
+    links = ctx.deliverables
     dates = deliverable_dates(links, ctx.schedule)
     out: list[Deliverable] = []
     for item in links.items:

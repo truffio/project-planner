@@ -181,7 +181,7 @@ describe('status bar', () => {
     const text = wrapper.findAll('[data-testid^="statusbar-segment-"]').map((e) => e.text())
     expect(text).toEqual([
       '14 nodes · 8 tasks · 2 milestones · 2 gaps',
-      'Plan format v0.1',
+      'Plan format v0.2',
       'Last change: wbs/20-construction.yaml at 14:31 by agent/claude',
     ])
   })

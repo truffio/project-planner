@@ -1,13 +1,13 @@
 {
  "meta": {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "snapshot_id": "test",
   "fingerprint": "<fingerprint>",
   "generated_at": "2026-12-04T10:00:00+01:00",
   "state": "ready",
   "folder": "renovation",
   "branch": "main",
-  "plan_format": "0.1",
+  "plan_format": "0.2",
   "last_change": null
  },
  "project": {
@@ -461,10 +461,6 @@
     "contractual": "Lot 2",
     "management": "Site works"
    },
-   "requirements": [
-    "L1-ELEC-001",
-    "L1-ELEC-002"
-   ],
    "deliverables": [
     "D-ELEC-CERT"
    ]
@@ -519,10 +515,7 @@
     "technical": "Plumbing",
     "contractual": "Lot 2",
     "management": "Site works"
-   },
-   "requirements": [
-    "L1-BATH-001"
-   ]
+   }
   },
   {
    "id": "T-PLASTER",
@@ -654,10 +647,7 @@
    "structures": {
     "technical": "Finishes",
     "contractual": "Lot 3"
-   },
-   "requirements": [
-    "L1-FIN-001"
-   ]
+   }
   },
   {
    "id": "T-INSPECT",
@@ -708,9 +698,6 @@
     "technical": "Electrical",
     "management": "Handover"
    },
-   "requirements": [
-    "L1-ELEC-001"
-   ],
    "deliverables": [
     "D-ELEC-CERT"
    ]
@@ -1533,45 +1520,97 @@
   ]
  },
  "requirements": {
-  "files": [],
+  "layout": "yaml",
+  "files": [
+   "requirements.yaml"
+  ],
   "records": [
    {
     "id": "L0-REN-001",
+    "kind": "requirement",
     "level": "L0",
-    "type": "Feature",
+    "requirement_type": "Feature",
     "statement": "The house shall have safe, modern electrics.",
-    "parents": [],
-    "children": [
-     "L1-ELEC-001",
-     "L1-ELEC-002"
-    ],
-    "source": "brief.md §2",
-    "status": "Approved",
-    "file": "requirements/L0.md",
-    "tasks": [],
-    "uncovered": false,
+    "fields": {
+     "rationale": "The original installation is unsafe and uninsurable.",
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 6,
+    "fingerprint": "1f4cc9454856",
     "provenance": {
      "kind": "source",
      "ref": "brief.md §2"
     }
    },
    {
+    "id": "L0-REN-002",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Feature",
+    "statement": "The bathroom shall be renewed.",
+    "fields": {
+     "rationale": "The pipes leak and the room is cold.",
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 14,
+    "fingerprint": "03147e202de5",
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §2"
+    }
+   },
+   {
+    "id": "L0-REN-003",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Feature",
+    "statement": "The rooms shall be pleasant to live in.",
+    "fields": {
+     "rationale": "The owners want to move in straight after the works.",
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 22,
+    "fingerprint": "1b6aa18ba71d",
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent"
+    }
+   },
+   {
+    "id": "L0-ASM-001",
+    "kind": "assumption",
+    "level": "L0",
+    "requirement_type": null,
+    "statement": "The load-bearing walls need no reinforcement.",
+    "fields": {
+     "rationale": "Nothing in the brief mentions structural damage; the survey will tell.",
+     "status": "Open",
+     "affects": "L0-REN-002"
+    },
+    "file": "requirements.yaml",
+    "line": 30,
+    "fingerprint": "d1a7fca6bced",
+    "provenance": {
+     "kind": "proposed",
+     "by": "survey-agent"
+    }
+   },
+   {
     "id": "L1-ELEC-001",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "All the wiring shall be replaced with an installation that passes the electrical inspection.",
-    "parents": [
-     "L0-REN-001"
-    ],
-    "children": [],
-    "source": "brief.md §2",
-    "status": "Approved",
-    "file": "requirements/L1.md",
-    "tasks": [
-     "T-REWIRE",
-     "T-INSPECT"
-    ],
-    "uncovered": false,
+    "fields": {
+     "rationale": "The old wiring cannot be certified.",
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 41,
+    "fingerprint": "3193a0f56243",
     "provenance": {
      "kind": "source",
      "ref": "brief.md §2"
@@ -1579,61 +1618,35 @@
    },
    {
     "id": "L1-ELEC-002",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "Each room shall have at least four double sockets.",
-    "parents": [
-     "L0-REN-001"
-    ],
-    "children": [],
-    "source": null,
-    "status": "Draft",
-    "file": "requirements/L1.md",
-    "tasks": [
-     "T-REWIRE"
-    ],
-    "uncovered": false,
+    "fields": {
+     "rationale": "Modern use; the old rooms have one socket each.",
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 51,
+    "fingerprint": "b4a19e596092",
     "provenance": {
      "kind": "proposed",
      "by": "requirements-agent"
     }
    },
    {
-    "id": "L0-REN-002",
-    "level": "L0",
-    "type": "Feature",
-    "statement": "The bathroom shall be renewed.",
-    "parents": [],
-    "children": [
-     "L1-BATH-001",
-     "L1-HEAT-001"
-    ],
-    "source": "brief.md §2",
-    "status": "Approved",
-    "file": "requirements/L0.md",
-    "tasks": [],
-    "uncovered": false,
-    "provenance": {
-     "kind": "source",
-     "ref": "brief.md §2"
-    }
-   },
-   {
     "id": "L1-BATH-001",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "The bathroom water pipes shall be replaced.",
-    "parents": [
-     "L0-REN-002"
-    ],
-    "children": [],
-    "source": "brief.md §2",
-    "status": "Approved",
-    "file": "requirements/L1.md",
-    "tasks": [
-     "T-PLUMB"
-    ],
-    "uncovered": false,
+    "fields": {
+     "rationale": "The pipes leak.",
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 59,
+    "fingerprint": "e45064b19a73",
     "provenance": {
      "kind": "confirmed",
      "ref": "brief.md §2",
@@ -1642,89 +1655,133 @@
    },
    {
     "id": "L1-HEAT-001",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "The bathroom shall have underfloor heating.",
-    "parents": [
-     "L0-REN-002"
-    ],
-    "children": [],
-    "source": "brief.md §2",
-    "status": "Draft",
-    "file": "requirements/L1.md",
-    "tasks": [],
-    "uncovered": true,
+    "fields": {
+     "rationale": "The room is cold; the brief makes it depend on the budget.",
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 67,
+    "fingerprint": "90bac1e013ba",
     "provenance": {
      "kind": "source",
      "ref": "brief.md §2"
     }
    },
    {
-    "id": "L0-REN-003",
-    "level": "L0",
-    "type": "Feature",
-    "statement": "The rooms shall be pleasant to live in.",
-    "parents": [],
-    "children": [
-     "L1-FIN-001"
-    ],
-    "source": null,
-    "status": "Draft",
-    "file": "requirements/L0.md",
-    "tasks": [],
-    "uncovered": false,
-    "provenance": {
-     "kind": "proposed",
-     "by": "requirements-agent"
-    }
-   },
-   {
     "id": "L1-FIN-001",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "The rooms shall look nice and bright.",
-    "parents": [
-     "L0-REN-003"
-    ],
-    "children": [],
-    "source": null,
-    "status": "Draft",
-    "file": "requirements/L1.md",
-    "tasks": [
-     "T-PAINT"
-    ],
-    "uncovered": false,
+    "fields": {
+     "rationale": "Wording kept as the owner said it.",
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 75,
+    "fingerprint": "c395c6c28cf8",
     "provenance": {
      "kind": "proposed",
      "by": "requirements-agent"
-    }
-   },
-   {
-    "id": "L0-ASM-001",
-    "level": "L0",
-    "type": null,
-    "statement": "The load-bearing walls need no reinforcement.",
-    "parents": [],
-    "children": [],
-    "source": null,
-    "status": "Open",
-    "file": "requirements/L0.md",
-    "tasks": [],
-    "uncovered": false,
-    "provenance": {
-     "kind": "proposed",
-     "by": "survey-agent"
     }
    }
-  ],
-  "tasks_without_requirement": [
-   "T-SURVEY",
-   "T-PERMIT-APP",
-   "T-PERMIT-WAIT",
-   "T-DEMO",
-   "T-PLASTER",
-   "T-CLEAN"
   ]
+ },
+ "register": {
+  "columns": [],
+  "rows": [
+   {
+    "index": 0,
+    "kind": "req",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": "df313d84b0e0",
+    "arranged": true,
+    "id": "L0-REN-001"
+   },
+   {
+    "index": 1,
+    "kind": "req",
+    "indent": 1,
+    "tags": {},
+    "fingerprint": "da53e7aec3f7",
+    "arranged": true,
+    "id": "L1-ELEC-001"
+   },
+   {
+    "index": 2,
+    "kind": "req",
+    "indent": 1,
+    "tags": {},
+    "fingerprint": "35d8553b6143",
+    "arranged": true,
+    "id": "L1-ELEC-002"
+   },
+   {
+    "index": 3,
+    "kind": "req",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": "bfae35290f17",
+    "arranged": true,
+    "id": "L0-REN-002"
+   },
+   {
+    "index": 4,
+    "kind": "req",
+    "indent": 1,
+    "tags": {},
+    "fingerprint": "c0aef9782893",
+    "arranged": true,
+    "id": "L1-BATH-001"
+   },
+   {
+    "index": 5,
+    "kind": "req",
+    "indent": 1,
+    "tags": {},
+    "fingerprint": "93029486b1aa",
+    "arranged": true,
+    "id": "L1-HEAT-001"
+   },
+   {
+    "index": 6,
+    "kind": "req",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": "895a6ba09f18",
+    "arranged": true,
+    "id": "L0-REN-003"
+   },
+   {
+    "index": 7,
+    "kind": "req",
+    "indent": 1,
+    "tags": {},
+    "fingerprint": "61f7524289a4",
+    "arranged": true,
+    "id": "L1-FIN-001"
+   },
+   {
+    "index": 8,
+    "kind": "req",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": "7fbeb958095e",
+    "arranged": true,
+    "id": "L0-ASM-001"
+   }
+  ],
+  "counts": {
+   "requirements": 8,
+   "assumptions": 1,
+   "titles": 0,
+   "notes": 0
+  }
  },
  "deliverables": [
   {

@@ -55,6 +55,19 @@ def build(folder: str | Path, **extra: Any) -> Snapshot:
     return build_snapshot(path, meta_extra=meta)
 
 
+def build_with(plan_of: Any, folder: str | Path, **extra: Any) -> Snapshot:
+    """Build a folder whose loaded plan is ``plan_of(path)``: a plan made by hand or by the
+    stand-in of ``tests/snapshot/standin.py``, whatever the real loader does.
+
+    The builder reads the plan with ``project_planner.snapshot.build.load_folder``; it is
+    replaced for the call only.
+    """
+    from unittest import mock
+
+    with mock.patch("project_planner.snapshot.build.load_folder", plan_of):
+        return build(folder, **extra)
+
+
 def normalised(snapshot: Snapshot) -> dict[str, Any]:
     """The snapshot as JSON data with the machine-dependent fingerprint blanked."""
     data: dict[str, Any] = json.loads(json.dumps(snapshot))

@@ -1,13 +1,13 @@
 {
  "meta": {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "snapshot_id": "test",
   "fingerprint": "<fingerprint>",
   "generated_at": "2026-12-04T10:00:00+01:00",
   "state": "ready",
   "folder": "sprints",
   "branch": "main",
-  "plan_format": "0.1",
+  "plan_format": "0.2",
   "last_change": null
  },
  "project": {
@@ -407,10 +407,7 @@
       "percent": "100"
      }
     ]
-   },
-   "requirements": [
-    "L0-BOOK-001"
-   ]
+   }
   },
   {
    "id": "T-ACCEPT",
@@ -461,10 +458,7 @@
       "percent": "100"
      }
     ]
-   },
-   "requirements": [
-    "L0-BOOK-002"
-   ]
+   }
   },
   {
    "id": "M-GOLIVE",
@@ -2012,22 +2006,23 @@
   ]
  },
  "requirements": {
-  "files": [],
+  "layout": "yaml",
+  "files": [
+   "requirements.yaml"
+  ],
   "records": [
    {
     "id": "L0-BOOK-001",
+    "kind": "requirement",
     "level": "L0",
-    "type": "Feature",
+    "requirement_type": "Feature",
     "statement": "Customers shall book and pay for a slot online.",
-    "parents": [],
-    "children": [],
-    "source": "rfp.md §4",
-    "status": "Approved",
-    "file": "requirements/L0.md",
-    "tasks": [
-     "T-INTEGRATION"
-    ],
-    "uncovered": false,
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 3,
+    "fingerprint": "e942e5cf30be",
     "provenance": {
      "kind": "source",
      "ref": "rfp.md §4"
@@ -2035,27 +2030,51 @@
    },
    {
     "id": "L0-BOOK-002",
+    "kind": "requirement",
     "level": "L0",
-    "type": "Feature",
+    "requirement_type": "Feature",
     "statement": "The platform shall be accepted by the business before go-live.",
-    "parents": [],
-    "children": [],
-    "source": null,
-    "status": "Draft",
-    "file": "requirements/L0.md",
-    "tasks": [
-     "T-ACCEPT"
-    ],
-    "uncovered": false,
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 10,
+    "fingerprint": "abfed70b56b5",
     "provenance": {
      "kind": "proposed",
      "by": "requirements-agent"
     }
    }
-  ],
-  "tasks_without_requirement": [
-   "T-WORKSHOP"
   ]
+ },
+ "register": {
+  "columns": [],
+  "rows": [
+   {
+    "index": 0,
+    "kind": "req",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": "d538cfaeaaa3",
+    "arranged": true,
+    "id": "L0-BOOK-001"
+   },
+   {
+    "index": 1,
+    "kind": "req",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": "e62031416d4d",
+    "arranged": true,
+    "id": "L0-BOOK-002"
+   }
+  ],
+  "counts": {
+   "requirements": 2,
+   "assumptions": 0,
+   "titles": 0,
+   "notes": 0
+  }
  },
  "deliverables": [],
  "sprints": {

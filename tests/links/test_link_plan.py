@@ -45,12 +45,9 @@ def test_requirement_links_are_gone() -> None:
     """No task -> requirement links, no coverage, no ReqViewer (D48, D49)."""
     assert not hasattr(links_package, "read_requirements")
     assert not hasattr(links_package, "reqviewer_findings")
+    assert not hasattr(links_package, "attach_requirements")
     for name in ("renovation", "legacy-requirements"):
         links = link_plan(Loader().load(PLANS / name))
-        assert links.requirements is not None  # temporary shim for the old snapshot builder
-        assert links.requirements.nodes == ()
-        assert dict(links.requirements.task_requirements) == {}
-        assert links.requirements.uncovered == ()
-        assert links.requirements.tasks_without_requirement == ()
+        assert not hasattr(links, "requirements")
         assert all(info.requirement_ids == () for info in links.plan.wbs.values())
         assert links.plan.requirements == ()

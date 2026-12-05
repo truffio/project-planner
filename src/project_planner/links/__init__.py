@@ -18,7 +18,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from project_planner.links._compat import RequirementLinks, attach_requirements
 from project_planner.links.deliverables import (
     NO_PRODUCER,
     DeliverableLinks,
@@ -37,12 +36,10 @@ __all__ = [
     "NO_PRODUCER",
     "DeliverableLinks",
     "PlanLinks",
-    "RequirementLinks",
     "ResolvedDeliverable",
     "StructureLinks",
     "StructureTotal",
     "attach_deliverables",
-    "attach_requirements",
     "attach_structures",
     "deliverable_dates",
     "link_plan",
@@ -58,15 +55,12 @@ class PlanLinks:
         deliverables: Resolved deliverables (dates: :func:`deliverable_dates`).
         structures: Effective structure tags per node.
         problems: All problems added by the links layer.
-        requirements: Temporary, always empty (see :mod:`._compat`); removed once the
-            snapshot builder no longer reads it.
     """
 
     plan: LoadedPlan
     deliverables: DeliverableLinks
     structures: StructureLinks
     problems: tuple[Problem, ...]
-    requirements: RequirementLinks | None = None
 
 
 def link_plan(plan: LoadedPlan) -> PlanLinks:
@@ -78,5 +72,4 @@ def link_plan(plan: LoadedPlan) -> PlanLinks:
         deliverables=dels,
         structures=structs,
         problems=(*dels.problems, *structs.problems),
-        requirements=RequirementLinks(plan=structs.plan),
     )

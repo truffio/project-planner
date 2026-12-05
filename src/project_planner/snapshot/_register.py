@@ -129,9 +129,13 @@ def requirements(plan: LoadedPlan) -> Requirements:
     root = Path(plan.folder)
     return {
         "layout": _layout(plan),
-        "files": [
-            f for f in plan.files if f == REQUIREMENTS_FILE or f.startswith(REQUIREMENTS_DIR + "/")
-        ],
+        "files": list(
+            dict.fromkeys(  # once each, in reading order
+                f
+                for f in plan.files
+                if f == REQUIREMENTS_FILE or f.startswith(REQUIREMENTS_DIR + "/")
+            )
+        ),
         "records": [_requirement(root, r) for r in plan.requirement_records],
     }
 

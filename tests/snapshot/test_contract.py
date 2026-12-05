@@ -76,7 +76,10 @@ def test_cross_references_resolve() -> None:
         for g in s["gaps"]:
             assert all(f["severity"] == "gap" for f in g["missing"])
         assert s["totals"]["counts"]["gaps"] == sum(len(g["missing"]) for g in s["gaps"])
-        assert s["totals"]["counts"]["not_shown"] == len(s["problems"])
+        # Report-only problems (fallback "reported", e.g. the legacy warnings) are listed but
+        # hide nothing, so they don't count as not shown.
+        hidden = [p for p in s["problems"] if p["fallback"] != "reported"]
+        assert s["totals"]["counts"]["not_shown"] == len(hidden)
 
 
 # ------------------------------------------------------------------ renovation
@@ -214,7 +217,7 @@ def test_meta_defaults_and_extra(tmp_path: Path) -> None:
     assert meta["branch"] is None and meta["last_change"] is None
     assert Path(meta["folder"]).is_absolute()
     assert meta["fingerprint"].startswith("sha256:")
-    assert meta["plan_format"] == "0.1"
+    assert meta["plan_format"] == "0.2"
     assert schema_errors(s) == []
     s2 = build(
         "calc/A01",

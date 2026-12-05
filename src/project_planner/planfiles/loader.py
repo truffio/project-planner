@@ -1,4 +1,4 @@
-"""Tolerant loader and checker of plan folders (format v0.1, D35, D40).
+"""Tolerant loader and checker of plan folders (format v0.2, D35, D40, D53).
 
 Public API
 ----------
@@ -28,8 +28,10 @@ What the loader guarantees
 How it reads (in this order)
 ----------------------------
 1. Files: ``plan.yaml``, ``wbs/*.yaml`` by file name, ``backlog.yaml``,
-   ``sprints.yaml`` (D40). Each is composed with PyYAML's C loader into a tree
-   that keeps the line of every key and entry (:mod:`.yamlsource`).
+   ``sprints.yaml``, ``requirements.yaml``, the old level files
+   ``requirements/L*.md`` and ``register.yaml`` (D40, D53). Each YAML file is
+   composed with PyYAML's C loader into a tree that keeps the line of every key
+   and entry (:mod:`.yamlsource`); level files are read as text.
 2. Settings: ``format``, ``project``, ``calendar``.
 3. Items, in reading order (files in the order above; inside ``plan.yaml``,
    sections in written order): each item's ``id`` is claimed (a later item with
@@ -44,9 +46,12 @@ How it reads (in this order)
    engine's calendar.
 7. The engine ``Project`` and the metadata of :class:`LoadedPlan`.
 
-Requirement records (``requirements/L*.md``) are not read here (links layer);
-requirement IDs on tasks are carried as written. Structure tags and deliverable
-references are carried as written too (checked by the links layer).
+Requirement records are read here: ``requirements.yaml`` and ``register.yaml`` by
+:mod:`.requirements`, old level files by :mod:`.legacy_requirements` (reported,
+``REQ_LEGACY_LEVEL_FILES``). Links the format no longer has (a task's
+``requirements``, a record's parent field) are ignored and reported
+(``LINK_NOT_USED``, D49). Record IDs share the folder's ID registry. Structure tags
+and deliverable references are carried as written (checked by the links layer).
 
 Cache
 -----
@@ -97,9 +102,14 @@ from project_planner.engine.model import (
     parse_weekdays,
 )
 from project_planner.engine.network import DirectedGraph
+from project_planner.planfiles.legacy_requirements import level_file_paths, read_level_files
 from project_planner.planfiles.model import (
     BACKLOG_FILE,
+    OLDER_FORMAT_VERSIONS,
     PLAN_FILE,
+    REGISTER_FILE,
+    REQUIREMENTS_DIR,
+    REQUIREMENTS_FILE,
     SPRINTS_FILE,
     SUPPORTED_FORMAT_VERSIONS,
     WBS_DIR,
@@ -115,6 +125,8 @@ from project_planner.planfiles.model import (
     ProblemCode,
     Provenance,
     ProvenanceKind,
+    Register,
+    Requirement,
     SourceLocation,
     SprintSeries,
     StaffingNeed,
@@ -125,6 +137,7 @@ from project_planner.planfiles.model import (
     WbsItemKind,
     dependency_id,
 )
+from project_planner.planfiles.requirements import read_register_file, read_requirements_file
 from project_planner.planfiles.values import (
     Bad,
     Quantity,
@@ -263,7 +276,8 @@ def plan_file_paths(folder: str | os.PathLike[str]) -> list[str]:
     """Plan files present in ``folder``, relative paths in reading order (D40).
 
     ``plan.yaml``, ``wbs/*.yaml`` sorted by file name, ``backlog.yaml``,
-    ``sprints.yaml``. Every other file is ignored.
+    ``sprints.yaml``, ``requirements.yaml``, ``requirements/L*.md`` (natural level
+    order) and ``register.yaml``. Every other file is ignored.
     """
     root = Path(folder)
     out: list[str] = []
@@ -278,9 +292,12 @@ def plan_file_paths(folder: str | os.PathLike[str]) -> list[str]:
         except OSError:
             names = []
         out.extend(f"{WBS_DIR}/{name}" for name in names)
-    for name in (BACKLOG_FILE, SPRINTS_FILE):
+    for name in (BACKLOG_FILE, SPRINTS_FILE, REQUIREMENTS_FILE):
         if (root / name).is_file():
             out.append(name)
+    out.extend(level_file_paths(root))
+    if (root / REGISTER_FILE).is_file():
+        out.append(REGISTER_FILE)
     return out
 
 
@@ -317,22 +334,25 @@ class Loader:
         root = Path(folder).absolute()
         rels = plan_file_paths(root)
         parsed: list[ParsedFile] = []
+        texts: dict[str, str] = {}
         fresh: list[str] = []
         for rel in rels:
-            pf, was_parsed = self._parsed(root, rel)
+            pf, text, was_parsed = self._parsed(root, rel)
             parsed.append(pf)
+            if text is not None:
+                texts[rel] = text
             if was_parsed:
                 fresh.append(rel)
         self.last_parsed = tuple(fresh)
-        return _Build(str(root), root.is_dir(), parsed, config).run()
+        return _Build(str(root), root.is_dir(), parsed, config, texts).run()
 
     def check(
         self, folder: str | os.PathLike[str], config: Config = DEFAULT_CONFIG
     ) -> list[Problem]:
         """Every problem of a plan folder, sorted (file, line, item, field, code).
 
-        Includes the problems of the links layer (requirement links, deliverables,
-        structures), so ``planner check`` reports everything the viewer would.
+        Includes the problems of the links layer (deliverables, structures), so
+        ``planner check`` reports everything the viewer would.
         """
         plan = self.load(folder, config)
         problems = list(plan.problems)
@@ -340,35 +360,43 @@ class Loader:
             from project_planner.links import link_plan  # lazy: links imports planfiles
 
             seen = set(problems)
-            problems.extend(p for p in link_plan(plan, Path(folder)).plan.problems if p not in seen)
+            problems.extend(p for p in link_plan(plan).plan.problems if p not in seen)
         return sorted(dict.fromkeys(problems), key=Problem.sort_key)
 
-    def _parsed(self, root: Path, rel: str) -> tuple[ParsedFile, bool]:
+    def _parsed(self, root: Path, rel: str) -> tuple[ParsedFile, str | None, bool]:
+        """The parsed file, its text (``None`` if not UTF-8) and whether it was parsed now."""
         path = root / rel
         key = str(path)
         try:
             st = path.stat()
         except OSError as exc:
-            return _unreadable(rel, exc), True
+            return _unreadable(rel, exc), None, True
         stamp = (st.st_mtime_ns, st.st_size)
         with self._lock:
             hit = self._cache.get(key)
         racy = time.time_ns() - st.st_mtime_ns < _RACY_NS
         if hit is not None and hit.stamp == stamp and not racy:
-            return hit.parsed, False
+            return hit.parsed, hit.text, False
         try:
             data = path.read_bytes()
         except OSError as exc:
-            return _unreadable(rel, exc), True
+            return _unreadable(rel, exc), None, True
         digest = hashlib.blake2b(data, digest_size=16).digest()
         if hit is not None and hit.digest == digest:
             with self._lock:
-                self._cache[key] = _CacheEntry(stamp, digest, hit.parsed)
-            return hit.parsed, False
-        pf = parse_bytes(rel, data)
+                self._cache[key] = _CacheEntry(stamp, digest, hit.parsed, hit.text)
+            return hit.parsed, hit.text, False
+        try:
+            text: str | None = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = None
+        if _is_level_file(rel):  # Markdown, not YAML: read as text by the legacy reader
+            pf = ParsedFile(rel, None, () if text is not None else (_not_utf8(rel, data),))
+        else:
+            pf = parse_bytes(rel, data)
         with self._lock:
-            self._cache[key] = _CacheEntry(stamp, digest, pf)
-        return pf, True
+            self._cache[key] = _CacheEntry(stamp, digest, pf, text)
+        return pf, text, True
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,6 +404,7 @@ class _CacheEntry:
     stamp: tuple[int, int]
     digest: bytes
     parsed: ParsedFile
+    text: str | None = None
 
 
 _RACY_NS = 3_000_000_000
@@ -394,6 +423,29 @@ def load_folder(folder: str | os.PathLike[str], config: Config = DEFAULT_CONFIG)
 def check_folder(folder: str | os.PathLike[str], config: Config = DEFAULT_CONFIG) -> list[Problem]:
     """Every problem of a plan folder in one pass, sorted (module-level cache)."""
     return _DEFAULT_LOADER.check(folder, config)
+
+
+def _is_level_file(rel: str) -> bool:
+    """An old requirement level file (``requirements/L*.md``)."""
+    return rel.startswith(REQUIREMENTS_DIR + "/") and rel.endswith(".md")
+
+
+def _not_utf8(rel: str, data: bytes) -> Problem:
+    line: int | None = None
+    try:
+        data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        line = data[: exc.start].count(b"\n") + 1
+    return Problem(
+        file=rel,
+        line=line,
+        item_id=None,
+        field=None,
+        code=ProblemCode.YAML_SYNTAX,
+        message="the file is not UTF-8 text; it is left out",
+        expected="a UTF-8 text file",
+        fallback=_LEFT,
+    )
 
 
 def _unreadable(rel: str, exc: OSError) -> ParsedFile:
@@ -471,7 +523,6 @@ class _WbsRec:
     objective: str | None = None
     description: str | None = None
     provenance: dict[str, Provenance] = field(default_factory=dict)
-    requirement_ids: list[str] = field(default_factory=list)
     structure_tags: dict[str, str] = field(default_factory=dict)
     people: list[_PersonRef] = field(default_factory=list)
     deps: list[_DepRef] = field(default_factory=list)
@@ -545,11 +596,17 @@ class _Build:
     """One load: checks every file and builds the :class:`LoadedPlan`."""
 
     def __init__(
-        self, folder: str, folder_exists: bool, files: list[ParsedFile], config: Config
+        self,
+        folder: str,
+        folder_exists: bool,
+        files: list[ParsedFile],
+        config: Config,
+        texts: dict[str, str] | None = None,
     ) -> None:
         self.folder = folder
         self.folder_exists = folder_exists
         self.files = files
+        self.texts = texts or {}
         self.config = config
         self.max_percent = config.max_assignment_percent
         self.problems: list[Problem] = []
@@ -575,6 +632,8 @@ class _Build:
         self.series: list[_SeriesRec] = []
         self.backlog: list[_BacklogRec] = []
         self.needs: list[StaffingNeed] = []
+        self.records: list[Requirement] = []
+        self.register = Register()
         # resolved
         self.assignments: list[tuple[Assignment, EntryInfo]] = []
         self.deps: list[_DepRef] = []
@@ -725,6 +784,20 @@ class _Build:
                 except ValueError:
                     version = node.text.strip()
         self.format_version = version
+        if version in OLDER_FORMAT_VERSIONS:
+            self.report(
+                PLAN_FILE,
+                m.key_line("format"),
+                None,
+                "format",
+                ProblemCode.FORMAT_OLDER,
+                f"format {version} is an older version of the plan format; the folder is read "
+                f"as written, old layout included",
+                f"format: \"{current}\" (run 'planner migrate <folder>')",
+                None,
+                _W,
+            )
+            return
         if version in SUPPORTED_FORMAT_VERSIONS:
             return
         supported = ", ".join(SUPPORTED_FORMAT_VERSIONS)
@@ -1221,6 +1294,25 @@ class _Build:
         self.registry[item_id] = _Reg(kind, file, m.line, (self.file_index.get(file, 0), m.line))
         return True
 
+    def claim_id(self, item_id: str, kind: str, file: str, line: int) -> bool:
+        """:meth:`claim` for an entry located by a line (requirement records)."""
+        first = self.registry.get(item_id)
+        if first is not None:
+            self.report(
+                file,
+                line,
+                item_id,
+                "id",
+                ProblemCode.DUPLICATE_ID,
+                f"{item_id} is already used by a {first.kind} ({first.file}:{first.line}); "
+                f"this {kind} is left out",
+                "an ID used once in the folder",
+                _LEFT,
+            )
+            return False
+        self.registry[item_id] = _Reg(kind, file, line, (self.file_index.get(file, 0), line))
+        return True
+
     def text_field(self, m: YMap, key: str, file: str, item: str | None) -> str | None:
         node = _present(m, key)
         if node is None:
@@ -1575,8 +1667,19 @@ class _Build:
                 if seq is None:
                     continue
                 self._section(key, seq, PLAN_FILE)
+        level_files: list[tuple[str, str]] = []
+        register: ParsedFile | None = None
         for pf in self.files:
             if pf.path == PLAN_FILE or (pf.root is None and pf.problems):
+                continue
+            if pf.path == REQUIREMENTS_FILE:
+                self.records.extend(read_requirements_file(self, pf, self.texts.get(pf.path)))
+                continue
+            if _is_level_file(pf.path):
+                level_files.append((pf.path, self.texts.get(pf.path, "")))
+                continue
+            if pf.path == REGISTER_FILE:
+                register = pf
                 continue
             if pf.path.startswith(WBS_DIR + "/"):
                 if isinstance(pf.root, YMap):
@@ -1594,6 +1697,14 @@ class _Build:
                 seq = self.list_field(pf.root, key, pf.path, None)
                 if seq is not None:
                     self._section(key, seq, pf.path)
+        if level_files:
+            self.records.extend(read_level_files(self, level_files))
+        if register is not None:
+            self.register = read_register_file(
+                self, register, self.texts.get(REGISTER_FILE), {r.id for r in self.records}
+            )
+        elif any(pf.path == REGISTER_FILE for pf in self.files):  # unreadable: reported
+            self.register = Register(file=REGISTER_FILE)
 
     def _file_shape(self, pf: ParsedFile, expected: str) -> None:
         what = "empty" if pf.root is None else describe(pf.root)
@@ -1854,8 +1965,27 @@ class _Build:
             else:
                 rec.structure_tags[key] = tag
 
+    def _requirement_links(self, m: YMap, file: str, rec: _WbsRec) -> None:
+        """A ``requirements`` list (format 0.1) links nothing any more (D49): reported once."""
+        rec.provenance.pop("requirements", None)  # the link's provenance goes with it
+        if "requirements" not in m:
+            return
+        self.report(
+            file,
+            m.key_line("requirements"),
+            rec.id,
+            "requirements",
+            ProblemCode.LINK_NOT_USED,
+            f"{rec.id} lists requirements it serves; WBS items no longer link to "
+            f"requirements (D49), so the list is ignored",
+            "no 'requirements' on WBS items (the register shows the requirements)",
+            _LEFT,
+            _W,
+        )
+
     def _wbs_fields(self, m: YMap, file: str, rec: _WbsRec) -> None:
         item_id, kind = rec.id, rec.kind
+        self._requirement_links(m, file, rec)
         # keys a group or milestone cannot have
         not_allowed = ["duration", "effort", "people", "needs"]
         if kind is not NodeKind.TASK:
@@ -1886,40 +2016,7 @@ class _Build:
                     "'after' on the group's tasks or milestones",
                     _LEFT,
                 )
-            if "requirements" in m:
-                self.report(
-                    file,
-                    m.key_line("requirements"),
-                    item_id,
-                    "requirements",
-                    ProblemCode.BAD_VALUE,
-                    f"{item_id} is a group: requirements are linked from tasks and milestones; "
-                    f"they are left out",
-                    "'requirements' on the group's tasks or milestones",
-                    _LEFT,
-                )
             return
-        # requirements (tasks and milestones)
-        seq = self.list_field(m, "requirements", file, item_id)
-        if seq is not None:
-            for entry in seq.items:
-                ref = id_of(entry, "requirement ID")
-                if isinstance(ref, Bad):
-                    self.bad(ref, file, entry.line, item_id, "requirements")
-                elif ref in rec.requirement_ids:
-                    self.report(
-                        file,
-                        entry.line,
-                        item_id,
-                        "requirements",
-                        ProblemCode.DUPLICATE_ENTRY,
-                        f"requirement {ref} is listed twice on {item_id}; the second is left out",
-                        "each requirement once",
-                        _LEFT,
-                        _W,
-                    )
-                else:
-                    rec.requirement_ids.append(ref)
         seq = self.list_field(m, "after", file, item_id)
         if seq is not None:
             rec.deps = self.dep_entries(seq, file, item_id, rec.provenance)
@@ -2803,6 +2900,8 @@ class _Build:
                 project=project,
                 files=files,
                 problems=tuple(self.problems),
+                requirement_records=tuple(self.records),
+                register=self.register,
             )
         nodes: list[WbsNode] = []
         infos: dict[str, WbsItemInfo] = {}
@@ -2833,7 +2932,6 @@ class _Build:
                     description=rec.description,
                     sizing_text=rec.sizing_text,
                     provenance=rec.provenance,
-                    requirement_ids=tuple(rec.requirement_ids),
                     structure_tags=rec.structure_tags,
                 )
                 order += 1
@@ -2957,6 +3055,8 @@ class _Build:
             sprint_series=tuple(series),
             backlog=backlog,
             problems=tuple(self.problems),
+            requirement_records=tuple(self.records),
+            register=self.register,
         )
 
 

@@ -405,8 +405,39 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 **Status:** Confirmed by the owner, 2026-12-04. **Spec reference:** #3, D35, TO #52.
 **Decision:** A dependency on a task that does not exist must not break the schedule: the missing task is treated as completed, so the dependency is satisfied and the rest of the plan is scheduled as usual. The finish date and totals are shown as complete (they stay incomplete only for real gaps, such as unsized tasks or missing rates). The unusable entry is still reported: in `planner check`, the status chip ("N items not shown") and the not-shown list.
 
+## D44 — The viewer may make small edits to the plan files
+
+**Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** REQ-024, D30.
+**Decision:** The viewer may write small changes to the plan files when one or two clicks are easier than a conversation with an agent (first in the Requirements view: add, move and indent rows, define tag columns, edit tag values). Other views may follow. The files stay the only store, and editing them by hand or through an agent remains the main way to change a plan. A change made in the viewer is written to the one file it concerns, so it shows as a small Git diff. *Supersedes D30 ("all views read-only, no drag-and-drop").*
+
+## D45 — Requirements register: a hand-built outline with tag columns
+
+**Status:** Confirmed by the owner, 2026-12-05; file format to be proposed. **Spec reference:** F-05, D36.
+**Decision:** The Requirements view shows a register: an outline whose rows are requirements, titles or free text, arranged and indented by hand (in the viewer, through an agent or in the file). Indentation is layout only: it never sets or implies `Parent(s)`. The outline is kept in its own file, separate from the requirement records, which it refers to by ID. A requirement not yet in the outline (for example one just added to the requirement files) is shown at the bottom, unindented, in file order, until it is moved. The register has any number of columns declared by the owner, holding tag values per row; for now tags are only shown (filtering and sorting by tag may come later). Replaces the tag-grouping experiment of issue #157.
+
+## D46 — "Type" names the requirement type only
+
+**Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** §10 of the format reference.
+**Decision:** A requirement's `Type` field is renamed to make plain that it is the requirement type (`Functional`, `Constraint`…). Register rows get their own field for the kind of entry (requirement, title, text). Exact names are to be proposed; the rename affects the ReqViewer format (D36).
+
+## D47 — Requirements can be written and changed in the viewer
+
+**Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** REQ-047, D44.
+**Decision:** Besides arranging the register, the owner may change a requirement's text and fields and write a new requirement from scratch in the Requirements view. The toolkit stays AI-first; these are small edits that are quicker by hand. In practice the owner expects to edit through the viewer or an agent, rarely in the files. Undo in the viewer is left for later (when the interface is polished); until then Git is the way back.
+
+## D48 — Requirements are objectives: no tasks, and no "no task" gap anywhere
+
+**Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** REQ-027, B08, D36.
+**Decision:** A requirement is a pure objective. By default it has no task, and that is normal, not a gap. Nowhere in the toolkit (the Requirements view, the gaps, `planner check`, the counts) is a requirement flagged or counted as having "no task", and no tasks are shown under requirements. The list of tasks serving no requirement goes with it. Work is linked to requirements by implementation and, later, by the redesigned traceability (still open). *Amends D36 and B08 everywhere.*
+
+## D49 — Traceability lives in its own file; no links in requirements or tasks
+
+**Status:** Confirmed by the owner, 2026-12-05 (direction; the file itself is designed later). **Spec reference:** REQ-025, REQ-027, D36.
+**Decision:** Requirements and tasks hold no relationship data. Tasks no longer name the requirements they serve (`requirements:` is removed from the format), and requirement records no longer carry `Parent(s)`. Traceability will be a separate file that links two sets of items by their unique IDs, many to many (for example requirements to tasks, or requirements to requirements), designed when traceability is taken up. *Amends D36 and §10 of the format reference; settles the `Parent(s)` part of the open traceability point.*
+
 ## Still open
 
+- Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it. Whether the levels (`L0`, `L1`…, one file per level) of the ReqViewer format (D36) remain is still open.
 - D24 — scope and initial list of planning skills, when they are brought back.
 - D32–D34, D36–D38 are defaults taken to keep moving; the user may override them.
 - Overloads stay visible while leveling is deferred (assumed in REQ-021 and §7.7; not explicitly confirmed).
@@ -424,4 +455,8 @@ Technology and implementation topics raised during discovery, for `/architecture
 - Where files and viewer live for tablet or remote access (possibly a VPS).
 - An AI built into the toolkit.
 - How the viewer reuses or embeds ReqViewer for the Requirements tree (D36).
+- Register outline file: name, layout and format of rows, indents, columns and tag values (D45).
+- How the viewer writes its edits safely while agents may edit the same files (D44).
+- Where a requirement written in the viewer is stored and how its ID is given (D47; depends on the levels question).
+- Exact field names for the requirement type and the register row kind (D46), and the effect on the ReqViewer format.
 - Sprint file layout; how forecast sprints are computed by the engine (D33).

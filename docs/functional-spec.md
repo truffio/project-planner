@@ -2,7 +2,7 @@
 
 Version: 2.0 draft  
 Date: 2026-12-03  
-Status: Problem discovery closed on 2026-12-03; UI first cut agreed the same day. Decisions D16–D38 are in [`decisions.md`](decisions.md). This document describes intended functionality only; it does not choose technologies (see the *Parked for later* list in `decisions.md`).
+Status: Problem discovery closed on 2026-12-03; UI first cut agreed the same day. Decisions D16–D38 are in [`decisions.md`](decisions.md). Amended 2026-12-05 for the requirements register and viewer edits (D44–D46, F-08). This document describes intended functionality only; it does not choose technologies (see the *Parked for later* list in `decisions.md`).
 
 Supersedes: [`Project_Planner_Functional_Specification.md`](../Project_Planner_Functional_Specification.md) v1.4 (desktop Tkinter / SQLite). Where the two conflict, this document applies (D20). The v1.4 calculation rules are carried over in Section 7 (D22).
 
@@ -84,10 +84,19 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 | A file does not follow the format | The entry is left out or defaulted and everything else is still shown; the viewer says which items were not used and why; validation reports every problem with file, item and field. *Amended: see D35.* |
 | A task has no estimate, or an effort task has no assignment | The task is flagged with the missing input; the project result is marked incomplete; nothing is invented (REQ-008, REQ-016). |
 | A dependency points to a missing ID, to itself, or forms a cycle | Explicit validation error identifying every node involved (Section 7.4). |
-| A requirement has no task, or a task traces to no requirement | Listed as a missing traceability link (REQ-027). |
+| A requirement has no task, or a task traces to no requirement | Listed as a missing traceability link (REQ-027). *Amended: not a gap and not shown anywhere; requirements are objectives and by default have no tasks. Links between requirements and work come with the traceability redesign (D48).* |
+| The register outline refers to a requirement ID that no longer exists | The row is left out and reported as an item not used; the rest of the register is shown (D35). *Proposed default.* |
+| A file is changed by an agent while the owner edits the register in the viewer | The viewer applies its change to the file as it is now; it never overwrites another author's change. *Proposed default.* |
 | Two agents change the same item on different branches | Resolved by Git when merging; the toolkit reads whatever results. |
 | The owner switches branch | The viewer shows the newly checked-out files and recomputes. |
 | A person is over-allocated | Loading above 100% is shown and flagged; nothing is levelled automatically (D25). |
+
+### 5.3 Organizing the requirements register *(added, D45)*
+
+1. An agent extracts 120 requirements from an RFP into the requirement files. The owner opens the Requirements view: all 120 appear flat, unindented, in file order.
+2. The owner adds the titles "Commercial", "Project" and "Technical", selects the fifteen commercial requirements and indents them under "Commercial", and so on. Each change is saved to the outline file at once; the Git diff shows small changes to that file only.
+3. The owner adds a column "Origin" and tags rows "RFT" or "Design", directly in the view or by asking an agent.
+4. Later an agent adds five requirements. They appear at the bottom, unindented, until the owner moves them.
 
 ## 6. Toolkit requirements
 
@@ -127,16 +136,26 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 - REQ-021: Provide resource allocation, loading and overload charts.
 - REQ-022: Provide cost, task detail and requirements traceability views in subsequent releases.
 - REQ-023: Refresh views when the files change, including on branch switch; identify pending or stale calculations.
-- REQ-024: All views are read-only, the sprint board included; editing is done in the files, by hand or through an AI agent (D30).
+- REQ-024: Editing is done mainly in the files, by hand or through an AI agent. The viewer may make small edits where one or two clicks are easier than a conversation, first in the requirements register (F-08); each such edit is written to the one file it concerns. *Amended: see D44 (supersedes D30).*
 - REQ-030: The viewer runs locally on the owner's PC in a web browser, reading the folder it is started on (D18). *Added.*
 - REQ-031: The viewer shows which branch and folder it is displaying, and which items could not be used. *Added.*
 - REQ-035: The screens, navigation and controls follow the agreed UI first cut ([`ui/ui-proposal.md`](ui/ui-proposal.md), D29). *Added.*
 
 ### F-05 — Traceability and deliverables
 
-- REQ-025: Link features, project requirements and tasks using stable IDs.
+- REQ-025: Link features, project requirements and tasks using stable IDs. *Amended: the links are kept in a separate traceability file, many to many by ID; neither requirements nor tasks hold links (D49).*
 - REQ-026: Support task deliverables and milestone links.
-- REQ-027: Display traceability and identify missing links, in a Requirements tree view (needs → requirements → WBS tasks), not in the WBS or Gantt. Requirements use the ReqViewer Markdown format. *Amended: see D36.*
+- REQ-027: Display traceability and identify missing links, in a Requirements tree view (needs → requirements → WBS tasks), not in the WBS or Gantt. Requirements use the ReqViewer Markdown format. *Amended: see D36.* *Amended: the Requirements view becomes the requirements register (F-08, D45); how traceability is shown and recorded is being redesigned by the owner and is outside the register work. Requirements are objectives with no tasks by default: no tasks are shown under them and no "no task" flag or count appears anywhere (D48).*
+
+### F-08 — Requirements register *(added, D44–D46)*
+
+- REQ-042: Show project requirements as a register: an outline whose rows are requirements, titles or free-text entries.
+- REQ-043: Let the owner arrange the outline by hand: add, rename and delete titles and free-text rows, move rows, and indent or outdent one or several selected rows, in the viewer, through an agent or in the files. Indentation is layout only and never changes a requirement's links (D45).
+- REQ-044: Keep the outline apart from the requirement records, which it refers to by ID. A requirement not yet in the outline is shown at the bottom, unindented, in file order, until it is moved.
+- REQ-045: Let the owner declare any number of register columns and give each row (requirement, title or text) a free-text tag value per column, in the viewer, through an agent or in the files. Tags are shown only; filtering and sorting by tag come later.
+- REQ-047: Let the owner write a new requirement and change an existing one directly in the register, besides having an agent do it; such small edits are a convenience, the toolkit stays AI-first (D47).
+- REQ-048: A requirement appears at most once in the outline; grouping it in several ways is done with tag columns (D45).
+- REQ-046: Name a requirement's own type plainly as its requirement type, distinct from the kind of a register row (requirement, title, text) (D46).
 
 ### F-07 — Sprint planning *(added, D31–D34)*
 
@@ -160,7 +179,7 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 1. M1: First version of the file format and validation; engine adapter; automatic recomputation; read-only viewer with synchronized WBS and Gantt. *Amended: planning skills removed, see D24.*
 2. M2: Resource loading and overload views, team loading; staffing needs distinct from assignments; sprint planning (F-07).
 3. M3: Costs, task details, deliverables and traceability views.
-4. Later: planning skills (D24); resource leveling with a before/after review workflow (D25); progress tracking and Kanban (D26); browser editing with validated write-back; an AI built into the toolkit; tablet and remote access (D18); additional resource types; a human team.
+4. Later: planning skills (D24); resource leveling with a before/after review workflow (D25); progress tracking and Kanban (D26); broader browser editing with validated write-back (small register edits come first, D44); undo in the viewer (D47); filtering and sorting the register by tag (D45); an AI built into the toolkit; tablet and remote access (D18); additional resource types; a human team.
 
 ## 7. Calculation rules
 
@@ -279,7 +298,7 @@ Retired: A07, A08, A19 (leveling, deferred by D25); A09–A12 (CSV replacement i
 | B05 | Tasks without estimates or staffing | Each missing input flagged; completion date marked incomplete |
 | B06 | A proposed estimate and a source-derived value | The viewer distinguishes them and shows the source reference |
 | B07 | Task selected in the WBS | Same task highlighted in the Gantt and other visible views |
-| B08 | Requirement with no task; task with no requirement | Both listed as missing traceability links |
+| B08 | Requirement with no task; task with no requirement | Both listed as missing traceability links. *Superseded by D48: neither is a gap or shown anywhere.* |
 | B09 | Staffing need without named assignment | Shown as a need, distinct from assignments; not counted as a named person's loading |
 | B11 | A sprint holds 26.5 pd for 24 pd capacity | Sprint flagged over capacity on the board and in the Gantt |
 | B12 | 274 pd of backlog, capacities 24 and 16 pd per sprint | Sprints needed and series end shown; dependent phases move when the backlog grows |

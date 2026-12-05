@@ -114,14 +114,17 @@ cd e2e && npm ci && npm run e2e          # browser user-story tests
 The agreed direction is spec v2.0 ([`docs/functional-spec.md`](docs/functional-spec.md)); the
 older desktop design (SQLite, CSV, Tkinter; spec v1.4) is superseded, and only its scheduling
 engine is kept ([`docs/engine.md`](docs/engine.md)). Work is tracked as user-level features in
-five epics: [#2 write a plan as files](https://github.com/truffio/project-planner/issues/2),
+six epics: [#2 write a plan as files](https://github.com/truffio/project-planner/issues/2),
 [#7 shape the work](https://github.com/truffio/project-planner/issues/7),
 [#14 calculate the plan](https://github.com/truffio/project-planner/issues/14),
 [#20 view the plan](https://github.com/truffio/project-planner/issues/20) and
-[#36 plan technical work in sprints](https://github.com/truffio/project-planner/issues/36), in
+[#36 plan technical work in sprints](https://github.com/truffio/project-planner/issues/36) and
+[#158 organize project requirements in a register](https://github.com/truffio/project-planner/issues/158), in
 milestones [M1](https://github.com/truffio/project-planner/milestone/1) (files, validation,
 schedule, WBS + Gantt viewer), [M2](https://github.com/truffio/project-planner/milestone/2)
 (staffing, loading, structures, sprints) and [M3](https://github.com/truffio/project-planner/milestone/3)
-(cost, deliverables, requirements tree). All issues:
+(cost, deliverables, requirements tree) and [M4](https://github.com/truffio/project-planner/milestone/4)
+(requirements register, small edits in the viewer, requirements and tasks without links; decisions
+D44–D49 in [`docs/decisions.md`](docs/decisions.md)). All issues:
 <https://github.com/truffio/project-planner/issues>. Deferred: planning skills (D24), resource
 leveling (D25), progress tracking (D26), tablet and remote viewing (D18).

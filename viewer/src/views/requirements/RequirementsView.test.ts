@@ -5,6 +5,7 @@ import { example, mountWithContext, startedContext } from '@/app/testing'
 import { registry } from '@/app/registry'
 import type { Snapshot } from '@/contract/snapshot'
 import RequirementsView from './RequirementsView.vue'
+import EditableRegister from './EditableRegister.vue'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -27,7 +28,7 @@ const row = (m: Mounted, key: string) => m.wrapper.get(`[data-testid=register-ro
 
 describe('registration', () => {
   it('registers the requirements view', () => {
-    expect(registry.view('requirements')).toBe(RequirementsView)
+    expect(registry.view('requirements')).toBe(EditableRegister)
   })
 })
 

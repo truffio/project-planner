@@ -1,4 +1,7 @@
 import { defineContribution } from '@/app/registry'
-import RequirementsView from './RequirementsView.vue'
+import EditableRegister from './EditableRegister.vue'
+import { installParts } from './parts'
 
-export default defineContribution({ views: { requirements: RequirementsView } })
+installParts()
+
+export default defineContribution({ views: { requirements: EditableRegister } })

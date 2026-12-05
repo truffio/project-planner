@@ -9,6 +9,7 @@
 //   teamMeasure      'fte' | 'percent': Team loading measure (T13)
 //   teamIncludeNamed boolean: Team loading counts named people (T13)
 //   teamIncludeNeeds boolean: Team loading counts unnamed staffing needs (T13)
+//   organizerGrouping string[][]: Organizer grouping levels, each an ordered list of tags (#157)
 import { computed, reactive, ref, type Ref } from 'vue'
 
 export const PREFS_STORAGE_KEY = 'project-planner.viewer.prefs.v1'

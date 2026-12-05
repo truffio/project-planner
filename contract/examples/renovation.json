@@ -1430,6 +1430,7 @@
     ],
     "source": "brief.md §1",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/needs.md",
     "tasks": [],
     "uncovered": false
@@ -1448,6 +1449,7 @@
     ],
     "source": "N-001 · brief.md §1",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L0.md",
     "tasks": [
      "T-SURVEY",
@@ -1466,6 +1468,7 @@
     "children": [],
     "source": "brief.md §2",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [
      "T-CARPENTRY",
@@ -1484,6 +1487,7 @@
     "children": [],
     "source": "brief.md §2",
     "status": "Draft",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [],
     "uncovered": true
@@ -1499,6 +1503,7 @@
     ],
     "source": "brief.md §3",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/needs.md",
     "tasks": [],
     "uncovered": false
@@ -1517,6 +1522,7 @@
     ],
     "source": "N-002 · brief.md §3",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L0.md",
     "tasks": [],
     "uncovered": false
@@ -1532,6 +1538,7 @@
     "children": [],
     "source": "N-002 · brief.md §3.2",
     "status": "Draft",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [
      "T-REWIRE"
@@ -1549,6 +1556,7 @@
     "children": [],
     "source": null,
     "status": "Draft",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [
      "T-REWIRE"
@@ -1571,6 +1579,7 @@
     ],
     "source": "brief.md §5",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/needs.md",
     "tasks": [],
     "uncovered": false
@@ -1586,6 +1595,7 @@
     "children": [],
     "source": "N-003 · brief.md §5",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [
      "T-CATALOGUE"

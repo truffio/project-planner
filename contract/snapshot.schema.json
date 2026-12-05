@@ -1507,7 +1507,8 @@
         "status",
         "file",
         "tasks",
-        "uncovered"
+        "uncovered",
+        "tags"
       ],
       "properties": {
         "id": {
@@ -1551,6 +1552,13 @@
             "string",
             "null"
           ]
+        },
+        "tags": {
+          "description": "Tags as written in the record's `Tags:` field (comma-separated), in written order; empty when none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "file": {
           "type": "string"

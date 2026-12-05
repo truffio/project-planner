@@ -599,6 +599,9 @@ class Requirement(TypedDict):
     # Source as written, e.g. 'N-002 · brief.md §3.2'.
     source: str | None
     status: str | None
+    # Tags as written in the record's `Tags:` field (comma-separated), in written order; empty when
+    # none.
+    tags: list[str]
     file: str
     provenance: NotRequired[Provenance]
     # Row ids of the WBS tasks implementing it directly.

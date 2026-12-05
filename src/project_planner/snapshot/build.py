@@ -693,6 +693,11 @@ def _need_summaries(ctx: Context) -> list[NeedSummary]:
 # --------------------------------------------------------- requirements, deliverables
 
 
+def _tags(text: str) -> list[str]:
+    """``Tags: RFT, Project`` → ``["RFT", "Project"]``, trimmed, without empties or repeats."""
+    return list(dict.fromkeys(t.strip() for t in text.split(",") if t.strip()))
+
+
 def _requirements(ctx: Context) -> Requirements:
     links = ctx.links.requirements
     records: list[Requirement] = []
@@ -707,6 +712,7 @@ def _requirements(ctx: Context) -> Requirements:
             "children": list(node.children),
             "source": node.source,
             "status": rec.status,
+            "tags": _tags(rec.fields.get("Tags", "")),
             "file": rec.location.file,
             "tasks": [t for t in node.tasks if t in ctx.row_ids],
             "uncovered": node.uncovered,

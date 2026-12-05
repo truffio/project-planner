@@ -462,6 +462,11 @@ export interface Requirement {
   /** Source as written, e.g. 'N-002 · brief.md §3.2'. */
   source: string | null;
   status: string | null;
+  /**
+   * Tags as written in the record's `Tags:` field (comma-separated), in written order; empty when
+   * none.
+   */
+  tags: string[];
   file: string;
   provenance?: Provenance;
   /** Row ids of the WBS tasks implementing it directly. */

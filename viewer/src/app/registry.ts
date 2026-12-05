@@ -8,6 +8,7 @@
 //   src/states/<name>/index.ts       states / overlays: empty folder, details panel    (T12)
 //   src/views/loading/index.ts       views:    loading-person, team-loading            (T13)
 //   src/views/requirements/index.ts  views:    requirements                            (T14)
+//   src/views/organizer/index.ts     views:    organizer                               (#157)
 //   src/views/sprints/index.ts       views:    sprint-board                            (T15)
 //
 //   // src/views/main/index.ts

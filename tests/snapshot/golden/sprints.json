@@ -2023,6 +2023,7 @@
     "children": [],
     "source": "rfp.md §4",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L0.md",
     "tasks": [
      "T-INTEGRATION"
@@ -2042,6 +2043,7 @@
     "children": [],
     "source": null,
     "status": "Draft",
+    "tags": [],
     "file": "requirements/L0.md",
     "tasks": [
      "T-ACCEPT"

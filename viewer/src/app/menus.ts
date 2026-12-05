@@ -75,6 +75,7 @@ export const MENUS: Menu[] = [
       viewEntry('team-loading', 5),
       viewEntry('requirements', 6),
       viewEntry('sprint-board', 7),
+      viewEntry('organizer', 8),
       { id: 'columns', label: 'Columns…', command: 'columns.open', enabled: caps('columns'), separatorBefore: true },
       {
         id: 'zoom-in',

@@ -1547,6 +1547,7 @@
     ],
     "source": "brief.md §2",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L0.md",
     "tasks": [],
     "uncovered": false,
@@ -1566,6 +1567,7 @@
     "children": [],
     "source": "brief.md §2",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [
      "T-REWIRE",
@@ -1588,6 +1590,7 @@
     "children": [],
     "source": null,
     "status": "Draft",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [
      "T-REWIRE"
@@ -1610,6 +1613,7 @@
     ],
     "source": "brief.md §2",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L0.md",
     "tasks": [],
     "uncovered": false,
@@ -1629,6 +1633,7 @@
     "children": [],
     "source": "brief.md §2",
     "status": "Approved",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [
      "T-PLUMB"
@@ -1651,6 +1656,7 @@
     "children": [],
     "source": "brief.md §2",
     "status": "Draft",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [],
     "uncovered": true,
@@ -1670,6 +1676,7 @@
     ],
     "source": null,
     "status": "Draft",
+    "tags": [],
     "file": "requirements/L0.md",
     "tasks": [],
     "uncovered": false,
@@ -1689,6 +1696,7 @@
     "children": [],
     "source": null,
     "status": "Draft",
+    "tags": [],
     "file": "requirements/L1.md",
     "tasks": [
      "T-PAINT"
@@ -1708,6 +1716,7 @@
     "children": [],
     "source": null,
     "status": "Open",
+    "tags": [],
     "file": "requirements/L0.md",
     "tasks": [],
     "uncovered": false,

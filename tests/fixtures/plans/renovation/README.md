@@ -1,15 +1,17 @@
 # renovation — the format guide's complete example
 
 The worked example of `docs/format/guide.md` (TO #44: accepted without any problem). Used by most
-viewer and acceptance procedures. Multi-file layout:
+viewer and acceptance procedures. Format **0.2** (D53): requirements in `requirements.yaml`, their
+arrangement in `register.yaml`, no links on tasks (D49). The same plan in the old layout is the
+`legacy-requirements` fixture. Multi-file layout:
 
 ```
 plan.yaml                 project, calendar (holiday + exception), people, structures, deliverables
 wbs/10-preparation.yaml   G-PREP
 wbs/20-works.yaml         G-WORKS
 wbs/30-finishing.yaml     G-FINISH
-requirements/L0.md        3 features + 1 assumption (ReqViewer format)
-requirements/L1.md        5 requirements (ReqViewer format)
+requirements.yaml         3 features + 1 assumption (level L0), 5 requirements (level L1)
+register.yaml             9 rows: each L0 record with its L1 requirements indented below it
 brief.md                  the cited project definition (not a plan file)
 ```
 
@@ -51,11 +53,17 @@ skips the holiday 04-05.
   inherited from groups: G-PREP → Permits, G-WORKS → Site works.
 - Deliverables: D-PERMIT (T-PERMIT-APP, T-PERMIT-WAIT; milestone M-PERMIT, 2027-03-25 16:00),
   D-ELEC-CERT (T-REWIRE, T-INSPECT; milestone M-HANDOVER, 2027-04-28 16:00).
-- Requirements: L0-REN-001…003 (features), L0-ASM-001 (assumption), L1-ELEC-001, L1-ELEC-002,
-  L1-BATH-001, L1-HEAT-001, L1-FIN-001.
-  - T-REWIRE links two requirements (L1-ELEC-001, L1-ELEC-002); T-INSPECT → L1-ELEC-001;
-    T-PLUMB → L1-BATH-001; T-PAINT → L1-FIN-001.
-  - **L1-HEAT-001 has no task** (coverage gap). L1-ELEC-001 cites `brief.md §2`.
-    L1-FIN-001 is vaguely worded ("look nice and bright"): accepted, no quality warning.
-  - Tasks with no requirement (informational only): T-SURVEY, T-PERMIT-APP, **T-PERMIT-WAIT**
-    ("Permit approval wait": no people, no requirement, never flagged), T-DEMO, T-PLASTER, T-CLEAN.
+- Requirements (`requirements.yaml`, 9 records in this order): L0-REN-001…003 (level L0,
+  requirement type Feature), L0-ASM-001 (`kind: assumption`, L0, other field `affects`),
+  L1-ELEC-001, L1-ELEC-002, L1-BATH-001, L1-HEAT-001, L1-FIN-001 (level L1, Functional).
+  - Provenance: source `brief.md §2` (L0-REN-001, L0-REN-002, L1-ELEC-001, L1-HEAT-001),
+    proposed (L0-REN-003, L1-ELEC-002, L1-FIN-001 by requirements-agent; L0-ASM-001 by
+    survey-agent), confirmed (L1-BATH-001 by owner, ref `brief.md §2`).
+  - L1-ELEC-001's statement is a folded block (`>-`) over two lines. L1-FIN-001 is vaguely
+    worded ("look nice and bright"): accepted, no quality warning.
+  - Requirements are objectives: no task names a requirement and nothing is counted as
+    covered or uncovered (D48, D49).
+- Register (`register.yaml`): no columns, no titles or notes, no retired IDs. Rows in display
+  order (indent): L0-REN-001 (0), L1-ELEC-001 (1), L1-ELEC-002 (1), L0-REN-002 (0),
+  L1-BATH-001 (1), L1-HEAT-001 (1), L0-REN-003 (0), L1-FIN-001 (1), L0-ASM-001 (0). Every record
+  is arranged.

@@ -1,1 +1,1 @@
-"""Contract tests of the plan-file format v0.1 (T01): schema, fixtures, model, generator."""
+"""Contract tests of the plan-file format (T01, R01): schema, fixtures, model, IDs, fingerprints."""

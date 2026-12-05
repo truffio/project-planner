@@ -1,0 +1,81 @@
+# Requirements of the house renovation: every requirement and assumption in one list.
+# The level is a field (D50); how they are arranged in View > Requirements is in register.yaml.
+requirements:
+  # Level 0: what the renovation must achieve
+
+  - id: L0-REN-001
+    level: L0
+    requirement_type: Feature
+    statement: The house shall have safe, modern electrics.
+    rationale: The original installation is unsafe and uninsurable.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §2"}
+
+  - id: L0-REN-002
+    level: L0
+    requirement_type: Feature
+    statement: The bathroom shall be renewed.
+    rationale: The pipes leak and the room is cold.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §2"}
+
+  - id: L0-REN-003
+    level: L0
+    requirement_type: Feature
+    statement: The rooms shall be pleasant to live in.
+    rationale: The owners want to move in straight after the works.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}
+
+  - id: L0-ASM-001
+    kind: assumption
+    level: L0
+    statement: The load-bearing walls need no reinforcement.
+    rationale: Nothing in the brief mentions structural damage; the survey will tell.
+    status: Open
+    provenance: {kind: proposed, by: survey-agent}
+    affects: L0-REN-002
+
+  # Level 1: requirements per trade
+
+  - id: L1-ELEC-001
+    level: L1
+    requirement_type: Functional
+    statement: >-
+      All the wiring shall be replaced with an installation that passes the
+      electrical inspection.
+    rationale: The old wiring cannot be certified.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §2"}
+
+  - id: L1-ELEC-002
+    level: L1
+    requirement_type: Functional
+    statement: Each room shall have at least four double sockets.
+    rationale: Modern use; the old rooms have one socket each.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}
+
+  - id: L1-BATH-001
+    level: L1
+    requirement_type: Functional
+    statement: The bathroom water pipes shall be replaced.
+    rationale: The pipes leak.
+    status: Approved
+    provenance: {kind: confirmed, by: owner, ref: "brief.md §2"}
+
+  - id: L1-HEAT-001
+    level: L1
+    requirement_type: Functional
+    statement: The bathroom shall have underfloor heating.
+    rationale: The room is cold; the brief makes it depend on the budget.
+    status: Draft
+    provenance: {kind: source, ref: "brief.md §2"}
+
+  - id: L1-FIN-001
+    level: L1
+    requirement_type: Functional
+    statement: The rooms shall look nice and bright.
+    rationale: Wording kept as the owner said it.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}

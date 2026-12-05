@@ -40,6 +40,12 @@ from project_planner.planfiles.model import (
     ProblemCode,
     Provenance,
     ProvenanceKind,
+    RecordKind,
+    Register,
+    RegisterColumn,
+    RegisterRow,
+    RegisterRowKind,
+    Requirement,
     RequirementKind,
     RequirementRecord,
     SourceLocation,
@@ -159,6 +165,18 @@ def test_problem_codes_are_their_names():
     assert {"DUPLICATE_ID", "UNKNOWN_REF", "NEGATIVE_VALUE", "BAD_UNIT"} <= set(ProblemCode)
 
 
+def test_problem_codes_of_the_requirements_layout():
+    """Codes of format 0.2 (reference section 10), as named by the snapshot contract (R02)."""
+    assert {
+        "FORMAT_OLDER",
+        "REQ_LEGACY_LEVEL_FILES",
+        "REQ_TYPE_RENAMED",
+        "LINK_NOT_USED",
+        "REGISTER_UNKNOWN_ID",
+        "DUPLICATE_ENTRY",
+    } <= set(ProblemCode)
+
+
 # --------------------------------------------------------------------------- Provenance
 
 
@@ -188,8 +206,11 @@ def test_dependency_and_sprint_ids():
 
 
 def test_format_constants():
-    assert m.FORMAT_VERSION == "0.1"
-    assert m.FORMAT_VERSION in m.SUPPORTED_FORMAT_VERSIONS
+    assert m.FORMAT_VERSION == "0.2"
+    assert m.SUPPORTED_FORMAT_VERSIONS == ("0.1", "0.2")
+    assert m.SUPPORTED_FORMAT_VERSIONS[-1] == m.FORMAT_VERSION
+    assert m.OLDER_FORMAT_VERSIONS == ("0.1",)
+    assert (m.REQUIREMENTS_FILE, m.REGISTER_FILE) == ("requirements.yaml", "register.yaml")
     assert (m.PLAN_FILE, m.WBS_DIR, m.BACKLOG_FILE, m.SPRINTS_FILE, m.REQUIREMENTS_DIR) == (
         "plan.yaml",
         "wbs",
@@ -486,3 +507,165 @@ def test_loaded_plan_to_dict_is_json():
     assert back["backlog"][2]["estimate"] == "3d" and back["backlog"][2]["estimate_text"] == "3pd"
     assert back["problems"][0]["fallback"] == "default used"
     assert _plan().to_dict() == d  # deterministic
+
+
+# --------------------------------------------------------------------------- requirements (0.2)
+
+REQ_LOC = SourceLocation("requirements.yaml", 8)
+
+
+def _req(rid: str = "PRJ-004", line: int = 8, **changes: object) -> Requirement:
+    return Requirement(rid, SourceLocation("requirements.yaml", line), "Phase A ...", **changes)  # type: ignore[arg-type]
+
+
+def test_requirement_record():
+    rec = Requirement(
+        "PRJ-004",
+        REQ_LOC,
+        "Phase A shall be complete within six weeks of contract award.",
+        level="L0",
+        requirement_type="Constraint",
+        status="Approved",
+        provenance=SOURCE,
+        other_fields={"verification": "Inspection"},
+        last_line=13,
+        fingerprint="3f2a9c0d1b7e",
+    )
+    assert rec.kind is RecordKind.REQUIREMENT and not rec.is_assumption
+    assert rec.rationale is None
+    assert isinstance(rec.other_fields, ReadOnlyMap)
+    assert _req(kind="assumption").kind is RecordKind.ASSUMPTION
+    assert _req(kind="assumption").is_assumption
+    d = json.loads(json.dumps(rec.to_dict(), ensure_ascii=False))
+    assert list(d) == [f.name for f in dataclasses.fields(Requirement)]
+    assert d["kind"] == "requirement" and d["location"] == {"file": "requirements.yaml", "line": 8}
+    assert d["provenance"]["ref"] == "brief.md §4"
+    assert d["other_fields"] == {"verification": "Inspection"}
+    assert rec == dataclasses.replace(rec)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"kind": "title"},
+        {"last_line": 7},
+        {"last_line": 0},
+        {"last_line": True},
+        {"provenance": {"kind": "proposed"}},
+        {"statement": None},
+    ],
+)
+def test_requirement_record_rejects(changes: dict[str, object]):
+    with pytest.raises((TypeError, ValueError)):
+        _req(**changes)
+
+
+def test_register_rows_and_columns():
+    loc = SourceLocation("register.yaml", 9)
+    title = RegisterRow("title", text="Commercial", tags={"origin": "RFT"}, index=0, location=loc)
+    assert title.kind is RegisterRowKind.TITLE and title.arranged
+    assert isinstance(title.tags, ReadOnlyMap)
+    row = RegisterRow(RegisterRowKind.REQ, 1, req_id="COM-001", index=1, location=loc, last_line=9)
+    assert row.to_dict() == {
+        "kind": "req",
+        "indent": 1,
+        "req_id": "COM-001",
+        "text": None,
+        "tags": {},
+        "index": 1,
+        "location": {"file": "register.yaml", "line": 9},
+        "last_line": 9,
+        "fingerprint": None,
+        "arranged": True,
+    }
+    unarranged = RegisterRow(RegisterRowKind.REQ, req_id="TEC-031")
+    assert not unarranged.arranged and unarranged.to_dict()["arranged"] is False
+    column = RegisterColumn("origin", "Origin", SourceLocation("register.yaml", 4))
+    assert column.to_dict() == {
+        "id": "origin",
+        "name": "Origin",
+        "location": {"file": "register.yaml", "line": 4},
+    }
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"kind": "req"},
+        {"kind": "req", "req_id": "X", "text": "t"},
+        {"kind": "title"},
+        {"kind": "note", "text": "n", "req_id": "X"},
+        {"kind": "level", "text": "t"},
+        {"kind": "title", "text": "t", "indent": -1},
+        {"kind": "title", "text": "t", "indent": True},
+        {"kind": "title", "text": "t", "indent": 1.0},
+        {"kind": "title", "text": "t", "index": -1},
+        {"kind": "title", "text": "t", "index": False},
+        {
+            "kind": "title",
+            "text": "t",
+            "index": 0,
+            "location": SourceLocation("register.yaml", 9),
+            "last_line": 8,
+        },
+    ],
+)
+def test_register_row_rejects(kwargs: dict[str, object]):
+    with pytest.raises((TypeError, ValueError)):
+        RegisterRow(**kwargs)  # type: ignore[arg-type]
+
+
+def test_register():
+    cols = [RegisterColumn("origin", "Origin", SourceLocation("register.yaml", 4))]
+    rows = [
+        RegisterRow("title", text="Project", index=0),
+        RegisterRow("req", 1, req_id="PRJ-004", index=2),
+    ]
+    reg = Register("register.yaml", cols, rows, ["PRJ-010"])  # type: ignore[arg-type]
+    assert isinstance(reg.rows, tuple) and reg.retired_ids == ("PRJ-010",)
+    assert reg.column("origin") is cols[0] and reg.column("category") is None
+    assert reg.arranged_ids == frozenset({"PRJ-004"})
+    assert Register().to_dict() == {"file": None, "columns": [], "rows": [], "retired_ids": []}
+    with pytest.raises(ValueError):
+        Register(rows=(RegisterRow("req", req_id="TEC-031"),))
+
+
+def test_loaded_plan_register_rows_show_unarranged_records_last():
+    records = (_req("COM-001", 8), _req("TEC-031", 20), _req("PRJ-004", 14), _req("TEC-032", 26))
+    reg = Register(
+        "register.yaml",
+        rows=(
+            RegisterRow("title", text="Project", index=0),
+            RegisterRow("req", 1, req_id="PRJ-004", index=1),
+            RegisterRow("note", 1, text="later", index=3),
+            RegisterRow("req", 0, req_id="COM-001", index=4),
+        ),
+    )
+    plan = _plan(requirement_records=records, register=reg)
+    rows = plan.register_rows()
+    assert [(r.kind.value, r.req_id or r.text, r.index) for r in rows] == [
+        ("title", "Project", 0),
+        ("req", "PRJ-004", 1),
+        ("note", "later", 3),
+        ("req", "COM-001", 4),
+        ("req", "TEC-031", None),
+        ("req", "TEC-032", None),
+    ]
+    assert all(r.indent == 0 and not r.tags and r.fingerprint is None for r in rows[4:])
+    assert plan.requirement_record("PRJ-004") is records[2]
+    assert plan.requirement_record("PRJ-010") is None
+    assert plan.location_of("TEC-031") == SourceLocation("requirements.yaml", 20)
+    # Without register.yaml every record is unarranged, in file order.
+    bare = _plan(requirement_records=records)
+    assert [r.req_id for r in bare.register_rows()] == ["COM-001", "TEC-031", "PRJ-004", "TEC-032"]
+    assert _plan().register_rows() == ()
+
+
+def test_loaded_plan_requirement_fields_are_checked_and_serialised():
+    with pytest.raises(TypeError):
+        _plan(register={"rows": []})
+    plan = _plan(requirement_records=[_req()])
+    assert isinstance(plan.requirement_records, tuple)
+    back = json.loads(json.dumps(plan.to_dict(), ensure_ascii=False))
+    assert back["requirement_records"][0]["id"] == "PRJ-004"
+    assert back["register"] == {"file": None, "columns": [], "rows": [], "retired_ids": []}

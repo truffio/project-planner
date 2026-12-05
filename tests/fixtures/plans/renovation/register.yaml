@@ -1,0 +1,12 @@
+# The register: how the records of requirements.yaml are shown in View > Requirements.
+# One row per line, in display order. Indentation is layout only: it links nothing (D45).
+rows:
+  - {req: L0-REN-001}
+  - {req: L1-ELEC-001, indent: 1}
+  - {req: L1-ELEC-002, indent: 1}
+  - {req: L0-REN-002}
+  - {req: L1-BATH-001, indent: 1}
+  - {req: L1-HEAT-001, indent: 1}
+  - {req: L0-REN-003}
+  - {req: L1-FIN-001, indent: 1}
+  - {req: L0-ASM-001}

@@ -1,6 +1,6 @@
 # Booking platform: a WBS with a sprint series of two parallel tracks, a 274 pd backlog
 # (backlog.yaml) and the series itself (sprints.yaml).
-format: "0.1"
+format: "0.2"
 project:
   id: BOOK
   name: Booking platform

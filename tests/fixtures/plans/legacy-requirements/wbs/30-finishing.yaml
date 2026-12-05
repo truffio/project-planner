@@ -1,0 +1,41 @@
+id: G-FINISH
+name: Finishing
+items:
+  - id: T-PAINT
+    name: Painting
+    effort: 6d
+    people:
+      - {person: P-EVA, percent: 100}
+      - {person: P-CARA, percent: 50}
+    after: [T-PLASTER]
+    requirements: [L1-FIN-001]
+    structure: {technical: Finishes, contractual: Lot 3}
+    provenance:
+      effort: {kind: proposed, by: estimator-agent}
+      people: {kind: confirmed, by: owner}
+
+  - id: T-INSPECT
+    name: Electrical inspection
+    duration: 4h
+    people: [P-DAN]
+    after:
+      - {item: T-REWIRE, lag: 2d, provenance: {kind: source, ref: "brief.md §5", quote: "the inspector needs two working days' notice"}}
+    requirements: [L1-ELEC-001]
+    structure: {technical: Electrical, management: Handover}
+    provenance:
+      duration: {kind: source, ref: "brief.md §5", quote: "the inspection takes half a day"}
+
+  - id: T-CLEAN
+    name: Final cleaning
+    duration: 1d
+    people: [P-CARA]
+    after: [T-PAINT]
+    structure: {management: Handover}
+    provenance:
+      duration: {kind: proposed, by: estimator-agent}
+
+  - id: M-HANDOVER
+    name: Handover
+    type: milestone
+    after: [T-CLEAN, T-INSPECT]
+    structure: {management: Handover}

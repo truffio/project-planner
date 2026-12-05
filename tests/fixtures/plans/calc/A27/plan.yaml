@@ -1,6 +1,6 @@
 # A27: an impossible calendar (25 hours a day, no working weekday). Both are reported,
 # the defaults are used, and the plan is still shown.
-format: "0.1"
+format: "0.2"
 project: {id: A27, name: "A27 impossible calendar", start: 2026-10-05}
 calendar:
   hours_per_day: 25

@@ -106,7 +106,7 @@ def write_plan(
 ) -> Path:
     """Write a small ``plan.yaml`` (a snippet plan) into ``folder`` and return the folder."""
     plan: dict[str, Any] = {
-        "format": "0.1",
+        "format": "0.2",
         "project": {
             "id": "SNIP",
             "name": "Snippet",

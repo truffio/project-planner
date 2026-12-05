@@ -1,5 +1,5 @@
 # A17: nested groups; group and project costs sum their leaf tasks once; milestones cost nothing.
-format: "0.1"
+format: "0.2"
 project: {id: A17, name: "A17 nested costs", start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

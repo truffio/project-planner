@@ -99,7 +99,7 @@ def test_authorship_makes_no_difference(style: str, tmp_path: Path) -> None:
     assert a["loading"] == b["loading"] and a["team"] == b["team"]
     assert a["gaps"] == b["gaps"] == []
     # Only meta may differ, and only by where the folder is, when it was built, and who changed it.
-    assert a["meta"]["plan_format"] == b["meta"]["plan_format"] == "0.1"
+    assert a["meta"]["plan_format"] == b["meta"]["plan_format"] == "0.2"
     assert a["meta"]["state"] == b["meta"]["state"] == "ready"
 
 
@@ -177,9 +177,10 @@ def test_rename_and_move_keep_identity(tmp_path: Path) -> None:
     after = build(folder)
     assert check(folder) == []
     new = row(after, "T-REWIRE")
-    # Identity: ID, name as renamed, requirement links, structure tags, deliverable links.
+    # Identity: ID, name as renamed, deliverable links. Tasks link no requirements in
+    # format 0.2 (D49).
     assert new["id"] == "T-REWIRE" and new["name"] == "Rewire all circuits"
-    assert new["requirements"] == old["requirements"] == ["L1-ELEC-001", "L1-ELEC-002"]
+    assert "requirements" not in new and "requirements" not in old
     assert new["deliverables"] == old["deliverables"] == ["D-ELEC-CERT"]
     assert new["inputs"] == old["inputs"]
     # Dependencies are the same entries, both directions.
@@ -190,10 +191,9 @@ def test_rename_and_move_keep_identity(tmp_path: Path) -> None:
     }
     assert deps_after == deps_before
     assert dependency(after, "T-REWIRE", "T-INSPECT")["lag"] == {"value": "2", "unit": "d"}
-    # The requirements tree still points at the same task.
-    for rec in after["requirements"]["records"]:
-        if rec["id"] in ("L1-ELEC-001", "L1-ELEC-002"):
-            assert "T-REWIRE" in rec["tasks"]
+    # Requirements and the register do not depend on where a task is (no task links, D48).
+    assert after["requirements"] == before["requirements"]
+    assert after.get("register") == before.get("register")
     # Only the displayed WBS number (and the placement it follows from) changed.
     assert new["wbs"] == "3.1" and new["parent"] == "G-FINISH" and old["parent"] == "G-WORKS"
     assert new["wbs"] != old["wbs"]
@@ -250,4 +250,4 @@ def test_git_merge_and_diff(tmp_path: Path) -> None:
         text = raw.decode("utf-8")
         assert b"\x00" not in raw and "\t" not in text
         assert len(text.splitlines()) >= 5 and max(len(ln) for ln in text.splitlines()) < 200
-    assert read_yaml(repo / "plan.yaml")["format"] == "0.1"
+    assert read_yaml(repo / "plan.yaml")["format"] == "0.2"

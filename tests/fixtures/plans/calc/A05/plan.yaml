@@ -1,6 +1,6 @@
 # A05: each dependency type with +2d and -1d lags, plus a lead that would start before the project.
 # P0 (2d) -> P (2d) puts P on Wed 7 - Thu 8 October 2026; every S-* task (1d) depends on P.
-format: "0.1"
+format: "0.2"
 project: {id: A05, name: "A05 dependency types", start: 2026-10-05}
 wbs:
   - {id: P0, name: First predecessor, duration: 2d}

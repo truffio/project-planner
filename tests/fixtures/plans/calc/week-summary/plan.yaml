@@ -1,5 +1,5 @@
 # One week with one 130% day and four 50% days for one person.
-format: "0.1"
+format: "0.2"
 project: {id: WEEK, name: "Week summary", start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

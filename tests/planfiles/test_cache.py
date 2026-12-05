@@ -15,7 +15,14 @@ from .conftest import PLANS
 
 pytestmark = pytest.mark.unit
 
-FILES = ("plan.yaml", "wbs/10-preparation.yaml", "wbs/20-works.yaml", "wbs/30-finishing.yaml")
+FILES = (
+    "plan.yaml",
+    "wbs/10-preparation.yaml",
+    "wbs/20-works.yaml",
+    "wbs/30-finishing.yaml",
+    "requirements.yaml",
+    "register.yaml",
+)
 
 
 def _age(folder: Path, seconds: int = 3600) -> None:

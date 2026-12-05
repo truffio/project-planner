@@ -1,5 +1,5 @@
 # A04: a five-day task crossing a holiday (Thursday 8 October 2026).
-format: "0.1"
+format: "0.2"
 project: {id: A04, name: "A04 holiday", start: 2026-10-05}
 calendar:
   holidays:

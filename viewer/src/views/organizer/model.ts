@@ -1,10 +1,12 @@
 // Organizer view model (experiment, issue #157): group requirements and assumptions by a tree of tags
 // the user builds on screen. Pure functions, tested in model.test.ts.
 //
-// The grouping is a tree of tag groups, nested to any depth (RFT > Commercial, Project, Technical).
-// At each level, every group (in order) holds the items carrying its tag; the items of the parent
-// carrying none of the sibling tags go into "Other". A group without sub-groups lists its items. An
-// item carrying two sibling tags appears under both, marked. A tag appears at most once in the tree.
+// The grouping is a tree of tag groups, nested to any depth, like folders (RFT > Project > Open point).
+// A group holds the items carrying its own tag or the tag of any group nested under it, so a tag lands
+// where the user placed it whatever other tags its items carry. Inside a group, items go to the
+// sub-group of their tag; those carrying only the group's own tag go to "Other". Items carrying no tag
+// of the tree go to a top-level "Other". Empty groups are kept (count 0) so every placement is visible.
+// An item matching two sibling groups appears under both, marked. A tag appears at most once in the tree.
 import type { Requirement } from '@/contract/snapshot'
 
 export interface GroupSpec {
@@ -76,18 +78,31 @@ function items(records: readonly Requirement[], depth: number, path: string, sib
   }))
 }
 
+function subtreeTags(spec: GroupSpec): string[] {
+  return [spec.tag, ...spec.children.flatMap(subtreeTags)]
+}
+
+function carriesAny(r: Requirement, tags: readonly string[]): boolean {
+  return (r.tags ?? []).some((t) => tags.includes(t))
+}
+
 function groups(records: readonly Requirement[], specs: GroupTree, depth: number, path: string): GroupNode[] {
-  const siblings = specs.map((s) => s.tag)
   const out: GroupNode[] = []
   const placed = new Set<string>()
+  const subtree = new Map(specs.map((s) => [s.tag, subtreeTags(s)]))
   for (const spec of specs) {
-    const members = records.filter((r) => (r.tags ?? []).includes(spec.tag))
-    if (!members.length) continue
+    const members = records.filter((r) => carriesAny(r, subtree.get(spec.tag)!))
     members.forEach((r) => placed.add(r.id))
     const key = `${path}/${spec.tag}`
     const children = spec.children.length
       ? groups(members, spec.children, depth + 1, key)
-      : items(members, depth + 1, key, siblings, spec.tag)
+      : members.map((record) => ({
+          kind: 'item' as const,
+          key: `${key}#${record.id}`,
+          depth: depth + 1,
+          record,
+          alsoIn: specs.filter((o) => o.tag !== spec.tag && carriesAny(record, subtree.get(o.tag)!)).map((o) => o.tag),
+        }))
     out.push(node(key, spec.tag, spec.tag, depth, members, children))
   }
   const others = records.filter((r) => !placed.has(r.id))

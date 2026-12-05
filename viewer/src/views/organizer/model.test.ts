@@ -52,6 +52,16 @@ describe('organizer model', () => {
     expect(labels(tech.children)).toEqual(['Safety(1)', `${OTHER}(1)`])
   })
 
+  it('places a tag wherever it is nested, like a folder, and keeps empty groups', () => {
+    const recs = [...RECS, rec('OPEN-001', ['RFT', 'Open point'])]
+    const g: GroupTree = [{ tag: 'RFT', children: [{ tag: 'Commercial', children: [] }, { tag: 'Project', children: [{ tag: 'Open point', children: [] }] }, { tag: 'Technical', children: [] }] }]
+    const rft = buildTree(recs, g)[0] as GroupNode
+    expect(labels(rft.children)).toEqual(['Commercial(1)', 'Project(3)', 'Technical(2)'])
+    const project = rft.children[1] as GroupNode
+    expect(labels(project.children)).toEqual(['Open point(1)', `${OTHER}(2)`])
+    expect(labels(buildTree(recs, [{ tag: 'Nothing', children: [] }]))).toEqual(['Nothing(0)', `${OTHER}(6)`])
+  })
+
   it('filters by included and excluded tags', () => {
     expect(applyFilter(RECS, new Map([['Technical', 'include']])).map((r) => r.id)).toEqual(['PM-002', 'TECH-001'])
     expect(applyFilter(RECS, new Map([['RFT', 'exclude']])).map((r) => r.id)).toEqual(['DES-001'])

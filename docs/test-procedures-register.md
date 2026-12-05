@@ -94,11 +94,11 @@ One procedure per test objective (#174–#207), grouped by feature. They use the
 **TO #180 — The owner moves rows and indents several at once**
 - *Preconditions:* `register` fixture.
 - *Steps:*
-  1. Shift-click PRJ-004 to PRJ-010, then click Indent.
-  2. Click Outdent.
+  1. Shift-click PRJ-004 to PRJ-010 (already one level under Schedule), then click Outdent.
+  2. Click Indent; then click Indent again (refused: deeper than one level below the row above, nothing changes).
   3. Move the "Schedule" title down with Alt+↓.
 - *Expected:*
-  - All selected rows change indent together.
+  - All selected rows change indent together, and the refused indent changes nothing.
   - "Schedule" moves with its nested rows.
   - `requirements.yaml` is unchanged (`git diff` is empty for it).
 - *Execution:* automated, Playwright `register-arrange.spec.ts`.

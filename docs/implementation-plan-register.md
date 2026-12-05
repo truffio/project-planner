@@ -169,21 +169,21 @@ Parallel tasks per wave: wave 0 has 2, wave 1 has 4, wave 2 has 4 and wave 3 has
 
 | Task | Title | WS | Wave | Depends on | Model | Effort | Features | Test objectives |
 |---|---|---|---|---|---|---|---|---|
-| R01 | Plan-file format, model and fixtures for requirements and the register | WS0 | 0 | — | Opus 5.5 | xhigh | #159, #161, #162, #164, #166, #167, #168 | — |
-| R02 | Snapshot and edit-API contract | WS0 | 0 | — | Opus 5.5 | high | #159, #165, #169–#172 | — |
-| R03 | Loader: requirements.yaml and register.yaml; old layouts and links reported; ReqViewer removed | WS1 | 1 | R01, R02 | Opus 5.5 | high | #159, #166, #167, #168 | #176, #179, #196, #198, #199, #200 |
-| R04 | Snapshot: register section, fingerprints, no coverage | WS1 | 1 | R01, R02 | Sonnet 5.5 | high | #159, #167 | #175, #177, #197 |
-| R05 | Edit layer: operations, exact rewrites, ID allocation | WS2 | 1 | R01, R02 | Opus 5.5 | xhigh | #160–#165, #169 | #181, #189, #190, #191 |
-| R08 | Register view: outline, columns, details panel, edit client | WS4 | 1 | R02 | Sonnet 5.5 | high | #159, #167, #171 | #174, #177 |
-| R06 | `planner edit` and `planner migrate` | WS2 | 2 | R03, R05 | Sonnet 5.5 | high | #161, #164, #167, #168 | #200 |
-| R07 | Write guard and `POST /api/edit` | WS3 | 2 | R02, R05 | Opus 5.5 | high | #165 | #187, #192, #193, #194 |
-| R09 | Arranging rows: + Element, selection, keyboard, drag, titles and notes | WS4 | 2 | R08 | Sonnet 5.5 | high | #160, #161, #169, #170 | #178, #180, #182, #201, #202, #203, #204 |
-| R10 | Fields, tags and columns: in-row and panel editing, suggestions, delete, conflicts | WS4 | 2 | R08 | Sonnet 5.5 | high | #162, #163, #164, #165, #171, #172 | #183, #184, #186, #189, #190, #193, #205, #206, #207 |
-| R11 | Format guide, agent instructions, README and examples | WS5 | 3 | R06 | Sonnet 5.5 | medium | #166, #167, #168 | #195 |
-| R12 | Python acceptance suite for the register | WS6 | 3 | R03–R07 | Sonnet 5.5 | high | #159–#168 | #175, #176, #179, #181, #182, #187, #189–#200 |
-| R13 | Integration and hands-on check | Coord. | 3 | R03–R10 | Opus 5.5 | high | all | #185, #188 |
-| R14 | Browser user-story tests (Playwright) | WS6 | 4 | R13 | Sonnet 5.5 | high | #159–#165, #169–#172 | #174, #177, #178, #180, #182–#190, #193, #195, #197, #201–#207 |
-| R15 | Owner review and release | Coord. | 5 | R11, R12, R14 | Opus 5.5 | high | all | #204 (manual part) |
+| R01 ([#209](https://github.com/truffio/project-planner/issues/209)) | Plan-file format, model and fixtures for requirements and the register | WS0 | 0 | — | Opus 5.5 | xhigh | #159, #161, #162, #164, #166, #167, #168 | — |
+| R02 ([#210](https://github.com/truffio/project-planner/issues/210)) | Snapshot and edit-API contract | WS0 | 0 | — | Opus 5.5 | high | #159, #165, #169–#172 | — |
+| R03 ([#211](https://github.com/truffio/project-planner/issues/211)) | Loader: requirements.yaml and register.yaml; old layouts and links reported; ReqViewer removed | WS1 | 1 | R01, R02 | Opus 5.5 | high | #159, #166, #167, #168 | #176, #179, #196, #198, #199, #200 |
+| R04 ([#212](https://github.com/truffio/project-planner/issues/212)) | Snapshot: register section, fingerprints, no coverage | WS1 | 1 | R01, R02 | Sonnet 5.5 | high | #159, #167 | #175, #177, #197 |
+| R05 ([#213](https://github.com/truffio/project-planner/issues/213)) | Edit layer: operations, exact rewrites, ID allocation | WS2 | 1 | R01, R02 | Opus 5.5 | xhigh | #160–#165, #169 | #181, #189, #190, #191 |
+| R08 ([#214](https://github.com/truffio/project-planner/issues/214)) | Register view: outline, columns, details panel, edit client | WS4 | 1 | R02 | Sonnet 5.5 | high | #159, #167, #171 | #174, #177 |
+| R06 ([#215](https://github.com/truffio/project-planner/issues/215)) | `planner edit` and `planner migrate` | WS2 | 2 | R03, R05 | Sonnet 5.5 | high | #161, #164, #167, #168 | #200 |
+| R07 ([#216](https://github.com/truffio/project-planner/issues/216)) | Write guard and `POST /api/edit` | WS3 | 2 | R02, R05 | Opus 5.5 | high | #165 | #187, #192, #193, #194 |
+| R09 ([#217](https://github.com/truffio/project-planner/issues/217)) | Arranging rows: + Element, selection, keyboard, drag, titles and notes | WS4 | 2 | R08 | Sonnet 5.5 | high | #160, #161, #169, #170 | #178, #180, #182, #201, #202, #203, #204 |
+| R10 ([#218](https://github.com/truffio/project-planner/issues/218)) | Fields, tags and columns: in-row and panel editing, suggestions, delete, conflicts | WS4 | 2 | R08 | Sonnet 5.5 | high | #162, #163, #164, #165, #171, #172 | #183, #184, #186, #189, #190, #193, #205, #206, #207 |
+| R11 ([#219](https://github.com/truffio/project-planner/issues/219)) | Format guide, agent instructions, README and examples | WS5 | 3 | R06 | Sonnet 5.5 | medium | #166, #167, #168 | #195 |
+| R12 ([#220](https://github.com/truffio/project-planner/issues/220)) | Python acceptance suite for the register | WS6 | 3 | R03–R07 | Sonnet 5.5 | high | #159–#168 | #175, #176, #179, #181, #182, #187, #189–#200 |
+| R13 ([#221](https://github.com/truffio/project-planner/issues/221)) | Integration and hands-on check | Coord. | 3 | R03–R10 | Opus 5.5 | high | all | #185, #188 |
+| R14 ([#222](https://github.com/truffio/project-planner/issues/222)) | Browser user-story tests (Playwright) | WS6 | 4 | R13 | Sonnet 5.5 | high | #159–#165, #169–#172 | #174, #177, #178, #180, #182–#190, #193, #195, #197, #201–#207 |
+| R15 ([#223](https://github.com/truffio/project-planner/issues/223)) | Owner review and release | Coord. | 5 | R11, R12, R14 | Opus 5.5 | high | all | #204 (manual part) |
 
 Reasons for the models and effort levels are on each task issue. In short:
 - **Opus:** wherever a mistake spreads or hides. That means the contract, the loader's tolerance rules, the byte-exact edit layer, the security and concurrency of the write path, and integration.

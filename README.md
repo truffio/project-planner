@@ -125,6 +125,6 @@ schedule, WBS + Gantt viewer), [M2](https://github.com/truffio/project-planner/m
 (staffing, loading, structures, sprints) and [M3](https://github.com/truffio/project-planner/milestone/3)
 (cost, deliverables, requirements tree) and [M4](https://github.com/truffio/project-planner/milestone/4)
 (requirements register, small edits in the viewer, requirements and tasks without links; decisions
-D44–D49 in [`docs/decisions.md`](docs/decisions.md)). All issues:
+D44–D50 in [`docs/decisions.md`](docs/decisions.md)). All issues:
 <https://github.com/truffio/project-planner/issues>. Deferred: planning skills (D24), resource
 leveling (D25), progress tracking (D26), tablet and remote viewing (D18).

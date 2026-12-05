@@ -435,9 +435,14 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 **Status:** Confirmed by the owner, 2026-12-05 (direction; the file itself is designed later). **Spec reference:** REQ-025, REQ-027, D36.
 **Decision:** Requirements and tasks hold no relationship data. Tasks no longer name the requirements they serve (`requirements:` is removed from the format), and requirement records no longer carry `Parent(s)`. Traceability will be a separate file that links two sets of items by their unique IDs, many to many (for example requirements to tasks, or requirements to requirements), designed when traceability is taken up. *Amends D36 and §10 of the format reference; settles the `Parent(s)` part of the open traceability point.*
 
+## D50 — All requirements in one file; the level is a field
+
+**Status:** Confirmed by the owner, 2026-12-05. **Spec reference:** D36, D40, REQ-047.
+**Decision:** All project requirements live in a single requirements file instead of one file per level (`requirements/L0.md`, `L1.md`…). A requirement's level (`L0`, `L1`…) becomes a field of the record. A requirement written in the viewer goes into that file. *Amends D36 and D40 (the ReqViewer level-file layout no longer applies); the file's name and format are settled in the architecture.*
+
 ## Still open
 
-- Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it. Whether the levels (`L0`, `L1`…, one file per level) of the ReqViewer format (D36) remain is still open.
+- Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it.
 - D24 — scope and initial list of planning skills, when they are brought back.
 - D32–D34, D36–D38 are defaults taken to keep moving; the user may override them.
 - Overloads stay visible while leveling is deferred (assumed in REQ-021 and §7.7; not explicitly confirmed).
@@ -457,6 +462,6 @@ Technology and implementation topics raised during discovery, for `/architecture
 - How the viewer reuses or embeds ReqViewer for the Requirements tree (D36).
 - Register outline file: name, layout and format of rows, indents, columns and tag values (D45).
 - How the viewer writes its edits safely while agents may edit the same files (D44).
-- Where a requirement written in the viewer is stored and how its ID is given (D47; depends on the levels question).
+- How the ID of a requirement written in the viewer is given (D47), and the name and format of the single requirements file (D50).
 - Exact field names for the requirement type and the register row kind (D46), and the effect on the ReqViewer format.
 - Sprint file layout; how forecast sprints are computed by the engine (D33).

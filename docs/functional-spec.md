@@ -145,7 +145,7 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 
 - REQ-025: Link features, project requirements and tasks using stable IDs. *Amended: the links are kept in a separate traceability file, many to many by ID; neither requirements nor tasks hold links (D49).*
 - REQ-026: Support task deliverables and milestone links.
-- REQ-027: Display traceability and identify missing links, in a Requirements tree view (needs → requirements → WBS tasks), not in the WBS or Gantt. Requirements use the ReqViewer Markdown format. *Amended: see D36.* *Amended: the Requirements view becomes the requirements register (F-08, D45); how traceability is shown and recorded is being redesigned by the owner and is outside the register work. Requirements are objectives with no tasks by default: no tasks are shown under them and no "no task" flag or count appears anywhere (D48).*
+- REQ-027: Display traceability and identify missing links, in a Requirements tree view (needs → requirements → WBS tasks), not in the WBS or Gantt. Requirements use the ReqViewer Markdown format. *Amended: see D36.* *Amended: all requirements in one file, the level being a field (D50).* *Amended: the Requirements view becomes the requirements register (F-08, D45); how traceability is shown and recorded is being redesigned by the owner and is outside the register work. Requirements are objectives with no tasks by default: no tasks are shown under them and no "no task" flag or count appears anywhere (D48).*
 
 ### F-08 — Requirements register *(added, D44–D46)*
 

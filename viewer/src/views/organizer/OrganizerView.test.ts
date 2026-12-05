@@ -39,11 +39,20 @@ describe('organizer view', () => {
     expect(wrapper.findAll('[data-testid=org-tag]').map((t) => t.attributes('data-tag'))).toEqual(['Brief', 'Finishes', 'Electrical'])
     expect(wrapper.findAll('[data-testid=org-group]')).toHaveLength(0)
 
-    await dropOn(wrapper.find('[data-testid=org-new-level]'), 'Brief')
-    await dropOn(wrapper.find('[data-testid=org-new-level]'), 'Electrical')
-    expect(wrapper.findAll('[data-testid=org-group] strong').map((g) => g.text())).toEqual(['Brief', 'Electrical', 'Other'])
+    await dropOn(wrapper.find('[data-testid=org-top]'), 'Brief')
+    await dropOn(wrapper.find('[data-testid=org-spec][data-tag=Brief]'), 'Electrical')
+    await dropOn(wrapper.find('[data-testid=org-spec][data-tag=Brief]'), 'Finishes')
+    expect(wrapper.findAll('[data-testid=org-spec]').map((s) => `${s.attributes('data-parent')}>${s.attributes('data-tag')}`)).toEqual([
+      '>Brief', 'Brief>Electrical', 'Brief>Finishes',
+    ])
+    expect(wrapper.findAll('[data-testid=org-group] strong').map((g) => g.text())).toEqual(['Brief', 'Electrical', 'Finishes'])
     expect(wrapper.findAll('[data-testid=org-item]')).toHaveLength(n)
-    expect(ctx.prefs.get('organizerGrouping', [])).toEqual([['Brief'], ['Electrical']])
+    expect(ctx.prefs.get('organizerTree', [])).toEqual([
+      { tag: 'Brief', children: [{ tag: 'Electrical', children: [] }, { tag: 'Finishes', children: [] }] },
+    ])
+    // Dropping on a group row of the list nests there too.
+    await dropOn(wrapper.find('[data-testid=org-group][data-key="/Brief/Electrical"]'), 'Finishes')
+    expect(wrapper.findAll('[data-testid=org-spec]').map((s) => s.attributes('data-parent'))).toEqual(['', 'Brief', 'Electrical'])
 
     await wrapper.find('[data-testid=org-group]').trigger('click')
     expect(wrapper.findAll('[data-testid=org-item]')).toHaveLength(0)

@@ -1,13 +1,17 @@
-// Organizer view model (experiment, issue #157): group requirements and assumptions by tags the user
-// arranges on screen. Pure functions, tested in model.test.ts.
+// Organizer view model (experiment, issue #157): group requirements and assumptions by a tree of tags
+// the user builds on screen. Pure functions, tested in model.test.ts.
 //
-// A grouping is a list of levels; each level is an ordered list of tags. At a level, every tag is a
-// group (in the order given) holding the items that carry it; items carrying none of the level's
-// tags go into "Other". An item carrying two tags of one level appears in both groups, marked.
-// Levels nest in order. No levels: a flat list.
+// The grouping is a tree of tag groups, nested to any depth (RFT > Commercial, Project, Technical).
+// At each level, every group (in order) holds the items carrying its tag; the items of the parent
+// carrying none of the sibling tags go into "Other". A group without sub-groups lists its items. An
+// item carrying two sibling tags appears under both, marked. A tag appears at most once in the tree.
 import type { Requirement } from '@/contract/snapshot'
 
-export type Grouping = string[][]
+export interface GroupSpec {
+  tag: string
+  children: GroupSpec[]
+}
+export type GroupTree = GroupSpec[]
 
 export interface TagCount {
   tag: string
@@ -20,6 +24,8 @@ export interface GroupNode {
   kind: 'group'
   key: string
   label: string
+  /** The tag of the group, or null for "Other". */
+  tag: string | null
   depth: number
   count: number
   uncovered: number
@@ -31,7 +37,7 @@ export interface ItemNode {
   key: string
   depth: number
   record: Requirement
-  /** Other groups of the same level that also hold this item. */
+  /** Sibling groups that also hold this item. */
   alsoIn: string[]
 }
 
@@ -56,53 +62,44 @@ export function applyFilter(records: readonly Requirement[], filter: ReadonlyMap
   })
 }
 
-/** The grouping with empty levels and tags repeated across levels removed (first place wins). */
-export function normalise(grouping: Grouping): Grouping {
-  const seen = new Set<string>()
-  const out: Grouping = []
-  for (const level of grouping) {
-    const kept = level.filter((t) => !seen.has(t) && (seen.add(t), true))
-    if (kept.length) out.push(kept)
-  }
-  return out
+export function buildTree(records: readonly Requirement[], specs: GroupTree): OrganizerNode[] {
+  return specs.length ? groups(records, specs, 0, '') : items(records, 0, '', [], null)
 }
 
-export function buildTree(records: readonly Requirement[], grouping: Grouping): OrganizerNode[] {
-  return build(records, normalise(grouping), 0, '')
+function items(records: readonly Requirement[], depth: number, path: string, siblings: string[], label: string | null): ItemNode[] {
+  return records.map((record) => ({
+    kind: 'item',
+    key: `${path}#${record.id}`,
+    depth,
+    record,
+    alsoIn: label === null ? [] : siblings.filter((t) => t !== label && (record.tags ?? []).includes(t)),
+  }))
 }
 
-function build(records: readonly Requirement[], levels: Grouping, depth: number, path: string): OrganizerNode[] {
-  if (!levels.length) return records.map((record) => ({ kind: 'item', key: `${path}#${record.id}`, depth, record, alsoIn: [] }))
-  const [level, ...rest] = levels as [string[], ...string[][]]
-  const out: OrganizerNode[] = []
+function groups(records: readonly Requirement[], specs: GroupTree, depth: number, path: string): GroupNode[] {
+  const siblings = specs.map((s) => s.tag)
+  const out: GroupNode[] = []
   const placed = new Set<string>()
-  for (const tag of level) {
-    const members = records.filter((r) => (r.tags ?? []).includes(tag))
+  for (const spec of specs) {
+    const members = records.filter((r) => (r.tags ?? []).includes(spec.tag))
     if (!members.length) continue
     members.forEach((r) => placed.add(r.id))
-    out.push(group(tag, members, rest, depth, `${path}/${tag}`, level))
+    const key = `${path}/${spec.tag}`
+    const children = spec.children.length
+      ? groups(members, spec.children, depth + 1, key)
+      : items(members, depth + 1, key, siblings, spec.tag)
+    out.push(node(key, spec.tag, spec.tag, depth, members, children))
   }
   const others = records.filter((r) => !placed.has(r.id))
-  if (others.length) out.push(group(OTHER, others, rest, depth, `${path}/${OTHER}`, level))
+  if (others.length) {
+    const key = `${path}/${OTHER}`
+    out.push(node(key, OTHER, null, depth, others, items(others, depth + 1, key, [], null)))
+  }
   return out
 }
 
-function group(label: string, members: Requirement[], rest: Grouping, depth: number, key: string, level: string[]): GroupNode {
-  const children = build(members, rest, depth + 1, key)
-  if (!rest.length && label !== OTHER) {
-    for (const child of children) {
-      if (child.kind === 'item') child.alsoIn = level.filter((t) => t !== label && (child.record.tags ?? []).includes(t))
-    }
-  }
-  return {
-    kind: 'group',
-    key,
-    label,
-    depth,
-    count: members.length,
-    uncovered: members.filter((m) => m.uncovered).length,
-    children,
-  }
+function node(key: string, label: string, tag: string | null, depth: number, members: Requirement[], children: OrganizerNode[]): GroupNode {
+  return { kind: 'group', key, label, tag, depth, count: members.length, uncovered: members.filter((m) => m.uncovered).length, children }
 }
 
 /** Rows to draw: depth-first, skipping the children of collapsed groups. */
@@ -128,17 +125,72 @@ export function groupKeys(nodes: readonly OrganizerNode[]): string[] {
   return out
 }
 
-/** Move `tag` to level `level` before position `index` (a new level when `level` = levels count). */
-export function placeTag(grouping: Grouping, tag: string, level: number, index?: number): Grouping {
-  const next = grouping.map((l) => l.filter((t) => t !== tag))
-  if (level >= next.length) next.push([tag])
-  else {
-    const row = next[level]!
-    row.splice(index === undefined ? row.length : Math.min(index, row.length), 0, tag)
-  }
-  return normalise(next)
+// --- editing the grouping tree ---------------------------------------------------------------------
+
+function clone(tree: GroupTree): GroupTree {
+  return tree.map((s) => ({ tag: s.tag, children: clone(s.children) }))
 }
 
-export function removeTag(grouping: Grouping, tag: string): Grouping {
-  return normalise(grouping.map((l) => l.filter((t) => t !== tag)))
+function find(tree: GroupTree, tag: string): GroupSpec | null {
+  for (const s of tree) {
+    if (s.tag === tag) return s
+    const hit = find(s.children, tag)
+    if (hit) return hit
+  }
+  return null
+}
+
+function detach(tree: GroupTree, tag: string): GroupSpec | null {
+  const i = tree.findIndex((s) => s.tag === tag)
+  if (i >= 0) return tree.splice(i, 1)[0]!
+  for (const s of tree) {
+    const hit = detach(s.children, tag)
+    if (hit) return hit
+  }
+  return null
+}
+
+/**
+ * Put `tag` (with its sub-groups when it is already in the tree) under `parent` (null: top level),
+ * before position `index` (default: last). Refused (tree unchanged) when `parent` is the tag itself or
+ * one of its sub-groups.
+ */
+export function moveTag(tree: GroupTree, tag: string, parent: string | null, index?: number): GroupTree {
+  if (parent === tag) return tree
+  const existing = find(tree, tag)
+  if (existing && parent !== null && find(existing.children, parent)) return tree
+  const next = clone(tree)
+  const spec = detach(next, tag) ?? { tag, children: [] }
+  const list = parent === null ? next : find(next, parent)?.children
+  if (!list) return tree
+  list.splice(index === undefined ? list.length : Math.min(index, list.length), 0, spec)
+  return next
+}
+
+/** Remove `tag` and its sub-groups. */
+export function removeTag(tree: GroupTree, tag: string): GroupTree {
+  const next = clone(tree)
+  detach(next, tag)
+  return next
+}
+
+/** The tree as rows for the grouping editor: tag, depth, parent. */
+export function specRows(tree: GroupTree, depth = 0, parent: string | null = null): { tag: string; depth: number; parent: string | null }[] {
+  return tree.flatMap((s) => [{ tag: s.tag, depth, parent }, ...specRows(s.children, depth + 1, s.tag)])
+}
+
+/** A stored value read back safely (anything else: empty tree; tags repeated: first kept). */
+export function sanitize(value: unknown): GroupTree {
+  const seen = new Set<string>()
+  const walk = (v: unknown): GroupTree =>
+    Array.isArray(v)
+      ? v.flatMap((s) => {
+          if (!s || typeof s !== 'object' || typeof (s as GroupSpec).tag !== 'string') return []
+          const tag = (s as GroupSpec).tag
+          if (seen.has(tag)) return []
+          seen.add(tag)
+          return [{ tag, children: walk((s as GroupSpec).children) }]
+        })
+      : []
+  return walk(value)
 }

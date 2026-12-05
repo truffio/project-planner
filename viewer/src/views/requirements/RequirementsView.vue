@@ -1,511 +1,453 @@
 <script setup lang="ts">
-// Requirements tree (S8): needs -> requirements by level -> implementing WBS tasks, with a detail pane
-// for the selected record. Read-only. A task shares the app-wide selection (WBS, Gantt); a requirement
-// record is selected locally, because the shared selection only holds row ids.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+// The requirements register (S8, D45): requirements, assumptions, titles and notes in the order the owner
+// arranged them, with the owner's tag columns. This file draws it and handles the selection and the
+// collapsing; everything that edits plugs in through slots (see README.md): the toolbar, the drag
+// handle, the statement and tag cells, the column headers. Nothing here writes. With the old
+// requirements/L*.md layout the register is shown read-only with a notice that `planner migrate`
+// converts the plan.
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import type { ViewId } from '@/app/views'
-import { buildTree, groupKeys, visibleRows, type TreeNode } from './model'
+import type { Register, Requirements } from '@/contract/snapshot'
+import { REGISTER_VIEW, type RegisterView } from './context'
+import { buildLines, collapsibleKeys, countLines, summaryText, type RegisterLine } from './model'
+import { createRegisterSelection } from './selection'
 
 defineProps<{ viewId?: ViewId }>()
 
-const { snapshot, selection, commands } = useAppContext()
+const app = useAppContext()
+const { snapshot, commands, edits } = app
 
-const onlyUncovered = ref(false)
+const emptyRegister: Register = { columns: [], rows: [], counts: { requirements: 0, assumptions: 0, titles: 0, notes: 0 } }
+const emptyRequirements: Requirements = { layout: 'none', files: [], records: [] }
+
+// What is shown: the snapshot's data with the edits not yet reflected on top of it.
+const register = computed(() => edits.view.value?.register ?? emptyRegister)
+const requirements = computed(() => edits.view.value?.requirements ?? emptyRequirements)
+const columns = computed(() => register.value.columns)
+const layout = computed(() => requirements.value.layout)
+const legacy = computed(() => layout.value === 'legacy')
+
+const hasToken = edits.canEdit()
+const editable = computed(() => hasToken && !legacy.value)
+
 const collapsed = ref<ReadonlySet<string>>(new Set())
-const selectedRecord = ref<string | null>(null)
-const listEl = ref<HTMLElement | null>(null)
+const lines = computed(() => buildLines(register.value, requirements.value, collapsed.value))
+const counts = computed(() => countLines(lines.value))
+const summary = computed(() => summaryText(counts.value))
+const visible = computed(() => lines.value.visible)
 
-const reqs = computed(() => snapshot.snapshot.value?.requirements ?? null)
-const tree = computed(() => buildTree(reqs.value, snapshot.rowsById.value))
-const rows = computed(() => visibleRows(tree.value, collapsed.value, onlyUncovered.value))
-const hasRecords = computed(() => (reqs.value?.records.length ?? 0) > 0)
-const files = computed(() => reqs.value?.files ?? [])
-
-const counts = computed(() => tree.value.counts)
-const summary = computed(() => {
-  const c = counts.value
-  return `${c.needs} ${c.needs === 1 ? 'need' : 'needs'} · ${c.requirements} ${c.requirements === 1 ? 'requirement' : 'requirements'} · ${c.uncovered} without task · ${c.tasksWithout} ${c.tasksWithout === 1 ? 'task' : 'tasks'} without requirement`
-})
-
-// --- detail ---------------------------------------------------------------------------------------
-
-const record = computed(() => (selectedRecord.value ? (tree.value.recordsById.get(selectedRecord.value) ?? null) : null))
-const taskRow = computed(() => {
-  if (record.value) return null
-  const id = selection.selectedId.value
-  return id ? (snapshot.rowsById.value.get(id) ?? null) : null
-})
-
-function dash(value: string | null | undefined): string {
-  return value ? value : '—'
-}
-function day(value: string | null | undefined): string {
-  return value ? value.slice(0, 10) : '—'
-}
-function taskLabel(id: string): string {
-  const row = snapshot.rowsById.value.get(id)
-  return row ? `${row.wbs}  ${row.name}` : id
-}
-function knownTasks(ids: string[]): string[] {
-  return ids.filter((id) => snapshot.rowsById.value.has(id))
-}
-
-// --- selection --------------------------------------------------------------------------------
-
-function isSelected(node: TreeNode): boolean {
-  return node.kind === 'task' ? selection.selectedId.value === node.id && selectedRecord.value === null : selectedRecord.value === node.id
-}
-
-function selectNode(node: TreeNode): void {
-  if (node.kind === 'task') selectTask(node.id)
-  else selectedRecord.value = node.id
-}
-function selectTask(id: string): void {
-  selectedRecord.value = null
-  selection.select(id, { reveal: true })
-}
-function selectRecord(id: string): void {
-  selectedRecord.value = id
-  revealId(id)
-}
-
-function toggle(node: TreeNode): void {
+function toggleCollapse(key: string): void {
   const next = new Set(collapsed.value)
-  if (!next.delete(node.key)) next.add(node.key)
+  if (!next.delete(key)) next.add(key)
   collapsed.value = next
 }
 
-/** Expand the groups above the first occurrence of `id`, leave the filter if it hides it, scroll to it. */
-function revealId(id: string): void {
-  const nodes = tree.value.byId.get(id)
-  const node = nodes?.[0]
-  if (!node) return
-  if (collapsed.value.size > 0) {
-    const next = new Set(collapsed.value)
-    for (const key of node.ancestors) next.delete(key)
-    collapsed.value = next
-  }
-  if (onlyUncovered.value && !rows.value.some((r) => r.node.id === id)) onlyUncovered.value = false
-  void nextTick(() => {
-    const el = listEl.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
-    el?.scrollIntoView?.({ block: 'nearest' })
-  })
+const selection = createRegisterSelection()
+
+const view: RegisterView = {
+  selection,
+  edits,
+  register,
+  requirements,
+  columns,
+  lines,
+  layout,
+  editable,
+  toggleCollapse,
+  isCollapsed: (key) => collapsed.value.has(key),
+}
+provide(REGISTER_VIEW, view)
+
+// --- selection and the details panel -------------------------------------------------------------
+
+/** The panel follows the selection: one requirement or assumption selected shows it, else it closes. */
+function syncDetails(): void {
+  const key = selection.single.value
+  const line = key === null ? undefined : lines.value.byKey.get(key)
+  if (line?.record) commands.run('details.open', { id: line.record.id })
+  else commands.run('details.close')
 }
 
-// A task selected elsewhere (or a reveal request): show it here.
-watch(
-  () => selection.selectedId.value,
-  (id) => {
-    if (id === null) return
-    selectedRecord.value = null
-    revealId(id)
-  },
-)
-watch(
-  () => selection.revealRequest.value,
-  (req) => {
-    if (req) revealId(req.id)
-  },
-)
+function onRowClick(line: RegisterLine, event: MouseEvent): void {
+  if (event.shiftKey) selection.extend(line.key, visible.value)
+  else if (event.ctrlKey || event.metaKey) selection.toggle(line.key)
+  else selection.select(line.key)
+  syncDetails()
+}
 
-// A new snapshot may drop the selected record.
-watch(tree, (t) => {
-  if (selectedRecord.value && !t.recordsById.has(selectedRecord.value)) selectedRecord.value = null
-})
+watch(lines, (l) => selection.reconcile((key) => l.byKey.has(key)))
 
-const stops: Array<() => void> = []
-onMounted(() => {
-  stops.push(
-    commands.on('tree.expandAll', () => (collapsed.value = new Set())),
-    commands.on('tree.collapseAll', () => (collapsed.value = new Set(groupKeys(tree.value)))),
-  )
-  if (selection.selectedId.value) revealId(selection.selectedId.value)
-})
-onBeforeUnmount(() => stops.forEach((stop) => stop()))
+// --- keyboard ----------------------------------------------------------------------------------------
 
-// --- keyboard ---------------------------------------------------------------------------------
+function moveTo(index: number, extend: boolean): void {
+  const target = visible.value[Math.max(0, Math.min(visible.value.length - 1, index))]
+  if (!target) return
+  if (extend) selection.extend(target.key, visible.value)
+  else selection.select(target.key)
+  syncDetails()
+  void scrollTo(target.key)
+}
+
+async function scrollTo(key: string): Promise<void> {
+  await Promise.resolve()
+  gridEl.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView?.({ block: 'nearest' })
+}
 
 function onKey(event: KeyboardEvent): void {
-  const list = rows.value
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
+  const list = visible.value
   if (list.length === 0) return
-  let index = list.findIndex((r) => isSelected(r.node))
-  const current = index >= 0 ? list[index] : undefined
+  const at = list.findIndex((l) => l.key === selection.focused.value)
+  const current = at >= 0 ? list[at] : undefined
   switch (event.key) {
     case 'ArrowDown':
-      index = Math.min(list.length - 1, index + 1)
+      moveTo(at < 0 ? 0 : at + 1, event.shiftKey)
       break
     case 'ArrowUp':
-      index = Math.max(0, index < 0 ? 0 : index - 1)
+      moveTo(at < 0 ? 0 : at - 1, event.shiftKey)
+      break
+    case 'Home':
+      moveTo(0, event.shiftKey)
+      break
+    case 'End':
+      moveTo(list.length - 1, event.shiftKey)
       break
     case 'ArrowRight':
-      if (current?.expandable && !current.expanded) toggle(current.node)
-      event.preventDefault()
-      return
+      if (current?.collapsible && current.collapsed) toggleCollapse(current.collapseKey!)
+      break
     case 'ArrowLeft':
-      if (current?.expanded) toggle(current.node)
-      event.preventDefault()
-      return
+      if (current?.collapsible && !current.collapsed) toggleCollapse(current.collapseKey!)
+      break
     default:
       return
   }
   event.preventDefault()
-  const target = list[index]
-  if (target) selectNode(target.node)
 }
 
-function rightLabel(node: TreeNode): string {
-  if (node.kind !== 'req' || !node.record) return ''
-  return node.record.provenance?.kind === 'proposed' ? 'proposed' : ''
+const gridEl = ref<HTMLElement | null>(null)
+const stops: Array<() => void> = []
+onMounted(() => {
+  stops.push(
+    commands.on('tree.expandAll', () => (collapsed.value = new Set())),
+    commands.on('tree.collapseAll', () => (collapsed.value = new Set(collapsibleKeys(lines.value)))),
+  )
+})
+onBeforeUnmount(() => {
+  stops.forEach((stop) => stop())
+  commands.run('details.close')
+})
+
+// --- layout ------------------------------------------------------------------------------------------
+
+const HANDLE = 28
+const ID_COL = 104
+const TEXT_MIN = 280
+const TAG_COL = 150
+const END_COL = 36
+const template = computed(() => `${HANDLE}px ${ID_COL}px minmax(${TEXT_MIN}px, 1fr)${columns.value.map(() => ` ${TAG_COL}px`).join('')}${editable.value ? ` ${END_COL}px` : ''}`)
+const minWidth = computed(() => HANDLE + ID_COL + TEXT_MIN + columns.value.length * TAG_COL + (editable.value ? END_COL : 0))
+
+function textPad(line: RegisterLine): string {
+  return `${line.indent * 24}px`
+}
+
+// --- conflicts (409) -----------------------------------------------------------------------------------
+
+async function copy(text: string): Promise<void> {
+  try {
+    await navigator.clipboard?.writeText(text)
+  } catch {
+    // no clipboard permission: the text stays selectable on screen
+  }
+}
+function conflictLabel(item: { kind: string; id?: string | undefined; index?: number | undefined }): string {
+  if (item.id) return item.id
+  return item.index !== undefined ? `row ${item.index + 1}` : item.kind
 }
 </script>
 
 <template>
-  <section class="req" data-testid="requirements-view" :data-view="viewId">
-    <div v-if="!snapshot.hasPlan.value" class="note" data-testid="req-empty">No plan to show.</div>
-    <div v-else-if="!hasRecords && counts.tasksWithout === 0" class="note" data-testid="req-empty">
-      No requirements defined. Add them under <code>requirements/</code>.
-    </div>
+  <section class="reg" data-testid="requirements-view" :data-view="viewId" :data-layout="layout">
+    <div v-if="!snapshot.hasPlan.value" class="empty" data-testid="register-empty">No plan to show.</div>
     <template v-else>
-      <div class="panes">
-        <div class="left">
-          <header class="bar">
-            <span class="title">Needs → requirements → WBS tasks</span>
-            <label class="filter">
-              <input v-model="onlyUncovered" type="checkbox" data-testid="req-filter" />
-              Only items without coverage
-            </label>
-          </header>
+      <p v-if="legacy" class="legacy" role="note" data-testid="register-legacy-notice">
+        These requirements are still in the old <code>requirements/L*.md</code> files, so the register is read-only. Run
+        <code>planner migrate</code> to convert the plan.
+      </p>
+
+      <div v-if="editable && $slots.toolbar" class="toolbar" role="toolbar" aria-label="Edit the register" data-testid="register-toolbar">
+        <slot name="toolbar" :view="view" />
+      </div>
+
+      <div v-for="c in edits.conflicts.value" :key="c.id" class="conflict" role="alert" data-testid="register-conflict">
+        <span class="msg">
+          <strong>{{ conflictLabel(c.item) }}</strong> was changed by someone else while you were editing it.
+          <template v-if="c.yours !== null">
+            Your text was not saved: <q class="yours" data-testid="register-conflict-yours">{{ c.yours }}</q>
+          </template>
+        </span>
+        <button v-if="c.yours !== null" type="button" data-testid="register-conflict-copy" @click="copy(c.yours)">Copy</button>
+        <button type="button" aria-label="Dismiss" data-testid="register-conflict-dismiss" @click="edits.dismissConflict(c.id)">✕</button>
+      </div>
+
+      <div class="scroll">
+        <div
+          ref="gridEl"
+          class="grid"
+          role="treegrid"
+          aria-label="Requirements register"
+          aria-multiselectable="true"
+          tabindex="0"
+          data-testid="register-grid"
+          :style="{ minWidth: minWidth + 'px' }"
+          @keydown="onKey"
+        >
+          <div class="row head" role="row" :style="{ gridTemplateColumns: template }" data-testid="register-header">
+            <span class="cell" role="columnheader" aria-label="Move" />
+            <span class="cell" role="columnheader">ID</span>
+            <span class="cell" role="columnheader">Text</span>
+            <span v-for="col in columns" :key="col.id" class="cell" role="columnheader" :data-column="col.id" data-testid="register-column">
+              <slot v-if="editable && $slots['column-header']" name="column-header" :column="col" :view="view" />
+              <template v-else>{{ col.name }}</template>
+            </span>
+            <span v-if="editable" class="cell end" role="columnheader" aria-label="Add column">
+              <slot name="header-end" :view="view" />
+            </span>
+          </div>
+
           <div
-            ref="listEl"
-            class="list"
-            tabindex="0"
-            role="tree"
-            aria-label="Requirements"
-            data-testid="req-tree"
-            @keydown="onKey"
+            v-for="line in visible"
+            :key="line.key"
+            class="row"
+            :class="[`kind-${line.kind}`, { selected: selection.has(line.key) }]"
+            role="row"
+            :aria-level="line.indent + 1"
+            :aria-expanded="line.collapsible ? !line.collapsed : undefined"
+            :aria-selected="selection.has(line.key)"
+            :style="{ gridTemplateColumns: template }"
+            data-testid="register-row"
+            :data-key="line.key"
+            :data-kind="line.kind"
+            :data-id="line.record?.id"
+            :data-index="line.row.index ?? undefined"
+            :data-indent="line.indent"
+            @click="onRowClick(line, $event)"
           >
-            <div
-              v-for="r in rows"
-              :key="r.node.key"
-              class="row"
-              :class="{ selected: isSelected(r.node), context: r.context, task: r.node.kind === 'task' }"
-              role="treeitem"
-              :aria-level="r.node.depth + 1"
-              :aria-expanded="r.expandable ? r.expanded : undefined"
-              :aria-selected="isSelected(r.node)"
-              :data-testid="r.node.kind === 'task' ? 'req-task' : 'req-record'"
-              :data-id="r.node.id"
-              :data-key="r.node.key"
-              :data-uncovered="r.node.uncovered ? 'true' : undefined"
-              :style="{ paddingLeft: 16 + r.node.depth * 22 + 'px' }"
-              @click="selectNode(r.node)"
-            >
+            <span class="cell handle" role="gridcell">
+              <slot v-if="editable" name="handle" :line="line" :view="view" />
+            </span>
+
+            <span class="cell id" role="gridcell" data-testid="register-id">{{ line.record?.id ?? '' }}</span>
+
+            <span class="cell text" role="gridcell" :style="{ paddingLeft: textPad(line) }" data-testid="register-text">
               <button
-                v-if="r.expandable"
-                class="twisty"
+                v-if="line.collapsible"
                 type="button"
+                class="twisty"
                 tabindex="-1"
-                :aria-label="r.expanded ? 'Collapse' : 'Expand'"
-                data-testid="req-toggle"
-                @click.stop="toggle(r.node)"
+                :aria-label="line.collapsed ? `Expand ${line.row.text}` : `Collapse ${line.row.text}`"
+                data-testid="register-toggle"
+                @click.stop="toggleCollapse(line.collapseKey!)"
               >
-                {{ r.expanded ? '▾' : '▸' }}
+                {{ line.collapsed ? '▸' : '▾' }}
               </button>
               <span v-else class="twisty spacer" />
-              <template v-if="r.node.kind === 'req' && r.node.record">
-                <span class="id">{{ r.node.id }}</span>
-                <span class="statement">{{ r.node.record.statement }}</span>
-                <span v-if="r.node.uncovered" class="flag" data-testid="req-flag">⚠ no task</span>
-                <span v-else-if="rightLabel(r.node)" class="muted-right">{{ rightLabel(r.node) }}</span>
-              </template>
-              <template v-else-if="r.node.row">
-                <span class="badge">WBS</span>
-                <span class="task-name">{{ r.node.row.wbs }}&nbsp; {{ r.node.row.name }}</span>
-              </template>
-            </div>
-            <p v-if="onlyUncovered && rows.length === 0" class="note-inline" data-testid="req-none">
-              Every requirement has coverage.
-            </p>
-            <p v-if="tree.tasksWithout.length" class="without" data-testid="req-without">
-              Tasks serving no requirement:
-              <template v-for="(t, i) in tree.tasksWithout" :key="t.id">
-                <span v-if="i > 0"> · </span>
-                <a
-                  href="#"
-                  class="task-link"
-                  :class="{ selected: selection.selectedId.value === t.id && !selectedRecord }"
-                  data-testid="req-without-task"
-                  :data-id="t.id"
-                  @click.prevent="selectTask(t.id)"
-                  >{{ t.wbs }} {{ t.name }}</a
-                >
-              </template>
-            </p>
-          </div>
-        </div>
 
-        <aside class="detail" data-testid="req-detail">
-          <template v-if="record">
-            <header class="bar"><h2>{{ record.id }}</h2></header>
-            <dl>
-              <dt>Type</dt>
-              <dd data-field="type">{{ dash(record.level === 'need' ? 'Need' : record.type) }}</dd>
-              <dt>Statement</dt>
-              <dd data-field="statement">{{ record.statement }}</dd>
-              <dt>Parent(s)</dt>
-              <dd data-field="parents">
-                <template v-if="record.parents.length">
-                  <template v-for="(p, i) in record.parents" :key="p">
-                    <span v-if="i > 0">, </span>
-                    <a v-if="tree.recordsById.has(p)" href="#" class="link" @click.prevent="selectRecord(p)">{{ p }}</a>
-                    <span v-else>{{ p }}</span>
-                  </template>
-                </template>
-                <template v-else>—</template>
-              </dd>
-              <dt>Source</dt>
-              <dd data-field="source">{{ dash(record.source) }}</dd>
-              <dt>Status</dt>
-              <dd data-field="status">{{ dash(record.status) }}</dd>
-              <dt>Children</dt>
-              <dd data-field="children">
-                <template v-if="record.children.length">
-                  <template v-for="(c, i) in record.children" :key="c">
-                    <span v-if="i > 0">, </span>
-                    <a v-if="tree.recordsById.has(c)" href="#" class="link" @click.prevent="selectRecord(c)">{{ c }}</a>
-                    <span v-else>{{ c }}</span>
-                  </template>
-                </template>
-                <template v-else>—</template>
-              </dd>
-              <dt>Implemented by</dt>
-              <dd data-field="tasks">
-                <template v-if="knownTasks(record.tasks).length">
-                  <div v-for="id in knownTasks(record.tasks)" :key="id">
-                    <a href="#" class="link" data-testid="req-detail-task" @click.prevent="selectTask(id)">{{ taskLabel(id) }}</a>
-                    (WBS)
-                  </div>
-                </template>
-                <span v-else-if="record.uncovered" class="flag-text">⚠ no task</span>
-                <template v-else>—</template>
-              </dd>
-              <dt>File</dt>
-              <dd data-field="file">{{ record.file }}</dd>
-            </dl>
-          </template>
-          <template v-else-if="taskRow">
-            <header class="bar"><h2>{{ taskRow.wbs }} {{ taskRow.name }}</h2></header>
-            <dl>
-              <dt>Task</dt>
-              <dd data-field="task">{{ taskRow.id }}</dd>
-              <dt>Status</dt>
-              <dd data-field="status">{{ dash(taskRow.results.status) }}</dd>
-              <dt>Start</dt>
-              <dd>{{ day(taskRow.results.start) }}</dd>
-              <dt>Finish</dt>
-              <dd>{{ day(taskRow.results.finish) }}</dd>
-              <dt>Requirements</dt>
-              <dd data-field="requirements">
-                <template v-if="taskRow.requirements?.length">
-                  <template v-for="(id, i) in taskRow.requirements" :key="id">
-                    <span v-if="i > 0">, </span>
-                    <a v-if="tree.recordsById.has(id)" href="#" class="link" @click.prevent="selectRecord(id)">{{ id }}</a>
-                    <span v-else>{{ id }}</span>
-                  </template>
-                </template>
-                <span v-else class="muted">none (informational)</span>
-              </dd>
-              <dt>File</dt>
-              <dd>{{ taskRow.file }}</dd>
-            </dl>
-          </template>
-          <p v-else class="hint" data-testid="req-detail-empty">Select a record or a task to see its details.</p>
-        </aside>
+              <template v-if="line.kind === 'title'">
+                <slot v-if="editable && $slots['row-text']" name="row-text" :line="line" :view="view" />
+                <strong v-else class="title-text" data-testid="register-title">{{ line.row.text }}</strong>
+                <span v-if="line.collapsed" class="hidden-count" data-testid="register-hidden-count">({{ line.contained }})</span>
+              </template>
+              <template v-else-if="line.kind === 'note'">
+                <slot v-if="editable && $slots['row-text']" name="row-text" :line="line" :view="view" />
+                <span v-else class="note-text" data-testid="register-note"><span class="pencil" aria-hidden="true">✎</span> {{ line.row.text }}</span>
+              </template>
+              <template v-else>
+                <span
+                  v-if="line.kind === 'assumption'"
+                  class="marker"
+                  title="Assumption"
+                  data-testid="register-assumption-marker"
+                ><span class="sr-only">Assumption: </span>A</span>
+                <slot v-if="editable && $slots.statement" name="statement" :line="line" :view="view" />
+                <span v-else class="statement" data-testid="register-statement">{{ line.record?.statement ?? '' }}</span>
+              </template>
+            </span>
+
+            <span v-for="col in columns" :key="col.id" class="cell tag" role="gridcell" :data-column="col.id" data-testid="register-tag">
+              <slot v-if="editable && $slots.tag" name="tag" :line="line" :column="col" :value="line.row.tags[col.id] ?? ''" :view="view" />
+              <template v-else>{{ line.row.tags[col.id] ?? '' }}</template>
+            </span>
+            <span v-if="editable" class="cell end" role="gridcell" />
+          </div>
+
+          <p v-if="visible.length === 0" class="empty" data-testid="register-empty">
+            {{ layout === 'none' ? 'No requirements yet.' : 'The register is empty.' }}
+          </p>
+        </div>
       </div>
-      <footer class="foot" data-testid="req-summary">
-        <span>{{ summary }}</span>
-        <span v-if="files.length">&nbsp;&nbsp;|&nbsp;&nbsp;{{ files.join(', ') }}</span>
+
+      <footer class="foot" data-testid="register-status">
+        <span data-testid="register-counts">{{ summary }}</span>
+        <template v-if="edits.saving.value">
+          <span class="sep" aria-hidden="true">|</span>
+          <span data-testid="register-saving" role="status">Saving…</span>
+        </template>
+        <slot v-if="editable" name="status" :view="view" />
       </footer>
     </template>
   </section>
 </template>
 
 <style scoped>
-.req {
+.reg {
   height: 100%;
   display: flex;
   flex-direction: column;
   min-height: 0;
   background: var(--pp-bg);
+  padding-right: var(--pp-details-width, 0px);
 }
-.panes {
-  flex: 1;
-  display: flex;
-  min-height: 0;
+.legacy {
+  flex: none;
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-hover);
 }
-.left {
-  flex: 0 0 53%;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-right: 1px solid var(--pp-border);
-}
-.bar {
+.toolbar {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 30px;
+  gap: 8px;
+  min-height: 34px;
   padding: 0 12px;
   background: var(--pp-chrome);
   border-bottom: 1px solid var(--pp-border);
-  color: var(--pp-muted);
-  font-size: 12px;
 }
-.title {
-  font-weight: 700;
-}
-.filter {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
-.list {
-  flex: 1;
-  overflow: auto;
-  min-height: 0;
-}
-.row {
+.conflict {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
-  padding-right: 12px;
-  border-bottom: 1px solid #eee;
-  cursor: default;
-  white-space: nowrap;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-hover);
 }
-.row:hover {
+.conflict .msg {
+  flex: 1;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.grid {
+  outline-offset: -2px;
+}
+.row {
+  display: grid;
+  align-items: center;
+  min-height: 30px;
+  border-bottom: 1px solid var(--pp-hairline);
+  cursor: default;
+}
+.row:not(.head):hover {
   background: var(--pp-hover);
 }
 .row.selected {
   background: var(--pp-selected);
 }
-.row.context {
+.row.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--pp-chrome);
+  border-bottom: 1px solid var(--pp-border);
   color: var(--pp-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cell {
+  min-width: 0;
+  padding: 0 8px;
+}
+.cell.handle {
+  padding: 0 4px;
+  color: var(--pp-muted);
+}
+.cell.id {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cell.text {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-right: 12px;
+}
+.cell.tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .twisty {
   flex: none;
-  width: 14px;
+  width: 16px;
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
   font-size: 12px;
   line-height: 1;
+  color: var(--pp-muted);
+  cursor: pointer;
 }
-.id {
-  flex: none;
-  min-width: 96px;
-  font-size: 12px;
-  font-weight: 700;
+.twisty.spacer {
+  cursor: default;
 }
-.statement,
-.task-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.title-text {
+  font-size: 14px;
 }
-.task .task-name {
+.hidden-count {
   color: var(--pp-muted);
 }
-.badge {
-  flex: none;
-  padding: 0 4px;
-  border: 1px solid var(--pp-border);
-  border-radius: 3px;
-  background: #fff;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 15px;
-}
-.flag {
-  flex: none;
-  font-size: 12px;
-  font-weight: 700;
-}
-.muted-right {
-  flex: none;
-  font-size: 12px;
-  color: var(--pp-muted);
-}
-.without,
-.note-inline {
-  margin: 0;
-  padding: 8px 16px;
-  font-size: 12px;
+.note-text {
   font-style: italic;
   color: var(--pp-muted);
 }
-.task-link {
-  color: inherit;
-}
-.task-link.selected {
-  background: var(--pp-selected);
-}
-.detail {
-  flex: 1;
+.statement {
   min-width: 0;
-  overflow: auto;
 }
-.detail h2 {
-  margin: 0;
-  font-size: 15px;
-  color: var(--pp-text);
-}
-.detail .bar {
-  height: 44px;
-  justify-content: flex-start;
-}
-dl {
-  display: grid;
-  grid-template-columns: 134px 1fr;
-  gap: 12px 0;
-  margin: 0;
-  padding: 16px;
-}
-dt {
-  color: var(--pp-muted);
-}
-dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.link {
-  color: inherit;
-}
-.flag-text {
+.marker {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--pp-border);
+  border-radius: 3px;
+  font-size: 10px;
   font-weight: 700;
-}
-.muted,
-.hint {
+  line-height: 14px;
   color: var(--pp-muted);
 }
-.hint {
-  padding: 16px;
-  margin: 0;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
-.note {
+.empty {
   padding: 24px;
   color: var(--pp-muted);
 }
 .foot {
   flex: none;
+  display: flex;
+  gap: 12px;
   padding: 4px 16px;
   border-top: 1px solid var(--pp-border);
   font-size: 12px;

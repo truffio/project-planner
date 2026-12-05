@@ -48,7 +48,7 @@ export interface PersonLine {
 
 export interface LinkLine {
   id: string
-  /** "L1-ELC-020" */
+  /** "DL-01" */
   key: string
   text: string
 }
@@ -72,7 +72,6 @@ export interface DetailsModel {
   rateHeader: string
   /** The task cost the person lines add up to ("—" or a figure, with * when not complete). */
   total: string | null
-  requirements: LinkLine[]
   deliverables: LinkLine[]
   structures: Array<{ structure: string; tag: string }>
 }
@@ -217,7 +216,6 @@ export function buildDetails(snap: Snapshot, id: string, byId: (id: string) => R
   const row = byId(id)
   if (!row) return null
   const currency = snap.project?.settings.currency.value ?? ''
-  const reqs = new Map(snap.requirements.records.map((q) => [q.id, q]))
   const dels = new Map(snap.deliverables.map((d) => [d.id, d]))
   const people = personLines(snap, row, currency)
   const unit = snap.project?.settings.cost_report_unit.value ?? 'person_days'
@@ -241,10 +239,6 @@ export function buildDetails(snap: Snapshot, id: string, byId: (id: string) => R
           ? `${formatMoney(row.results.cost, currency)}${row.results.cost_complete ? '' : '*'}`
           : '—'
         : null,
-    requirements: (row.requirements ?? []).map((rid) => {
-      const q = reqs.get(rid)
-      return { id: rid, key: rid, text: q ? q.statement : '' }
-    }),
     deliverables: (row.deliverables ?? []).map((did) => {
       const d = dels.get(did)
       return { id: did, key: did, text: d ? `${d.name}${d.date ? ` · ${formatDate(d.date)}` : ''}` : '' }
@@ -295,7 +289,6 @@ export function buildItemDetails(snap: Snapshot, id: string): DetailsModel | nul
     workHeader: '',
     rateHeader: '',
     total: null,
-    requirements: [],
     deliverables: [],
     structures: [],
   }

@@ -1,26 +1,32 @@
-"""Generate the Python and TypeScript snapshot types from ``snapshot.schema.json``.
+"""Generate the Python and TypeScript contract types from the JSON schemas.
 
 Usage (from anywhere)::
 
-    python contract/gen_types.py           # write both files
-    python contract/gen_types.py --check   # exit 1 if either file is out of date
+    python contract/gen_types.py           # write all files
+    python contract/gen_types.py --check   # exit 1 if any file is out of date
 
-Outputs (both checked in, never edited by hand):
+Inputs: ``contract/snapshot.schema.json`` (the snapshot and its events) and
+``contract/edit.schema.json`` (``POST /api/edit`` requests and answers).
 
-* ``src/project_planner/snapshot/types.py`` -- ``TypedDict`` classes and aliases
-* ``viewer/src/contract/snapshot.ts``       -- TypeScript interfaces and aliases
+Outputs (all checked in, never edited by hand):
+
+* ``src/project_planner/snapshot/types.py`` -- ``TypedDict`` classes and aliases of both
+  schemas (snapshot types first, then the edit-API types)
+* ``viewer/src/contract/snapshot.ts``       -- TypeScript types of the snapshot schema
+* ``viewer/src/contract/edit.ts``           -- TypeScript types of the edit schema
 
 Pure Python, standard library only. It supports exactly the JSON Schema subset the
 contract uses and fails loudly on anything else, so a schema change that the
 generator cannot express is noticed at once:
 
 * ``$defs`` entries: an object with ``properties`` becomes a TypedDict / interface;
-  anything else becomes a type alias.
+  anything else becomes a type alias (which may name object types, e.g. a union).
 * ``$ref`` to ``#/$defs/Name``; ``anyOf``; ``type`` (string, integer, number,
-  boolean, null, array, object, or a list of these); ``enum`` and ``const`` of
-  strings; ``items``; ``additionalProperties`` with a schema (a string-keyed map).
+  boolean, null, array, object, or a list of these); ``enum`` of strings or of
+  integers; ``const`` of a string or a boolean; ``items``; ``additionalProperties``
+  with a schema (a string-keyed map).
 * ``required`` decides required keys; other keys are ``NotRequired`` / ``?:``.
-* Validation-only keywords (pattern, minimum, format, ...) are ignored here.
+* Validation-only keywords (pattern, minimum, minLength, format, ...) are ignored here.
 """
 
 from __future__ import annotations
@@ -35,8 +41,10 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = ROOT / "contract" / "snapshot.schema.json"
+EDIT_SCHEMA_PATH = ROOT / "contract" / "edit.schema.json"
 PY_OUT = ROOT / "src" / "project_planner" / "snapshot" / "types.py"
 TS_OUT = ROOT / "viewer" / "src" / "contract" / "snapshot.ts"
+EDIT_TS_OUT = ROOT / "viewer" / "src" / "contract" / "edit.ts"
 
 _IGNORED = {
     "$schema",
@@ -46,6 +54,11 @@ _IGNORED = {
     "pattern",
     "minimum",
     "maximum",
+    "minLength",
+    "maxLength",
+    "minItems",
+    "maxItems",
+    "uniqueItems",
     "format",
     "additionalProperties",
     "required",
@@ -60,6 +73,7 @@ _IGNORED = {
 }
 
 Schema = dict[str, Any]
+Literal_ = str | int | bool
 
 
 class SchemaError(Exception):
@@ -107,7 +121,7 @@ class _Lang:
     scalars: dict[str, str]
     null: str
 
-    def literal(self, value: str) -> str:
+    def literal(self, value: Literal_) -> str:
         raise NotImplementedError
 
     def union(self, parts: list[str]) -> str:
@@ -127,13 +141,15 @@ class _Lang:
         if "anyOf" in node:
             return self.union([self.expr(n, f"{where}/anyOf") for n in node["anyOf"]])
         if "const" in node:
-            if not isinstance(node["const"], str):
-                raise SchemaError(f"{where}: only string const is supported")
+            if not isinstance(node["const"], (str, bool)):
+                raise SchemaError(f"{where}: only string or boolean const is supported")
             return self.literal(node["const"])
         if "enum" in node:
             values = node["enum"]
-            if not all(isinstance(v, str) for v in values):
-                raise SchemaError(f"{where}: only string enums are supported")
+            strings = all(isinstance(v, str) for v in values)
+            ints = all(isinstance(v, int) and not isinstance(v, bool) for v in values)
+            if not (strings or ints):
+                raise SchemaError(f"{where}: only enums of strings or of integers are supported")
             return self.union([self.literal(v) for v in values])
         types = node.get("type")
         if types is None:
@@ -164,7 +180,9 @@ class _Py(_Lang):
     scalars = {"string": "str", "integer": "int", "number": "float", "boolean": "bool"}
     null = "None"
 
-    def literal(self, value: str) -> str:
+    def literal(self, value: Literal_) -> str:
+        if isinstance(value, bool):
+            return f"Literal[{value!r}]"
         return f"Literal[{json.dumps(value)}]"
 
     def union(self, parts: list[str]) -> str:
@@ -184,7 +202,7 @@ class _Ts(_Lang):
     scalars = {"string": "string", "integer": "number", "number": "number", "boolean": "boolean"}
     null = "null"
 
-    def literal(self, value: str) -> str:
+    def literal(self, value: Literal_) -> str:
         return json.dumps(value)
 
     def union(self, parts: list[str]) -> str:
@@ -217,10 +235,34 @@ def _definitions(schema: Schema) -> list[tuple[str, Schema]]:
     return [*defs.items(), (name, root)]
 
 
-def _alias_order(items: list[tuple[str, Schema]]) -> list[tuple[str, Schema]]:
-    """Aliases sorted so each comes after the aliases it uses (Python evaluates them)."""
-    aliases = {name: node for name, node in items if not _is_struct(node)}
+def _uses_structs(items: list[tuple[str, Schema]]) -> set[str]:
+    """Aliases that name an object type, directly or through other aliases."""
+    nodes = dict(items)
     structs = {name for name, node in items if _is_struct(node)}
+    found: set[str] = set()
+
+    def uses(name: str, stack: tuple[str, ...]) -> bool:
+        if name in stack:
+            raise SchemaError(f"alias cycle: {' -> '.join((*stack, name))}")
+        for dep in _refs(nodes[name]):
+            if dep in structs or (dep in nodes and uses(dep, (*stack, name))):
+                return True
+        return False
+
+    for name, node in items:
+        if not _is_struct(node) and uses(name, ()):
+            found.add(name)
+    return found
+
+
+def _alias_order(items: list[tuple[str, Schema]]) -> list[tuple[str, Schema]]:
+    """Plain aliases (no object types inside), each after the aliases it uses.
+
+    Python evaluates aliases, so these come first in the module; aliases that name
+    object types are placed among the classes by :func:`_struct_order`.
+    """
+    late = _uses_structs(items)
+    aliases = {name: node for name, node in items if not _is_struct(node) and name not in late}
     ordered: list[tuple[str, Schema]] = []
     done: set[str] = set()
 
@@ -230,8 +272,6 @@ def _alias_order(items: list[tuple[str, Schema]]) -> list[tuple[str, Schema]]:
         if name in stack:
             raise SchemaError(f"alias cycle: {' -> '.join((*stack, name))}")
         for dep in sorted(_refs(aliases[name])):
-            if dep in structs:
-                raise SchemaError(f"alias {name} refers to object type {dep}; not supported")
             if dep not in aliases:
                 raise SchemaError(f"alias {name}: unknown $ref {dep}")
             visit(dep, (*stack, name))
@@ -245,28 +285,33 @@ def _alias_order(items: list[tuple[str, Schema]]) -> list[tuple[str, Schema]]:
 
 
 def _struct_order(items: list[tuple[str, Schema]]) -> list[tuple[str, Schema]]:
-    """Object types sorted so each comes after the types it uses.
+    """Object types (and aliases naming them) sorted so each comes after the types it uses.
 
     The generated Python module does not postpone annotations (``NotRequired`` must be
     visible to ``TypedDict`` at runtime), so a class may only use classes defined above.
     """
-    structs = {name: node for name, node in items if _is_struct(node)}
+    late = _uses_structs(items)
+    nodes = {name: node for name, node in items if _is_struct(node) or name in late}
     ordered: list[tuple[str, Schema]] = []
     done: set[str] = set()
+
+    def deps(name: str) -> set[str]:
+        node = nodes[name]
+        return _refs(node["properties"] if _is_struct(node) else node)
 
     def visit(name: str, stack: tuple[str, ...]) -> None:
         if name in done:
             return
         if name in stack:
             raise SchemaError(f"type cycle: {' -> '.join((*stack, name))}")
-        for dep in sorted(_refs(structs[name]["properties"])):
-            if dep in structs:
+        for dep in sorted(deps(name)):
+            if dep in nodes:
                 visit(dep, (*stack, name))
         done.add(name)
-        ordered.append((name, structs[name]))
+        ordered.append((name, nodes[name]))
 
     for name, _ in items:
-        if name in structs:
+        if name in nodes:
             visit(name, ())
     return ordered
 
@@ -292,65 +337,101 @@ def _py_docstring(text: str, indent: str) -> list[str]:
     lines = textwrap.wrap(text, width - 3)
     if len(lines) == 1 and len(lines[0]) + 6 <= width:
         return [f'{indent}"""{lines[0]}"""']
+    if len(lines) == 1:  # too long for one line with both quotes: two lines, as ruff keeps them
+        lines = textwrap.wrap(text, width - 9)
     return [f'{indent}"""{lines[0]}', *[f"{indent}{ln}" for ln in lines[1:]], f'{indent}"""']
 
 
-def render_python(schema: Schema) -> str:
-    """The text of ``snapshot/types.py``."""
+def _py_alias(lang: _Py, name: str, node: Schema) -> list[str]:
+    out = _py_comment(node["description"], "") if node.get("description") else []
+    line = f"{name}: TypeAlias = {lang.expr(node, name)}"
+    if len(line) > 100 and "enum" in node:
+        values = [f"    {json.dumps(v)}," for v in node["enum"]]
+        line = "\n".join([f"{name}: TypeAlias = Literal[", *values, "]"])
+    elif len(line) > 100 and "anyOf" in node:
+        parts = [lang.expr(n, f"{name}/anyOf") for n in node["anyOf"]]
+        body = "\n    | ".join(parts)
+        line = f"{name}: TypeAlias = (\n    {body}\n)"
+    elif len(line) > 100:
+        raise SchemaError(f"{name}: generated alias too long")
+    out.append(line)
+    return out
+
+
+def _py_class(lang: _Py, name: str, node: Schema) -> list[str]:
+    _check_keys(node, name)
+    if node.get("type") != "object":
+        raise SchemaError(f"{name}: properties without type object")
+    if node.get("additionalProperties", True) is not False:
+        raise SchemaError(f"{name}: object types must set additionalProperties: false")
+    required = set(node.get("required", []))
+    props: dict[str, Schema] = node["properties"]
+    missing = required - set(props)
+    if missing:
+        raise SchemaError(f"{name}: required but not defined: {sorted(missing)}")
+    out = [f"class {name}(TypedDict):"]
+    out += _py_docstring(node.get("description") or f"{name}.", "    ")
+    if props:
+        out.append("")
+    for key, prop in props.items():
+        if keyword.iskeyword(key) or not key.isidentifier():
+            raise SchemaError(f"{name}.{key}: not usable as a Python field name")
+        expr = lang.expr(prop, f"{name}.{key}")
+        if key not in required:
+            expr = f"NotRequired[{expr}]"
+        if prop.get("description"):
+            out += _py_comment(prop["description"], "    ")
+        line = f"    {key}: {expr}"
+        if len(line) > 100:
+            raise SchemaError(f"{name}.{key}: generated line too long")
+        out.append(line)
+    return out
+
+
+def _py_section(schema: Schema) -> tuple[list[str], list[str]]:
+    """(names, lines) of one schema's types."""
     lang = _Py()
     items = _definitions(schema)
     _check_refs(items)
+    out: list[str] = []
+    for name, node in _alias_order(items):
+        out.append("")
+        out += _py_alias(lang, name, node)
+    for name, node in _struct_order(items):
+        out += ["", ""]
+        out += _py_class(lang, name, node) if _is_struct(node) else _py_alias(lang, name, node)
+    return [name for name, _ in items], out
+
+
+def render_python(schema: Schema, *more: Schema) -> str:
+    """The text of ``snapshot/types.py``: the types of every schema given, in order."""
+    names: list[str] = []
+    sections: list[list[str]] = []
+    for each in (schema, *more):
+        section_names, lines = _py_section(each)
+        clash = set(names) & set(section_names)
+        if clash:
+            raise SchemaError(f"type names defined in two schemas: {sorted(clash)}")
+        names += section_names
+        sections.append(lines)
     out = [
-        '"""Snapshot contract types.',
+        '"""Contract types: the snapshot and the edit API.',
         "",
-        "GENERATED by contract/gen_types.py from contract/snapshot.schema.json -- do not edit.",
-        "Run ``python contract/gen_types.py`` after changing the schema.",
+        "GENERATED by contract/gen_types.py from contract/snapshot.schema.json and",
+        "contract/edit.schema.json -- do not edit.",
+        "Run ``python contract/gen_types.py`` after changing a schema.",
         '"""',
         "",
         "from typing import Literal, NotRequired, TypeAlias, TypedDict",
         "",
         "__all__ = [",
-        *[f'    "{name}",' for name, _ in sorted(items)],
+        *[f'    "{name}",' for name in sorted(names)],
         "]",
     ]
-    for name, node in _alias_order(items):
-        out.append("")
-        if node.get("description"):
-            out += _py_comment(node["description"], "")
-        line = f"{name}: TypeAlias = {lang.expr(node, name)}"
-        if len(line) > 100 and "enum" in node:
-            values = [f"    {json.dumps(v)}," for v in node["enum"]]
-            line = "\n".join([f"{name}: TypeAlias = Literal[", *values, "]"])
-        elif len(line) > 100:
-            raise SchemaError(f"{name}: generated alias too long")
-        out.append(line)
-    for name, node in _struct_order(items):
-        _check_keys(node, name)
-        if node.get("type") != "object":
-            raise SchemaError(f"{name}: properties without type object")
-        if node.get("additionalProperties", True) is not False:
-            raise SchemaError(f"{name}: object types must set additionalProperties: false")
-        required = set(node.get("required", []))
-        props: dict[str, Schema] = node["properties"]
-        missing = required - set(props)
-        if missing:
-            raise SchemaError(f"{name}: required but not defined: {sorted(missing)}")
-        out += ["", "", f"class {name}(TypedDict):"]
-        out += _py_docstring(node.get("description") or f"{name}.", "    ")
-        if props:
-            out.append("")
-        for key, prop in props.items():
-            if keyword.iskeyword(key) or not key.isidentifier():
-                raise SchemaError(f"{name}.{key}: not usable as a Python field name")
-            expr = lang.expr(prop, f"{name}.{key}")
-            if key not in required:
-                expr = f"NotRequired[{expr}]"
-            if prop.get("description"):
-                out += _py_comment(prop["description"], "    ")
-            line = f"    {key}: {expr}"
-            if len(line) > 100:
-                raise SchemaError(f"{name}.{key}: generated line too long")
-            out.append(line)
+    for index, lines in enumerate(sections):
+        if index:  # a heading before each later schema's types, named by its root type
+            out += ["", "", f"# {'-' * 75} {more[index - 1]['title']}"]
+        out += lines
     out.append("")
     return "\n".join(out)
 
@@ -366,14 +447,15 @@ def _ts_doc(text: str, indent: str) -> list[str]:
     return [f"{indent}/**", *[f"{indent} * {ln}" for ln in lines], f"{indent} */"]
 
 
-def render_typescript(schema: Schema) -> str:
-    """The text of ``viewer/src/contract/snapshot.ts``."""
+def render_typescript(schema: Schema, source: str = "contract/snapshot.schema.json") -> str:
+    """The text of a TypeScript types file (``viewer/src/contract/*.ts``) for one schema."""
     lang = _Ts()
     items = _definitions(schema)
     _check_refs(items)
+    label = "Snapshot" if source.endswith("snapshot.schema.json") else "Edit-API"
     out = [
-        "// Snapshot contract types.",
-        "// GENERATED by contract/gen_types.py from contract/snapshot.schema.json -- do not edit.",
+        f"// {label} contract types.",
+        f"// GENERATED by contract/gen_types.py from {source} -- do not edit.",
         "// Run `python contract/gen_types.py` after changing the schema.",
     ]
     for name, node in items:
@@ -398,10 +480,15 @@ def render_typescript(schema: Schema) -> str:
 # --------------------------------------------------------------------------- main
 
 
-def outputs(schema: Schema | None = None) -> dict[Path, str]:
+def outputs(schema: Schema | None = None, edit_schema: Schema | None = None) -> dict[Path, str]:
     """Generated text per output path."""
     schema = _load() if schema is None else schema
-    return {PY_OUT: render_python(schema), TS_OUT: render_typescript(schema)}
+    edit_schema = _load(EDIT_SCHEMA_PATH) if edit_schema is None else edit_schema
+    return {
+        PY_OUT: render_python(schema, edit_schema),
+        TS_OUT: render_typescript(schema),
+        EDIT_TS_OUT: render_typescript(edit_schema, "contract/edit.schema.json"),
+    }
 
 
 def _read(path: Path) -> str | None:

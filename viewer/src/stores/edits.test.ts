@@ -297,6 +297,32 @@ describe('fingerprints from 200 answers', () => {
     expect(s.fetcher.calls[1]).not.toMatchObject({ row: { fingerprint: 'THIRD' } })
   })
 
+  it('follows a chain of own saves even when the content comes back to an earlier fingerprint', async () => {
+    // indent (A -> B), outdent (B -> A), indent again (A -> B): the server holds B; an editor holding A or B sends B
+    const answers = ['B', 'A', 'B']
+    const s = await setup((_req, n) => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: answers[n - 1] ?? 'B' }] } })) // n counts from 1
+    await s.edits.submit(tagSpec(6, 'A', 'one'))
+    await s.edits.submit(tagSpec(6, 'B', 'two'))
+    await s.edits.submit(tagSpec(6, 'A', 'three'))
+    await s.edits.submit(tagSpec(6, 'A', 'four'))
+    await s.edits.submit(tagSpec(6, 'B', 'five'))
+    const sent = s.fetcher.calls.map((r) => (r.op === 'set_tag' && 'fingerprint' in r.row ? r.row.fingerprint : null))
+    expect(sent.slice(3)).toEqual(['B', 'B'])
+  })
+
+  it("does not carry an old fingerprint across somebody else's change between two own saves", async () => {
+    // own save A -> B; an agent changes B -> C; own save from C -> D. An editor still holding A must not
+    // be sent as D (that would overwrite the agent's change without a conflict): it keeps A and gets 409.
+    const answers = ['B', 'D', 'E']
+    const s = await setup((_req, n) => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: answers[n - 1] ?? 'X' }] } })) // n counts from 1
+    await s.edits.submit(tagSpec(6, 'A', 'one')) // A -> B
+    await s.edits.submit(tagSpec(6, 'C', 'two')) // the agent made B into C; C -> D
+    await s.edits.submit(tagSpec(6, 'C', 'three')) // an editor that saw C: sent as D (own save since), D -> E
+    await s.edits.submit(tagSpec(6, 'A', 'four')) // an editor from before the agent's change: left as A
+    const sent = s.fetcher.calls.map((r) => (r.op === 'set_tag' && 'fingerprint' in r.row ? r.row.fingerprint : null))
+    expect(sent).toEqual(['A', 'C', 'D', 'A'])
+  })
+
   it('returns created_id', async () => {
     const s = await setup(() => ({ status: 200, body: { ok: true, created_id: 'REQ-9', rows: [{ index: 4, fingerprint: 'n' }] } }))
     const r = await s.edits.submit({ op: 'add_requirement', kind: 'requirement', after: null, indent: 0, statement: 'x' })

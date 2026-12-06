@@ -139,11 +139,11 @@ export function createEditsStore(options: EditsOptions) {
   let stopped = false
   let cancelSleep: (() => void) | null = null
   let wake: (() => void) | null = null
-  /** Fingerprints replaced by the owner's own saves (answered 200), per row index and per record ID:
-   * from -> to. They are kept after the next snapshot: an editor that started before the owner's own
-   * save still holds the old fingerprint, and that change is the owner's, not someone else's. */
-  const rowSaved = new Map<number, Map<string, string>>()
-  const reqSaved = new Map<string, Map<string, string>>()
+  /** The owner's own saves (answered 200), per row index and per record ID, oldest first: [from, to].
+   * They are kept after the next snapshot: an editor that started before the owner's own save still
+   * holds the old fingerprint, and that change is the owner's, not someone else's. */
+  const rowSaved = new Map<number, Array<[string, string]>>()
+  const reqSaved = new Map<string, Array<[string, string]>>()
   const conflictListeners = new Set<(event: ConflictEvent) => void>()
 
   // --- optimistic display ------------------------------------------------------------------------
@@ -179,17 +179,31 @@ export function createEditsStore(options: EditsOptions) {
 
   // --- fingerprints --------------------------------------------------------------------------------
 
-  /** The fingerprint after the owner's own saves that started from `fp` (follows a chain of saves). */
-  function follow(chain: Map<string, string> | undefined, fp: string): string {
-    for (let i = 0; chain && i < 100 && chain.has(fp); i++) fp = chain.get(fp)!
+  /**
+   * The item's fingerprint after the owner's last save, when `fp` leads to it through the owner's own
+   * saves only (each save started where the one before ended); otherwise `fp` itself. A change by
+   * somebody else between two saves breaks the chain, so an editor that started before it keeps its
+   * old fingerprint and gets 409. Content can come back (indent then outdent): the chain then holds a
+   * fingerprint twice, which is fine, since only membership counts.
+   */
+  function follow(saves: Array<[string, string]> | undefined, fp: string): string {
+    if (!saves || saves.length === 0) return fp
+    const latest = saves[saves.length - 1]![1]
+    let head = latest
+    for (let i = saves.length - 1; i >= 0; i--) {
+      const [from, to] = saves[i]!
+      if (to !== head) break
+      if (fp === to || fp === from) return latest
+      head = from
+    }
     return fp
   }
 
-  function record<K>(chains: Map<K, Map<string, string>>, key: K, from: string, to: string): void {
-    if (from === to) return
-    let chain = chains.get(key)
-    if (!chain) chains.set(key, (chain = new Map()))
-    chain.set(from, to)
+  function record<K>(chains: Map<K, Array<[string, string]>>, key: K, from: string, to: string): void {
+    let saves = chains.get(key)
+    if (!saves) chains.set(key, (saves = []))
+    saves.push([from, to])
+    if (saves.length > 50) saves.shift()
   }
 
   function freshRow<T extends RowRef | null>(ref: T): T {
@@ -336,7 +350,7 @@ export function createEditsStore(options: EditsOptions) {
       if (response.status === 200) {
         lockedFile.value = null
         const answer = (body ?? { ok: true }) as EditOk
-        remember(entry.spec, answer)
+        remember(request, answer) // as sent: a save made from a fresh fingerprint extends the chain
         lastSavedAt.value = new Date()
         const result: EditResult = answer.created_id === undefined ? { status: 'ok', answer } : { status: 'ok', answer, created_id: answer.created_id }
         // A snapshot that arrived while the request was out may already hold the edit.

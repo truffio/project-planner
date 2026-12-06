@@ -72,7 +72,7 @@ test('source column and details (TO #53)', async ({ app, page, plan }) => {
 // (DetailsPanel draws the field editor instead of the entries, so "proposed by survey-agent" never shows;
 // for a record with no ref the box is empty). So a proposed requirement cannot be told from a sourced one
 // in the register. Steps: open View > Requirements on `renovation`, select L0-ASM-001 (proposed by survey-agent).
-test.fail('assumptions and requirements carry the proposed marking in the register (BUG: the editable panel hides it)', async ({ app, page }) => {
+test.fail('assumptions and requirements carry the proposed marking in the register (BUG #227: the editable panel hides it)', async ({ app, page }) => {
   await app.open({ view: 'requirements' })
   await page.locator('[data-testid="register-row"][data-id="L0-ASM-001"]').click({ position: { x: 60, y: 12 } })
   await expect(page.getByTestId('details-panel')).toHaveAttribute('data-row', 'L0-ASM-001')

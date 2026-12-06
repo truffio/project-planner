@@ -124,11 +124,6 @@ def test_calc_fixtures_cover_the_spec_scenarios():
     } <= calc
 
 
-@pytest.mark.xfail(
-    reason="guide.md still shows the format 0.1 layout; R11 (#219) rewrites it for format 0.2 "
-    "after R01 (#209) converted the renovation fixture. Remove this marker then.",
-    strict=True,
-)
 def test_guide_complete_example_is_the_renovation_fixture():
     guide = (REPO / "docs" / "format" / "guide.md").read_text(encoding="utf-8")
     blocks = re.findall(r"<!-- file: (\S+) -->\n\n(`{3,4})\w*\n(.*?)\n\2\n", guide, flags=re.S)

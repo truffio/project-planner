@@ -1,4 +1,4 @@
-# Writing a plan — guide (format v0.1)
+# Writing a plan — guide (format v0.2)
 
 This guide teaches you, an AI agent or a person, to write a project plan that the planning
 toolkit can check, calculate and show. Follow the steps in order; each adds one part of the
@@ -30,7 +30,7 @@ A complete plan in one file. Save it as `plan.yaml` in an empty folder and run
 <!-- complete: plan.yaml -->
 
 ```yaml
-format: "0.1"
+format: "0.2"
 project:
   id: SHED
   name: Garden shed
@@ -61,7 +61,7 @@ A plan is a folder (normally a Git repository). Only `plan.yaml` is required. St
 format version and the project:
 
 ```yaml
-format: "0.1"
+format: "0.2"
 
 project:
   id: RENO
@@ -79,11 +79,12 @@ plan.yaml
 wbs/10-preparation.yaml
 wbs/20-works.yaml
 wbs/30-finishing.yaml
-requirements/L0.md
-requirements/L1.md
+requirements.yaml
+register.yaml
 ```
 
-Separate files let several agents work on different phases without Git conflicts. There are no
+`requirements.yaml` and `register.yaml` hold the requirements and how they are arranged
+([step 9](#step-9--requirements-assumptions-and-the-register)). Separate files let several agents work on different phases without Git conflicts. There are no
 include directives: the toolkit finds the files by their names. A file in `wbs/` is one group
 (`id`, `name`, `items` at its top level, not a list); the same group under `wbs:` in `plan.yaml`
 is an entry of a list. Do both for the same ID and the second is reported as a duplicate.
@@ -201,28 +202,88 @@ Use `item` for the item as a whole. Entries of `after`, `people` and `needs` can
 `provenance` record. Only the owner confirms: change `proposed` to `confirmed` (keep the old
 proposer in `note`) when the owner accepts a value.
 
-## Step 9 — requirements and traceability
+## Step 9 — requirements, assumptions and the register
 
-Requirements are Markdown files in `requirements/`, one per level, in ReqViewer format. Features
-(level 0) group the requirements (level 1) through `Parent(s)`. Mark provenance with `Source:`,
-`Proposed by:` or `Confirmed by:`.
+Requirements and assumptions are **records** in one file, `requirements.yaml`. How they are shown
+is a second file, `register.yaml`: the owner's own outline of the records. Neither file is
+required; neither may be written in `plan.yaml`.
 
-````markdown
-### L1-ELEC-002
+**Records.** One list, in the order you choose. The level (`L0`, `L1`…) is a field, not a file.
+Every record has a permanent `id` and a `statement`; an assumption has `kind: assumption`. Give
+each record **one** `provenance` record for the whole record (not a map of keys), as in step 8:
 
-```req
-ID: L1-ELEC-002
-Type: Functional
-Statement: Each room shall have at least four double sockets.
-Parent(s): L0-REN-001
-Proposed by: requirements-agent
-Status: Draft
+```yaml
+requirements:
+  - id: L1-ELEC-002
+    level: L1
+    requirement_type: Functional
+    statement: Each room shall have at least four double sockets.
+    rationale: Modern use; the old rooms have one socket each.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}
+
+  - id: L0-ASM-001
+    kind: assumption
+    level: L0
+    statement: The load-bearing walls need no reinforcement.
+    status: Open
+    provenance: {kind: proposed, by: survey-agent}
+    affects: L0-REN-002      # any other key is kept and shown as written
 ```
-````
 
-Link tasks to the requirements they implement: `requirements: [L1-ELEC-001, L1-ELEC-002]`. A
-requirement without a task shows as a coverage gap; a task without a requirement (a waiting time,
-management work) is fine.
+`level`, `requirement_type`, `rationale` and `status` are free text and optional. Never write
+`confirmed` yourself: only the owner does.
+
+**The register.** One row per line, in display order. A row shows a record (`req`), or is a
+heading (`title`) or a free note (`note`). `indent` is layout only: it is the outline level and
+**links nothing**. Tag columns are declared once under `columns`; a row gives each a free-text
+value under `tags`. Records no row names are shown after the last row, so you may arrange them
+later:
+
+```yaml
+columns:
+  - {id: origin, name: Origin}
+
+rows:
+  - {title: Electrics, tags: {origin: Brief}}
+  - {req: L1-ELEC-002, indent: 1, tags: {origin: Brief}}
+  - {note: "Ask the electrician about the garage.", indent: 1}
+
+retired_ids: []
+```
+
+**No links.** A requirement does not point to a parent, and a task has no `requirements:` list
+(it is an unknown link and is ignored with a warning, `LINK_NOT_USED`). Which task implements
+which requirement will come later, in its own traceability file; until then, do not record it.
+
+**Changing the register: `planner edit`.** Prefer it to editing by hand. It applies the same
+checks as the viewer, writes the files atomically, and refuses if the item changed since you read
+it:
+
+```text
+planner edit <folder> add-requirement --help      # every operation has its own --help
+planner edit <folder> add-row ...                 # a title or a note
+planner edit <folder> set-field ...               # change a field of a record
+planner edit <folder> indent-rows ...             # also move-rows, set-tag, add-column ...
+planner edit <folder> delete-requirement ...      # deletes the record and retires its ID
+```
+
+A row is its 0-based index in `register.yaml` (optionally with its fingerprint, `7@3fa9c1d2e4b5`)
+or the ID of a record that has no row yet. A new record gets the next free ID with the prefix of
+the record above it (`TEC-013` gives `TEC-014`).
+
+**Deleting by hand.** If you delete a requirement or assumption from `requirements.yaml` with
+your file tools, add its ID to `retired_ids` in `register.yaml` (create the key if needed) and
+delete its row. An ID is never given again, so no old reference can come to mean another
+record. If you edit `register.yaml` by hand, keep each row on one line.
+
+**Old plans: `planner migrate`.** A plan of format 0.1 keeps requirements in
+`requirements/L0.md`, `L1.md`…, links requirements to parents, and lists `requirements` on
+tasks. It still opens, with a warning (`FORMAT_OLDER`). Run `planner migrate <folder>` once: it
+writes `requirements.yaml` and `register.yaml` (every ID kept, the old type
+field becomes `requirement_type`), removes the level files, drops the parent fields and the task
+`requirements` lists (it lists what it dropped) and sets `format: "0.2"`. Run on a converted
+plan it does nothing. Review the result with `git diff`.
 
 ## Step 10 — structures and deliverables
 
@@ -286,7 +347,7 @@ WBS, the Gantt and the gaps in a browser (read-only).
 
 Before you hand over, check:
 
-- [ ] `format: "0.1"` and `project` with `id`, `name`, `start`.
+- [ ] `format: "0.2"` and `project` with `id`, `name`, `start`.
 - [ ] `planner check` prints `No problems found.`
 - [ ] Every ID is unique in the folder; every reference points to an existing ID.
 - [ ] Every duration, effort and lag has a unit; times are quoted.
@@ -307,7 +368,9 @@ Before you hand over, check:
 | Changing an ID to match a rename | Breaks references and history. | Keep the ID, change `name`. |
 | Milestone without `type: milestone` | Read as a task without sizing. | Add `type: milestone`. |
 | `sizing`, `people` or `after` on a group | Left out (`SIZING_NOT_ALLOWED`). | Put them on the tasks inside. |
-| `requirements: [L1-X-001]` with no such requirement | `UNKNOWN_REF`. | Add the requirement to `requirements/`, or drop the link. |
+| `requirements: [L1-X-001]` on a task | Ignored (`LINK_NOT_USED`): there are no task links. | Leave it out. |
+| Deleting a requirement without retiring its ID | The ID could be given again. | Add it to `retired_ids`, or use `planner edit delete-requirement`. |
+| A `register.yaml` row over several lines, or `indent` jumping by two | Row unreadable / indent clamped. | One row per line; indent at most one deeper than the row above. |
 | Invented rate or estimate with no provenance | A silent error in costs and dates. | Leave it out, or write it with `provenance` `proposed` and `by`. |
 | Misspelt key (`durration`) | `UNKNOWN_KEY` warning; the value is ignored. | Fix the spelling. |
 | `percent: 0.5` meaning half | That is 0.5%. | `percent: 50`. |
@@ -321,7 +384,7 @@ problems; finish Wednesday 2027-04-28 16:00; cost 12,800.00 EUR (see the fixture
 
 ```yaml
 # House renovation: the complete worked example of docs/format/guide.md.
-format: "0.1"
+format: "0.2"
 
 project:
   id: RENO
@@ -456,11 +519,9 @@ items:
     people:
       - {person: P-ANA, percent: 100}
     after: [T-DEMO]
-    requirements: [L1-ELEC-001, L1-ELEC-002]
     structure: {technical: Electrical, contractual: Lot 2}
     provenance:
       effort: {kind: proposed, by: estimator-agent, note: "about 1.5 days per room, 8 rooms"}
-      requirements: {kind: proposed, by: planner-agent}
 
   - id: T-PLUMB
     name: Bathroom plumbing
@@ -468,7 +529,6 @@ items:
     people: [P-BEN]
     after:
       - {item: T-DEMO, type: SS, lag: 1d, provenance: {kind: proposed, by: planner-agent, note: "bathroom is stripped first"}}
-    requirements: [L1-BATH-001]
     structure: {technical: Plumbing, contractual: Lot 2}
     provenance:
       effort: {kind: confirmed, by: owner, date: 2027-02-15, note: "proposed by estimator-agent"}
@@ -497,7 +557,6 @@ items:
       - {person: P-EVA, percent: 100}
       - {person: P-CARA, percent: 50}
     after: [T-PLASTER]
-    requirements: [L1-FIN-001]
     structure: {technical: Finishes, contractual: Lot 3}
     provenance:
       effort: {kind: proposed, by: estimator-agent}
@@ -509,7 +568,6 @@ items:
     people: [P-DAN]
     after:
       - {item: T-REWIRE, lag: 2d, provenance: {kind: source, ref: "brief.md §5", quote: "the inspector needs two working days' notice"}}
-    requirements: [L1-ELEC-001]
     structure: {technical: Electrical, management: Handover}
     provenance:
       duration: {kind: source, ref: "brief.md §5", quote: "the inspection takes half a day"}
@@ -530,141 +588,108 @@ items:
     structure: {management: Handover}
 ```
 
-<!-- file: requirements/L0.md -->
+<!-- file: requirements.yaml -->
 
-````markdown
-# Level 0: what the renovation must achieve
+```yaml
+# Requirements of the house renovation: every requirement and assumption in one list.
+# The level is a field (D50); how they are arranged in View > Requirements is in register.yaml.
+requirements:
+  # Level 0: what the renovation must achieve
 
-<!-- BEGIN SECTION SCOPE -->
+  - id: L0-REN-001
+    level: L0
+    requirement_type: Feature
+    statement: The house shall have safe, modern electrics.
+    rationale: The original installation is unsafe and uninsurable.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §2"}
 
-### L0-REN-001
+  - id: L0-REN-002
+    level: L0
+    requirement_type: Feature
+    statement: The bathroom shall be renewed.
+    rationale: The pipes leak and the room is cold.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §2"}
 
-```req
-ID: L0-REN-001
-Type: Feature
-Statement: The house shall have safe, modern electrics.
-Rationale: The original installation is unsafe and uninsurable.
-Parent(s): —
-Source: brief.md §2
-Status: Approved
+  - id: L0-REN-003
+    level: L0
+    requirement_type: Feature
+    statement: The rooms shall be pleasant to live in.
+    rationale: The owners want to move in straight after the works.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}
+
+  - id: L0-ASM-001
+    kind: assumption
+    level: L0
+    statement: The load-bearing walls need no reinforcement.
+    rationale: Nothing in the brief mentions structural damage; the survey will tell.
+    status: Open
+    provenance: {kind: proposed, by: survey-agent}
+    affects: L0-REN-002
+
+  # Level 1: requirements per trade
+
+  - id: L1-ELEC-001
+    level: L1
+    requirement_type: Functional
+    statement: >-
+      All the wiring shall be replaced with an installation that passes the
+      electrical inspection.
+    rationale: The old wiring cannot be certified.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §2"}
+
+  - id: L1-ELEC-002
+    level: L1
+    requirement_type: Functional
+    statement: Each room shall have at least four double sockets.
+    rationale: Modern use; the old rooms have one socket each.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}
+
+  - id: L1-BATH-001
+    level: L1
+    requirement_type: Functional
+    statement: The bathroom water pipes shall be replaced.
+    rationale: The pipes leak.
+    status: Approved
+    provenance: {kind: confirmed, by: owner, ref: "brief.md §2"}
+
+  - id: L1-HEAT-001
+    level: L1
+    requirement_type: Functional
+    statement: The bathroom shall have underfloor heating.
+    rationale: The room is cold; the brief makes it depend on the budget.
+    status: Draft
+    provenance: {kind: source, ref: "brief.md §2"}
+
+  - id: L1-FIN-001
+    level: L1
+    requirement_type: Functional
+    statement: The rooms shall look nice and bright.
+    rationale: Wording kept as the owner said it.
+    status: Draft
+    provenance: {kind: proposed, by: requirements-agent}
 ```
 
-### L0-REN-002
+<!-- file: register.yaml -->
 
-```req
-ID: L0-REN-002
-Type: Feature
-Statement: The bathroom shall be renewed.
-Rationale: The pipes leak and the room is cold.
-Parent(s): —
-Source: brief.md §2
-Status: Approved
+```yaml
+# The register: how the records of requirements.yaml are shown in View > Requirements.
+# One row per line, in display order. Indentation is layout only: it links nothing (D45).
+rows:
+  - {req: L0-REN-001}
+  - {req: L1-ELEC-001, indent: 1}
+  - {req: L1-ELEC-002, indent: 1}
+  - {req: L0-REN-002}
+  - {req: L1-BATH-001, indent: 1}
+  - {req: L1-HEAT-001, indent: 1}
+  - {req: L0-REN-003}
+  - {req: L1-FIN-001, indent: 1}
+  - {req: L0-ASM-001}
 ```
-
-### L0-REN-003
-
-```req
-ID: L0-REN-003
-Type: Feature
-Statement: The rooms shall be pleasant to live in.
-Rationale: The owners want to move in straight after the works.
-Parent(s): —
-Proposed by: requirements-agent
-Status: Draft
-```
-
-### L0-ASM-001
-
-```asm
-ID: L0-ASM-001
-Assumption: The load-bearing walls need no reinforcement.
-Rationale: Nothing in the brief mentions structural damage; the survey will tell.
-Affects: L0-REN-002
-Proposed by: survey-agent
-Status: Open
-```
-
-<!-- END SECTION SCOPE -->
-````
-
-<!-- file: requirements/L1.md -->
-
-````markdown
-# Level 1: requirements per trade
-
-<!-- BEGIN SECTION ELECTRICAL -->
-
-### L1-ELEC-001
-
-```req
-ID: L1-ELEC-001
-Type: Functional
-Statement: All the wiring shall be replaced with an installation that passes the electrical inspection.
-Rationale: The old wiring cannot be certified.
-Parent(s): L0-REN-001
-Source: brief.md §2
-Status: Approved
-```
-
-### L1-ELEC-002
-
-```req
-ID: L1-ELEC-002
-Type: Functional
-Statement: Each room shall have at least four double sockets.
-Rationale: Modern use; the old rooms have one socket each.
-Parent(s): L0-REN-001
-Proposed by: requirements-agent
-Status: Draft
-```
-
-<!-- END SECTION ELECTRICAL -->
-
-<!-- BEGIN SECTION BATHROOM -->
-
-### L1-BATH-001
-
-```req
-ID: L1-BATH-001
-Type: Functional
-Statement: The bathroom water pipes shall be replaced.
-Rationale: The pipes leak.
-Parent(s): L0-REN-002
-Source: brief.md §2
-Confirmed by: owner
-Status: Approved
-```
-
-### L1-HEAT-001
-
-```req
-ID: L1-HEAT-001
-Type: Functional
-Statement: The bathroom shall have underfloor heating.
-Rationale: The room is cold; the brief makes it depend on the budget.
-Parent(s): L0-REN-002
-Source: brief.md §2
-Status: Draft
-```
-
-<!-- END SECTION BATHROOM -->
-
-<!-- BEGIN SECTION FINISHES -->
-
-### L1-FIN-001
-
-```req
-ID: L1-FIN-001
-Type: Functional
-Statement: The rooms shall look nice and bright.
-Rationale: Wording kept as the owner said it.
-Parent(s): L0-REN-003
-Proposed by: requirements-agent
-Status: Draft
-```
-
-<!-- END SECTION FINISHES -->
-````
 
 <!-- file: brief.md -->
 

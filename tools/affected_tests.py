@@ -10,7 +10,8 @@ How tests are selected:
 * **Python** (pytest). Every ``.py`` file in ``src/``, ``tests/`` and ``tools/`` is parsed for its
   imports. A test is selected when it imports, directly or through other modules, a changed
   module. A ``conftest.py`` counts as imported by every test below it; a test that runs
-  ``python -m project_planner`` counts as importing the CLI.
+  ``python -m project_planner`` counts as importing the CLI; a file that names a changed
+  ``.py`` file (``"plan_to_yaml.py"``, loaded by path) counts as importing it.
 * **Data files** (YAML, JSON, Markdown...), which are read by path rather than imported:
   - a file inside a Python package marks that package's modules as changed;
   - a fixture or example folder (``tests/fixtures/<name>/``, ``examples/<name>/``) selects the
@@ -223,6 +224,8 @@ def select(changed: list[str]) -> Selection:
         if rel.endswith(".py") and rel.split("/")[0] in PY_ROOTS:
             if exists:
                 seeds.add(rel)
+                # loaded by path, e.g. importlib.util.spec_from_file_location(..., "x.py")
+                seeds |= graph.mentioning(rel.rsplit("/", 1)[-1])
             else:
                 deleted.update(module_names(rel))
             continue

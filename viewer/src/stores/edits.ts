@@ -91,12 +91,6 @@ interface Entry {
   resolve: (result: EditResult) => void
 }
 
-interface Update {
-  /** Fingerprint the last request carried for the item; null when the item was created. */
-  from: string | null
-  to: string
-}
-
 /** The retry delay: the service's `retry` seconds, 1.5 times longer each time, at most 30 s. */
 export function retryDelayMs(retrySeconds: number, attempt: number): number {
   const base = Math.max(0.1, retrySeconds) * 1000
@@ -145,8 +139,11 @@ export function createEditsStore(options: EditsOptions) {
   let stopped = false
   let cancelSleep: (() => void) | null = null
   let wake: (() => void) | null = null
-  const rowUpdates = new Map<number, Update>()
-  const reqUpdates = new Map<string, Update>()
+  /** Fingerprints replaced by the owner's own saves (answered 200), per row index and per record ID:
+   * from -> to. They are kept after the next snapshot: an editor that started before the owner's own
+   * save still holds the old fingerprint, and that change is the owner's, not someone else's. */
+  const rowSaved = new Map<number, Map<string, string>>()
+  const reqSaved = new Map<string, Map<string, string>>()
   const conflictListeners = new Set<(event: ConflictEvent) => void>()
 
   // --- optimistic display ------------------------------------------------------------------------
@@ -175,26 +172,30 @@ export function createEditsStore(options: EditsOptions) {
     setEntries(entries.value.filter((e) => e !== entry))
   }
 
-  // A new snapshot: the edits answered 200 are reflected by now; fingerprint updates are dropped once
-  // the snapshot shows something other than the fingerprint the update replaced.
-  snapshot.onApplied((snap) => {
+  // A new snapshot: the edits answered 200 are reflected by now.
+  snapshot.onApplied(() => {
     if (entries.value.some((e) => e.state === 'acked')) setEntries(entries.value.filter((e) => e.state !== 'acked'))
-    for (const [index, u] of rowUpdates) {
-      const current = snap.register.rows.find((r) => r.index === index)?.fingerprint
-      if (u.from === null || current !== u.from) rowUpdates.delete(index)
-    }
-    for (const [id, u] of reqUpdates) {
-      const current = snap.requirements.records.find((r) => r.id === id)?.fingerprint
-      if (u.from === null || current !== u.from) reqUpdates.delete(id)
-    }
   })
 
   // --- fingerprints --------------------------------------------------------------------------------
 
+  /** The fingerprint after the owner's own saves that started from `fp` (follows a chain of saves). */
+  function follow(chain: Map<string, string> | undefined, fp: string): string {
+    for (let i = 0; chain && i < 100 && chain.has(fp); i++) fp = chain.get(fp)!
+    return fp
+  }
+
+  function record<K>(chains: Map<K, Map<string, string>>, key: K, from: string, to: string): void {
+    if (from === to) return
+    let chain = chains.get(key)
+    if (!chain) chains.set(key, (chain = new Map()))
+    chain.set(from, to)
+  }
+
   function freshRow<T extends RowRef | null>(ref: T): T {
     if (ref === null || !isRowAt(ref)) return ref
-    const u = rowUpdates.get(ref.index)
-    return (u && u.from === ref.fingerprint ? { index: ref.index, fingerprint: u.to } : ref) as T
+    const fp = follow(rowSaved.get(ref.index), ref.fingerprint)
+    return (fp === ref.fingerprint ? ref : { index: ref.index, fingerprint: fp }) as T
   }
 
   /** The request with the fingerprints the last 200 answers returned for the same items. */
@@ -215,8 +216,8 @@ export function createEditsStore(options: EditsOptions) {
         return { ...spec, rows: spec.rows.map((r) => freshRow(r)) }
       case 'set_field':
       case 'delete_requirement': {
-        const u = reqUpdates.get(spec.id)
-        return u && u.from === spec.fingerprint ? { ...spec, fingerprint: u.to } : spec
+        const fp = follow(reqSaved.get(spec.id), spec.fingerprint)
+        return fp === spec.fingerprint ? spec : { ...spec, fingerprint: fp }
       }
       default:
         return spec
@@ -250,12 +251,17 @@ export function createEditsStore(options: EditsOptions) {
   /** `spec` as submitted: its fingerprints are the ones the caller had (from the snapshot). */
   function remember(spec: EditSpec, answer: EditOk): void {
     // These shift the indexes of the rows below: what was remembered for an index no longer holds.
-    if (['add_row', 'add_requirement', 'delete_rows', 'delete_requirement', 'move_rows'].includes(spec.op)) rowUpdates.clear()
+    if (['add_row', 'add_requirement', 'delete_rows', 'delete_requirement', 'move_rows'].includes(spec.op)) rowSaved.clear()
+    if (spec.op === 'delete_requirement') reqSaved.delete(spec.id)
     const carried = carriedRows(spec)
-    for (const row of answer.rows ?? []) rowUpdates.set(row.index, { from: carried.get(row.index) ?? null, to: row.fingerprint })
-    const carriedFp = spec.op === 'set_field' || spec.op === 'delete_requirement' ? { id: spec.id, fingerprint: spec.fingerprint } : null
-    for (const rec of answer.requirements ?? []) {
-      reqUpdates.set(rec.id, { from: carriedFp && carriedFp.id === rec.id ? carriedFp.fingerprint : null, to: rec.fingerprint })
+    for (const row of answer.rows ?? []) {
+      const from = carried.get(row.index)
+      if (from !== undefined) record(rowSaved, row.index, from, row.fingerprint)
+    }
+    if (spec.op === 'set_field') {
+      for (const rec of answer.requirements ?? []) {
+        if (rec.id === spec.id) record(reqSaved, rec.id, spec.fingerprint, rec.fingerprint)
+      }
     }
   }
 

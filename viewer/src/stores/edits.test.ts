@@ -283,14 +283,18 @@ describe('fingerprints from 200 answers', () => {
     expect(s.fetcher.calls.map((r) => (r.op === 'set_tag' && 'fingerprint' in r.row ? r.row.fingerprint : null))).toEqual(['A', 'Z'])
   })
 
-  it('forgets an update once a snapshot shows the item changed by somebody else', async () => {
+  it("keeps the owner's own update after a snapshot; a change by somebody else still conflicts", async () => {
+    // An editor that started before the owner's own save still holds `original`: that save is the
+    // owner's, so the request carries B. Somebody else then changed the row to THIRD: B is not what the
+    // file holds, so the service answers 409 and nothing is overwritten.
     const s = await setup(() => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: 'B' }] } }))
     const original = rows(s)[6]!.fingerprint!
     await s.edits.submit(tagSpec(6, original, 'one'))
     s.service.serve(nextBuild(example('renovation'), 2, (snap) => void (snap.register.rows[6]!.fingerprint = 'THIRD')))
     await s.ctx.snapshot.refresh()
     await s.edits.submit(tagSpec(6, original, 'two'))
-    expect(s.fetcher.calls[1]).toMatchObject({ row: { fingerprint: original } })
+    expect(s.fetcher.calls[1]).toMatchObject({ row: { fingerprint: 'B' } })
+    expect(s.fetcher.calls[1]).not.toMatchObject({ row: { fingerprint: 'THIRD' } })
   })
 
   it('returns created_id', async () => {

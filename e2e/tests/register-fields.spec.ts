@@ -409,15 +409,10 @@ test('tag cells suggest the values already used in their column (TO #207)', asyn
   await fourth.press('Escape')
 })
 
-// PRODUCT BUG (reported by R14, not fixed here): a panel field focused right after a save of the same
-// record, and left after the next snapshot has arrived, is refused as a conflict with "someone else".
-// The panel field takes the record's fingerprint when it gets the focus (PanelFieldEditor.onFocus). Just
-// after a save the displayed record still has the old fingerprint; the edit client replaces it by the
-// answer's only "until a snapshot shows the item", so a snapshot that arrives while the field is being
-// typed in drops that mapping and the request goes out with the old fingerprint: 409, and the typed text
-// is shown in the red conflict banner instead of being saved. StatementCell and TagCell keep their
-// fingerprint at the start of the edit in the same way. Same class as 3eb2c72 (R13), another path.
-test.fail('a panel field edited right after a save in the same record is not refused as a conflict (BUG: spurious 409)', async ({ app, page, plan }) => {
+// Found by R14 (a spurious 409): a panel field focused right after a save of the same record, and left
+// after the next snapshot had arrived, was refused as a conflict with "someone else". The edit client
+// forgot the owner's own fingerprint change once a snapshot arrived; it now keeps it (stores/edits.ts).
+test('a panel field edited right after a save in the same record is not refused as a conflict', async ({ app, page, plan }) => {
   const reg = new Register(app)
   await reg.open()
   // 1. Save PRJ-004's statement in its row (Enter); do not wait for the snapshot.

@@ -1,5 +1,5 @@
 # The project starts on a Saturday: work begins on Monday 09:00 and the plan says so.
-format: "0.1"
+format: "0.2"
 project: {id: SAT, name: "Start on Saturday", start: 2026-10-03}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

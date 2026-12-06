@@ -1,6 +1,6 @@
 # B13: two entries that cannot be used: a dependency on an unknown ID and a 25-hour day.
 # The rest of the plan is complete and valid.
-format: "0.1"
+format: "0.2"
 project: {id: BAD, name: Loft insulation, start: 2026-10-05}
 calendar:
   hours_per_day: 25

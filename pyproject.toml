@@ -8,7 +8,7 @@ version = "2.0.0"
 description = "AI-first, file-based project planning toolkit"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["pyyaml>=6", "starlette>=0.40", "uvicorn>=0.30", "watchfiles>=0.24", "reqviewer @ git+https://github.com/truffio/ReqViewer@v0.1.0"]
+dependencies = ["pyyaml>=6", "starlette>=0.40", "uvicorn>=0.30", "watchfiles>=0.24"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov", "hypothesis", "ruff", "mypy", "httpx", "jsonschema", "types-PyYAML"]

@@ -1,6 +1,6 @@
 # A plan with structure only: nested groups, tasks with objectives and descriptions,
 # milestones. No estimates, no people, no dependencies.
-format: "0.1"
+format: "0.2"
 project:
   id: SHAPE
   name: Garden office

@@ -42,7 +42,6 @@ class Item:
     parent: str | None = None
     days: int | None = None
     after: Sequence[str] = ()
-    requirements: Sequence[str] = ()
     structure: Mapping[str, str] | None = None
     person: str | None = None
     line: int = 5
@@ -80,7 +79,6 @@ def make_plan(
             it.id,
             WbsItemKind(it.kind),
             SourceLocation(f"wbs/{it.id}.yaml", it.line),
-            requirement_ids=tuple(it.requirements),
             structure_tags=dict(it.structure or {}),
         )
         deps += [Dependency(dependency_id(p, it.id), p, it.id) for p in it.after]
@@ -97,7 +95,7 @@ def make_plan(
     )
     return LoadedPlan(
         folder="",
-        format_version="0.1",
+        format_version="0.2",
         project=project,
         wbs=infos,
         deliverables=tuple(deliverables),

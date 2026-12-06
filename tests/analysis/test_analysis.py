@@ -51,6 +51,13 @@ def test_dec(value: Decimal | Fraction | int, places: int, text: str) -> None:
     assert dec(value, places) == text
 
 
+def test_dec_handles_very_large_values() -> None:
+    """A huge rate (found by the corrupted-plan property test) still formats."""
+    huge = Fraction(125 * 10**72) * 8
+    assert dec(huge, 6) == str(10**75)
+    assert dec(Decimal("1.25e73"), 2) == "125" + "0" * 71
+
+
 def test_dates_formatting() -> None:
     assert fmt_date(dt.date(1, 2, 3)) == "0001-02-03"
     assert fmt_datetime(dt.datetime(2027, 4, 28, 16, 0)) == "2027-04-28T16:00"

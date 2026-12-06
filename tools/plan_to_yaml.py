@@ -1,4 +1,4 @@
-"""Write a generated benchmark project as a plan folder in format v0.1.
+"""Write a generated benchmark project as a plan folder in format v0.2.
 
 Usage::
 
@@ -40,7 +40,7 @@ from project_planner.engine.model import (  # noqa: E402
 
 __all__ = ["write_plan"]
 
-FORMAT_VERSION = "0.1"
+FORMAT_VERSION = "0.2"
 
 
 def _q(text: str) -> str:

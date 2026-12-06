@@ -1,5 +1,5 @@
 # A13: an effort task with nobody on it cannot be scheduled; nothing is invented.
-format: "0.1"
+format: "0.2"
 project: {id: A13, name: "A13 effort without people", start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

@@ -3,6 +3,7 @@
 import { effectScope, inject, watch, type InjectionKey } from 'vue'
 import { createCommandBus, type CommandBus, type CommandId, type CommandMap } from './commands'
 import { createHttpApi, type SnapshotApi } from '@/stores/api'
+import { createEditsStore, type EditsOptions } from '@/stores/edits'
 import { createPrefsStore, type PrefsOptions } from '@/stores/prefs'
 import { createSelectionStore } from '@/stores/selection'
 import { createSnapshotStore } from '@/stores/snapshot'
@@ -14,6 +15,8 @@ export interface AppContextOptions {
   api?: SnapshotApi
   storage?: PrefsOptions['storage']
   schedule?: Scheduler
+  /** The edit client's fetch, url and token (tests). */
+  edits?: Pick<EditsOptions, 'fetchImpl' | 'url' | 'token'>
 }
 
 export function createAppContext(options: AppContextOptions = {}) {
@@ -25,6 +28,7 @@ export function createAppContext(options: AppContextOptions = {}) {
     const prefs = createPrefsStore(options.storage === undefined ? {} : { storage: options.storage })
     const snapshot = createSnapshotStore({ api: options.api ?? createHttpApi(), toasts, schedule })
     const selection = createSelectionStore()
+    const edits = createEditsStore({ snapshot, toasts, schedule, ...options.edits })
     const view = createViewStore(prefs)
     const viewport = createViewportStore({
       range: () => {
@@ -81,6 +85,7 @@ export function createAppContext(options: AppContextOptions = {}) {
       prefs,
       snapshot,
       selection,
+      edits,
       view,
       viewport,
       run,
@@ -89,6 +94,7 @@ export function createAppContext(options: AppContextOptions = {}) {
       /** Disconnect and stop every watcher. */
       stop: () => {
         snapshot.stop()
+        edits.stop()
         toasts.clear()
         scope.stop()
       },

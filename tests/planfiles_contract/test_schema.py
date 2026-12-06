@@ -47,6 +47,19 @@ def test_broken_fixture_fails_where_seeded(folder: str, expected: set[str]):
     assert paths == expected
 
 
+def test_legacy_fixture_fails_only_on_task_links():
+    """The old layout's only shape left out of format 0.2 is ``requirements`` on tasks."""
+    unexpected = "Additional properties are not allowed ('requirements' was unexpected)"
+    assert folder_errors(PLANS / "legacy-requirements") == {
+        "wbs/20-works.yaml": [f"items/1: {unexpected}", f"items/2: {unexpected}"],
+        "wbs/30-finishing.yaml": [f"items/0: {unexpected}", f"items/1: {unexpected}"],
+    }
+    folder = PLANS / "legacy-requirements"
+    assert sorted(p.name for p in (folder / "requirements").iterdir()) == ["L0.md", "L1.md"]
+    assert not (folder / "requirements.yaml").exists()
+    assert not (folder / "register.yaml").exists()
+
+
 def test_every_fixture_folder_has_a_readme():
     folders = [*fixture_folders(), "empty"]
     missing = [f for f in folders if not (PLANS / f / "README.md").is_file()]
@@ -74,6 +87,26 @@ def test_fixtures_named_in_test_procedures_exist():
     assert missing == []
 
 
+def test_fixtures_named_in_register_procedures_exist():
+    text = (REPO / "docs" / "test-procedures-register.md").read_text(encoding="utf-8")
+    for name in ("register", "legacy-requirements", "renovation", "sprints"):
+        assert f"`{name}`" in text, name
+        assert (PLANS / name / "plan.yaml").is_file(), name
+
+
+@pytest.mark.parametrize("folder", ["renovation", "sprints", "register"])
+def test_converted_fixtures_use_the_new_requirements_layout(folder: str):
+    root = PLANS / folder
+    assert load_yaml_as_json((root / "plan.yaml").read_text(encoding="utf-8"))["format"] == "0.2"
+    assert (root / "requirements.yaml").is_file()
+    assert (root / "register.yaml").is_file()
+    assert not (root / "requirements").exists()
+    for path in root.rglob("*.yaml"):
+        text = path.read_text(encoding="utf-8")
+        assert "Parent(s)" not in text, path
+        assert re.search(r"^ +requirements:", text, flags=re.M) is None, path
+
+
 def test_calc_fixtures_cover_the_spec_scenarios():
     spec = (REPO / "docs" / "functional-spec.md").read_text(encoding="utf-8")
     scenarios = set(re.findall(r"^\| (A\d\d) \|", spec, flags=re.M))
@@ -99,8 +132,8 @@ def test_guide_complete_example_is_the_renovation_fixture():
         "wbs/10-preparation.yaml",
         "wbs/20-works.yaml",
         "wbs/30-finishing.yaml",
-        "requirements/L0.md",
-        "requirements/L1.md",
+        "requirements.yaml",
+        "register.yaml",
         "brief.md",
     ]
     folder = PLANS / "renovation"
@@ -114,7 +147,16 @@ def test_kind_of():
     assert kind_of("wbs\\10-design.yaml") is FileKind.WBS
     assert kind_of("backlog.yaml") is FileKind.BACKLOG
     assert kind_of("sprints.yaml") is FileKind.SPRINTS
-    for other in ("README.md", "requirements/L0.md", "wbs/a/b.yaml", "wbs/x.yml", "x/plan.yaml"):
+    assert kind_of("requirements.yaml") is FileKind.REQUIREMENTS
+    assert kind_of("register.yaml") is FileKind.REGISTER
+    for other in (
+        "README.md",
+        "requirements/L0.md",
+        "wbs/a/b.yaml",
+        "wbs/x.yml",
+        "x/plan.yaml",
+        "requirements/requirements.yaml",
+    ):
         assert kind_of(other) is None
 
 
@@ -139,6 +181,8 @@ def _task(**keys: object) -> dict[str, object]:
 VALID_SNIPPETS = {
     "minimal": _plan(),
     "numeric format": {**_plan(), "format": 0.1},
+    "format 0.2": {**_plan(), "format": "0.2"},
+    "numeric format 0.2": {**_plan(), "format": 0.2},
     "duration words": _plan(wbs=[_task(duration="2.5 days")]),
     "effort hours": _plan(wbs=[_task(effort="40h")]),
     "unsized task": _plan(wbs=[_task()]),
@@ -160,6 +204,7 @@ VALID_SNIPPETS = {
 INVALID_SNIPPETS = {
     "no format": {"project": {"id": "P", "name": "P", "start": "2027-03-01"}},
     "unknown format": {**_plan(), "format": "9.9"},
+    "task requirements (not in 0.2, D49)": _plan(wbs=[_task(requirements=["R-1"])]),
     "no start": {"format": "0.1", "project": {"id": "P", "name": "P"}},
     "unknown top-level key": _plan(tasks=[]),
     "bad id": _plan(wbs=[_task(id="-x")]),

@@ -1,6 +1,6 @@
 # Group roll-ups: spans are derived (not summed), effort counts each leaf once,
 # milestones take no time and no loading.
-format: "0.1"
+format: "0.2"
 project: {id: GROUPS, name: "Group roll-ups", start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

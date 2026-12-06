@@ -10,7 +10,7 @@ from decimal import Decimal
 from project_planner.engine.calendar import WorkingAxis
 from project_planner.engine.model import Project
 from project_planner.engine.results import ScheduleResult
-from project_planner.links import PlanLinks
+from project_planner.links import DeliverableLinks, StructureLinks
 from project_planner.planfiles.model import LoadedPlan, Problem, Provenance
 from project_planner.snapshot.types import Flag, FlagCode
 from project_planner.snapshot.types import Provenance as ProvenanceDict
@@ -26,7 +26,8 @@ class Context:
     Attributes:
         plan: The loaded plan after the links layer (its ``problems`` hold the loader's
             and the links layer's).
-        links: The links layer's results.
+        deliverables: The deliverables' links (task and milestone producers).
+        structures: The structure tags' links.
         sprints: The sprint layer's results (expanded project and its schedule).
         project: The expanded engine project (sprints, series milestones).
         schedule: Its engine schedule.
@@ -42,7 +43,8 @@ class Context:
     """
 
     plan: LoadedPlan
-    links: PlanLinks
+    deliverables: DeliverableLinks
+    structures: StructureLinks
     sprints: SprintPlan
     project: Project
     schedule: ScheduleResult

@@ -1,4 +1,4 @@
-# Plan-file format — reference (v0.1)
+# Plan-file format — reference (v0.2)
 
 Every file, key, type, unit and default of a plan folder. For a walkthrough, read
 [`guide.md`](guide.md) first. The machine-readable form is the JSON Schema
@@ -9,7 +9,7 @@ Calculation rules are in [`functional-spec.md` §7](../functional-spec.md#7-calc
 Contents: [1 Folder](#1-the-plan-folder) · [2 Format version](#2-format-version) ·
 [3 General rules](#3-general-rules) · [4 plan.yaml](#4-planyaml) · [5 WBS items](#5-wbs-items) ·
 [6 Provenance](#6-provenance) · [7 Structures and deliverables](#7-structures-and-deliverables) ·
-[8 Sprint series](#8-sprint-series) · [9 Backlog](#9-backlog) · [10 Requirements](#10-requirements) ·
+[8 Sprint series](#8-sprint-series) · [9 Backlog](#9-backlog) · [10 Requirements and register](#10-requirements) ·
 [11 Order](#11-order) · [12 Entries that cannot be used](#12-entries-that-cannot-be-used) ·
 [13 Loaded model](#13-what-the-loader-produces)
 
@@ -20,29 +20,48 @@ current plan (D19).
 
 | Path | Required | Holds |
 |---|---|---|
-| `plan.yaml` | **yes** | `format`, `project`; usually `calendar`, `people`, `structures`, `deliverables`. May hold every section. |
+| `plan.yaml` | **yes** | `format`, `project`; usually `calendar`, `people`, `structures`, `deliverables`. May hold every section except the requirements and the register. |
 | `wbs/*.yaml` | no | One top-level WBS item per file (normally a group), files read in file-name order: `10-design.yaml`, `20-build.yaml`… |
 | `backlog.yaml` | no | `backlog` |
 | `sprints.yaml` | no | `sprint_series` |
-| `requirements/L*.md` | no | Requirement records in ReqViewer format ([§10](#10-requirements)) |
+| `requirements.yaml` | no | `requirements`: the requirement and assumption records ([§10](#10-requirements)) |
+| `register.yaml` | no | `columns`, `rows`, `retired_ids`: how the records are arranged in the register, and its tag columns ([§10](#the-register-registeryaml)) |
+| `requirements/L*.md` | no | **Old layout (format 0.1) only:** requirement records in ReqViewer level files. Still read and reported; `planner migrate` converts them ([§10](#old-layout-format-01)) |
 
+- Files are read in this order: `plan.yaml`, `wbs/*.yaml` (by file name), `backlog.yaml`,
+  `sprints.yaml`, `requirements.yaml`, `requirements/L*.md` (`L0.md`, `L1.md`… natural order),
+  `register.yaml`. Problems, duplicate IDs and the default record order follow it.
 - There are no include directives: files are found by these names only. Any other file
   (`README.md`, `brief.md`, `wbs/notes.txt`, sub-folders of `wbs/`, `*.yml`) is ignored.
 - A section may appear in `plan.yaml` **and** in its own file; the lists are then joined,
-  `plan.yaml` first (`wbs` items of `plan.yaml` come before the `wbs/` files).
+  `plan.yaml` first (`wbs` items of `plan.yaml` come before the `wbs/` files). The requirements
+  and the register are the exception: they are only ever in `requirements.yaml` and
+  `register.yaml` (in `plan.yaml`, `requirements` is an unknown key).
 - IDs are unique across the whole folder and references work across files.
 - A folder without `plan.yaml` holds no plan (the viewer says "No plan found").
 
 Files are UTF-8 YAML 1.1 as read by PyYAML's safe loader. Use spaces, not tabs. Comments (`#`)
 are welcome. Anchors and aliases are not part of the format.
 
+**Format 0.2** (D53) is the format of this layout: `plan.yaml` says `format: "0.2"`. It differs
+from 0.1 only in how requirements are written. Records moved from `requirements/L*.md` to
+`requirements.yaml`, `register.yaml` was added, `Type` became `requirement_type`, and
+requirements and tasks no longer link to anything (no parent links, no requirement IDs on tasks;
+D48, D49). A folder that declares `format: "0.1"` still opens: it is read as written and
+reported (`FORMAT_OLDER`, warning), and `planner migrate` converts it and sets `"0.2"`. The
+version the toolkit writes is `FORMAT_VERSION` in `src/project_planner/planfiles/model.py`
+(`"0.2"`); the versions it reads are `SUPPORTED_FORMAT_VERSIONS` (`"0.1"`, `"0.2"`), the older
+of them `OLDER_FORMAT_VERSIONS`.
+
 ## 2. Format version
 
-`plan.yaml` starts with `format: "0.1"` (quote it: unquoted `0.1` is a number, which is accepted
+`plan.yaml` starts with `format: "0.2"` (quote it: unquoted `0.2` is a number, which is accepted
 but `0.10` would read as `0.1`).
 
 - The version has the form `MAJOR.MINOR`. This toolkit reads exactly the versions it lists
-  (`SUPPORTED_FORMAT_VERSIONS`, today `0.1`) and writes `0.1`.
+  (`SUPPORTED_FORMAT_VERSIONS`, today `0.1` and `0.2`) and writes `0.2`, the current version.
+  `0.1` is an older version: the folder is read as written and reported (`FORMAT_OLDER`,
+  warning), and `planner migrate` converts it to `0.2` ([§10](#old-layout-format-01)).
 - A **minor** version may add optional keys and files; it never changes the meaning of existing
   ones. A **major** version may. Until 1.0, any change of minor version may still break.
 - An unknown version is reported (`FORMAT_UNSUPPORTED`, naming the version found and the versions
@@ -75,7 +94,7 @@ but `0.10` would read as `0.1`).
 | Sprint `sprint_length` (calendar) | `w`, `week`, `weeks` (whole weeks) | ≥ 1 | `2w`, `3 weeks` |
 
 - Days are working days (person-days for effort): one day = the calendar's `hours_per_day`.
-- Units are lower case. Weeks and months are not accepted for durations, effort or lags in v0.1
+- Units are lower case. Weeks and months are not accepted for durations, effort or lags in format 0.2
   (they would need a conversion the entered value could not keep).
 - The value and unit are kept exactly as written and shown as entered; results are given in
   working days (§7.2).
@@ -86,7 +105,7 @@ but `0.10` would read as `0.1`).
 
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
-| `format` | text | yes | — (`FORMAT_MISSING`, read as `0.1`) | Format version ([§2](#2-format-version)) |
+| `format` | text | yes | — (`FORMAT_MISSING`, read as `0.2`) | Format version ([§2](#2-format-version)) |
 | `project` | mapping | yes | — | [Project settings](#project) |
 | `calendar` | mapping | no | all defaults | [Shared calendar](#calendar) |
 | `people` | list | no | `[]` | [People and rates](#people) |
@@ -162,7 +181,6 @@ file, the file's whole content). Children are in `items:`.
 | `people` | list of person entries | task | `[]` | Named assignments ([below](#people-entries)) |
 | `needs` | list of need entries | task | `[]` | Staffing needs: role and count, before people are named ([below](#needs)) |
 | `after` | list of dependency entries | task, milestone | `[]` | Predecessors ([below](#dependencies)) |
-| `requirements` | list of requirement IDs | task, milestone | `[]` | Requirements the item implements ([§10](#10-requirements)) |
 | `structure` | mapping structure ID → tag | all | `{}` | At most one tag per structure (D42) ([§7](#7-structures-and-deliverables)) |
 | `provenance` | [provenance map](#6-provenance) | all | `{}` | Where each value comes from |
 
@@ -172,8 +190,8 @@ Rules:
   the result is incomplete; nothing is assumed). Both at once is a problem (`SIZING_CONFLICT`).
 - An effort task needs at least one person to be scheduled; needs never count (D42). A duration
   task without people is valid (a waiting time such as a permit approval) and is never flagged.
-- Groups and milestones have no `duration`, `effort`, `people` or `needs`. Groups have no `after`
-  and no `requirements`: dependencies attach to tasks and milestones only (D5).
+- Groups and milestones have no `duration`, `effort`, `people` or `needs`. Groups have no `after`:
+  dependencies attach to tasks and milestones only (D5).
 - Group dates, effort and cost are derived from their descendants (§7.1).
 
 ### People entries
@@ -250,7 +268,7 @@ Provenance record:
 | `ref` | text | for `source` | Where in the project definition: document and section, e.g. `brief.md §4` |
 | `quote` | text | no | Quotation from the source |
 | `by` | text | for `proposed` and `confirmed` | Who proposed or confirmed it (`estimator-agent`, `owner`); for `source`, optionally who extracted it |
-| `date` | date | no | When proposed or confirmed |
+| `date` | date | no | When proposed or confirmed. The key in a plan file is `date` (the snapshot contract calls the same value `on`) |
 | `note` | text | no | Reasoning, assumption, or what was proposed before confirmation |
 
 - **source**: taken from the project definition; a source claim without `ref` is reported
@@ -380,44 +398,209 @@ their `items` features, theirs sub-features. Backlog order is file order, depth 
 
 ## 10. Requirements
 
-Project requirements are Markdown files in `requirements/`, in the format of `truffio/ReqViewer`
-(D36), so the same folder feeds both tools: level files `requirements/L0.md`, `L1.md`… with
-fenced `req` (requirement) and `asm` (assumption) blocks of `Field: value` lines, optional
-`<!-- BEGIN SECTION X -->` / `<!-- END SECTION X -->` markers and `### <ID>` headings.
+Requirements and assumptions are **records** in `requirements.yaml` (D50, D53). How they are
+shown is in `register.yaml`: a hand-arranged outline of records, titles and notes, with the
+owner's tag columns (D45, D52). Records and rows hold no links: no parents, no children and no
+tasks (D48, D49). Indentation in the register is layout only. Both files are optional; neither
+holds anything else, and neither may be written in `plan.yaml`.
 
-````markdown
-### L1-ELEC-001
+### Records (`requirements.yaml`)
 
-```req
-ID: L1-ELEC-001
-Type: Functional
-Statement: All the wiring shall be replaced with an installation that passes the inspection.
-Rationale: The old wiring cannot be certified.
-Parent(s): L0-REN-001
-Source: brief.md §2
-Status: Approved
+```yaml
+requirements:
+  # Project (RFT-2026-114 §4)
+  - id: PRJ-004
+    kind: requirement
+    level: L0
+    requirement_type: Constraint
+    statement: >-
+      Phase A shall be complete within six weeks of contract award.
+    rationale: The city needs the reading room back for the exams.
+    status: Approved
+    provenance: {kind: source, ref: "RFT-2026-114 §4.2", quote: "six weeks"}
+    verification: Inspection
+
+  - id: ASM-001
+    kind: assumption
+    statement: The library stays closed to the public for the whole of the works.
+    status: Open
+    provenance: {kind: proposed, by: requirements-agent}
 ```
-````
 
-Fields read by the toolkit (others are kept and shown as written):
+The file is a mapping with one key, `requirements`: a list of records, in the order the author
+chose. Comments and blank lines between records are welcome and are kept by every edit.
 
-| Field | Meaning |
+| Key | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `id` | ID | yes | | Permanent and unique in the plan folder ([§3](#3-general-rules)). Never renamed or reused, also after the record is deleted ([New IDs](#new-ids)). |
+| `kind` | `requirement` \| `assumption` | no | `requirement` | An assumption is a record like any other, marked as an assumption in the register. |
+| `level` | text | no | — | Free text such as `L0`, `L1` (a number is read as its text). Optional: a record without a level is shown with an empty level, not reported. |
+| `requirement_type` | text | no | — | Free text such as `Functional`, `Constraint`, `Feature`; shown as "Requirement type" (D46). |
+| `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines. |
+| `rationale` | text | no | — | Why. |
+| `status` | text | no | — | Free text: `Draft`, `Approved`, `Open`… |
+| `provenance` | provenance record | no | — | **One** [provenance record](#6-provenance) for the record as a whole (not a map of keys): `{kind: source, ref: "brief.md §2"}`, `{kind: proposed, by: requirements-agent}`, `{kind: confirmed, by: owner}`. |
+| any other key | any value | no | | Kept and shown as written, in file order (`verification: Inspection`; a list or mapping in YAML flow style). Never interpreted, never reported as unknown. |
+
+- `type`, `parents` and the old parent field are not keys of a record: they belong to the old
+  layout ([below](#old-layout-format-01)), whose links are no longer used.
+- The **lines of a record** are its list entry: from the line of its `-` to its last line of
+  content, without the blank lines and the comment lines (indented no deeper than the `-`) that
+  follow it. They give the record's line (the `-` line) and its [fingerprint](#fingerprints).
+
+### The register (`register.yaml`)
+
+```yaml
+# Requirements register: one row per line, in display order.
+columns:
+  - {id: origin, name: Origin}
+  - {id: category, name: Category}
+
+rows:
+  - {title: Commercial, tags: {origin: RFT}}
+  - {req: COM-001, indent: 1, tags: {origin: RFT, category: Commercial}}
+  - {note: "Clarify the retention percentage with the city before bidding.", indent: 1}
+  - {req: COM-002, indent: 1, tags: {origin: RFT, category: Commercial}}
+
+retired_ids: [PRJ-006, PRJ-007]
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `columns` | list of `{id, name}` | `[]` | Tag columns, in display order. `id` is a stable ID used as the key in `tags` (unique among the columns; not a plan item ID). `name` is the header; renaming a column changes only `name`. |
+| `rows` | list of rows | `[]` | The register, in display order. |
+| `retired_ids` | list of IDs | `[]` | IDs of deleted records. Never given again ([New IDs](#new-ids)). |
+
+A **row** is a flow mapping written on **one line**, with exactly one of `req`, `title` or
+`note`:
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `req` | ID | | The row shows the record with this ID (a requirement or an assumption). |
+| `title` | text (not empty) | | A heading, shown in bold, that can be collapsed. |
+| `note` | text (not empty) | | Free text that is not a requirement. |
+| `indent` | whole number ≥ 0 | `0` | Outline level, `0` at the left margin. |
+| `tags` | mapping column ID → text | `{}` | One free-text value per declared column; a missing or empty value shows an empty cell. |
+
+Rules, applied to the rows in written order:
+
+1. A row that cannot be used is left out and reported (see [Problems](#problems)): no or
+   several of `req`/`title`/`note`, empty text, a `req` that no record has
+   (`REGISTER_UNKNOWN_ID`), a record already shown by an earlier row (`DUPLICATE_ENTRY`: the
+   first row is kept).
+2. **Indent:** the first row kept has indent `0`; each next row kept has at most the indent of
+   the row kept before it plus one. A deeper indent is reported and clamped to that maximum,
+   and the clamped value counts for the rows after it. Rows left out do not take part.
+3. **Unarranged records:** every record that no row names is shown after the last row,
+   unindented, without tags, in `requirements.yaml` order. Nothing marks or counts them. Every
+   record therefore appears in the register exactly once; a folder without `register.yaml` shows
+   all records this way.
+4. A row's **index** is its 0-based position in the `rows` list as written, counting the rows
+   left out (indexes of the rows shown may skip numbers). Unarranged records have no index. An
+   edit addresses a row by `{index, fingerprint}`.
+5. Tags are free text: a number or `true` is shown as written; `null` is an empty value. A tag
+   for an undeclared column is reported and left out.
+
+### Fingerprints
+
+A fingerprint is a short hash of the exact text of one item, so an edit never overwrites an item
+someone else has just changed (D51, D52). The loader, the snapshot and the edit layer all use
+`project_planner.planfiles.fingerprint`.
+
+- **Lines.** A file is cut into lines at `\r\n`, `\r`, `\n` and the other YAML line breaks
+  (`U+0085`, `U+2028`, `U+2029`), where the YAML parser counts lines. Line endings are not part
+  of the lines.
+- **An item's lines.** A record: its list entry, as above (the `-` line to its last line of
+  content; when the `-` stands alone on a line, that line). A register row: its one line.
+- **Fingerprint.** The item's lines, each followed by `\n` (so the text ends with `\n`, also
+  for the last line of a file without a final line break), encoded as UTF-8 and hashed with
+  SHA-1; the fingerprint is the first **12** hex characters, lower case. For the row
+  `  - {req: COM-001, indent: 1}` it is the SHA-1 of `"  - {req: COM-001, indent: 1}\n"`.
+- So a file saved with CRLF gives the same fingerprints as with LF. Every other character
+  counts: indentation, spaces, quotes and comments inside the item.
+
+| Function | Signature |
 |---|---|
-| `ID` | Requirement ID (ReqViewer pattern: upper-case words and a number, `L1-ELEC-001`) |
-| `Type` | `Feature` for L0 features grouping requirements; `Functional`, `Constraint`… |
-| `Statement` / `Assumption` | The text (`Assumption` in `asm` blocks) |
-| `Parent(s)` | Parent IDs, comma-separated; `—` for none. Needs → features → requirements. |
-| `Level` | Optional; otherwise the file's level (`L0`, `L1`…) |
-| `Status` | Free text (`Draft`, `Approved`, `Open`) |
-| `Source` | Reference in the project definition (`brief.md §2`) or a need ID: provenance *source* |
-| `Proposed by` | Author of a proposed requirement: provenance *proposed* |
-| `Confirmed by` | Who confirmed it: provenance *confirmed* (takes precedence) |
+| fingerprint of a text | `fingerprint(lines_text: str) -> str` (normalises line endings, adds a missing final `\n`) |
+| lines of a file | `split_lines(text: str) -> list[str]` |
+| first line of an entry | `entry_start(lines, value_line: int) -> int` |
+| lines of entries | `entry_span(lines, first: int, stop: int) -> tuple[int, int]`, `entry_spans(lines, starts, end) -> list[tuple[int, int]]` |
+| fingerprint of lines | `fingerprint_lines(lines, span) -> str` |
 
-- Tasks and milestones link to requirements with `requirements: [L1-ELEC-001, …]`; the link is
-  written on the task only. An unknown requirement ID is a problem (the link is left out).
-- A requirement with no task and a task with no requirement are traceability gaps, shown in the
-  Requirements view; tasks without requirements are informational only (B08).
-- The toolkit does not judge wording: a vague requirement is accepted as written.
+### New IDs
+
+A record added in the viewer or with `planner edit` gets its ID by this rule
+(`project_planner.planfiles.ids.new_record_id(kind, above, used_ids) -> str`):
+
+1. **Prefix:** the ID of the nearest record **of the same kind** above the insertion point, in
+   display order (titles and notes do not count), without its trailing number: `TEC-` from
+   `TEC-013`, `L1-ELEC-` from `L1-ELEC-002`. Records whose ID does not end in a number are
+   passed over. With no such record above: `REQ-` for a requirement, `ASM-` for an assumption.
+2. **Number:** one more than the highest number ever used with exactly that prefix, counting
+   every ID of the plan folder and `retired_ids` (an ID counts when it is the prefix followed by
+   digits only; prefixes are case-sensitive). `1` when the prefix has never been used.
+3. **Width:** the number is padded with zeros to the width of the highest number used with that
+   prefix as written (`TEC-032` → `TEC-033`, `R9` → `R10`); 3 digits when the prefix has never
+   been used (`REQ-001`). A number that outgrows its width gets longer (`TEC-999` → `TEC-1000`).
+
+Deleting a record moves its ID to `retired_ids`, so it is never given again: with `PRJ-010`
+deleted, the next `PRJ-` ID is still `PRJ-011`.
+
+### Old layout (format 0.1)
+
+Before format 0.2, requirements were ReqViewer level files `requirements/L0.md`, `L1.md`… with
+fenced `req` and `asm` blocks of `Field: value` lines (with a `Type` field and a parent field
+naming parent IDs), and tasks listed the requirements they implement in a `requirements` list.
+Such a folder still opens (D35):
+
+- The level files are read after `requirements.yaml` (if both exist, IDs stay unique across
+  them). Each block is a record: `req` → `requirement`, `asm` → `assumption`; `ID` → `id`;
+  `Statement` (or `Assumption`) → `statement`; `Level`, else the file's level (`L1.md` → `L1`)
+  → `level`; `Type` → `requirement_type`; `Rationale` → `rationale`; `Status` → `status`;
+  `Confirmed by` → `{kind: confirmed, by, ref: <Source>}`, else `Proposed by` →
+  `{kind: proposed, by}`, else `Source` → `{kind: source, ref}`; every other field is kept
+  under its name in lower case with spaces as `_` (`Affects` → `affects`). Section markers and
+  `###` headings are not records.
+- The parent field (or a `parents` key) and a task's or milestone's `requirements` list (with
+  its `provenance.requirements`) are ignored and reported once each (`LINK_NOT_USED`); a parent
+  field holding `—` is no link and is not reported.
+- Records of level files are not in the register file: they are shown as unarranged records,
+  and the register cannot be edited until the plan is migrated.
+- `planner migrate <folder>` writes `requirements.yaml` with the records in reading order (the
+  mapping above), writes `register.yaml` with one unindented `{req: ID}` row per record in that
+  order, deletes the level files, removes the task `requirements` and sets `format: "0.2"`.
+  Every ID is kept.
+
+### Problems
+
+Problems of the requirements and the register (see [§12](#12-entries-that-cannot-be-used) for
+the general rule). Errors unless marked as warnings.
+
+| Situation | Code | What is done instead |
+|---|---|---|
+| `format` is an older supported version (`"0.1"`) | `FORMAT_OLDER` (warning) | Read as written, old layout included |
+| Records read from `requirements/L*.md` (once per file) | `REQ_LEGACY_LEVEL_FILES` (warning) | Records used as written; register not editable until `planner migrate` |
+| A record uses `type` (or a level file's `Type`) | `REQ_TYPE_RENAMED` (warning) | Read as `requirement_type`; if both are written, `requirement_type` is used |
+| A parent field or `parents` on a record; a `requirements` list on a task or milestone | `LINK_NOT_USED` (warning) | Ignored (left out), once per entry |
+| Record without `id` | `MISSING_KEY` | Record left out |
+| Record without `statement` | `MISSING_KEY` | Record kept with an empty statement |
+| Record ID used before (another record or any plan item) | `DUPLICATE_ID` | The later record left out |
+| `kind` not `requirement` or `assumption` | `BAD_VALUE` | `requirement` used |
+| Row without exactly one of `req`, `title`, `note`, or with empty text | `BAD_VALUE` | Row left out |
+| Row names an ID that no record has | `REGISTER_UNKNOWN_ID` | Row left out |
+| Record named by two rows | `DUPLICATE_ENTRY` | The later row left out |
+| `indent` not a whole number ≥ 0 | `BAD_VALUE` | `0` used |
+| `indent` deeper than the row above plus one (or than `0` for the first row) | `OUT_OF_RANGE` | That maximum used |
+| Tag for a column not declared | `UNKNOWN_REF` | That tag left out |
+| Tag value that is a list or mapping | `BAD_VALUE` | That tag left out |
+| Column without `id` or `name`, or with an `id` used before | `MISSING_KEY` / `DUPLICATE_ENTRY` | Column left out |
+| `retired_ids` entry that is not an ID | `BAD_VALUE` | Entry left out |
+| Unknown key in `register.yaml` or in a row or column | `UNKNOWN_KEY` (warning) | Key ignored |
+
+The JSON Schema (`requirementsFile`, `registerFile`) checks the shape of both files; what it
+cannot express (unique record IDs, indent steps, declared tag columns, row IDs that exist) is
+checked by `project_planner.planfiles.schema.rule_errors(kind, data, known_ids=…)`, with the
+same JSON paths (`rows/7/indent`).
 
 ## 11. Order
 
@@ -430,8 +613,9 @@ IDs never do.
    group, in `sprint_series` order.
 3. Inside a sprint series: its tracks in written order.
 
-Backlog order is file order, depth first. Requirement records are read L0, L1… (natural order),
-each file in order.
+Backlog order is file order, depth first. Requirement records are shown in the order of
+`requirements.yaml`, arranged by the rows of `register.yaml` ([§10](#the-register-registeryaml));
+records of old level files (`L0.md`, `L1.md`… natural order) come after them.
 
 ## 12. Entries that cannot be used
 
@@ -446,6 +630,8 @@ lists all of them in one pass.
 | File has the wrong top-level shape | `FILE_SHAPE` | File left out |
 | No `plan.yaml` but other plan files | `PLAN_FILE_MISSING` | No plan |
 | `format` missing / unknown | `FORMAT_MISSING` / `FORMAT_UNSUPPORTED` | Read as the current version |
+| `format` an older supported version (`"0.1"`) | `FORMAT_OLDER` (warning) | Read as written; `planner migrate` converts it ([§10](#old-layout-format-01)) |
+| Requirement records and the register | | See the problems table in [§10](#problems) |
 | Unknown key | `UNKNOWN_KEY` (warning) | Key ignored |
 | Item without `id` or `name`, or `project` without `start` | `MISSING_KEY` | Item left out (a missing project `start` or `id` leaves no plan to calculate) |
 | Duplicate ID | `DUPLICATE_ID` | The later item (in reading order) left out |
@@ -481,6 +667,6 @@ problems: they are flagged on the item and make the results incomplete. Nothing 
 | task `people` | `Assignment(task, person, percent)` |
 | `after` | `Dependency("<pred>-><succ>", pred, succ, type, lag)`; with a series at either end it is kept in `LoadedPlan.series_dependencies` instead |
 
-Everything else (provenance, requirement links, structure tags, needs, deliverables, series,
+Everything else (provenance, structure tags, needs, deliverables, series,
 tracks, placements, backlog, requirement records, file and line of every item, defaults used,
 problems) is in the `LoadedPlan` fields of the same names.

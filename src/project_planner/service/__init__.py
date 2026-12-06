@@ -1,4 +1,5 @@
-"""Live viewer service: watches a plan folder, rebuilds the snapshot and pushes events.
+"""Live viewer service: watches a plan folder, rebuilds the snapshot and pushes events, and
+writes the viewer's register edits (``POST /api/edit``, behind the write guard).
 
 ``create_app(folder, build_snapshot=...)`` gives the Starlette app; ``serve(folder, ...)`` runs
 it with uvicorn on localhost (``planner view``). See ``contract/events.md``.

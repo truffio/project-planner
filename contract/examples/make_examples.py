@@ -18,7 +18,9 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import sys
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
@@ -218,6 +220,157 @@ class BacklogSpec:
     file: str = "backlog.yaml"
 
 
+# --------------------------------------------------------------------------- requirements
+
+# The examples are not built from fixture files. The lines of requirements.yaml and
+# register.yaml are rendered here from the specs below (in the canonical style plan §3
+# shows), to give every record a line number and every record and row a fingerprint.
+REQ_FILE = "requirements.yaml"
+REG_FILE = "register.yaml"
+
+
+def fingerprint(lines: list[str]) -> str:
+    """Fingerprint as plan §3 specifies it: the first 12 hex characters of the SHA-1 of the
+    item's lines (``\\n`` line endings). planfiles/fingerprint.py (R01) is the reference; the
+    values here only need to have its form."""
+    return hashlib.sha1(("\n".join(lines) + "\n").encode("utf-8")).hexdigest()[:12]
+
+
+def _scalar(value: str) -> str:
+    """A YAML scalar: plain when obviously safe, else double-quoted (valid YAML)."""
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .'()/-]*", value) and not value.endswith(" "):
+        return value
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _flow(d: J) -> str:
+    """A YAML flow mapping on one line."""
+    parts = [f"{k}: {_flow(v) if isinstance(v, dict) else _scalar(str(v))}" for k, v in d.items()]
+    return "{" + ", ".join(parts) + "}"
+
+
+@dataclass
+class ReqSpec:
+    """A record of requirements.yaml (D50, D53)."""
+
+    id: str
+    statement: str
+    level: str | None = None
+    requirement_type: str | None = None
+    kind: str = "requirement"
+    fields: dict[str, str] = field(default_factory=dict)
+    provenance: J | None = None
+
+    def lines(self) -> list[str]:
+        out = [f"  - id: {self.id}"]
+        if self.kind != "requirement":
+            out.append(f"    kind: {self.kind}")
+        if self.level is not None:
+            out.append(f"    level: {self.level}")
+        if self.requirement_type is not None:
+            out.append(f"    requirement_type: {self.requirement_type}")
+        out.append(f"    statement: {_scalar(self.statement)}")
+        out += [f"    {k}: {_scalar(v)}" for k, v in self.fields.items()]
+        if self.provenance:
+            out.append(f"    provenance: {_flow(self.provenance)}")
+        return out
+
+
+@dataclass
+class RegisterSpec:
+    """register.yaml (D45): columns, rows (one per line, in file form) and retired IDs.
+
+    ``rows`` entries look like the file: ``{"title": ...}``, ``{"note": ...}`` or
+    ``{"req": ...}``, with optional ``indent`` and ``tags``. ``present`` False means the
+    plan has no register.yaml (every requirement is shown unarranged).
+    """
+
+    columns: list[tuple[str, str]] = field(default_factory=list)
+    rows: list[J] = field(default_factory=list)
+    retired_ids: list[str] = field(default_factory=list)
+    present: bool = True
+
+
+def requirements_sections(records: list[ReqSpec], register: RegisterSpec) -> tuple[J, J]:
+    """The snapshot's ``requirements`` and ``register`` from the two files' specs.
+
+    Rows naming an unknown ID, or a requirement already listed, are left out (the caller
+    adds the problem); requirements missing from the rows follow, unindented, in file order.
+    """
+    out_records: list[J] = []
+    line = 3  # line 1 a comment, line 2 "requirements:"
+    for spec in records:
+        lines = spec.lines()
+        rec: J = {
+            "id": spec.id,
+            "kind": spec.kind,
+            "level": spec.level,
+            "requirement_type": spec.requirement_type,
+            "statement": spec.statement,
+            "fields": dict(spec.fields),
+        }
+        if spec.provenance:
+            rec["provenance"] = spec.provenance
+        rec |= {"file": REQ_FILE, "line": line, "fingerprint": fingerprint(lines)}
+        out_records.append(rec)
+        line += len(lines)
+    kinds = {r["id"]: r["kind"] for r in out_records}
+    column_ids = [cid for cid, _ in register.columns]
+    rows: list[J] = []
+    placed: set[str] = set()
+    for index, spec_row in enumerate(register.rows if register.present else []):
+        row: J = {"index": index}
+        if "req" in spec_row:
+            rid = spec_row["req"]
+            if rid not in kinds or rid in placed:
+                continue
+            placed.add(rid)
+            row |= {"kind": "req", "id": rid}
+        else:
+            kind = "title" if "title" in spec_row else "note"
+            row |= {"kind": kind, "text": spec_row[kind]}
+        tags = spec_row.get("tags", {})
+        row |= {
+            "indent": spec_row.get("indent", 0),
+            "tags": {c: tags[c] for c in column_ids if c in tags},
+            "fingerprint": fingerprint([f"  - {_flow(spec_row)}"]),
+            "arranged": True,
+        }
+        rows.append(row)
+    for rec in out_records:
+        if rec["id"] not in placed:
+            rows.append(
+                {
+                    "index": None,
+                    "kind": "req",
+                    "id": rec["id"],
+                    "indent": 0,
+                    "tags": {},
+                    "fingerprint": None,
+                    "arranged": False,
+                }
+            )
+    req_rows = [kinds[r["id"]] for r in rows if r["kind"] == "req"]
+    requirements = {
+        "layout": "yaml" if records else "none",
+        "files": [REQ_FILE] if records else [],
+        "records": out_records,
+    }
+    reg = {
+        "columns": [{"id": cid, "name": name} for cid, name in register.columns]
+        if register.present
+        else [],
+        "rows": rows,
+        "counts": {
+            "requirements": req_rows.count("requirement"),
+            "assumptions": req_rows.count("assumption"),
+            "titles": sum(r["kind"] == "title" for r in rows),
+            "notes": sum(r["kind"] == "note" for r in rows),
+        },
+    }
+    return requirements, reg
+
+
 class Plan:
     """A hand-specified plan turned into a snapshot dict."""
 
@@ -230,7 +383,8 @@ class Plan:
         self.deps: list[J] = []
         self.series: list[SeriesSpec] = []
         self.backlog: list[BacklogSpec] = []
-        self.requirements: list[J] = []
+        self.requirements: list[ReqSpec] = []
+        self.register = RegisterSpec(present=False)
         self.deliverables: list[J] = []
         self.problems: list[J] = []
 
@@ -528,7 +682,7 @@ class Plan:
                     inputs["assumptions"] = n.assumptions
                 row["inputs"] = inputs
             row["results"] = results[n.id]
-            for key in ("structures", "requirements", "deliverables"):
+            for key in ("structures", "deliverables"):
                 if key in n.extra:
                     row[key] = n.extra[key]
             all_flags = ([n.gap] if n.gap else []) + n.flags
@@ -629,6 +783,7 @@ class Plan:
 
         state = "ready" if complete else "incomplete"
         meta = {**meta, "state": state if self.order else "empty"}
+        requirements, register = requirements_sections(self.requirements, self.register)
         return {
             "meta": meta,
             "project": project,
@@ -661,7 +816,8 @@ class Plan:
                 if self.order
                 else [],
             },
-            "requirements": self._requirements(),
+            "requirements": requirements,
+            "register": register,
             "deliverables": self.deliverables,
             "sprints": sprints_json,
             "problems": self.problems,
@@ -706,19 +862,6 @@ class Plan:
                     "finish": finish_dt(self.nodes[nid].finish),  # type: ignore[arg-type]
                 }
                 for nid, pct in tasks.items()
-            ],
-        }
-
-    def _requirements(self) -> J:
-        tasks_with = {t for r in self.requirements for t in r["tasks"]}
-        files = sorted({r["file"] for r in self.requirements})
-        return {
-            "files": files,
-            "records": self.requirements,
-            "tasks_without_requirement": [
-                nid
-                for nid in self.order
-                if self.requirements and self.nodes[nid].kind == "task" and nid not in tasks_with
             ],
         }
 
@@ -938,14 +1081,14 @@ def meta(
     fingerprint: str,
 ) -> J:
     return {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "snapshot_id": snapshot_id,
         "fingerprint": fingerprint,
         "generated_at": "2026-12-03T14:31:07+01:00",
         "state": state_hint,
         "folder": folder,
         "branch": branch,
-        "plan_format": "0.1",
+        "plan_format": "0.2",
         "last_change": last_change,
     }
 
@@ -998,7 +1141,6 @@ def renovation_plan() -> Plan:
             finish=date(2027, 3, 5),
             extra={
                 "objective": "Record the condition of the existing building.",
-                "requirements": ["L0-LIB-001"],
                 "structures": {"management": "Phase A"},
             },
         )
@@ -1014,7 +1156,7 @@ def renovation_plan() -> Plan:
             people=[("P-RUIZ", Decimal(100), proposed)],
             start=date(2027, 3, 8),
             finish=date(2027, 3, 19),
-            extra={"requirements": ["L0-LIB-001"], "structures": {"management": "Phase A"}},
+            extra={"structures": {"management": "Phase A"}},
         )
     )
     p.node(
@@ -1092,7 +1234,6 @@ def renovation_plan() -> Plan:
                 "worked out.",
             ),
             extra={
-                "requirements": ["L1-ELC-020", "L1-ELC-021"],
                 "structures": {"technical": "Building services", "contractual": "Lot 3 Electrical"},
             },
         )
@@ -1113,7 +1254,6 @@ def renovation_plan() -> Plan:
             start=date(2027, 4, 20),
             finish=date(2027, 5, 8),
             extra={
-                "requirements": ["L1-LIB-010"],
                 "structures": {
                     "technical": "Interior works",
                     "contractual": "Lot 2 Joinery",
@@ -1138,7 +1278,7 @@ def renovation_plan() -> Plan:
             people=[("P-OKAFOR", Decimal(80), proposed)],
             start=date(2027, 5, 10),
             finish=date(2027, 5, 13),
-            extra={"requirements": ["L1-LIB-010"], "deliverables": ["DL-01"]},
+            extra={"deliverables": ["DL-01"]},
         )
     )
     p.node(
@@ -1153,7 +1293,7 @@ def renovation_plan() -> Plan:
             needs=[("IT technician", Decimal(1), proposed)],
             start=date(2027, 5, 12),
             finish=date(2027, 5, 19),
-            extra={"requirements": ["L1-CAT-030"], "deliverables": ["DL-01"]},
+            extra={"deliverables": ["DL-01"]},
         )
     )
     p.node(
@@ -1178,130 +1318,99 @@ def renovation_plan() -> Plan:
     p.dep("D-09", "T-CATALOGUE", "M-REOPEN", provenance=proposed)
     p.dep("D-10", "T-FURNITURE", "M-REOPEN", provenance=proposed)
 
-    def req(
-        rid: str,
-        level: str,
-        statement: str,
-        parents: list[str],
-        children: list[str],
-        tasks: list[str],
-        *,
-        source: str | None,
-        status: str | None = "Approved",
-        type_: str | None = "Functional",
-        provenance: J | None = None,
-    ) -> None:
-        file = "requirements/needs.md" if level == "need" else f"requirements/{level}.md"
-        r: J = {
-            "id": rid,
-            "level": level,
-            "type": None if level == "need" else type_,
-            "statement": statement,
-            "parents": parents,
-            "children": children,
-            "source": source,
-            "status": status,
-            "file": file,
-            "tasks": tasks,
-            "uncovered": level != "need" and not children and not tasks,
-        }
-        if provenance:
-            r["provenance"] = provenance
-        p.requirements.append(r)
-
-    req(
-        "N-001",
-        "need",
-        "Patrons need modern, accessible reading spaces.",
-        [],
-        ["L0-LIB-001"],
-        [],
-        source="brief.md §1",
-    )
-    req(
-        "L0-LIB-001",
-        "L0",
-        "The library shall reopen with modern reading spaces.",
-        ["N-001"],
-        ["L1-LIB-010", "L1-LIB-011"],
-        ["T-SURVEY", "T-DESIGN"],
-        source="N-001 · brief.md §1",
-    )
-    req(
-        "L1-LIB-010",
-        "L1",
-        "The reading room shall seat 80 patrons.",
-        ["L0-LIB-001"],
-        [],
-        ["T-CARPENTRY", "T-FURNITURE"],
-        source="brief.md §2",
-    )
-    req(
-        "L1-LIB-011",
-        "L1",
-        "The entrance shall be step-free.",
-        ["L0-LIB-001"],
-        [],
-        [],
-        source="brief.md §2",
-        status="Draft",
-    )
-    req(
-        "N-002",
-        "need",
-        "Patrons need power and safe wiring.",
-        [],
-        ["L0-ELC-001"],
-        [],
-        source="brief.md §3",
-    )
-    req(
-        "L0-ELC-001",
-        "L0",
-        "The building shall meet current electrical code.",
-        ["N-002"],
-        ["L1-ELC-020", "L1-ELC-021"],
-        [],
-        source="N-002 · brief.md §3",
-    )
-    req(
-        "L1-ELC-020",
-        "L1",
-        "Reading room wiring shall meet current code.",
-        ["L0-ELC-001"],
-        [],
-        ["T-REWIRE"],
-        source="N-002 · brief.md §3.2",
-        status="Draft",
-    )
-    req(
-        "L1-ELC-021",
-        "L1",
-        "Every study desk shall have a power outlet.",
-        ["L0-ELC-001"],
-        [],
-        ["T-REWIRE"],
-        source=None,
-        status="Draft",
-        provenance=proposed,
-    )
-    req(
-        "N-003",
-        "need",
-        "Patrons need to find books on site.",
-        [],
-        ["L1-CAT-030"],
-        [],
-        source="brief.md §5",
-    )
-    req(
-        "L1-CAT-030",
-        "L1",
-        "Patrons shall search the catalogue on site.",
-        ["N-003"],
-        [],
-        ["T-CATALOGUE"],
-        source="N-003 · brief.md §5",
+    # requirements.yaml: records in file order. L1-LIB-012 was just added by an agent and is
+    # not in register.yaml yet (shown at the bottom, unarranged); ASM-001 is an assumption.
+    src = "source"
+    p.requirements = [
+        ReqSpec(
+            "L0-LIB-001",
+            "The library shall reopen with modern reading spaces.",
+            "L0",
+            "Functional",
+            fields={"rationale": "The reading rooms date from 1974.", "status": "Approved"},
+            provenance=prov(src, ref="brief.md §1"),
+        ),
+        ReqSpec(
+            "L1-LIB-010",
+            "The reading room shall seat 80 patrons.",
+            "L1",
+            "Functional",
+            fields={"status": "Approved"},
+            provenance=prov(src, ref="brief.md §2", quote="seating for 80"),
+        ),
+        ReqSpec(
+            "L1-LIB-011",
+            "The entrance shall be step-free.",
+            "L1",
+            "Constraint",
+            fields={"status": "Draft"},
+            provenance=prov(src, ref="brief.md §2"),
+        ),
+        ReqSpec(
+            "L0-ELC-001",
+            "The building shall meet current electrical code.",
+            "L0",
+            "Constraint",
+            fields={"status": "Approved"},
+            provenance=prov(src, ref="brief.md §3"),
+        ),
+        ReqSpec(
+            "L1-ELC-020",
+            "Reading room wiring shall meet current code.",
+            "L1",
+            "Constraint",
+            fields={"status": "Draft"},
+            provenance=prov(src, ref="brief.md §3.2"),
+        ),
+        ReqSpec(
+            "L1-ELC-021",
+            "Every study desk shall have a power outlet.",
+            "L1",
+            "Functional",
+            fields={"status": "Draft", "verification": "Inspection"},
+            provenance=proposed,
+        ),
+        ReqSpec(
+            "L1-CAT-030",
+            "Patrons shall search the catalogue on site.",
+            "L1",
+            "Functional",
+            fields={"status": "Approved"},
+            provenance=prov(src, ref="brief.md §5"),
+        ),
+        ReqSpec(
+            "ASM-001",
+            "The main electrical supply can take the load of the new desk outlets.",
+            kind="assumption",
+            fields={"status": "Open"},
+            provenance=proposed,
+        ),
+        ReqSpec(
+            "L1-LIB-012",
+            "The shelving shall hold 20,000 volumes.",
+            "L1",
+            fields={"status": "Draft"},
+            provenance=proposed,
+        ),
+    ]
+    # register.yaml: titles, a note and two tag columns; L1-LIB-009 was deleted earlier.
+    p.register = RegisterSpec(
+        columns=[("origin", "Origin"), ("category", "Category")],
+        rows=[
+            {"title": "Reading spaces", "tags": {"origin": "Brief"}},
+            {"req": "L0-LIB-001", "indent": 1, "tags": {"origin": "Brief", "category": "Scope"}},
+            {"req": "L1-LIB-010", "indent": 2, "tags": {"origin": "Brief", "category": "Capacity"}},
+            {"req": "L1-LIB-011", "indent": 2, "tags": {"origin": "Brief", "category": "Access"}},
+            {"note": "Confirm the seat count with the city before the design review.", "indent": 2},
+            {"title": "Power and data", "tags": {"origin": "Brief"}},
+            {"req": "L0-ELC-001", "indent": 1, "tags": {"category": "Code"}},
+            {"req": "L1-ELC-020", "indent": 2, "tags": {"origin": "Brief", "category": "Code"}},
+            {"req": "L1-ELC-021", "indent": 2, "tags": {"origin": "Agent"}},
+            {"req": "ASM-001", "indent": 2, "tags": {"origin": "Agent", "category": "Supply"}},
+            {"title": "Catalogue"},
+            {"req": "L1-CAT-030", "indent": 1, "tags": {"origin": "Brief"}},
+        ],
+        retired_ids=["L1-LIB-009"],
     )
     p.deliverables.append(
         {
@@ -1812,23 +1921,12 @@ def large(phases: int, packages: int, tasks: int, closure: int, people: int = 20
                 finish=cal.add(d, t),
             )
         )
-    for ph in range(1, phases + 1):
-        p.requirements.append(
-            {
-                "id": f"L0-{ph:02d}",
-                "level": "L0",
-                "type": "Functional",
-                "statement": f"Phase {ph} outcome shall be delivered.",
-                "parents": [],
-                "children": [],
-                "source": None,
-                "status": "Draft",
-                "file": "requirements/L0.md",
-                "tasks": [f"T-{ph:02d}-01-01"],
-                "uncovered": False,
-            }
-        )
-        p.nodes[f"T-{ph:02d}-01-01"].extra["requirements"] = [f"L0-{ph:02d}"]
+    # No register.yaml: every requirement is shown unarranged, in file order.
+    p.requirements = [
+        ReqSpec(f"L0-{ph:02d}", f"Phase {ph} outcome shall be delivered.", "L0", "Functional",
+                fields={"status": "Draft"})
+        for ph in range(1, phases + 1)
+    ]  # fmt: skip
     project = {
         "id": "generated-1k",
         "name": "Generated programme (1k)",
@@ -1862,6 +1960,217 @@ def large(phases: int, packages: int, tasks: int, closure: int, people: int = 20
     return snap
 
 
+# --------------------------------------------------------------------------- edit API
+
+# POST /api/edit bodies and answers, addressed against the register of renovation.json.
+EDIT_TOKEN = "k7Qd2v9RmX4sT1pZ"
+
+
+def _renovation_register() -> tuple[Plan, J, J]:
+    p = renovation_plan()
+    requirements, register = requirements_sections(p.requirements, p.register)
+    return p, requirements, register
+
+
+def edit_requests() -> J:
+    """One valid request per operation (contract/edit.schema.json), keyed by op."""
+    _, requirements, register = _renovation_register()
+    rows = register["rows"]
+    rec = {r["id"]: r for r in requirements["records"]}
+
+    def at(i: int) -> J:
+        assert rows[i]["arranged"]
+        return {"index": rows[i]["index"], "fingerprint": rows[i]["fingerprint"]}
+
+    def ident(rid: str) -> J:
+        return {"id": rid, "fingerprint": rec[rid]["fingerprint"]}
+
+    unarranged = {"id": "L1-LIB-012"}
+    assert not next(r for r in rows if r.get("id") == "L1-LIB-012")["arranged"]
+    t = {"token": EDIT_TOKEN}
+    return {
+        "add_row": {
+            **t,
+            "op": "add_row",
+            "kind": "note",
+            "after": at(3),
+            "indent": 2,
+            "text": "Ramp gradient to be checked by the access officer.",
+        },
+        "set_row_text": {
+            **t,
+            "op": "set_row_text",
+            "row": at(5),
+            "text": "Power, data and lighting",
+        },
+        "delete_rows": {**t, "op": "delete_rows", "rows": [at(4)]},
+        "move_rows": {**t, "op": "move_rows", "rows": [at(10), at(11)], "after": at(4)},
+        "indent_rows": {**t, "op": "indent_rows", "rows": [unarranged], "delta": 1},
+        "add_requirement": {
+            **t,
+            "op": "add_requirement",
+            "kind": "requirement",
+            "after": at(3),
+            "indent": 2,
+            "statement": "Study desks shall have task lighting.",
+        },
+        "set_field": {
+            **t,
+            "op": "set_field",
+            **ident("L1-LIB-011"),
+            "field": "status",
+            "value": "Approved",
+        },
+        "delete_requirement": {**t, "op": "delete_requirement", **ident("L1-ELC-021")},
+        "set_tag": {**t, "op": "set_tag", "row": at(6), "column": "origin", "value": "Brief"},
+        "add_column": {**t, "op": "add_column", "name": "Owner", "at": 1},
+        "rename_column": {**t, "op": "rename_column", "id": "category", "name": "Theme"},
+        "move_column": {**t, "op": "move_column", "id": "category", "to": 0},
+        "remove_column": {**t, "op": "remove_column", "id": "origin"},
+    }
+
+
+def edit_answers() -> J:
+    """One example per answer, with its HTTP status and the request it answers."""
+    p, _, _ = _renovation_register()
+    requests = edit_requests()
+    # set_tag on L0-ELC-001 (index 6): its line gets the tag, so its fingerprint changes.
+    tagged = {**p.register.rows[6], "tags": {"origin": "Brief", "category": "Code"}}
+    # add_requirement below L1-LIB-011: the next number of L1-LIB- (009 retired, 012 in use).
+    new_req = ReqSpec("L1-LIB-013", "Study desks shall have task lighting.")
+    new_row = {"req": "L1-LIB-013", "indent": 2}
+    conflict_request = {
+        **requests["set_field"],
+        "id": "L1-LIB-010",
+        "fingerprint": fingerprint(p.requirements[1].lines()),
+        "field": "statement",
+        "value": "The reading room shall seat 90 patrons.",
+    }
+    return {
+        "ok": {
+            "status": 200,
+            "request": requests["set_tag"],
+            "body": {
+                "ok": True,
+                "rows": [
+                    {"index": 6, "fingerprint": fingerprint([f"  - {_flow(tagged)}"]),
+                     "id": "L0-ELC-001"},
+                ],
+            },
+        },
+        "created": {
+            "status": 200,
+            "request": requests["add_requirement"],
+            "body": {
+                "ok": True,
+                "created_id": "L1-LIB-013",
+                "rows": [
+                    {"index": 4, "fingerprint": fingerprint([f"  - {_flow(new_row)}"]),
+                     "id": "L1-LIB-013"},
+                ],
+                "requirements": [
+                    {"id": "L1-LIB-013", "fingerprint": fingerprint(new_req.lines())},
+                ],
+            },
+        },
+        "problem": {
+            "status": 400,
+            "request": {**requests["set_field"], "field": "id", "value": "L1-LIB-099"},
+            "body": {
+                "problem": {
+                    "code": "FIELD_LOCKED",
+                    "message": "A requirement's ID cannot be changed.",
+                }
+            },
+        },
+        "forbidden": {
+            "status": 403,
+            "request": {**requests["set_tag"], "token": "stale-token"},
+            "body": {
+                "problem": {
+                    "code": "FORBIDDEN",
+                    "message": "Edits are accepted only from the viewer page this service "
+                    "opened. Reload the page.",
+                }
+            },
+        },
+        "conflict": {
+            "status": 409,
+            "request": conflict_request,
+            "body": {
+                "conflict": {
+                    "item": {"kind": "requirement", "id": "L1-LIB-010"},
+                    "yours": "The reading room shall seat 90 patrons.",
+                    "theirs": "The reading room shall seat 80 patrons and 6 wheelchair users.",
+                }
+            },
+        },
+        "conflict_row": {
+            "status": 409,
+            "request": requests["set_row_text"],
+            "body": {
+                "conflict": {
+                    "item": {"kind": "row", "index": 5},
+                    "yours": "Power, data and lighting",
+                    "theirs": "Power and IT",
+                }
+            },
+        },
+        "retry": {
+            "status": 503,
+            "request": requests["move_rows"],
+            "body": {"retry": 5, "file": REG_FILE},
+        },
+    }  # fmt: skip
+
+
+# --------------------------------------------------------------------------- typed TS examples
+
+TS_EXAMPLES = HERE.parent.parent / "viewer" / "src" / "contract" / "examples.ts"
+
+
+def typescript_examples() -> str:
+    """viewer/src/contract/examples.ts: examples as typed values, so that the viewer's
+    typecheck proves the TypeScript types accept them (contract.test.ts compares them
+    with the JSON files)."""
+
+    def value(data: Any) -> str:
+        return json.dumps(data, ensure_ascii=False, indent=2)
+
+    return "\n".join(
+        [
+            "// Contract examples as typed values: `npm run typecheck` proves the generated types",
+            "// accept them, and contract.test.ts checks they equal the JSON files in",
+            "// contract/examples. Test data only; the app never imports this file.",
+            "// GENERATED by contract/examples/make_examples.py -- do not edit.",
+            "import type {",
+            "  EditConflictAnswer,",
+            "  EditOk,",
+            "  EditOp,",
+            "  EditProblemAnswer,",
+            "  EditRequest,",
+            "  EditRetryAnswer,",
+            "} from './edit'",
+            "import type { Snapshot } from './snapshot'",
+            "",
+            "/** An answer of POST /api/edit with its HTTP status and the request it answers. */",
+            "export type EditExchange =",
+            "  | { status: 200; request: EditRequest; body: EditOk }",
+            "  | { status: 400 | 403; request: EditRequest; body: EditProblemAnswer }",
+            "  | { status: 409; request: EditRequest; body: EditConflictAnswer }",
+            "  | { status: 503; request: EditRequest; body: EditRetryAnswer }",
+            "",
+            f"export const renovation: Snapshot = {value(renovation())}",
+            "",
+            "export const editRequests: { [K in EditOp]: Extract<EditRequest, { op: K }> } = "
+            f"{value(edit_requests())}",
+            "",
+            f"export const editAnswers: Record<string, EditExchange> = {value(edit_answers())}",
+            "",
+        ]
+    )
+
+
 # --------------------------------------------------------------------------- main
 
 EXAMPLES = {
@@ -1870,6 +2179,8 @@ EXAMPLES = {
     "bad-entries.json": bad_entries,
     "empty.json": empty,
     "large-1k.json": large_1k,
+    "edit-requests.json": edit_requests,
+    "edit-answers.json": edit_answers,
 }
 
 
@@ -1880,24 +2191,29 @@ def render(name: str) -> str:
     return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
 
 
+def outputs() -> dict[Path, str]:
+    """Generated text per output path: the JSON examples and the typed TS examples."""
+    out = {HERE / name: render(name) for name in EXAMPLES}
+    out[TS_EXAMPLES] = typescript_examples()
+    return out
+
+
 def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the example snapshots.")
     parser.add_argument("--check", action="store_true", help="fail if a file differs")
     args = parser.parse_args(list(argv) if argv is not None else None)
     stale = []
-    for name in EXAMPLES:
-        path = HERE / name
-        text = render(name)
+    for path, text in outputs().items():
         current = path.read_text(encoding="utf-8") if path.exists() else None
         if current is not None:
             current = current.replace("\r\n", "\n")  # Git may check out CRLF
         if current == text:
             continue
         if args.check:
-            stale.append(name)
+            stale.append(path.name)
         else:
             path.write_text(text, encoding="utf-8", newline="\n")
-            print(f"wrote {name} ({len(text.encode()):,} bytes)")
+            print(f"wrote {path.name} ({len(text.encode()):,} bytes)")
     for name in stale:
         print(f"out of date: {name}", file=sys.stderr)
     return 1 if stale else 0

@@ -1,0 +1,301 @@
+// The edit client against a mocked POST /api/edit: queue order, optimistic display, rollback on 400,
+// conflict event on 409, resending with "Saving…" on 503, fingerprints from 200 answers.
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { EditRequest } from '@/contract/edit'
+import { example, nextBuild, startedContext } from '@/app/testing'
+import { retryDelayMs, readEditToken, type EditSpec } from './edits'
+
+afterEach(() => {
+  document.head.innerHTML = ''
+})
+
+interface Reply {
+  status: number
+  body?: unknown
+  headers?: Record<string, string>
+}
+
+/** A fake fetch: answers come from `reply(request, n)`, or are held until `release()` when `hold` is set. */
+function fakeFetch(reply: (request: EditRequest, n: number) => Reply | Error) {
+  const calls: EditRequest[] = []
+  const waiting: Array<() => void> = []
+  let hold = false
+  const impl = (async (_url: string, init: RequestInit) => {
+    const request = JSON.parse(String(init.body)) as EditRequest
+    calls.push(request)
+    if (hold) await new Promise<void>((resolve) => waiting.push(resolve))
+    const r = reply(request, calls.length)
+    if (r instanceof Error) throw r
+    return new Response(JSON.stringify(r.body ?? { ok: true }), { status: r.status, headers: r.headers })
+  }) as unknown as typeof fetch
+  return {
+    impl,
+    calls,
+    holdAnswers: () => void (hold = true),
+    /** Let the oldest held request be answered. */
+    release: () => waiting.shift()?.(),
+  }
+}
+
+async function setup(reply: (request: EditRequest, n: number) => Reply | Error = () => ({ status: 200 }), token: string | null = 'tok') {
+  const fetcher = fakeFetch(reply)
+  const t = await startedContext(example('renovation'), { edits: { fetchImpl: fetcher.impl, token: () => token } })
+  return { ...t, fetcher, edits: t.ctx.edits }
+}
+
+const rows = (s: Awaited<ReturnType<typeof setup>>) => s.ctx.snapshot.snapshot.value!.register.rows
+const tagSpec = (index: number, fingerprint: string, value: string | null): EditSpec => ({
+  op: 'set_tag',
+  row: { index, fingerprint },
+  column: 'origin',
+  value,
+})
+
+describe('queue', () => {
+  it('sends edits one at a time, in the order submitted, each only after the previous answer', async () => {
+    const s = await setup((_r, n) => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: `fp${n}` }] } }))
+    s.fetcher.holdAnswers()
+    const results = [
+      s.edits.submit(tagSpec(6, 'a', 'one')),
+      s.edits.submit(tagSpec(7, 'b', 'two')),
+      s.edits.submit({ op: 'add_column', name: 'Owner' }),
+    ]
+    await flushPromises()
+    expect(s.fetcher.calls).toHaveLength(1)
+    expect(s.edits.saving.value).toBe(true)
+    expect(s.edits.pending.value).toBe(3)
+    s.fetcher.release()
+    await flushPromises()
+    expect(s.fetcher.calls).toHaveLength(2)
+    s.fetcher.release()
+    await flushPromises()
+    s.fetcher.release()
+    await flushPromises()
+    expect(s.fetcher.calls.map((c) => c.op)).toEqual(['set_tag', 'set_tag', 'add_column'])
+    expect((await Promise.all(results)).map((r) => r.status)).toEqual(['ok', 'ok', 'ok'])
+    expect(s.edits.saving.value).toBe(false)
+    expect(s.edits.lastSavedAt.value).not.toBeNull()
+  })
+
+  it('sends the token read from the page, to the relative api/edit url', async () => {
+    document.head.innerHTML = '<meta name="planner-edit-token" content="from-page">'
+    expect(readEditToken()).toBe('from-page')
+    const urls: string[] = []
+    const impl = (async (url: string, init: RequestInit) => {
+      urls.push(url)
+      expect(init.method).toBe('POST')
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }) as unknown as typeof fetch
+    const t = await startedContext(example('renovation'), { edits: { fetchImpl: impl } })
+    expect(t.ctx.edits.canEdit()).toBe(true)
+    await t.ctx.edits.submit({ op: 'add_column', name: 'Owner' })
+    expect(urls).toEqual(['api/edit'])
+  })
+
+  it('without a token nothing is sent and the result is forbidden', async () => {
+    const s = await setup(() => ({ status: 200 }), null)
+    expect(s.edits.canEdit()).toBe(false)
+    const r = await s.edits.submit({ op: 'add_column', name: 'Owner' })
+    expect(r.status).toBe('forbidden')
+    expect(s.fetcher.calls).toHaveLength(0)
+  })
+
+  it('reports a network failure as failed, undoes the display and goes on with the next edit', async () => {
+    const s = await setup((_r, n) => (n === 1 ? new Error('offline') : { status: 200 }))
+    const first = s.edits.submit(tagSpec(6, 'a', 'x'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'x') })
+    const second = s.edits.submit(tagSpec(7, 'b', 'y'))
+    expect(await first).toEqual({ status: 'failed', message: 'offline' })
+    expect((await second).status).toBe('ok')
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe(rows(s)[6]!.tags.origin)
+  })
+})
+
+describe('optimistic display and reconciling', () => {
+  it('shows the edit at once, keeps it after 200 and replaces it with the next snapshot', async () => {
+    const s = await setup()
+    s.fetcher.holdAnswers()
+    const before = rows(s)[6]!.tags.origin
+    expect(before).toBeUndefined()
+    const done = s.edits.submit(tagSpec(6, 'a', 'RFT'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'RFT') })
+    await flushPromises()
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe('RFT')
+    expect(rows(s)[6]!.tags.origin).toBeUndefined() // the snapshot itself is untouched
+    s.fetcher.release()
+    await done
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe('RFT') // 200: still shown
+    s.service.serve(nextBuild(example('renovation'), 2, (snap) => void (snap.register.rows[6]!.tags.origin = 'RFT')))
+    await s.ctx.snapshot.refresh()
+    expect(s.edits.view.value!.register).toBe(s.ctx.snapshot.snapshot.value!.register) // reconciled: nothing on top
+  })
+
+  it('drops the edit at once when a snapshot that arrived during the request already holds it', async () => {
+    const s = await setup()
+    s.fetcher.holdAnswers()
+    const done = s.edits.submit(tagSpec(6, 'a', 'RFT'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'RFT') })
+    await flushPromises()
+    s.service.serve(nextBuild(example('renovation'), 2, (snap) => void (snap.register.rows[6]!.tags.origin = 'RFT')))
+    await s.ctx.snapshot.refresh()
+    s.fetcher.release()
+    await done
+    expect(s.edits.view.value!.register).toBe(s.ctx.snapshot.snapshot.value!.register)
+  })
+
+  it('applies queued edits in order on top of the snapshot', async () => {
+    const s = await setup()
+    s.fetcher.holdAnswers()
+    void s.edits.submit(tagSpec(6, 'a', 'one'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'one') })
+    void s.edits.submit(tagSpec(6, 'a', 'two'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'two') })
+    await flushPromises()
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe('two')
+  })
+
+  it('rolls back on 400 and shows the message', async () => {
+    const s = await setup(() => ({ status: 400, body: { problem: { code: 'INDENT_NOT_ALLOWED', message: 'Too deep.' } } }))
+    const done = s.edits.submit({ op: 'indent_rows', rows: [{ index: 3, fingerprint: 'x' }], delta: 1 }, { optimistic: (d) => void (d.register.rows[3]!.indent += 1) })
+    expect(s.edits.view.value!.register.rows[3]!.indent).toBe(rows(s)[3]!.indent + 1)
+    const r = await done
+    expect(r).toEqual({ status: 'rejected', problem: { code: 'INDENT_NOT_ALLOWED', message: 'Too deep.' } })
+    expect(s.edits.view.value!.register.rows[3]!.indent).toBe(rows(s)[3]!.indent)
+    expect(s.ctx.toasts.toasts.map((t) => t.text)).toContain('Too deep.')
+  })
+
+  it('403 asks for a reload and undoes the edit', async () => {
+    const s = await setup(() => ({ status: 403, body: { problem: { code: 'FORBIDDEN', message: 'Reload the page.' } } }))
+    const r = await s.edits.submit(tagSpec(6, 'a', 'x'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'x') })
+    expect(r.status).toBe('forbidden')
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBeUndefined()
+  })
+})
+
+describe('conflict (409)', () => {
+  it('raises a conflict event with item, yours and theirs, and undoes the edit', async () => {
+    const conflict = { item: { kind: 'requirement', id: 'L1-LIB-010' }, yours: 'My text', theirs: 'Their text' }
+    const s = await setup(() => ({ status: 409, body: { conflict } }))
+    const seen: unknown[] = []
+    s.edits.onConflict((e) => seen.push(e))
+    const r = await s.edits.submit(
+      { op: 'set_field', id: 'L1-LIB-010', fingerprint: 'f', field: 'statement', value: 'My text' },
+      { optimistic: (d) => void (d.requirements.records[1]!.statement = 'My text') },
+    )
+    expect(r).toEqual({ status: 'conflict', conflict })
+    expect(seen).toMatchObject([{ op: 'set_field', item: conflict.item, yours: 'My text', theirs: 'Their text' }])
+    expect(s.edits.conflicts.value).toHaveLength(1)
+    expect(s.edits.view.value!.requirements.records[1]!.statement).toBe(s.ctx.snapshot.snapshot.value!.requirements.records[1]!.statement)
+    s.edits.dismissConflict(s.edits.conflicts.value[0]!.id)
+    expect(s.edits.conflicts.value).toHaveLength(0)
+  })
+})
+
+describe('file locked (503)', () => {
+  it('keeps resending the same request with Saving… until it succeeds, and holds later edits behind it', async () => {
+    const s = await setup((_r, n) => (n <= 2 ? { status: 503, body: { retry: 2, file: 'register.yaml' }, headers: { 'Retry-After': '2' } } : { status: 200 }))
+    const first = s.edits.submit(tagSpec(6, 'a', 'x'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'x') })
+    const second = s.edits.submit({ op: 'add_column', name: 'Owner' })
+    await flushPromises()
+    expect(s.fetcher.calls).toHaveLength(1)
+    expect(s.edits.saving.value).toBe(true)
+    expect(s.edits.waitingForLock.value).toBe(true)
+    expect(s.edits.lockedFile.value).toBe('register.yaml')
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe('x') // still shown, not a failure
+    expect(s.ctx.toasts.toasts).toHaveLength(0)
+
+    const sleeps = () => s.scheduler.queue.filter((q) => !q.cancelled && q.ms !== 5000)
+    expect(sleeps().map((q) => q.ms)).toEqual([2000]) // the service's retry seconds
+    s.scheduler.runAll()
+    await flushPromises()
+    expect(s.fetcher.calls).toHaveLength(2)
+    expect(s.edits.saving.value).toBe(true)
+    const next = s.scheduler.queue.filter((q) => !q.cancelled && q.ms !== 5000)
+    expect(next[0]!.ms).toBeGreaterThan(2000) // backs off
+    s.scheduler.runAll()
+    await flushPromises()
+    expect(s.fetcher.calls.map((c) => c.op)).toEqual(['set_tag', 'set_tag', 'set_tag', 'add_column'])
+    expect(JSON.stringify(s.fetcher.calls[0]) === JSON.stringify(s.fetcher.calls[2])).toBe(true) // the same request
+    expect((await first).status).toBe('ok')
+    expect((await second).status).toBe('ok')
+    expect(s.edits.saving.value).toBe(false)
+    expect(s.edits.lockedFile.value).toBeNull()
+  })
+
+  it('stop() ends the waiting', async () => {
+    const s = await setup(() => ({ status: 503, body: { retry: 1, file: 'requirements.yaml' } }))
+    const done = s.edits.submit(tagSpec(6, 'a', 'x'))
+    await flushPromises()
+    s.edits.stop()
+    expect((await done).status).toBe('cancelled')
+    expect(s.edits.saving.value).toBe(false)
+  })
+
+  it('backs off by a factor with a ceiling', () => {
+    expect(retryDelayMs(2, 0)).toBe(2000)
+    expect(retryDelayMs(2, 1)).toBe(3000)
+    expect(retryDelayMs(2, 20)).toBe(30_000)
+  })
+})
+
+describe('fingerprints from 200 answers', () => {
+  it('a later request on the same row carries the fingerprint the answer returned', async () => {
+    const s = await setup((request) => ({
+      status: 200,
+      body: { ok: true, rows: [{ index: 6, fingerprint: request.op === 'set_tag' && request.value === 'one' ? 'B' : 'C' }] },
+    }))
+    s.fetcher.holdAnswers()
+    // both are built from the snapshot, where the row's fingerprint is A
+    const a = s.edits.submit(tagSpec(6, 'A', 'one'))
+    const b = s.edits.submit(tagSpec(6, 'A', 'two'))
+    const c = s.edits.submit(tagSpec(6, 'A', 'three'))
+    for (let i = 0; i < 3; i++) {
+      await flushPromises()
+      s.fetcher.release()
+    }
+    await Promise.all([a, b, c])
+    const sent = s.fetcher.calls.map((r) => (r.op === 'set_tag' && 'fingerprint' in r.row ? r.row.fingerprint : null))
+    expect(sent).toEqual(['A', 'B', 'C'])
+  })
+
+  it('applies to move, indent and add (row references) and to requirements by id', async () => {
+    const s = await setup((request) => {
+      if (request.op === 'set_field') return { status: 200, body: { ok: true, requirements: [{ id: 'L1-LIB-010', fingerprint: 'R2' }] } }
+      return { status: 200, body: { ok: true, rows: [{ index: 3, fingerprint: 'W2' }] } }
+    })
+    await s.edits.submit({ op: 'set_row_text', row: { index: 3, fingerprint: 'W1' }, text: 'new' })
+    await s.edits.submit({ op: 'indent_rows', rows: [{ index: 2, fingerprint: 'X' }, { index: 3, fingerprint: 'W1' }], delta: 1 })
+    await s.edits.submit({ op: 'add_row', kind: 'note', after: { index: 3, fingerprint: 'W1' }, indent: 1, text: 'n' })
+    await s.edits.submit({ op: 'move_rows', rows: [{ index: 3, fingerprint: 'W1' }], after: { index: 3, fingerprint: 'W1' } })
+    const [, indent, add, move] = s.fetcher.calls
+    expect(indent).toMatchObject({ rows: [{ index: 2, fingerprint: 'X' }, { index: 3, fingerprint: 'W2' }] })
+    expect(add).toMatchObject({ after: { index: 3, fingerprint: 'W2' } })
+    // an add shifts the indexes below it: nothing is remembered for them afterwards
+    expect(move).toMatchObject({ rows: [{ index: 3, fingerprint: 'W1' }], after: { index: 3, fingerprint: 'W1' } })
+
+    await s.edits.submit({ op: 'set_field', id: 'L1-LIB-010', fingerprint: 'R1', field: 'status', value: 'Draft' })
+    await s.edits.submit({ op: 'set_field', id: 'L1-LIB-010', fingerprint: 'R1', field: 'level', value: 'L2' })
+    await s.edits.submit({ op: 'delete_requirement', id: 'L1-LIB-010', fingerprint: 'R1' })
+    const reqs = s.fetcher.calls.slice(4).map((r) => ('fingerprint' in r ? r.fingerprint : null))
+    expect(reqs).toEqual(['R1', 'R2', 'R2'])
+  })
+
+  it('does not rewrite a fingerprint that is not the one the answer replaced', async () => {
+    const s = await setup(() => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: 'B' }] } }))
+    await s.edits.submit(tagSpec(6, 'A', 'one'))
+    await s.edits.submit(tagSpec(6, 'Z', 'two')) // from a newer snapshot: left alone
+    expect(s.fetcher.calls.map((r) => (r.op === 'set_tag' && 'fingerprint' in r.row ? r.row.fingerprint : null))).toEqual(['A', 'Z'])
+  })
+
+  it('forgets an update once a snapshot shows the item changed by somebody else', async () => {
+    const s = await setup(() => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: 'B' }] } }))
+    const original = rows(s)[6]!.fingerprint!
+    await s.edits.submit(tagSpec(6, original, 'one'))
+    s.service.serve(nextBuild(example('renovation'), 2, (snap) => void (snap.register.rows[6]!.fingerprint = 'THIRD')))
+    await s.ctx.snapshot.refresh()
+    await s.edits.submit(tagSpec(6, original, 'two'))
+    expect(s.fetcher.calls[1]).toMatchObject({ row: { fingerprint: original } })
+  })
+
+  it('returns created_id', async () => {
+    const s = await setup(() => ({ status: 200, body: { ok: true, created_id: 'REQ-9', rows: [{ index: 4, fingerprint: 'n' }] } }))
+    const r = await s.edits.submit({ op: 'add_requirement', kind: 'requirement', after: null, indent: 0, statement: 'x' })
+    expect(r).toMatchObject({ status: 'ok', created_id: 'REQ-9' })
+  })
+})

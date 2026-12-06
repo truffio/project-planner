@@ -47,7 +47,7 @@ describe('mock service', () => {
     const res = await fetch(`${s.url}/api/snapshot`)
     expect(res.status).toBe(200)
     const snap = await res.json()
-    expect(snap.meta.schema_version).toBe('1.0')
+    expect(snap.meta.schema_version).toBe('2.0')
     expect(snap.meta.branch).toBe('agent/sprints-v1')
     const etag = res.headers.get('etag')
     expect(etag).toBe(`"${snap.meta.snapshot_id}"`)

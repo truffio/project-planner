@@ -225,7 +225,7 @@ def test_extreme_dates_and_sizes_schedule(
     start: dt.date, sizes: list[str], percent: str, weekdays: str
 ) -> None:
     lines = [
-        'format: "0.1"',
+        'format: "0.2"',
         f"project: {{id: P, name: X, start: {start.isoformat()}}}",
         f"calendar: {{working_weekdays: {weekdays}}}",
         "people: [{id: P-A, name: A}]",

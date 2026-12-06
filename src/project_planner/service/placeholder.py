@@ -12,7 +12,7 @@ def placeholder_snapshot(folder: str, branch: str | None = None) -> dict[str, An
     """``meta.state = "recalculating"``, ``project = null``, every list empty."""
     return {
         "meta": {
-            "schema_version": "1.0",
+            "schema_version": "2.0",
             "snapshot_id": "startup-placeholder",
             "fingerprint": "",
             "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -30,7 +30,12 @@ def placeholder_snapshot(folder: str, branch: str | None = None) -> dict[str, An
         "calendar": {"start": None, "end": None, "non_working": []},
         "loading": {"people": [], "needs": []},
         "team": {"team_size": "0", "named": [], "needs": []},
-        "requirements": {"files": [], "records": [], "tasks_without_requirement": []},
+        "requirements": {"layout": "none", "files": [], "records": []},
+        "register": {
+            "columns": [],
+            "rows": [],
+            "counts": {"requirements": 0, "assumptions": 0, "titles": 0, "notes": 0},
+        },
         "deliverables": [],
         "sprints": {"series": [], "backlog": []},
         "problems": [],

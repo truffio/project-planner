@@ -1,5 +1,5 @@
 # A14: a self-dependency, a dependency on an unknown ID and a three-task loop.
-format: "0.1"
+format: "0.2"
 project: {id: A14, name: "A14 broken dependencies", start: 2026-10-05}
 wbs:
   - {id: T-OK, name: Unaffected task, duration: 1d}

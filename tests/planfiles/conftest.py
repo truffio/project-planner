@@ -12,7 +12,7 @@ from project_planner.planfiles.model import LoadedPlan, Problem
 REPO = Path(__file__).resolve().parents[2]
 PLANS = REPO / "tests" / "fixtures" / "plans"
 
-HEADER = 'format: "0.1"\nproject: {id: P, name: Snippet, start: 2026-10-05}\n'
+HEADER = 'format: "0.2"\nproject: {id: P, name: Snippet, start: 2026-10-05}\n'
 
 
 def write(folder: Path, files: dict[str, str]) -> Path:

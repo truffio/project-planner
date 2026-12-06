@@ -1,0 +1,160 @@
+{
+ "ok": {
+  "status": 200,
+  "request": {
+   "token": "k7Qd2v9RmX4sT1pZ",
+   "op": "set_tag",
+   "row": {
+    "index": 6,
+    "fingerprint": "679ea5b3cd0c"
+   },
+   "column": "origin",
+   "value": "Brief"
+  },
+  "body": {
+   "ok": true,
+   "rows": [
+    {
+     "index": 6,
+     "fingerprint": "56ee2475e6eb",
+     "id": "L0-ELC-001"
+    }
+   ]
+  }
+ },
+ "created": {
+  "status": 200,
+  "request": {
+   "token": "k7Qd2v9RmX4sT1pZ",
+   "op": "add_requirement",
+   "kind": "requirement",
+   "after": {
+    "index": 3,
+    "fingerprint": "0dd98eefbbbb"
+   },
+   "indent": 2,
+   "statement": "Study desks shall have task lighting."
+  },
+  "body": {
+   "ok": true,
+   "created_id": "L1-LIB-013",
+   "rows": [
+    {
+     "index": 4,
+     "fingerprint": "15bc6329b93f",
+     "id": "L1-LIB-013"
+    }
+   ],
+   "requirements": [
+    {
+     "id": "L1-LIB-013",
+     "fingerprint": "a10d7f3841f1"
+    }
+   ]
+  }
+ },
+ "problem": {
+  "status": 400,
+  "request": {
+   "token": "k7Qd2v9RmX4sT1pZ",
+   "op": "set_field",
+   "id": "L1-LIB-011",
+   "fingerprint": "918ac466d514",
+   "field": "id",
+   "value": "L1-LIB-099"
+  },
+  "body": {
+   "problem": {
+    "code": "FIELD_LOCKED",
+    "message": "A requirement's ID cannot be changed."
+   }
+  }
+ },
+ "forbidden": {
+  "status": 403,
+  "request": {
+   "token": "stale-token",
+   "op": "set_tag",
+   "row": {
+    "index": 6,
+    "fingerprint": "679ea5b3cd0c"
+   },
+   "column": "origin",
+   "value": "Brief"
+  },
+  "body": {
+   "problem": {
+    "code": "FORBIDDEN",
+    "message": "Edits are accepted only from the viewer page this service opened. Reload the page."
+   }
+  }
+ },
+ "conflict": {
+  "status": 409,
+  "request": {
+   "token": "k7Qd2v9RmX4sT1pZ",
+   "op": "set_field",
+   "id": "L1-LIB-010",
+   "fingerprint": "6288f7cf0ace",
+   "field": "statement",
+   "value": "The reading room shall seat 90 patrons."
+  },
+  "body": {
+   "conflict": {
+    "item": {
+     "kind": "requirement",
+     "id": "L1-LIB-010"
+    },
+    "yours": "The reading room shall seat 90 patrons.",
+    "theirs": "The reading room shall seat 80 patrons and 6 wheelchair users."
+   }
+  }
+ },
+ "conflict_row": {
+  "status": 409,
+  "request": {
+   "token": "k7Qd2v9RmX4sT1pZ",
+   "op": "set_row_text",
+   "row": {
+    "index": 5,
+    "fingerprint": "29ac24a5581e"
+   },
+   "text": "Power, data and lighting"
+  },
+  "body": {
+   "conflict": {
+    "item": {
+     "kind": "row",
+     "index": 5
+    },
+    "yours": "Power, data and lighting",
+    "theirs": "Power and IT"
+   }
+  }
+ },
+ "retry": {
+  "status": 503,
+  "request": {
+   "token": "k7Qd2v9RmX4sT1pZ",
+   "op": "move_rows",
+   "rows": [
+    {
+     "index": 10,
+     "fingerprint": "4d05347951e3"
+    },
+    {
+     "index": 11,
+     "fingerprint": "a388da1b575a"
+    }
+   ],
+   "after": {
+    "index": 4,
+    "fingerprint": "a2c139efd35c"
+   }
+  },
+  "body": {
+   "retry": 5,
+   "file": "register.yaml"
+  }
+ }
+}

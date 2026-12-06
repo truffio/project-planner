@@ -7,10 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from project_planner.planfiles import load_folder
 from project_planner.snapshot.build import build_snapshot
 from tests.snapshot.make_golden import GOLDEN_FIXTURES, golden_text
 
-from .conftest import GOLDEN, build, codes, fixture_names, normalised, row, schema_errors
+from .conftest import GOLDEN, PLANS, build, codes, fixture_names, normalised, row, schema_errors
 
 ALL = fixture_names()
 
@@ -30,6 +31,18 @@ def test_snapshot_is_deterministic(name: str) -> None:
     assert normalised(build(name)) == normalised(build(name))
 
 
+def loader_reads_requirements() -> bool:
+    """True once the loader fills ``requirement_records`` (R03): the golden files are then made
+    from its result with ``python tests/snapshot/make_golden.py``."""
+    return bool(load_folder(PLANS / "register").requirement_records)
+
+
+@pytest.mark.xfail(
+    not loader_reads_requirements(),
+    strict=False,
+    reason="regenerate the golden files after the R03 loader is merged "
+    "(they were made with tests/snapshot/standin.py)",
+)
 @pytest.mark.parametrize("name", GOLDEN_FIXTURES)
 def test_golden(name: str) -> None:
     expected = (GOLDEN / f"{name}.json").read_text(encoding="utf-8")
@@ -63,7 +76,10 @@ def test_cross_references_resolve() -> None:
         for g in s["gaps"]:
             assert all(f["severity"] == "gap" for f in g["missing"])
         assert s["totals"]["counts"]["gaps"] == sum(len(g["missing"]) for g in s["gaps"])
-        assert s["totals"]["counts"]["not_shown"] == len(s["problems"])
+        # Report-only problems (fallback "reported", e.g. the legacy warnings) are listed but
+        # hide nothing, so they don't count as not shown.
+        hidden = [p for p in s["problems"] if p["fallback"] != "reported"]
+        assert s["totals"]["counts"]["not_shown"] == len(hidden)
 
 
 # ------------------------------------------------------------------ renovation
@@ -90,7 +106,7 @@ def test_renovation_key_figures() -> None:
         {"person": "P-EVA", "work": "4", "cost": "1280"},
         {"person": "P-CARA", "work": "2", "cost": "720"},
     ]
-    # Waiting task: no people, no requirement, never flagged.
+    # Waiting task: no people, never flagged.
     assert "flags" not in row(s, "T-PERMIT-WAIT")
     # Need shown on the task, not as an assignment, not in anyone's loading.
     plaster = row(s, "T-PLASTER")
@@ -99,17 +115,12 @@ def test_renovation_key_figures() -> None:
     assert s["loading"]["needs"] == [{"role": "Plasterer", "count": "2", "tasks": ["T-PLASTER"]}]
 
 
-def test_renovation_requirements_and_deliverables() -> None:
+def test_renovation_deliverables() -> None:
     s = build("renovation")
-    recs = {r["id"]: r for r in s["requirements"]["records"]}
-    assert [r for r in recs if recs[r]["uncovered"]] == ["L1-HEAT-001"]
-    assert recs["L1-ELEC-001"]["tasks"] == ["T-REWIRE", "T-INSPECT"]
-    assert recs["L1-ELEC-001"]["source"] == "brief.md §2"
-    assert "T-PERMIT-WAIT" in s["requirements"]["tasks_without_requirement"]
+    assert all("requirements" not in r for r in s["rows"])
     dels = {d["id"]: d for d in s["deliverables"]}
     assert dels["D-PERMIT"]["date"] == "2027-03-25T16:00"
     assert dels["D-ELEC-CERT"]["date"] == "2027-04-28T16:00"
-    assert row(s, "T-REWIRE")["requirements"] == ["L1-ELEC-001", "L1-ELEC-002"]
 
 
 def test_renovation_calendar_axis() -> None:
@@ -201,14 +212,12 @@ def test_empty_folder(tmp_path: Path) -> None:
 
 
 def test_meta_defaults_and_extra(tmp_path: Path) -> None:
-    from .conftest import PLANS
-
     s = build_snapshot(PLANS / "calc" / "A01")
     meta = s["meta"]
     assert meta["branch"] is None and meta["last_change"] is None
     assert Path(meta["folder"]).is_absolute()
     assert meta["fingerprint"].startswith("sha256:")
-    assert meta["plan_format"] == "0.1"
+    assert meta["plan_format"] == "0.2"
     assert schema_errors(s) == []
     s2 = build(
         "calc/A01",

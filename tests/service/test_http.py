@@ -1,4 +1,9 @@
-"""HTTP side: read-only routes (TO #87), snapshot endpoint (gzip, ETag), viewer page."""
+"""HTTP side: only the edit route writes (TO #87, R07), snapshot endpoint (gzip, ETag), viewer page.
+
+Was ``test_readonly.py``: the read-only middleware became the write guard (R07, #216). What
+these tests proved still holds for every path but ``POST /api/edit``; the guard itself is
+tested in ``test_guard.py`` and the edits in ``test_edit.py``.
+"""
 
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ from .conftest import ContentBuilder, git, write
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "contract" / "snapshot.schema.json"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "plans"
 WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+ORIGIN = "http://testserver"  # the TestClient's served address
 
 
 def wait_first_build(client: TestClient, timeout: float = 15.0) -> None:
@@ -45,23 +51,45 @@ def folder_hashes(folder: Path) -> dict[str, str]:
     }
 
 
-def test_only_get_routes_exist(plan_repo: Path) -> None:
-    app = create_app(plan_repo)
+@pytest.mark.parametrize("built", [True, False])
+def test_only_the_edit_route_writes(plan_repo: Path, tmp_path: Path, built: bool) -> None:
+    static = tmp_path / "static"
+    if built:
+        write(static / "index.html", "<!DOCTYPE html><title>viewer</title>")
+    app = create_app(plan_repo, static_dir=static)
     for route in app.routes:
         if isinstance(route, Route):
             assert route.methods is not None
-            assert route.methods <= {"GET", "HEAD"}, route.path
+            if route.path == "/api/edit":
+                assert route.methods == {"POST"}
+            else:
+                assert route.methods <= {"GET", "HEAD"}, route.path
         else:
             assert isinstance(route, Mount)  # static files: GET/HEAD only
     paths = {getattr(r, "path", None) for r in app.routes}
-    assert {"/api/snapshot", "/api/events"} <= paths
+    assert {"/api/snapshot", "/api/events", "/api/edit"} <= paths
 
 
 @pytest.mark.parametrize("method", WRITE_METHODS)
-@pytest.mark.parametrize("path", ["/", "/api/snapshot", "/api/events", "/api/other", "/x.js"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/index.html",
+        "/api/snapshot",
+        "/api/events",
+        "/api/other",
+        "/x.js",
+        "/api/edit/",
+        "/api/EDIT",
+        "/api/edit/x",
+    ],
+)
 def test_writing_methods_get_405(plan_repo: Path, method: str, path: str) -> None:
     with TestClient(create_app(plan_repo)) as client:
-        response = client.request(method, path, content=b"{}")
+        token = client.app.state.edit_token  # type: ignore[attr-defined]
+        body = json.dumps({"token": token, "op": "add_row"}).encode()
+        response = client.request(method, path, content=body, headers={"Origin": ORIGIN})
         assert response.status_code == 405
         assert response.headers["allow"] == "GET, HEAD"
 
@@ -72,11 +100,30 @@ def test_using_every_endpoint_changes_nothing(plan_repo: Path, tmp_path: Path) -
     before = folder_hashes(plan_repo)
     with TestClient(create_app(plan_repo, ContentBuilder(), static_dir=static)) as client:
         wait_first_build(client)
-        for path in ["/", "/index.html", "/api/snapshot", "/missing"]:
+        token = client.app.state.edit_token  # type: ignore[attr-defined]
+        for path in ["/", "/index.html", "/api/snapshot", "/missing", "/api/edit"]:
             client.get(path)
             client.head(path)
             for method in WRITE_METHODS:
                 client.request(method, path, content=b"x")
+                client.request(method, path, content=b"x", headers={"Origin": ORIGIN})
+        edit = {"op": "add_row", "kind": "note", "after": None, "indent": 0, "text": "Hi"}
+        # Edits without the viewer's origin or without its token write nothing.
+        assert client.post("/api/edit", json={"token": token, **edit}).status_code == 403
+        assert (
+            client.post(
+                "/api/edit", json={"token": "x" + token, **edit}, headers={"Origin": ORIGIN}
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                "/api/edit",
+                json={"token": token, **edit},
+                headers={"Origin": "http://evil.example"},
+            ).status_code
+            == 403
+        )
     assert folder_hashes(plan_repo) == before
     assert git(plan_repo, "status", "--porcelain") == ""
 
@@ -177,6 +224,8 @@ def test_viewer_placeholder_page_when_not_built(plan_repo: Path, tmp_path: Path)
         assert page.status_code == 200
         assert "text/html" in page.headers["content-type"]
         assert "/api/events" in page.text
+        token = client.app.state.edit_token  # type: ignore[attr-defined]
+        assert f'<head><meta name="planner-edit-token" content="{token}">' in page.text
 
 
 def test_built_viewer_is_served(plan_repo: Path, tmp_path: Path) -> None:
@@ -184,7 +233,13 @@ def test_built_viewer_is_served(plan_repo: Path, tmp_path: Path) -> None:
     write(static / "index.html", "<!DOCTYPE html><title>viewer</title>")
     write(static / "assets" / "app.js", "console.log('viewer')")
     with TestClient(create_app(plan_repo, static_dir=static)) as client:
-        assert client.get("/").text.startswith("<!DOCTYPE html><title>viewer")
+        token = client.app.state.edit_token  # type: ignore[attr-defined]
+        meta = f'<meta name="planner-edit-token" content="{token}">'
+        for path in ("/", "/index.html"):
+            page = client.get(path)
+            assert page.text == f"<!DOCTYPE html>{meta}<title>viewer</title>"
+            assert page.headers["cache-control"] == "no-store"
+            assert "text/html" in page.headers["content-type"]
         assert client.get("/assets/app.js").text == "console.log('viewer')"
         assert client.get("/api/snapshot").status_code == 200  # API wins over static
         assert client.get("/nope.js").status_code == 404

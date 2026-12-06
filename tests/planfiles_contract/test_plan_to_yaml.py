@@ -46,7 +46,7 @@ def test_1000_tasks_folder_validates_and_holds_the_project(tmp_path: Path):
 
     project = tool.generate(1000, 0)
     plan = load_yaml_as_json((out / "plan.yaml").read_text(encoding="utf-8"))
-    assert plan["format"] == "0.1"
+    assert plan["format"] == "0.2"
     assert plan["project"]["start"] == project.start.isoformat()
     assert len(plan["calendar"]["holidays"]) == len(project.calendar.holidays)
     assert {p["id"] for p in plan["people"]} == {r.id for r in project.resources}

@@ -400,3 +400,44 @@ def build_in_fresh_process(folder: Path, home: Path, cwd: Path) -> dict[str, Any
     )
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)  # type: ignore[no-any-return]
+
+
+# --------------------------------------------------------------------------- planner CLI (R12)
+
+
+def planner(*args: str | Path, timeout: float = 120) -> subprocess.CompletedProcess[str]:
+    """Run ``planner ARGS`` (``python -m project_planner``) in a new process; never raises.
+
+    The process reads the toolkit from ``src``, and no ``PLANNER_*`` setting of the caller.
+    """
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PLANNER")}
+    env.update(PYTHONPATH=str(SRC), PYTHONIOENCODING="utf-8")
+    return subprocess.run(
+        [sys.executable, "-m", "project_planner", *map(str, args)],
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=timeout,
+        check=False,
+    )
+
+
+def changed_lines(
+    folder: Path, home: Path, rel: str, *, against: str = "HEAD"
+) -> tuple[list[str], list[str]]:
+    """``(removed, added)`` lines of the Git diff of ``folder/rel`` against ``against``.
+
+    Read from ``git diff -U0``, so a comment or a blank line that moved or changed shows up too.
+    """
+    done = git(folder, home, "diff", "-U0", "--no-color", "--no-ext-diff", against, "--", rel)
+    removed: list[str] = []
+    added: list[str] = []
+    for line in done.stdout.splitlines():
+        if line.startswith(("+++", "---")):
+            continue
+        if line.startswith("-"):
+            removed.append(line[1:])
+        elif line.startswith("+"):
+            added.append(line[1:])
+    return removed, added

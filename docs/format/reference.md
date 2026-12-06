@@ -1,4 +1,4 @@
-# Plan-file format — reference (v0.1)
+# Plan-file format — reference (v0.2)
 
 Every file, key, type, unit and default of a plan folder. For a walkthrough, read
 [`guide.md`](guide.md) first. The machine-readable form is the JSON Schema
@@ -9,7 +9,7 @@ Calculation rules are in [`functional-spec.md` §7](../functional-spec.md#7-calc
 Contents: [1 Folder](#1-the-plan-folder) · [2 Format version](#2-format-version) ·
 [3 General rules](#3-general-rules) · [4 plan.yaml](#4-planyaml) · [5 WBS items](#5-wbs-items) ·
 [6 Provenance](#6-provenance) · [7 Structures and deliverables](#7-structures-and-deliverables) ·
-[8 Sprint series](#8-sprint-series) · [9 Backlog](#9-backlog) · [10 Requirements](#10-requirements) ·
+[8 Sprint series](#8-sprint-series) · [9 Backlog](#9-backlog) · [10 Requirements and register](#10-requirements) ·
 [11 Order](#11-order) · [12 Entries that cannot be used](#12-entries-that-cannot-be-used) ·
 [13 Loaded model](#13-what-the-loader-produces)
 
@@ -55,11 +55,13 @@ of them `OLDER_FORMAT_VERSIONS`.
 
 ## 2. Format version
 
-`plan.yaml` starts with `format: "0.1"` (quote it: unquoted `0.1` is a number, which is accepted
+`plan.yaml` starts with `format: "0.2"` (quote it: unquoted `0.2` is a number, which is accepted
 but `0.10` would read as `0.1`).
 
 - The version has the form `MAJOR.MINOR`. This toolkit reads exactly the versions it lists
-  (`SUPPORTED_FORMAT_VERSIONS`, today `0.1`) and writes `0.1`.
+  (`SUPPORTED_FORMAT_VERSIONS`, today `0.1` and `0.2`) and writes `0.2`, the current version.
+  `0.1` is an older version: the folder is read as written and reported (`FORMAT_OLDER`,
+  warning), and `planner migrate` converts it to `0.2` ([§10](#old-layout-format-01)).
 - A **minor** version may add optional keys and files; it never changes the meaning of existing
   ones. A **major** version may. Until 1.0, any change of minor version may still break.
 - An unknown version is reported (`FORMAT_UNSUPPORTED`, naming the version found and the versions
@@ -92,7 +94,7 @@ but `0.10` would read as `0.1`).
 | Sprint `sprint_length` (calendar) | `w`, `week`, `weeks` (whole weeks) | ≥ 1 | `2w`, `3 weeks` |
 
 - Days are working days (person-days for effort): one day = the calendar's `hours_per_day`.
-- Units are lower case. Weeks and months are not accepted for durations, effort or lags in v0.1
+- Units are lower case. Weeks and months are not accepted for durations, effort or lags in format 0.2
   (they would need a conversion the entered value could not keep).
 - The value and unit are kept exactly as written and shown as entered; results are given in
   working days (§7.2).
@@ -103,7 +105,7 @@ but `0.10` would read as `0.1`).
 
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
-| `format` | text | yes | — (`FORMAT_MISSING`, read as `0.1`) | Format version ([§2](#2-format-version)) |
+| `format` | text | yes | — (`FORMAT_MISSING`, read as `0.2`) | Format version ([§2](#2-format-version)) |
 | `project` | mapping | yes | — | [Project settings](#project) |
 | `calendar` | mapping | no | all defaults | [Shared calendar](#calendar) |
 | `people` | list | no | `[]` | [People and rates](#people) |
@@ -179,7 +181,6 @@ file, the file's whole content). Children are in `items:`.
 | `people` | list of person entries | task | `[]` | Named assignments ([below](#people-entries)) |
 | `needs` | list of need entries | task | `[]` | Staffing needs: role and count, before people are named ([below](#needs)) |
 | `after` | list of dependency entries | task, milestone | `[]` | Predecessors ([below](#dependencies)) |
-| `requirements` | list of requirement IDs | task, milestone | `[]` | Requirements the item implements ([§10](#10-requirements)) |
 | `structure` | mapping structure ID → tag | all | `{}` | At most one tag per structure (D42) ([§7](#7-structures-and-deliverables)) |
 | `provenance` | [provenance map](#6-provenance) | all | `{}` | Where each value comes from |
 
@@ -189,8 +190,8 @@ Rules:
   the result is incomplete; nothing is assumed). Both at once is a problem (`SIZING_CONFLICT`).
 - An effort task needs at least one person to be scheduled; needs never count (D42). A duration
   task without people is valid (a waiting time such as a permit approval) and is never flagged.
-- Groups and milestones have no `duration`, `effort`, `people` or `needs`. Groups have no `after`
-  and no `requirements`: dependencies attach to tasks and milestones only (D5).
+- Groups and milestones have no `duration`, `effort`, `people` or `needs`. Groups have no `after`:
+  dependencies attach to tasks and milestones only (D5).
 - Group dates, effort and cost are derived from their descendants (§7.1).
 
 ### People entries
@@ -267,7 +268,7 @@ Provenance record:
 | `ref` | text | for `source` | Where in the project definition: document and section, e.g. `brief.md §4` |
 | `quote` | text | no | Quotation from the source |
 | `by` | text | for `proposed` and `confirmed` | Who proposed or confirmed it (`estimator-agent`, `owner`); for `source`, optionally who extracted it |
-| `date` | date | no | When proposed or confirmed |
+| `date` | date | no | When proposed or confirmed. The key in a plan file is `date` (the snapshot contract calls the same value `on`) |
 | `note` | text | no | Reasoning, assumption, or what was proposed before confirmation |
 
 - **source**: taken from the project definition; a source claim without `ref` is reported
@@ -612,8 +613,9 @@ IDs never do.
    group, in `sprint_series` order.
 3. Inside a sprint series: its tracks in written order.
 
-Backlog order is file order, depth first. Requirement records are read L0, L1… (natural order),
-each file in order.
+Backlog order is file order, depth first. Requirement records are shown in the order of
+`requirements.yaml`, arranged by the rows of `register.yaml` ([§10](#the-register-registeryaml));
+records of old level files (`L0.md`, `L1.md`… natural order) come after them.
 
 ## 12. Entries that cannot be used
 
@@ -628,6 +630,8 @@ lists all of them in one pass.
 | File has the wrong top-level shape | `FILE_SHAPE` | File left out |
 | No `plan.yaml` but other plan files | `PLAN_FILE_MISSING` | No plan |
 | `format` missing / unknown | `FORMAT_MISSING` / `FORMAT_UNSUPPORTED` | Read as the current version |
+| `format` an older supported version (`"0.1"`) | `FORMAT_OLDER` (warning) | Read as written; `planner migrate` converts it ([§10](#old-layout-format-01)) |
+| Requirement records and the register | | See the problems table in [§10](#problems) |
 | Unknown key | `UNKNOWN_KEY` (warning) | Key ignored |
 | Item without `id` or `name`, or `project` without `start` | `MISSING_KEY` | Item left out (a missing project `start` or `id` leaves no plan to calculate) |
 | Duplicate ID | `DUPLICATE_ID` | The later item (in reading order) left out |
@@ -663,6 +667,6 @@ problems: they are flagged on the item and make the results incomplete. Nothing 
 | task `people` | `Assignment(task, person, percent)` |
 | `after` | `Dependency("<pred>-><succ>", pred, succ, type, lag)`; with a series at either end it is kept in `LoadedPlan.series_dependencies` instead |
 
-Everything else (provenance, requirement links, structure tags, needs, deliverables, series,
+Everything else (provenance, structure tags, needs, deliverables, series,
 tracks, placements, backlog, requirement records, file and line of every item, defaults used,
 problems) is in the `LoadedPlan` fields of the same names.

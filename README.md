@@ -4,10 +4,11 @@ An AI-first, domain-agnostic project planning toolkit. AI agents (Claude and oth
 owner write a project's plan as human-readable files in a folder under Git: features and
 requirements, a work breakdown structure (WBS), estimates, people, dependencies, where every
 value came from. The toolkit checks those files, calculates the schedule, resource loading and
-labour cost, and shows the plan of the checked-out branch in a local, **read-only** browser
-viewer that updates as the files change.
+labour cost, and shows the plan of the checked-out branch in a local browser viewer that updates
+as the files change. The viewer changes only the requirements register (see below).
 
-- **The files are the truth.** Nothing is stored anywhere else; the viewer never writes.
+- **The files are the truth.** Nothing is stored anywhere else. The viewer writes only
+  `requirements.yaml` and `register.yaml`, through the same checked edits as `planner edit`.
 - **Nothing is invented.** A missing estimate, person or rate is a visible gap, not a guess.
   Every value can carry its provenance: `source`, `proposed` by someone, or `confirmed`.
 - **Any domain.** Software, construction, events: the format has no domain words.
@@ -30,6 +31,8 @@ serves a placeholder page (the API still works).
 ```
 planner check path/to/plan     # agents and people: list every problem in the files
 planner view  path/to/plan     # the owner: open the live viewer in the browser
+planner edit  path/to/plan OPERATION ...   # change the requirements register from the command line
+planner migrate path/to/plan   # convert a plan of format 0.1 to format 0.2
 ```
 
 `planner check` lists all problems in one pass, with file, line, item and field, what is
@@ -50,6 +53,14 @@ stops it), recalculates when a file is saved, and follows the branch you check o
 without sizing, a person without a rate) are not problems for `check`; the viewer flags them
 and marks the totals incomplete.
 
+`planner edit` runs one edit of the register with the same checks as the viewer: add or delete a
+requirement or assumption, change a field, add, move or indent rows, set tags, manage tag
+columns. Rows are addressed by index (optionally with a fingerprint, so an edit never overwrites
+someone else's change); files are written atomically. `planner edit <folder> --help` lists the
+operations. `planner migrate` converts an old plan (requirements in `requirements/L*.md`, links
+to tasks, format 0.1) into `requirements.yaml` and `register.yaml`, keeps every ID, drops the
+links (it lists them) and sets `format: "0.2"`; it does nothing on a plan already converted.
+
 ## A plan folder
 
 ```
@@ -59,8 +70,8 @@ my-plan/
   wbs/20-build.yaml
   backlog.yaml         optional: estimated backlog for sprint planning
   sprints.yaml         optional: sprint series, tracks, capacity
-  requirements/L0.md   optional: requirements, one ReqViewer file per level
-  requirements/L1.md
+  requirements.yaml    optional: requirements and assumptions, each with its provenance
+  register.yaml        optional: how they are arranged: titles, notes, indent, tag columns
 ```
 
 There are no include directives: files are found by name, IDs are unique across the folder and
@@ -72,10 +83,10 @@ complete worked example (`tests/fixtures/plans/renovation`).
 | View | Shows |
 |---|---|
 | WBS + Gantt | The work breakdown beside the time axis, scrolling together; zoom on screen; dependencies, milestones, bars with start and finish |
-| Details panel | One item: sizing, people, dates, cost, predecessors, provenance, requirements |
+| Details panel | One item: sizing, people, dates, cost, predecessors, provenance |
 | Columns, find, project info | Choose columns, find an item, project settings and totals |
 | Loading per person / team | Each person's load over time, overloads shown honestly (130 % is 130 %); staffing needs |
-| Requirements tree | Features and requirements with their tasks; coverage gaps |
+| Requirements register | The requirements and assumptions in the owner's own outline, with titles, notes and tag columns; small edits write the two requirements files. No links to tasks (traceability will come in its own file) |
 | Sprints | Sprint series on the Gantt, sprint load, sprints needed, board |
 | Status bar | Branch, last change, problems, items not shown |
 
@@ -84,7 +95,7 @@ complete worked example (`tests/fixtures/plans/renovation`).
 | Document | What it is |
 |---|---|
 | [`docs/format/guide.md`](docs/format/guide.md) | How to write a plan, step by step, with a complete example |
-| [`docs/format/reference.md`](docs/format/reference.md) | Every key, rule and problem code of format v0.1 |
+| [`docs/format/reference.md`](docs/format/reference.md) | Every key, rule and problem code of format v0.2 |
 | [`AGENTS.md`](AGENTS.md) | Instructions for AI agents working on plans |
 | [`docs/functional-spec.md`](docs/functional-spec.md) | What the product must do (v2.0) |
 | [`docs/decisions.md`](docs/decisions.md) | Every design decision (D1 and on) |
@@ -123,7 +134,7 @@ six epics: [#2 write a plan as files](https://github.com/truffio/project-planner
 milestones [M1](https://github.com/truffio/project-planner/milestone/1) (files, validation,
 schedule, WBS + Gantt viewer), [M2](https://github.com/truffio/project-planner/milestone/2)
 (staffing, loading, structures, sprints) and [M3](https://github.com/truffio/project-planner/milestone/3)
-(cost, deliverables, requirements tree) and [M4](https://github.com/truffio/project-planner/milestone/4)
+(cost, deliverables) and [M4](https://github.com/truffio/project-planner/milestone/4)
 (requirements register, small edits in the viewer, requirements and tasks without links; decisions
 D44–D50 in [`docs/decisions.md`](docs/decisions.md)). All issues:
 <https://github.com/truffio/project-planner/issues>. Deferred: planning skills (D24), resource

@@ -5,7 +5,8 @@
 //   optimistic display            `view` is the snapshot's register and requirements with the edits that
 //                                 are not yet reflected applied on top (the `optimistic` callbacks).
 //   200                           the display stays; the fingerprints of the answer are used for the next
-//                                 request on the same item; the next snapshot replaces the display.
+//                                 request on the same item; the display is dropped when a snapshot shows
+//                                 the edit (see "reconciling" below), not merely because a snapshot came.
 //   400 / 403                     the edit is undone and the message shown (a toast).
 //   409                           the edit is undone and a conflict event is raised (item, yours, theirs);
 //                                 the next snapshot shows theirs.
@@ -14,6 +15,20 @@
 //                                 `lockedFile` names the file: the viewer shows "Saving…", never a failure (D53).
 //
 // The session token comes from <meta name="planner-edit-token" content="…"> in the served page.
+//
+// Reconciling. A snapshot is built from the files as they were when its build read them, and a build
+// that was already running when an edit was written arrives after the answer without the edit. So a
+// new snapshot does not mean "the edits answered so far are in it": an edit's display stays until a
+// snapshot shows the edit itself (its witness: the rows and records the answer says were written, or
+// what `SubmitOptions.reflected` checks), and a later edit shown means every earlier one is in too (the
+// service writes them in order). While an edit is on its way the snapshot may already hold it, so the
+// `optimistic` callbacks must give the same result on data that already has the edit (set a value, put
+// rows in place; never "add one to the indent").
+//
+// The row references of a request come from the snapshot shown when it was submitted, which can be one
+// built between two of the owner's edits. Before sending, each is carried through the owner's edits
+// that snapshot did not hold (`rowTransform`: where a move, an add or a delete put the row, and the
+// fingerprint an edit of the row wrote), so the request names the rows as the file has them.
 import { computed, ref, shallowRef } from 'vue'
 import type {
   ConflictItem,
@@ -25,7 +40,7 @@ import type {
   RowAt,
   RowRef,
 } from '@/contract/edit'
-import type { Register, Requirements } from '@/contract/snapshot'
+import type { Register, RegisterRow, Requirements } from '@/contract/snapshot'
 import type { SnapshotStore } from './snapshot'
 import { browserScheduler, type Scheduler, type ToastStore } from './toasts'
 
@@ -41,8 +56,139 @@ export interface EditDraft {
 }
 
 export interface SubmitOptions {
-  /** Applies the edit to the displayed data at once; undone when the edit is refused or conflicts. */
+  /**
+   * Applies the edit to the displayed data at once; undone when the edit is refused or conflicts.
+   * It must be idempotent: it is also applied to a snapshot that already holds the edit.
+   */
   optimistic?: (draft: EditDraft) => void
+  /**
+   * Whether a snapshot's data shows this edit, after a 200 `answer`: for edits whose answer names no
+   * written row or record to look for (a move only changes the order). Default: `reflectedIn`.
+   */
+  reflected?: (data: EditDraft, answer: EditOk) => boolean
+}
+
+/**
+ * Whether `data` (a snapshot's) shows the edit `spec` answered 200 with `answer`: every row and record
+ * the answer says were written is there with its new fingerprint, and what the operation changes
+ * otherwise (a column, a deleted record) is as it says. Null when nothing can tell.
+ */
+export function reflectedIn(spec: EditSpec, answer: EditOk, data: EditDraft): boolean | null {
+  const checks: boolean[] = []
+  const { rows } = data.register
+  if (answer.rows?.length) {
+    checks.push(answer.rows.every((w) => rows.some((r) => r.arranged && r.index === w.index && r.fingerprint === w.fingerprint)))
+  }
+  const records = new Map(data.requirements.records.map((r) => [r.id, r]))
+  if (answer.requirements?.length) checks.push(answer.requirements.every((w) => records.get(w.id)?.fingerprint === w.fingerprint))
+  const columns = data.register.columns
+  switch (spec.op) {
+    case 'add_requirement':
+      if (answer.created_id !== undefined) checks.push(records.has(answer.created_id))
+      break
+    case 'delete_requirement':
+      checks.push(!records.has(spec.id))
+      break
+    case 'delete_rows':
+      checks.push(spec.rows.every((ref) => !rows.some((r) => r.arranged && r.index === ref.index && r.fingerprint === ref.fingerprint)))
+      break
+    case 'add_column':
+      if (answer.created_id !== undefined) checks.push(columns.some((c) => c.id === answer.created_id))
+      break
+    case 'rename_column':
+      checks.push(columns.find((c) => c.id === spec.id)?.name === spec.name)
+      break
+    case 'move_column': {
+      const at = columns.findIndex((c) => c.id === spec.id)
+      checks.push(at >= 0 && at === Math.min(spec.to, columns.length - 1))
+      break
+    }
+    case 'remove_column':
+      checks.push(!columns.some((c) => c.id === spec.id))
+      break
+    default:
+      break
+  }
+  return checks.length === 0 ? null : checks.every(Boolean)
+}
+
+/** Snapshots after the answer that do not show an edit before its display is dropped anyway (see `prune`). */
+export const MAX_MISSES = 3
+
+/** The row references a request carried, by index, so an answer's new fingerprint knows what it replaced. */
+function carriedRows(spec: EditSpec): Map<number, string> {
+  const out = new Map<number, string>()
+  const take = (ref: RowRef | null | undefined): void => {
+    if (ref && isRowAt(ref)) out.set(ref.index, ref.fingerprint)
+  }
+  switch (spec.op) {
+    case 'set_row_text':
+    case 'set_tag':
+      take(spec.row)
+      break
+    case 'delete_rows':
+    case 'move_rows':
+    case 'indent_rows':
+      spec.rows.forEach(take)
+      break
+    default:
+      break
+  }
+  return out
+}
+
+/**
+ * Where a row of register.yaml is after the edit `spec` (as sent) was answered 200 with `answer`: a row
+ * reference from before the edit, as it is after it. A row the edit wrote gets its new fingerprint when
+ * the reference carried the one the edit replaced (else it is left as it is: somebody else's change
+ * since gives a conflict, as it should). Null when the edit moved rows in a way the answer does not
+ * tell (requirements given their first row of the file, a record deleted). Undefined: rows unchanged.
+ */
+export function rowTransform(spec: EditSpec, answer: EditOk): ((ref: RowAt) => RowAt | null) | undefined {
+  const written = new Map((answer.rows ?? []).map((w) => [w.index, w.fingerprint]))
+  const carried = carriedRows(spec)
+  /** `ref` at `index`: with the fingerprint written there when the edit replaced the one `ref` had. */
+  const moved = (ref: RowAt, index: number): RowAt => {
+    const to = written.get(index)
+    return { index, fingerprint: to !== undefined && carried.get(ref.index) === ref.fingerprint ? to : ref.fingerprint }
+  }
+  const opaque = (): null => null
+  switch (spec.op) {
+    case 'set_tag':
+    case 'set_row_text':
+    case 'indent_rows':
+      return written.size === 0 ? undefined : (ref) => moved(ref, ref.index)
+    case 'move_rows': {
+      if (!spec.rows.every(isRowAt) || (spec.after !== null && !isRowAt(spec.after))) return opaque
+      const from = (spec.rows as RowAt[]).map((r) => r.index)
+      const k = from.length
+      const above = (j: number): number => from.filter((m) => m < j).length
+      // the position of `after` among the rows that stay, -1 for the top
+      const afterAt = spec.after === null ? -1 : spec.after.index - above(spec.after.index)
+      return (ref) => {
+        const at = from.indexOf(ref.index)
+        if (at >= 0) return moved(ref, afterAt + 1 + at)
+        const rest = ref.index - above(ref.index)
+        return moved(ref, rest > afterAt ? rest + k : rest)
+      }
+    }
+    case 'add_row':
+    case 'add_requirement': {
+      // one row is created at its index; with more (unarranged requirements written first) it is not known where
+      const created = answer.rows ?? []
+      if ((spec.after !== null && !isRowAt(spec.after)) || created.length !== 1) return opaque
+      const { index: c, fingerprint } = created[0]!
+      return (ref) => (ref.index < c || (ref.index === c && ref.fingerprint === fingerprint) ? ref : { index: ref.index + 1, fingerprint: ref.fingerprint })
+    }
+    case 'delete_rows': {
+      const gone = spec.rows.map((r) => r.index)
+      return (ref) => (gone.includes(ref.index) ? ref : { index: ref.index - gone.filter((g) => g < ref.index).length, fingerprint: ref.fingerprint })
+    }
+    case 'delete_requirement':
+      return opaque
+    default:
+      return undefined
+  }
 }
 
 export type EditResult =
@@ -85,9 +231,22 @@ interface Entry {
   seq: number
   spec: EditSpec
   optimistic: ((draft: EditDraft) => void) | undefined
+  reflected: SubmitOptions['reflected']
   state: EntryState
-  /** The snapshot showing when the request was sent: a different one at the answer may already hold the edit. */
+  /** The snapshot showing when the request was sent: it cannot hold the edit. */
   baseId: string | null
+  /** After a 200: the request as sent (fresh fingerprints), the answer, and the snapshot showing when it came. */
+  sent: EditSpec | null
+  answer: EditOk | null
+  ackId: string | null
+  /** Snapshots seen after the answer that do not show the edit, and the last one counted. */
+  misses: number
+  missId: string | null
+  /** After a 200: where the rows of register.yaml went (see `rowTransform`). */
+  transform: ((ref: RowAt) => RowAt | null) | undefined
+  /** At submit: the rows of the snapshot shown, and the edits it did not hold yet (references are from it). */
+  baseRows: readonly RegisterRow[]
+  before: readonly Entry[]
   resolve: (result: EditResult) => void
 }
 
@@ -172,10 +331,38 @@ export function createEditsStore(options: EditsOptions) {
     setEntries(entries.value.filter((e) => e !== entry))
   }
 
-  // A new snapshot: the edits answered 200 are reflected by now.
-  snapshot.onApplied(() => {
-    if (entries.value.some((e) => e.state === 'acked')) setEntries(entries.value.filter((e) => e.state !== 'acked'))
-  })
+  /**
+   * Whether the snapshot showing now holds `entry` (answered 200). A snapshot that was showing when the
+   * request went out cannot. Otherwise the witness decides; with none, any snapshot after the answer
+   * counts. A witness that keeps failing (somebody else changed the item since, or the content came
+   * back to what it was) gives up after MAX_MISSES snapshots, so the display never sticks.
+   */
+  function shown(entry: Entry, data: EditDraft, id: string | null): boolean {
+    if (id === entry.baseId || entry.answer === null) return false
+    const witness = entry.reflected ? entry.reflected(data, entry.answer) : reflectedIn(entry.sent ?? entry.spec, entry.answer, data)
+    if (witness === null) return id !== entry.ackId
+    if (witness) return true
+    if (entry.missId !== id) {
+      entry.missId = id
+      entry.misses++
+    }
+    return entry.misses >= MAX_MISSES
+  }
+
+  /** Drop the display of the edits the snapshot holds: the last one it shows and every one before it. */
+  function prune(): void {
+    const snap = snapshot.snapshot.value
+    if (!snap) return
+    const data: EditDraft = { register: snap.register, requirements: snap.requirements }
+    const id = snap.meta.snapshot_id
+    let cut = -1
+    entries.value.forEach((entry, i) => {
+      if (entry.state === 'acked' && shown(entry, data, id)) cut = i
+    })
+    if (cut >= 0) setEntries(entries.value.filter((e, i) => i > cut || e.state !== 'acked'))
+  }
+
+  snapshot.onApplied(prune)
 
   // --- fingerprints --------------------------------------------------------------------------------
 
@@ -206,28 +393,50 @@ export function createEditsStore(options: EditsOptions) {
     if (saves.length > 50) saves.shift()
   }
 
-  function freshRow<T extends RowRef | null>(ref: T): T {
+  /**
+   * A row reference as the file has it now. `entry.baseRows` is the snapshot the caller saw when it
+   * submitted, and `entry.before` the owner's edits that snapshot did not hold yet: a reference to a row
+   * of that snapshot is carried through each of them (index and fingerprint). That snapshot can be one
+   * built between two of the owner's edits (TO #203 under load). Then the chain of own saves of the row.
+   */
+  function freshRow<T extends RowRef | null>(ref: T, entry: Entry): T {
     if (ref === null || !isRowAt(ref)) return ref
-    const fp = follow(rowSaved.get(ref.index), ref.fingerprint)
-    return (fp === ref.fingerprint ? ref : { index: ref.index, fingerprint: fp }) as T
+    const at = followEdits(ref, entry)
+    const fp = follow(rowSaved.get(at.index), at.fingerprint)
+    if (fp === ref.fingerprint && at.index === ref.index) return ref
+    return { index: at.index, fingerprint: fp } as T
+  }
+
+  function followEdits(ref: RowAt, entry: Entry): RowAt {
+    if (!entry.baseRows.some((r) => r.arranged && r.index === ref.index && r.fingerprint === ref.fingerprint)) return ref
+    let at = ref
+    for (const e of entry.before) {
+      if (!e.transform) continue // refused, or no row changed
+      const next = e.transform(at)
+      if (next === null) return ref // cannot tell where it went
+      at = next
+    }
+    return at
   }
 
   /** The request with the fingerprints the last 200 answers returned for the same items. */
-  function withFreshFingerprints(spec: EditSpec): EditSpec {
+  function withFreshFingerprints(entry: Entry): EditSpec {
+    const spec = entry.spec
+    const fresh = <T extends RowRef | null>(ref: T): T => freshRow(ref, entry)
     switch (spec.op) {
       case 'add_row':
       case 'add_requirement':
-        return { ...spec, after: freshRow(spec.after) }
+        return { ...spec, after: fresh(spec.after) }
       case 'set_row_text':
-        return { ...spec, row: freshRow(spec.row) }
+        return { ...spec, row: fresh(spec.row) }
       case 'set_tag':
-        return { ...spec, row: freshRow(spec.row) }
+        return { ...spec, row: fresh(spec.row) }
       case 'delete_rows':
-        return { ...spec, rows: spec.rows.map((r) => freshRow(r)) }
+        return { ...spec, rows: spec.rows.map((r) => fresh(r)) }
       case 'move_rows':
-        return { ...spec, rows: spec.rows.map((r) => freshRow(r)), after: freshRow(spec.after) }
+        return { ...spec, rows: spec.rows.map((r) => fresh(r)), after: fresh(spec.after) }
       case 'indent_rows':
-        return { ...spec, rows: spec.rows.map((r) => freshRow(r)) }
+        return { ...spec, rows: spec.rows.map((r) => fresh(r)) }
       case 'set_field':
       case 'delete_requirement': {
         const fp = follow(reqSaved.get(spec.id), spec.fingerprint)
@@ -236,30 +445,6 @@ export function createEditsStore(options: EditsOptions) {
       default:
         return spec
     }
-  }
-
-  /** The row references a request carried, by index, so an answer's new fingerprint knows what it replaced. */
-  function carriedRows(spec: EditSpec): Map<number, string> {
-    const out = new Map<number, string>()
-    const take = (ref: RowRef | null | undefined): void => {
-      if (ref && isRowAt(ref)) out.set(ref.index, ref.fingerprint)
-    }
-    switch (spec.op) {
-      case 'set_row_text':
-      case 'set_tag':
-        take(spec.row)
-        break
-      case 'delete_rows':
-        spec.rows.forEach(take)
-        break
-      case 'move_rows':
-      case 'indent_rows':
-        spec.rows.forEach(take)
-        break
-      default:
-        break
-    }
-    return out
   }
 
   /** `spec` as submitted: its fingerprints are the ones the caller had (from the snapshot). */
@@ -308,6 +493,9 @@ export function createEditsStore(options: EditsOptions) {
   }
 
   function finish(entry: Entry, result: EditResult, keep = false): void {
+    // needed only to send it: let go of the snapshot and the earlier edits
+    entry.baseRows = []
+    entry.before = []
     if (keep) {
       entry.state = 'acked'
       setEntries([...entries.value]) // the state change is a change of the list
@@ -336,7 +524,7 @@ export function createEditsStore(options: EditsOptions) {
         toasts?.push(problem.message, { kind: 'warning' })
         return finish(entry, { status: 'forbidden', problem })
       }
-      const request = { ...withFreshFingerprints(entry.spec), token } as EditRequest
+      const request = { ...withFreshFingerprints(entry), token } as EditRequest
       let response: Response
       try {
         response = await doFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(request) })
@@ -353,9 +541,14 @@ export function createEditsStore(options: EditsOptions) {
         remember(request, answer) // as sent: a save made from a fresh fingerprint extends the chain
         lastSavedAt.value = new Date()
         const result: EditResult = answer.created_id === undefined ? { status: 'ok', answer } : { status: 'ok', answer, created_id: answer.created_id }
+        entry.sent = request
+        entry.transform = rowTransform(request, answer)
+        entry.answer = answer
+        entry.ackId = snapshot.snapshot.value?.meta.snapshot_id ?? null
+        finish(entry, result, true)
         // A snapshot that arrived while the request was out may already hold the edit.
-        const reflected = (snapshot.snapshot.value?.meta.snapshot_id ?? null) !== entry.baseId
-        return finish(entry, result, !reflected)
+        prune()
+        return
       }
       if (response.status === 503) {
         const info = body as { retry?: number; file?: string } | null
@@ -399,7 +592,23 @@ export function createEditsStore(options: EditsOptions) {
   function submit(spec: EditSpec, submitOptions: SubmitOptions = {}): Promise<EditResult> {
     if (stopped) return Promise.resolve({ status: 'cancelled' })
     return new Promise<EditResult>((resolve) => {
-      const entry: Entry = { seq: nextSeq++, spec, optimistic: submitOptions.optimistic, state: 'queued', baseId: null, resolve }
+      const entry: Entry = {
+        seq: nextSeq++,
+        spec,
+        optimistic: submitOptions.optimistic,
+        reflected: submitOptions.reflected,
+        state: 'queued',
+        baseId: null,
+        sent: null,
+        answer: null,
+        ackId: null,
+        misses: 0,
+        missId: null,
+        transform: undefined,
+        baseRows: snapshot.snapshot.value?.register.rows ?? [],
+        before: entries.value,
+        resolve,
+      }
       setEntries([...entries.value, entry])
       void pump()
     })

@@ -37,6 +37,8 @@ function add(): void {
     { op: 'add_column', name: value },
     {
       optimistic: (draft) => {
+        // names are unique: a snapshot that arrived before the answer may already have the column
+        if (draft.register.columns.some((c) => c.name === value)) return
         const id = slugId(value, draft.register.columns.map((c) => c.id))
         draft.register.columns.push({ id, name: value })
       },

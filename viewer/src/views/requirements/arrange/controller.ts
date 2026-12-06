@@ -9,7 +9,7 @@ import { effectScope, reactive, ref, shallowRef, watch } from 'vue'
 import type { AppContext } from '@/app/context'
 import type { RowAt, RowRef } from '@/contract/edit'
 import type { RegisterRow, Requirement } from '@/contract/snapshot'
-import type { EditDraft, EditResult, EditSpec } from '@/stores/edits'
+import type { EditDraft, EditResult, EditSpec, SubmitOptions } from '@/stores/edits'
 import type { RegisterView } from '../context'
 import { requestRequirementDelete } from '../deleteRequest'
 import type { RegisterLine } from '../model'
@@ -180,8 +180,14 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
 
   const lastChange = ref<LastChange | null>(null)
 
-  async function run(spec: EditSpec, optimistic: (draft: EditDraft) => void, change: string, mine?: object | null): Promise<EditResult> {
-    const result = await edits.submit(spec, { optimistic })
+  async function run(
+    spec: EditSpec,
+    optimistic: (draft: EditDraft) => void,
+    change: string,
+    mine?: object | null,
+    reflected?: SubmitOptions['reflected'],
+  ): Promise<EditResult> {
+    const result = await edits.submit(spec, reflected ? { optimistic, reflected } : { optimistic })
     if (result.status === 'ok') lastChange.value = { text: change, savedAt: edits.lastSavedAt.value }
     else if (mine && pending === mine) pending = null
     return result
@@ -201,11 +207,17 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
     const label = describe(selected())
     await settle()
     const rows = refsOf(set)
-    if (!rows) return
-    const locs = set.map(locOf)
+    if (!rows) return notSent(delta > 0 ? 'Not indented' : 'Not outdented')
+    // The indents as they will be, from the rows shown now (set, not added: see edits.ts).
+    const indents = plan.indentTargets(lines.value.all, set.map(currentLine), delta)
     const verb = delta > 0 ? 'Indented' : 'Outdented'
     // The keys of the selected rows stay: an indent changes lines in place.
-    await run({ op: 'indent_rows', rows, delta }, (d) => void plan.applyIndent(d.register.rows, locs, delta), `${verb} ${label}`)
+    await run({ op: 'indent_rows', rows, delta }, (d) => void (indents && plan.applyIndentTargets(d.register.rows, indents)), `${verb} ${label}`)
+  }
+
+  /** A command on rows that cannot be named yet (a row just added whose answer failed): say so, never drop it silently. */
+  function notSent(what: string): void {
+    app.toasts.push(`${what}: a row is not saved yet. Try again in a moment.`, { kind: 'warning' })
   }
 
   const moveVerb = (direction: 'up' | 'down'): string => (direction === 'up' ? 'Moved up' : 'Moved down')
@@ -218,11 +230,16 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
     await settle()
     const rows = refsOf(set)
     const after = mp.after === null ? null : refOf(mp.after)
-    if (!rows || (mp.after !== null && after === null)) return
+    if (!rows || (mp.after !== null && after === null)) return notSent('Not moved')
     const locs = set.map(locOf)
     const afterLoc = mp.after === null ? null : locOf(mp.after)
+    // The answer to a move names no row when no line changed: a snapshot shows it by the order.
+    const moved = set.map((l) => plan.identityOf(currentLine(l).row))
+    const below = mp.after === null ? null : plan.identityOf(currentLine(mp.after).row)
     const mine = expectSelection(chosen.map((l) => expectOf(l, mp.order.indexOf(l.position))))
-    await run({ op: 'move_rows', rows, after }, (d) => void plan.applyMove(d.register.rows, locs, afterLoc), change, mine)
+    await run({ op: 'move_rows', rows, after }, (d) => void plan.applyMove(d.register.rows, locs, afterLoc), change, mine, (data) =>
+      plan.showsMove(data.register.rows, moved, below),
+    )
   }
 
   async function move(direction: 'up' | 'down'): Promise<void> {
@@ -250,7 +267,7 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
     if (plain.length === 0) return
     await settle()
     const refs = plain.map(refOf)
-    if (!refs.every((r): r is RowAt => r !== null && 'index' in r)) return
+    if (!refs.every((r): r is RowAt => r !== null && 'index' in r)) return notSent('Not deleted')
     const locs = plain.map(locOf)
     setSelection(requirementLines.map((l) => l.key))
     await run({ op: 'delete_rows', rows: refs }, (d) => plan.applyDelete(d.register.rows, locs), `Deleted ${describe(plain)}`)

@@ -7,6 +7,7 @@ builder. Every answer is validated against ``contract/edit.schema.json``.
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -23,7 +24,7 @@ import httpx
 import jsonschema
 import pytest
 
-from project_planner.service import atomic as atomic_module
+from project_planner.edits import _io as io_module
 from project_planner.service import create_app
 from project_planner.service.editing import LOCK_TIMEOUT_ENV, RETRY_AFTER, lock_timeout_from_env
 
@@ -271,7 +272,7 @@ def test_new_requirement_never_takes_another_plan_id(
         encoding="utf-8",
     )
     ed = editing(register_plan)
-    assert "REQ-001" in ed.service.current.plan_ids
+    assert "REQ-001" in ed.editor.other_ids()
     res = ed.post(
         {
             "op": "add_requirement",
@@ -283,6 +284,37 @@ def test_new_requirement_never_takes_another_plan_id(
     )
     assert res.status_code == 200, res.text
     assert check_answer(res)["created_id"] == "REQ-002"
+
+
+def test_other_ids_are_loaded_again_only_when_other_files_change(
+    register_plan: Path, editing: Callable[..., Editing]
+) -> None:
+    ed = editing(register_plan)
+    editor = ed.editor
+    editor.other_ids()
+    loads = editor.plan_loads
+    fp = ed.record("TEC-013")["fingerprint"]
+    for value in ("Draft", "Approved"):  # edits of the register files: no new load
+        res = ed.post(
+            {
+                "op": "set_field",
+                "id": "TEC-013",
+                "fingerprint": fp,
+                "field": "status",
+                "value": value,
+            }
+        )
+        assert res.status_code == 200, res.text
+        fp = check_answer(res)["requirements"][0]["fingerprint"]
+    assert editor.plan_loads == loads
+    wbs = register_plan / "wbs"
+    wbs.mkdir()
+    (wbs / "10-work.yaml").write_text(
+        "id: G-WORK\nname: Work\nitems:\n  - id: TEC-034\n    name: Survey\n    duration: 3d\n",
+        encoding="utf-8",
+    )
+    assert "TEC-034" in editor.other_ids()
+    assert editor.plan_loads == loads + 1
 
 
 def test_two_file_edit_writes_both_files(
@@ -590,8 +622,15 @@ def test_lock_held_past_the_timeout_answers_503_then_the_resend_succeeds(
     assert stray_temp_files(register_plan) == []
 
 
+def lock_error(target: Path) -> OSError:
+    """The error a locked file gives: a sharing violation on Windows, EBUSY elsewhere."""
+    if os.name == "nt":
+        return PermissionError(errno.EACCES, "The process cannot access the file", str(target))
+    return OSError(errno.EBUSY, "Device or resource busy", str(target))
+
+
 class FlakyReplace:
-    """``os.replace`` that fails with PermissionError (a lock) for some targets, then works."""
+    """``os.replace`` that fails as if the file were locked for some targets, then works."""
 
     def __init__(self, fail: Callable[[Path, int], bool]) -> None:
         self.real = os.replace
@@ -603,7 +642,7 @@ class FlakyReplace:
         n = self.calls.get(target.name, 0)
         self.calls[target.name] = n + 1
         if self.fail(target, n):
-            raise PermissionError(13, "The process cannot access the file", str(target))
+            raise lock_error(target)
         self.real(src, dst)
 
 
@@ -613,7 +652,7 @@ def test_replace_blocked_for_a_while_is_retried(
     """Portable: the replace fails as if locked five times, then works (backoff, then 200)."""
     ed = editing(register_plan)
     flaky = FlakyReplace(lambda target, n: target.name == REQ and n < 5)
-    monkeypatch.setattr(atomic_module.os, "replace", flaky)
+    monkeypatch.setattr(io_module.os, "replace", flaky)
     prj4 = ed.record("PRJ-004")
     res = ed.post(
         {
@@ -645,7 +684,7 @@ def test_second_file_locked_puts_the_first_back_and_answers_503(
     }
     locked = {"on": True}
     flaky = FlakyReplace(lambda target, n: target.name == REG and locked["on"])
-    monkeypatch.setattr(atomic_module.os, "replace", flaky)
+    monkeypatch.setattr(io_module.os, "replace", flaky)
     res = ed.post(body)
     assert res.status_code == 503
     assert check_answer(res) == {"retry": RETRY_AFTER, "file": REG}
@@ -684,7 +723,7 @@ def test_crash_between_temporary_write_and_replace_leaves_the_file_intact(
         seen.append(Path(src).read_bytes())  # the new content was fully written aside
         raise OSError(5, "simulated crash before the replace")
 
-    monkeypatch.setattr(atomic_module.os, "replace", crash)
+    monkeypatch.setattr(io_module.os, "replace", crash)
     prj4 = ed.record("PRJ-004")
     res = ed.post(
         {

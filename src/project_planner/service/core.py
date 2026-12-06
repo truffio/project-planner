@@ -82,10 +82,6 @@ class ServedSnapshot:
     body: bytes  # JSON, UTF-8
     body_gzip: bytes
     build_number: int  # 0 = startup placeholder
-    #: IDs of the plan's items other than requirement records (WBS items, people,
-    #: dependencies, deliverables, sprint series, backlog items): a new requirement
-    #: written through ``POST /api/edit`` never takes one of them.
-    plan_ids: frozenset[str] = frozenset()
 
     @classmethod
     def from_dict(cls, snapshot: dict[str, Any], build_number: int) -> ServedSnapshot:
@@ -96,7 +92,6 @@ class ServedSnapshot:
             body=body,
             body_gzip=gzip.compress(body, compresslevel=6, mtime=0),
             build_number=build_number,
-            plan_ids=_plan_ids(snapshot),
         )
 
     def json(self) -> dict[str, Any]:
@@ -436,25 +431,6 @@ class PlanService:
         commit_t = datetime.fromisoformat(commit.time)
         save_t = datetime.fromisoformat(save_info.time)
         return save_info if save_t > commit_t else commit
-
-
-def _plan_ids(snapshot: dict[str, Any]) -> frozenset[str]:
-    """The IDs of the snapshot's plan items that are not requirement records."""
-    ids: set[str] = set()
-
-    def take(items: Any) -> None:
-        if isinstance(items, list):
-            for item in items:
-                if isinstance(item, dict) and isinstance(item.get("id"), str):
-                    ids.add(item["id"])
-
-    for key in ("rows", "people", "dependencies", "deliverables"):
-        take(snapshot.get(key))
-    sprints = snapshot.get("sprints")
-    if isinstance(sprints, dict):
-        take(sprints.get("series"))
-        take(sprints.get("backlog"))
-    return frozenset(ids)
 
 
 def _build_delay_ms() -> int:

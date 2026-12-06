@@ -3,13 +3,17 @@
 :class:`PlanEditor` does the work of one request, under its lock:
 
 1. Re-read ``requirements.yaml`` and ``register.yaml`` (``legacy`` when ``requirements/L*.md``
-   files exist; ``other_ids`` from the last snapshot built).
+   files exist). ``other_ids`` are the IDs of the rest of the plan
+   (:func:`~project_planner.edits._io.other_ids_of`), from the plan as last loaded: they are
+   loaded again only when a plan file other than those two has changed.
 2. :func:`project_planner.edits.apply` checks the request against ``contract/edit.schema.json``
    (in code; ``jsonschema`` is a dev dependency only), locates the items and gives the new texts.
-3. Write ``result.writes`` atomically, in the order given (:mod:`.atomic`). A file locked by
-   another program is retried with backoff for ``lock_timeout`` seconds (30), then the answer
-   is ``503 {retry, file}`` and nothing is written: files already replaced for this edit are
-   put back as they were. The viewer resends the request (D53).
+3. Write ``result.writes`` atomically, in the order given, with the shared helpers of
+   :mod:`project_planner.edits._io` (temporary file + ``os.replace``, read-only flag cleared
+   first, D51). A file locked by another program is retried until ``lock_timeout`` seconds
+   (30) after the edit started; then the answer is ``503 {retry, file}`` and nothing is
+   written: files already replaced for this edit are put back as they were. The viewer
+   resends the request (D53).
 4. The file watcher sees the change and rebuilds the snapshot as for any other change.
 
 :class:`EditQueue` is the HTTP side: it applies the requests in arrival order, one at a time
@@ -32,10 +36,16 @@ from typing import Any
 from starlette.concurrency import run_in_threadpool
 
 from project_planner import edits
+from project_planner.edits._io import (
+    FileLocked,
+    other_ids_of,
+    read_bytes,
+    remove_file,
+    write_atomically,
+)
 from project_planner.planfiles.legacy_requirements import level_file_paths
+from project_planner.planfiles.loader import load_folder, plan_file_paths
 from project_planner.planfiles.model import REGISTER_FILE, REQUIREMENTS_FILE
-
-from .atomic import FileLocked, Sleep, read_bytes, write_atomically
 
 __all__ = [
     "LOCK_TIMEOUT",
@@ -59,6 +69,8 @@ LOCK_TIMEOUT_ENV = "PLANNER_TEST_LOCK_TIMEOUT_S"
 RETRY_AFTER = 2
 
 _FILES = (REQUIREMENTS_FILE, REGISTER_FILE)
+
+Sleep = Callable[[float], None]
 
 
 def lock_timeout_from_env(default: float = LOCK_TIMEOUT) -> float:
@@ -85,10 +97,10 @@ def _problem(status: int, code: str, message: str) -> EditOutcome:
     return EditOutcome(status, {"problem": {"code": code, "message": message}})
 
 
-def _retry(name: str) -> EditOutcome:
+def _retry(path: Path) -> EditOutcome:
     return EditOutcome(
         503,
-        {"retry": RETRY_AFTER, "file": name},
+        {"retry": RETRY_AFTER, "file": path.name},
         {"Retry-After": str(RETRY_AFTER)},
     )
 
@@ -103,18 +115,19 @@ class PlanEditor:
     def __init__(
         self,
         folder: str | os.PathLike[str],
-        other_ids: Callable[[], frozenset[str]] = frozenset,
         *,
         lock_timeout: float = LOCK_TIMEOUT,
         sleep: Sleep = time.sleep,
     ) -> None:
         self.folder = Path(folder).resolve()
         self.lock_timeout = lock_timeout
-        self._other_ids = other_ids
         self._sleep = sleep
         self._lock = threading.Lock()
+        self._ids: frozenset[str] = frozenset()
+        self._ids_stamp: tuple[tuple[str, int, int], ...] | None = None
         # statistics (tests)
         self.applied = 0
+        self.plan_loads = 0
         self._active = 0
         self.max_concurrent = 0
 
@@ -133,14 +146,40 @@ class PlanEditor:
                 self._active -= 1
                 self.applied += 1
 
+    def other_ids(self) -> frozenset[str]:
+        """The plan's IDs other than requirement records, loaded again only when needed.
+
+        The plan is loaded (with the loader's file cache) when a plan file other than
+        ``requirements.yaml`` and ``register.yaml`` was added, removed or saved since the
+        last load, so a run of register edits costs no load at all.
+        """
+        stamp = []
+        for rel in plan_file_paths(self.folder):
+            if rel in _FILES:
+                continue
+            try:
+                st = (self.folder / rel).stat()
+            except OSError:
+                continue
+            stamp.append((rel, st.st_mtime_ns, st.st_size))
+        key = tuple(stamp)
+        if key != self._ids_stamp:
+            self._ids = other_ids_of(load_folder(self.folder))
+            self._ids_stamp = key
+            self.plan_loads += 1
+        return self._ids
+
     # ------------------------------------------------------------------ steps
+
+    def _remaining(self, deadline: float) -> float:
+        return max(0.0, deadline - time.monotonic())
 
     def _apply(self, request: Mapping[str, Any]) -> EditOutcome:
         deadline = time.monotonic() + self.lock_timeout
         try:
             raw = self._read(deadline)
         except FileLocked as exc:
-            return _retry(exc.path.name)
+            return _retry(exc.path)
         except _Unreadable as exc:
             return _problem(400, "FILE_NOT_READABLE", f"{exc}. Fix the file first.")
         texts: dict[str, str | None] = {}
@@ -154,7 +193,7 @@ class PlanEditor:
             requirements=texts[REQUIREMENTS_FILE],
             register=texts[REGISTER_FILE],
             legacy=bool(level_file_paths(self.folder)),
-            other_ids=self._other_ids(),
+            other_ids=self.other_ids(),
         )
         result = edits.apply(files, request)
         if not result.writes:
@@ -162,15 +201,19 @@ class PlanEditor:
         try:
             self._write(result.writes, raw, deadline)
         except FileLocked as exc:
-            return _retry(exc.path.name)
-        return EditOutcome(result.status, result.answer, written=tuple(n for n, _ in result.writes))
+            return _retry(exc.path)
+        written = tuple(name for name, _ in result.writes)
+        return EditOutcome(result.status, result.answer, written=written)
 
     def _read(self, deadline: float) -> dict[str, bytes | None]:
         out: dict[str, bytes | None] = {}
         for name in _FILES:
+            path = self.folder / name
             try:
-                out[name] = read_bytes(self.folder / name, deadline, sleep=self._sleep)
-            except OSError as exc:  # FileLocked is not an OSError: it goes up as it is
+                out[name] = read_bytes(path, retry_for=self._remaining(deadline), sleep=self._sleep)
+            except FileLocked:
+                raise
+            except OSError as exc:
                 raise _Unreadable(f"{name} cannot be read ({exc.strerror or exc})") from exc
         return out
 
@@ -184,7 +227,12 @@ class PlanEditor:
         for name, text in writes:
             data = edits.encode(text)
             try:
-                write_atomically(self.folder / name, data, deadline, sleep=self._sleep)
+                write_atomically(
+                    self.folder / name,
+                    data,
+                    retry_for=self._remaining(deadline),
+                    sleep=self._sleep,
+                )
             except BaseException:
                 self._put_back(done, originals)
                 raise
@@ -202,11 +250,10 @@ class PlanEditor:
                     continue
                 original = originals.get(name)
                 if original is None:
-                    os.remove(path)
+                    remove_file(path, retry_for=self.lock_timeout, sleep=self._sleep)
                 else:
-                    deadline = time.monotonic() + self.lock_timeout
-                    write_atomically(path, original, deadline, sleep=self._sleep)
-            except (OSError, FileLocked):
+                    write_atomically(path, original, retry_for=self.lock_timeout, sleep=self._sleep)
+            except OSError:
                 log.error("could not put %s back after a failed edit", name, exc_info=True)
                 raise
 

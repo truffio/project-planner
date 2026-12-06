@@ -127,7 +127,6 @@ def create_app(
     token = edit_token if edit_token is not None else new_token()
     editor = PlanEditor(
         service.folder,
-        lambda: service.current.plan_ids,
         lock_timeout=lock_timeout if lock_timeout is not None else lock_timeout_from_env(),
     )
     queue = EditQueue(editor)

@@ -93,7 +93,7 @@ def served_origins(server: tuple[str, int | None] | None) -> frozenset[str]:
 
 
 def _origin(scope: Scope) -> str | None:
-    values = [v for k, v in scope.get("headers", []) if k == b"origin"]
+    values: list[bytes] = [v for k, v in scope.get("headers", []) if k == b"origin"]
     if len(values) != 1:
         return None
     try:
@@ -157,7 +157,7 @@ _ANCHORS = tuple(
 
 
 def inject_token(page: bytes, token: str) -> bytes:
-    """``page`` with ``<meta name="planner-edit-token" content="token">`` at the start of its head."""
+    """``page`` with ``<meta name="planner-edit-token" content="...">`` at the start of its head."""
     meta = f'<meta name="{TOKEN_META}" content="{html.escape(token, quote=True)}">'.encode()
     for anchor in _ANCHORS:
         match = anchor.search(page)

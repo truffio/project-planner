@@ -110,13 +110,19 @@ complete worked example (`tests/fixtures/plans/renovation`).
 
 ```
 pip install -e ".[dev]"                  # tools: pytest, hypothesis, ruff, mypy ...
-python -m pytest -q -m "not slow"        # unit, property, acceptance, service, docs (~ a minute)
+python -m pytest -q -n auto -m "not slow" # unit, property, acceptance, service, docs (everything)
 python -m pytest -q -m perf -s           # performance benchmarks
 python -m pytest -q -m slow              # builds and installs the wheel (needs network)
 python -m ruff check src tests && python -m mypy
 cd viewer && npm ci && npm test          # viewer unit and component tests
 cd e2e && npm ci && npm run e2e          # browser user-story tests
 ```
+
+**After a change, run only the tests it can affect**: `python tools/affected_tests.py` (uncommitted
+changes; `--base <branch or commit>` for more, `--list` to see the selection). It follows the
+imports of the Python and viewer code, runs Python tests in parallel and prints a short result.
+The full regression run is done by GitHub Actions on every pull request into `main` or
+`feat/*` (`.github/workflows/tests.yml`).
 
 `npm run dev:mock` in `viewer/` runs the viewer against a mock service without Python.
 

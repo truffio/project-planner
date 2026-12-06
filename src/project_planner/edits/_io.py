@@ -45,6 +45,7 @@ LOCK_RETRY_SECONDS = 30.0
 """How long a locked file is retried before giving up (D53)."""
 
 _INTERVAL = 0.1
+_MAX_INTERVAL = 1.0  # retries back off from 0.1 s to 1 s
 _T = TypeVar("_T")
 _counter = itertools.count()
 
@@ -78,15 +79,26 @@ def _retry(
     clock: Callable[[], float],
 ) -> _T:
     deadline = clock() + retry_for
+    interval = _INTERVAL
     while True:
         try:
             return action()
         except OSError as exc:
             if not _is_lock_error(exc):
                 raise
-            if clock() >= deadline:
+            now = clock()
+            if now >= deadline:
                 raise FileLocked(path, str(exc)) from exc
-            sleep(_INTERVAL)
+            sleep(min(interval, max(deadline - now, 0.0)))
+            interval = min(interval * 1.5, _MAX_INTERVAL)
+
+
+def _keep_mode(path: Path, tmp: Path) -> None:
+    """Give ``tmp`` the permissions of ``path`` (POSIX), kept writable for the owner."""
+    if os.name == "nt":
+        return
+    with contextlib.suppress(OSError):
+        os.chmod(tmp, stat.S_IMODE(path.stat().st_mode) | stat.S_IWUSR)
 
 
 def clear_read_only(path: Path) -> None:
@@ -141,6 +153,8 @@ def write_atomically(
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
+
+        _keep_mode(path, tmp)
 
         def replace() -> None:
             clear_read_only(path)

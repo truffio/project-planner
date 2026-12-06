@@ -59,13 +59,27 @@ test('source column and details (TO #53)', async ({ app, page, plan }) => {
   await expect(page.getByTestId('details-inputs')).toContainText('proposed by staffing-agent')
   await page.keyboard.press('Escape')
 
-  // Assumptions and requirements carry the marking as well (requirements view).
-  await app.showView('requirements')
-  await expect(page.locator('[data-testid="req-record"][data-id="L0-ASM-001"]')).toContainText('proposed')
-  await expect(page.locator('[data-testid="req-record"][data-id="L1-ELEC-002"]')).toContainText('proposed')
+  // Assumptions and requirements carry the marking as well: it is in the snapshot (the register's own
+  // marking is the next test).
   const snap = await plan.snapshot()
   const kinds = new Set(snap.requirements.records.map((r: any) => r.provenance?.kind))
   expect(kinds.has('proposed')).toBe(true)
+})
+
+// PRODUCT BUG (reported by R14): TO #53 says assumptions and requirements carry the "proposed" marking. The old
+// requirements view showed it on each record; the register shows no provenance in its rows, and in the
+// editable details panel the Source line is a text box for `provenance.ref` that replaces the marking
+// (DetailsPanel draws the field editor instead of the entries, so "proposed by survey-agent" never shows;
+// for a record with no ref the box is empty). So a proposed requirement cannot be told from a sourced one
+// in the register. Steps: open View > Requirements on `renovation`, select L0-ASM-001 (proposed by survey-agent).
+test.fail('assumptions and requirements carry the proposed marking in the register (BUG: the editable panel hides it)', async ({ app, page }) => {
+  await app.open({ view: 'requirements' })
+  await page.locator('[data-testid="register-row"][data-id="L0-ASM-001"]').click({ position: { x: 60, y: 12 } })
+  await expect(page.getByTestId('details-panel')).toHaveAttribute('data-row', 'L0-ASM-001')
+  await expect(page.getByTestId('details-field-source')).toContainText('proposed')
+  await page.locator('[data-testid="register-row"][data-id="L1-ELEC-002"]').click({ position: { x: 60, y: 12 } })
+  await expect(page.getByTestId('details-panel')).toHaveAttribute('data-row', 'L1-ELEC-002')
+  await expect(page.getByTestId('details-field-source')).toContainText('proposed')
 })
 
 test('confirming a value (TO #54)', async ({ app, plan }) => {

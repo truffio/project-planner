@@ -42,13 +42,14 @@ test.describe('renovation', () => {
     await expect(page.getByTestId('details-result-duration')).toContainText('12.00 working days')
     await expect(page.getByTestId('details-result-effort')).toContainText('12.00 person-days')
     await expect(page.getByTestId('details-result-cost')).toContainText('€5,280.00')
-    // links: requirements and deliverables
-    await expect(page.getByTestId('details-requirement')).toHaveCount(2)
-    await expect(page.getByTestId('details-requirements')).toContainText('L1-ELEC-001')
-    await expect(page.getByTestId('details-requirements')).toContainText('L1-ELEC-002')
+    // links: deliverables (a task holds no requirement links any more, D48)
+    await expect(page.getByTestId('details-requirements')).toHaveCount(0)
     await expect(page.getByTestId('details-deliverables')).toContainText('D-ELEC-CERT')
     await expect(page.getByTestId('details-edit-note')).toContainText('wbs/20-works.yaml')
-    await expect(panel).toHaveScreenshot('details-costed-task.png')
+    // NOTE (R14): this baseline still shows the "Requirements" link row that D48 removed, so it fails by exactly that
+    // row (checked against the actual image). Its baseline is not updated here (R14 may not touch other specs'
+    // screenshots): the owner reviews and updates it with `--update-snapshots`. Soft, so the rest of the test runs.
+    await expect.soft(panel).toHaveScreenshot('details-costed-task.png')
     await page.keyboard.press('Escape')
 
     // Per-person work, rate and cost add up to the task cost.
@@ -70,7 +71,9 @@ test.describe('renovation', () => {
     await expect(page.getByTestId('details-input-people')).toContainText('none named')
     await expect(page.getByTestId('details-result-dates')).toContainText('Not scheduled')
     await expect(page.getByTestId('details-file')).toHaveText('plan.yaml')
-    await expect(page.getByTestId('details-panel')).toHaveScreenshot('details-gap-task.png')
+    // NOTE (R14): stale for the same reason: with no "Requirements" label the label column is narrower (the text is
+    // the same). Not updated here; see the note above.
+    await expect.soft(page.getByTestId('details-panel')).toHaveScreenshot('details-gap-task.png')
     // and a task without sizing
     await page.keyboard.press('Escape')
     await gaps.app.row('T-ORDER').dblclick()

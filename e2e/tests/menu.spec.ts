@@ -6,7 +6,7 @@ const VIEWS: { id: ViewId; label: string; digit: string; marker: string }[] = [
   { id: 'gantt-only', label: 'Gantt only', digit: '3', marker: 'gantt' },
   { id: 'loading-person', label: 'Loading per person', digit: '4', marker: 'loading-chart' },
   { id: 'team-loading', label: 'Team loading', digit: '5', marker: 'team-chart' },
-  { id: 'requirements', label: 'Requirements', digit: '6', marker: 'req-tree' },
+  { id: 'requirements', label: 'Requirements', digit: '6', marker: 'requirements-view' },
   { id: 'sprint-board', label: 'Sprint board', digit: '7', marker: 'sprint-board' },
 ]
 

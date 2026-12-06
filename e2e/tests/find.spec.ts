@@ -48,8 +48,6 @@ test('find jumps to any task by name or ID (TO #108)', async ({ app, page }) => 
   await expect(app.row('T-PLASTER')).toHaveAttribute('aria-selected', 'true')
   await expect.poll(async () => (await app.ganttState()).selectedId).toBe('T-PLASTER')
   await expect.poll(async () => (await app.items()).some((i) => i.kind === 'selection' && i.id === 'T-PLASTER')).toBe(true)
-  await app.showView('requirements')
-  await expect.poll(async () => page.locator('[data-testid="req-detail"]').innerText()).toContain('Plastering')
   await app.showView('wbs-only')
   await expect(app.row('T-PLASTER')).toHaveAttribute('aria-selected', 'true')
 

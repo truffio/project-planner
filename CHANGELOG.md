@@ -1,0 +1,53 @@
+# Release notes
+
+## 3.0.0: the requirements register (unreleased)
+
+Requirements are now kept in an editable **register** that you arrange by hand, and agents and the owner can both change it at the same time (epic #158, milestone M4).
+
+### New
+- **The register (S8)**
+  - Shows every requirement and assumption with your titles and notes, as an indented outline you arrange yourself.
+  - New requirements appear at the bottom until you place them.
+- **Editing in the viewer**
+  - `planner view` can now change the plan files:
+    - add titles, notes, requirements and assumptions with one **+ Element** button;
+    - move rows (Alt+Up / Alt+Down, the arrow buttons, or by dragging the handle);
+    - indent and outdent (Tab / Shift+Tab);
+    - fix a statement in its row, or any field in the details panel;
+    - delete a requirement after confirming. Its ID is retired and never given again.
+  - Every edit is written to the files at once as a small Git diff.
+- **Tag columns:** define your own columns (for example Origin and Category), rename, move or remove them, and tag any row. Tags you already used in a column are suggested as you type.
+- **Working alongside agents**
+  - An agent's changes to the files appear in the register within about a second.
+  - When your edit and an agent's change touch the same item, you get a conflict message with a **Copy** button for your text, and the agent's change is kept.
+  - A plan file that is read-only is made writable when saved. A file locked by another program is retried for up to 30 s ("Saving…").
+- **New commands**
+  - `planner edit <folder> OPERATION ...` makes the same edits from the command line, with the same checks. It is meant for agents and scripts.
+  - `planner migrate <folder>` converts an older plan (format 0.1) to format 0.2.
+
+### Changed
+- **Plan format 0.2**
+  - All requirements and assumptions are in one `requirements.yaml`. The level is a field.
+  - The arrangement, titles, notes, columns and tags are in `register.yaml`.
+  - Plans in format 0.1 still open, and are reported until migrated.
+- **Naming:** "Type" on a requirement is now called **Requirement type** (`requirement_type`). Records still using `type` keep working.
+- **Snapshot contract 2.0:** this is the data the viewer reads. Some fields were removed, which is why this is a major version.
+
+### Removed
+- **Requirement links:** links between requirements, and from tasks to requirements, are gone, and so is the coverage ("no task") report. Older plans that still have links open normally, and the links are reported and ignored (D48, D49).
+- **The old requirements viewer** (the ReqViewer tree and its coverage view), replaced by the register.
+
+### Fixed during this work
+- **Silent overwrite:** saving an edit could silently overwrite an agent's change made while you were typing. You now get the conflict message instead.
+- **False conflict:** a "changed by someone else" message could appear right after your own save.
+- **Display after updates:** after several quick edits, the register could briefly show old rows again, apply a move or indent twice, or ignore a keyboard move.
+- **Very large rates:** cost calculation no longer fails on a very large rate.
+
+### For developers
+- **`python tools/affected_tests.py`** runs only the tests a change can affect, in parallel.
+- **The full test run** happens on GitHub Actions for every pull request into `main` or `feat/*`.
+
+### Known limitations
+- **The "proposed / source / confirmed" marking** of a requirement is not shown in the register yet (#227).
+- **Folded statements:** editing a statement written in YAML's folded style (`>-`) rewrites it as one plain line.
+- **Manual checks still open:** the drag handle on your own screen (M1), a ten-minute session alongside an agent (M2), the end-to-end scenario (M3), and migrating one of your own older plans (M4).

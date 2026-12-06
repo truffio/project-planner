@@ -14,6 +14,9 @@ const { edits } = useAppContext()
 const draft = ref(props.value)
 /** What the field held when the owner started: only a change from this is saved. */
 const started = ref(props.value)
+/** The record's fingerprint when the owner started: a save is checked against it, so an agent's change
+ * made meanwhile gives a conflict (409) instead of being overwritten (TO #193). */
+const startedFingerprint = ref(props.fingerprint)
 const dirty = ref(false)
 const focused = ref(false)
 const error = ref('')
@@ -25,6 +28,7 @@ watch(
     if (!dirty.value) {
       draft.value = value
       started.value = value
+      startedFingerprint.value = props.fingerprint
     }
   },
 )
@@ -34,6 +38,7 @@ watch(
   () => {
     draft.value = props.value
     started.value = props.value
+    startedFingerprint.value = props.fingerprint
     dirty.value = false
     focused.value = false
     error.value = ''
@@ -55,6 +60,7 @@ const listId = computed(() => `req-field-choices-${props.field.replace(/[^a-z0-9
 function onFocus(): void {
   focused.value = true
   started.value = props.value
+  startedFingerprint.value = props.fingerprint
   dirty.value = false
   error.value = ''
 }
@@ -80,7 +86,7 @@ function save(): void {
     return
   }
   // Refused or in conflict: the display goes back to the plan's text and the watch above shows it.
-  void submitSetField(edits, { id: props.id, fingerprint: props.fingerprint }, props.field, value === '' ? null : value)
+  void submitSetField(edits, { id: props.id, fingerprint: startedFingerprint.value }, props.field, value === '' ? null : value)
 }
 
 function onKeydown(event: KeyboardEvent): void {

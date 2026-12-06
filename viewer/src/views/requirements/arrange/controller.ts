@@ -357,7 +357,9 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
     const value = text.trim()
     if (value === '' || value === (currentLine(line).row.text ?? '')) return
     await settle()
-    const row = refOf(line)
+    // The row as it was when the owner started typing (not as it is now): an agent's change made
+    // meanwhile then gives a conflict instead of being overwritten (TO #193).
+    const row = created.get(line.key) ?? plan.rowRefOf(line.row)
     if (!row || !('index' in row)) return
     const loc = locOf(line)
     await run(

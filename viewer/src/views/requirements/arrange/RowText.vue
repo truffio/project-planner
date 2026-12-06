@@ -11,9 +11,12 @@ const ctl = arrangeFor(props.view, useAppContext())
 
 const editing = ref(false)
 const text = ref('')
+/** The line as it was when editing started: the save is checked against its fingerprint (TO #193). */
+let base: RegisterLine | null = null
 const input = ref<HTMLInputElement | null>(null)
 
 async function start(): Promise<void> {
+  base = props.line
   text.value = props.line.row.text ?? ''
   editing.value = true
   await nextTick()
@@ -24,7 +27,7 @@ async function start(): Promise<void> {
 function finish(save: boolean): void {
   if (!editing.value) return
   editing.value = false
-  if (save) void ctl.setRowText(props.line, text.value)
+  if (save) void ctl.setRowText(base ?? props.line, text.value)
   // the keys (Arrow, Tab, Alt+Arrow) work again from the register
   input.value?.closest<HTMLElement>('[data-testid="register-grid"]')?.focus()
 }

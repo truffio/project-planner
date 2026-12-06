@@ -26,8 +26,12 @@ function grow(): void {
   if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`
 }
 
+/** The record as it was when editing started: the save is checked against its fingerprint (TO #193). */
+let base: { id: string; fingerprint: string } | null = null
+
 function start(): void {
   if (editing.value || !props.line.record) return
+  base = { id: props.line.record.id, fingerprint: props.line.record.fingerprint }
   original.value = text.value
   draft.value = text.value
   empty.value = false
@@ -56,7 +60,7 @@ function commit(leaving: boolean): void {
     else empty.value = true
     return
   }
-  const record = props.line.record
+  const record = base
   cancel()
   if (!record || value === original.value) return
   void submitSetField(props.view.edits, record, 'statement', value)

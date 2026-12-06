@@ -34,8 +34,12 @@ function position(): void {
   place.value = { left: `${rect.left}px`, top: `${rect.bottom}px`, minWidth: `${rect.width}px` }
 }
 
+/** The row as it was when editing started: the save is checked against its fingerprint (TO #193). */
+let base: typeof row.value = null
+
 function start(initial?: string): void {
   if (editing.value || !row.value) return
+  base = row.value
   original.value = props.value
   draft.value = initial ?? props.value
   typed.value = initial !== undefined
@@ -59,7 +63,7 @@ function cancel(): void {
 
 function commit(value = draft.value): void {
   if (finished) return
-  const target = row.value
+  const target = base
   const next = value.trim()
   cancel()
   if (!target || next === original.value.trim()) return

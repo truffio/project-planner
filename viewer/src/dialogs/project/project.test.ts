@@ -1,6 +1,7 @@
 // File > Open project / New project, the start screen, and the "Work with AI" page.
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import App from '@/app/App.vue'
 import { example, mountWithContext, startedContext } from '@/app/testing'
 import MenuBar from '@/components/shell/MenuBar.vue'
@@ -248,6 +249,20 @@ describe('Work with AI', () => {
     expect(wrapper.get('[data-testid="ai-guide-folder"]').text()).toBe(ctx.snapshot.folder.value)
     expect(wrapper.get('[data-testid="ai-guide-command"]').text()).toContain('claude')
     await wrapper.get('[data-testid="ai-guide-close"]').trigger('click')
+    expect(wrapper.find('[data-testid="ai-guide"]').exists()).toBe(false)
+
+    // #235: it is a dialog; the Close window button, a click outside it and Escape close it too.
+    await button.trigger('click')
+    await wrapper.get('[data-testid="ai-guide-close-window"]').trigger('click')
+    expect(wrapper.find('[data-testid="ai-guide"]').exists()).toBe(false)
+    await button.trigger('click')
+    await wrapper.get('[data-testid="ai-guide"]').trigger('mousedown')
+    expect(wrapper.find('[data-testid="ai-guide"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="ai-guide-backdrop"]').trigger('mousedown')
+    expect(wrapper.find('[data-testid="ai-guide"]').exists()).toBe(false)
+    await button.trigger('click')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
     expect(wrapper.find('[data-testid="ai-guide"]').exists()).toBe(false)
   })
 

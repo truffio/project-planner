@@ -45,7 +45,9 @@ from .projects import (
     RecentProjects,
     create_plan,
     describe,
+    expand_user,
     git_available,
+    home_folder,
     is_plan_folder,
     pick_folder,
     picker_available,
@@ -95,8 +97,11 @@ def _suggested_parent(current: Path | None) -> Path:
     """Where a new project's folder goes by default: beside the open one, else Documents."""
     if current is not None:
         return current.parent
-    documents = Path.home() / "Documents"
-    return documents if documents.is_dir() else Path.home()
+    home = home_folder()
+    if home is None:
+        return Path.cwd()
+    documents = home / "Documents"
+    return documents if documents.is_dir() else home
 
 
 async def _read_body(request: Request, limit: int) -> bytes | None:
@@ -315,7 +320,7 @@ def create_app(
         value = body.get(key)
         if not isinstance(value, str) or not value.strip():
             return _invalid("Give the folder's full path.", "NOT_A_FOLDER")
-        path = Path(value.strip().strip('"')).expanduser()
+        path = expand_user(Path(value.strip().strip('"')))
         if not path.is_absolute():
             return _invalid(
                 "Give the folder's full path, for example C:\\Plans\\House.", "NOT_A_FOLDER"

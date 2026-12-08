@@ -471,3 +471,34 @@ def test_reader_agrees_with_schema_rules(tmp_path: Path) -> None:
             "OUT_OF_RANGE",
         ]
     )
+
+
+FOLDED = """\
+requirements:
+  - id: R-1
+    statement: >-
+      The first line
+      and the second.
+
+      A new paragraph.
+    rationale: >
+      Folded on one line.
+  - id: R-2
+    statement: |-
+      Literal
+      lines.
+    note: >-
+      Folded
+        and more indented.
+"""
+
+
+def test_folded_values_keep_their_lines_as_written(tmp_path: Path) -> None:
+    """#230: the value is what YAML reads; ``layout`` holds the lines of a folded block."""
+    plan = plan_with(tmp_path, FOLDED)
+    r1, r2 = plan.requirement_records
+    assert r1.statement == "The first line and the second.\nA new paragraph."
+    assert r1.layout == {"statement": "The first line\nand the second.\n\nA new paragraph."}
+    assert r1.rationale == "Folded on one line.\n"
+    assert r2.statement == "Literal\nlines."
+    assert r2.layout == {"note": "Folded\n  and more indented."}

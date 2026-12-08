@@ -489,6 +489,14 @@ export interface Requirement {
   requirement_type: string | null;
   statement: string;
   /**
+   * For each value written as a folded block ('>-') over several lines: its lines as written,
+   * joined with line breaks (keys 'statement' or a key of fields). statement and fields hold the
+   * value as YAML reads it (the lines joined with spaces). An editor shows and edits these lines,
+   * and a set_field of a folded value with line breaks keeps it folded (feature #230). Absent when
+   * no value is folded.
+   */
+  as_written?: Record<string, string>;
+  /**
    * Every other key of the record except provenance, in file order, with its value as written:
    * scalars as their text, lists and mappings in YAML flow style. For example rationale, status and
    * any key the author added. Empty object when none.

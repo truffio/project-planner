@@ -411,6 +411,11 @@ def _record(
         if key not in RECORD_KEYS and key not in _OLD_RECORD_KEYS
     }
     first = span[0] if span is not None else node.line
+    layout = {
+        key: value.layout
+        for key, value in node.entries.items()
+        if isinstance(value, YScalar) and value.layout is not None
+    }
     return Requirement(
         id=rid,
         location=SourceLocation(file, first),
@@ -422,6 +427,7 @@ def _record(
         status=_text(host, node, "status", file, rid),
         provenance=provenance,
         other_fields=other,
+        layout=layout,
         last_line=span[1] if span is not None else None,
         fingerprint=fingerprint_lines(lines, span) if span is not None else None,
     )

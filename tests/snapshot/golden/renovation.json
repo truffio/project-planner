@@ -1611,6 +1611,9 @@
     "file": "requirements.yaml",
     "line": 41,
     "fingerprint": "3193a0f56243",
+    "as_written": {
+     "statement": "All the wiring shall be replaced with an installation that passes the\nelectrical inspection."
+    },
     "provenance": {
      "kind": "source",
      "ref": "brief.md §2"

@@ -160,7 +160,7 @@ function onKeydown(event: KeyboardEvent): void {
   resize: vertical;
 }
 .input:focus {
-  border-color: var(--pp-text);
+  border-color: var(--pp-accent);
   outline: none;
 }
 .error {

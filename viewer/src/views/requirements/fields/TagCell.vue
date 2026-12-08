@@ -196,7 +196,7 @@ function onButtonKey(event: KeyboardEvent): void {
   height: 24px;
   margin: 0;
   padding: 0 4px;
-  border: 1px solid var(--pp-text);
+  border: 1px solid var(--pp-accent);
   border-radius: 3px;
   background: var(--pp-bg);
   color: inherit;
@@ -211,7 +211,7 @@ function onButtonKey(event: KeyboardEvent): void {
   background: var(--pp-bg);
   border: 1px solid var(--pp-border);
   border-radius: 3px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pp-shadow-popover);
   font-size: 13px;
 }
 .suggest li {

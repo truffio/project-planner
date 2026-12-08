@@ -81,7 +81,7 @@ defineExpose({ open })
 }
 .file,
 .entry-text {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--pp-font-mono);
   font-weight: 400;
   font-size: 12px;
 }

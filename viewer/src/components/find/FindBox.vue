@@ -135,13 +135,17 @@ onBeforeUnmount(() => off?.())
 }
 .find-input {
   width: 100%;
-  height: 24px;
+  height: 26px;
   padding: 0 10px;
-  border: 1px solid var(--pp-border);
-  border-radius: 4px;
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
   background: var(--pp-bg);
   font: inherit;
   font-size: 12px;
+}
+.find-input:focus {
+  outline: none;
+  border-color: var(--pp-accent);
 }
 .find-input::placeholder {
   color: var(--pp-muted);
@@ -153,9 +157,11 @@ onBeforeUnmount(() => off?.())
   width: 380px;
   max-height: 360px;
   overflow-y: auto;
+  padding: 4px;
   background: var(--pp-bg);
-  border: 1px solid var(--pp-border);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-popover);
   z-index: 200;
 }
 .match {
@@ -171,12 +177,16 @@ onBeforeUnmount(() => off?.())
   align-items: center;
   cursor: pointer;
 }
+.match {
+  border-radius: var(--pp-radius-sm);
+}
 .match.active {
-  background: var(--pp-selected);
+  background: var(--pp-accent-tint);
 }
 .wbs {
   flex: none;
   width: 56px;
+  font-family: var(--pp-font-mono);
   color: var(--pp-muted);
 }
 .name {
@@ -187,6 +197,7 @@ onBeforeUnmount(() => off?.())
 }
 .id {
   flex: none;
+  font-family: var(--pp-font-mono);
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -444,13 +444,13 @@ const fitted = new WeakSet<object>()
   display: flex;
   flex: none;
   height: 30px;
-  background: var(--pp-chrome);
-  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-bg);
+  border-bottom: 1px solid var(--pp-hairline);
 }
 .wbs-head {
   flex: none;
   overflow: hidden;
-  border-right: 2px solid var(--pp-border);
+  border-right: 1px solid var(--pp-hairline);
 }
 .gantt-only .wbs-head {
   display: none;
@@ -466,8 +466,10 @@ const fitted = new WeakSet<object>()
   flex: none;
   padding: 0 8px;
   line-height: 29px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--pp-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -495,7 +497,7 @@ const fitted = new WeakSet<object>()
   overflow-x: auto;
 }
 .scroller:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--pp-text);
+  box-shadow: inset 0 0 0 2px var(--pp-accent);
 }
 .content {
   position: relative;
@@ -506,7 +508,7 @@ const fitted = new WeakSet<object>()
   top: 0;
   left: 0;
   height: 100%;
-  border-right: 2px solid var(--pp-border);
+  border-right: 1px solid var(--pp-hairline);
   overflow: hidden;
 }
 .wbs-only .wbs-pane {
@@ -534,11 +536,11 @@ const fitted = new WeakSet<object>()
 .footer {
   display: flex;
   flex: none;
-  border-top: 1px solid var(--pp-border);
+  border-top: 1px solid var(--pp-hairline);
 }
 .footer-spacer {
   flex: none;
-  border-right: 2px solid var(--pp-border);
+  border-right: 1px solid var(--pp-hairline);
 }
 .gantt-only .footer-spacer {
   display: none;

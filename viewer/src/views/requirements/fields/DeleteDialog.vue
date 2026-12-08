@@ -101,7 +101,7 @@ function confirm(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--pp-scrim);
 }
 .dialog {
   width: 420px;
@@ -110,9 +110,9 @@ function confirm(): void {
   overflow: auto;
   padding: 20px;
   background: var(--pp-bg);
-  border: 2px solid var(--pp-text);
-  border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-dialog);
   color: var(--pp-text);
   font-family: var(--pp-font);
 }
@@ -151,13 +151,19 @@ h2 {
   height: 30px;
   padding: 0 16px;
   border: 1px solid var(--pp-border);
-  border-radius: 4px;
+  border-radius: var(--pp-radius-md);
   background: var(--pp-bg);
   color: inherit;
   cursor: pointer;
 }
 .buttons button.primary {
-  background: var(--pp-selected);
+  border-color: var(--pp-danger);
+  background: var(--pp-danger);
+  color: var(--pp-on-accent);
   font-weight: 600;
+}
+.buttons button.primary:hover:not(:disabled) {
+  border-color: var(--pp-danger-hover);
+  background: var(--pp-danger-hover);
 }
 </style>

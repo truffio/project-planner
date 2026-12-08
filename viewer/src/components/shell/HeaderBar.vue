@@ -45,23 +45,26 @@ function openProjectInfo(): void {
 .header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: var(--pp-header-height);
   padding: 0 20px;
-  background: var(--pp-chrome);
-  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-bg);
+  border-bottom: 1px solid var(--pp-hairline);
   flex: none;
 }
 .title {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  margin-right: 30px;
+  align-items: baseline;
+  gap: 12px;
+  margin-right: auto;
   min-width: 0;
 }
 .project-name {
-  font-size: 16px;
+  font-family: var(--pp-font-display);
+  font-size: var(--pp-text-title);
   font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 22px;
   text-align: left;
   padding: 0;
   border: 0;
@@ -70,11 +73,21 @@ function openProjectInfo(): void {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.project-name span {
+  font-family: var(--pp-font);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pp-muted);
+}
 button.project-name {
   cursor: pointer;
 }
+button.project-name:hover span {
+  color: var(--pp-accent);
+}
 .folder {
-  font-size: 11px;
+  font-family: var(--pp-font-mono);
+  font-size: var(--pp-text-label);
   color: var(--pp-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -83,17 +96,28 @@ button.project-name {
 .chip {
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  padding: 0 12px;
-  border: 1px solid var(--pp-border);
-  border-radius: 12px;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--pp-hairline);
+  border-radius: 13px;
   background: var(--pp-bg);
-  font-size: 12px;
-  font-weight: 600;
+  font-family: var(--pp-font-mono);
+  font-size: var(--pp-text-label);
   white-space: nowrap;
 }
+.chip.branch::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid var(--pp-muted);
+  border-radius: 50%;
+}
 .chip.none {
-  font-weight: 400;
+  font-family: var(--pp-font);
   color: var(--pp-muted);
+}
+.chip.none::before {
+  display: none;
 }
 </style>

@@ -124,7 +124,7 @@ function onInput(): void {
   width: 100%;
   margin: 0;
   padding: 2px 4px;
-  border: 1px solid var(--pp-text);
+  border: 1px solid var(--pp-accent);
   border-radius: 3px;
   background: var(--pp-bg);
   color: inherit;

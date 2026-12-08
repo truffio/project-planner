@@ -274,7 +274,7 @@ function remove(): void {
   width: 100%;
   height: 22px;
   padding: 0 4px;
-  border: 1px solid var(--pp-text);
+  border: 1px solid var(--pp-accent);
   border-radius: 3px;
   background: var(--pp-bg);
   color: var(--pp-text);
@@ -290,7 +290,7 @@ function remove(): void {
   background: var(--pp-bg);
   border: 1px solid var(--pp-border);
   border-radius: 3px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pp-shadow-popover);
   font-family: var(--pp-font);
   font-size: 13px;
   font-weight: 400;
@@ -321,16 +321,16 @@ function remove(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--pp-scrim);
 }
 .dialog {
   width: 380px;
   max-width: calc(100vw - 32px);
   padding: 20px;
   background: var(--pp-bg);
-  border: 2px solid var(--pp-text);
-  border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-dialog);
   color: var(--pp-text);
   font-family: var(--pp-font);
   font-weight: 400;
@@ -359,13 +359,19 @@ h2 {
   height: 30px;
   padding: 0 16px;
   border: 1px solid var(--pp-border);
-  border-radius: 4px;
+  border-radius: var(--pp-radius-md);
   background: var(--pp-bg);
   color: inherit;
   cursor: pointer;
 }
 .buttons button.primary {
-  background: var(--pp-selected);
+  border-color: var(--pp-accent);
+  background: var(--pp-accent);
+  color: var(--pp-on-accent);
   font-weight: 600;
+}
+.buttons button.primary:hover:not(:disabled) {
+  border-color: var(--pp-accent-hover);
+  background: var(--pp-accent-hover);
 }
 </style>

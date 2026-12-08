@@ -187,8 +187,8 @@ defineExpose({ open, draft })
   overflow: auto;
   padding: 20px;
   background: var(--pp-bg);
-  border: 2px solid var(--pp-text);
-  border-radius: 4px;
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
   box-shadow: var(--pp-shadow-dialog);
 }
 .dialog:focus {

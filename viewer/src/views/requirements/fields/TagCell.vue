@@ -196,7 +196,7 @@ function onButtonKey(event: KeyboardEvent): void {
   height: 24px;
   margin: 0;
   padding: 0 4px;
-  border: 1px solid var(--pp-text);
+  border: 1px solid var(--pp-accent);
   border-radius: 3px;
   background: var(--pp-bg);
   color: inherit;

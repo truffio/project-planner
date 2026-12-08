@@ -175,7 +175,7 @@ const cards = computed(() =>
 }
 .card.selected {
   background: var(--pp-selected);
-  border-color: var(--pp-text);
+  border-color: var(--pp-accent);
 }
 .empty {
   margin: 0;

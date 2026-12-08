@@ -274,7 +274,7 @@ function remove(): void {
   width: 100%;
   height: 22px;
   padding: 0 4px;
-  border: 1px solid var(--pp-text);
+  border: 1px solid var(--pp-accent);
   border-radius: 3px;
   background: var(--pp-bg);
   color: var(--pp-text);
@@ -328,8 +328,8 @@ function remove(): void {
   max-width: calc(100vw - 32px);
   padding: 20px;
   background: var(--pp-bg);
-  border: 2px solid var(--pp-text);
-  border-radius: 4px;
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
   box-shadow: var(--pp-shadow-dialog);
   color: var(--pp-text);
   font-family: var(--pp-font);

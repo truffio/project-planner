@@ -94,6 +94,7 @@ complete worked example (`tests/fixtures/plans/renovation`).
 
 | Document | What it is |
 |---|---|
+| [`CHANGELOG.md`](CHANGELOG.md) | Release notes: what changed in each version |
 | [`docs/format/guide.md`](docs/format/guide.md) | How to write a plan, step by step, with a complete example |
 | [`docs/format/reference.md`](docs/format/reference.md) | Every key, rule and problem code of format v0.2 |
 | [`AGENTS.md`](AGENTS.md) | Instructions for AI agents working on plans |

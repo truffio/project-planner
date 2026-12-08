@@ -26,10 +26,23 @@ export function locatorOf(row: RegisterRow): Locator {
   return row.kind === 'req' && row.id ? { id: row.id } : { index: row.index, fingerprint: row.fingerprint }
 }
 
-/** Position of the row in `rows`, or -1. */
+/**
+ * Position of the row in `rows`, or -1. A title or note is found at its index, else as the one title or
+ * note with its fingerprint (as the service finds it): the optimistic edits are also applied to a
+ * snapshot that already holds an earlier move, where the row has another index.
+ */
 export function locate(rows: readonly RegisterRow[], loc: Locator): number {
   if ('id' in loc) return rows.findIndex((r) => r.kind === 'req' && r.id === loc.id)
-  return rows.findIndex((r) => r.kind !== 'req' && r.index === loc.index && r.fingerprint === loc.fingerprint)
+  const at = rows.findIndex((r) => r.kind !== 'req' && r.index === loc.index && r.fingerprint === loc.fingerprint)
+  if (at >= 0 || loc.fingerprint === null) return at
+  let found = -1
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]!
+    if (r.kind === 'req' || r.fingerprint !== loc.fingerprint) continue
+    if (found >= 0) return -1
+    found = i
+  }
+  return found
 }
 
 // --- which rows a command is about -----------------------------------------------------------------
@@ -82,6 +95,26 @@ export function indentProblemOfLines(all: readonly RegisterLine[], rows: readonl
     new Set(rows.map((l) => l.position)),
     delta,
   )
+}
+
+/** The indent each row gets: what an indent of `rows` (with the rows nested under them) gives. */
+export type IndentTargets = ReadonlyArray<readonly [Locator, number]>
+
+/**
+ * The indents an Indent (+1) or Outdent (-1) of `rows` gives, from the lines shown now; null when the
+ * service would refuse it. Applied with `applyIndentTargets`, which sets them: the same result on data
+ * that already holds the indent (a snapshot can arrive before the answer), unlike adding `delta` again.
+ */
+export function indentTargets(all: readonly RegisterLine[], rows: readonly RegisterLine[], delta: 1 | -1): IndentTargets | null {
+  if (rows.length === 0 || indentProblemOfLines(all, rows, delta) !== null) return null
+  return rows.map((l) => [locatorOf(l.row), l.indent + delta] as const)
+}
+
+export function applyIndentTargets(rows: RegisterRow[], targets: IndentTargets): void {
+  for (const [loc, indent] of targets) {
+    const at = locate(rows, loc)
+    if (at >= 0) rows[at]!.indent = indent
+  }
 }
 
 /** Optimistic indent: nothing changes when the service would refuse it. Returns whether it was applied. */
@@ -183,6 +216,28 @@ export function planMoveBy(
   let q = before[at]!.position - 1
   while (q >= 0 && inSet.has(q)) q--
   return planMoveBelow(all, set, q >= 0 ? all[q]! : null)
+}
+
+/** What a row is, whatever its index: the ID of a requirement row, the kind and text of a title or note. */
+export type RowIdentity = { kind: 'req'; id: string } | { kind: 'title' | 'note'; text: string }
+
+export function identityOf(row: RegisterRow): RowIdentity {
+  return row.kind === 'req' ? { kind: 'req', id: row.id ?? '' } : { kind: row.kind, text: row.text ?? '' }
+}
+
+const sameRow = (row: RegisterRow | undefined, who: RowIdentity): boolean =>
+  row !== undefined && row.kind === who.kind && (who.kind === 'req' ? row.id === who.id : row.text === who.text)
+
+/**
+ * Whether `rows` show a move done: the `moved` rows, in this order, directly below `after` (null: at the
+ * top). The witness of a move for the edit client, whose answer names no row when no line changed.
+ */
+export function showsMove(rows: readonly RegisterRow[], moved: readonly RowIdentity[], after: RowIdentity | null): boolean {
+  if (moved.length === 0) return true
+  const startsAt = (p: number): boolean => moved.every((who, k) => sameRow(rows[p + k], who))
+  if (after === null) return startsAt(0)
+  for (let p = 0; p < rows.length; p++) if (sameRow(rows[p], after) && startsAt(p + 1)) return true
+  return false
 }
 
 export type DropPlan =

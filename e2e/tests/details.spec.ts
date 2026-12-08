@@ -42,12 +42,11 @@ test.describe('renovation', () => {
     await expect(page.getByTestId('details-result-duration')).toContainText('12.00 working days')
     await expect(page.getByTestId('details-result-effort')).toContainText('12.00 person-days')
     await expect(page.getByTestId('details-result-cost')).toContainText('€5,280.00')
-    // links: requirements and deliverables
-    await expect(page.getByTestId('details-requirement')).toHaveCount(2)
-    await expect(page.getByTestId('details-requirements')).toContainText('L1-ELEC-001')
-    await expect(page.getByTestId('details-requirements')).toContainText('L1-ELEC-002')
+    // links: deliverables (a task holds no requirement links any more, D48)
+    await expect(page.getByTestId('details-requirements')).toHaveCount(0)
     await expect(page.getByTestId('details-deliverables')).toContainText('D-ELEC-CERT')
     await expect(page.getByTestId('details-edit-note')).toContainText('wbs/20-works.yaml')
+    // Baseline retaken after D48 removed the "Requirements" link row (reviewed at R14).
     await expect(panel).toHaveScreenshot('details-costed-task.png')
     await page.keyboard.press('Escape')
 
@@ -70,6 +69,7 @@ test.describe('renovation', () => {
     await expect(page.getByTestId('details-input-people')).toContainText('none named')
     await expect(page.getByTestId('details-result-dates')).toContainText('Not scheduled')
     await expect(page.getByTestId('details-file')).toHaveText('plan.yaml')
+    // Baseline retaken after D48: with no "Requirements" label the label column is narrower.
     await expect(page.getByTestId('details-panel')).toHaveScreenshot('details-gap-task.png')
     // and a task without sizing
     await page.keyboard.press('Escape')

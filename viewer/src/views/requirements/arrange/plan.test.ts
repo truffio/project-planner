@@ -183,3 +183,61 @@ describe('delete and insert on the displayed rows', () => {
     expect(rows[0]).toBe(top)
   })
 })
+
+// The optimistic edits are applied again to every new snapshot until one shows them, and a snapshot can
+// arrive before the answer with the edit already in it (TO #203 under load): applying one twice must
+// give what applying it once gives.
+describe('optimistic edits on a snapshot that already holds them', () => {
+  const rowsOf = (): RegisterRow[] => structuredClone(example('renovation').register.rows)
+  const shape = (rows: readonly RegisterRow[]) => rows.map((r) => [r.id ?? r.text, r.indent])
+
+  it('an indent sets the indents it gives, so a second application changes nothing', () => {
+    const { lines } = make()
+    const set = plan.withNested(lines.all, [lines.byKey.get('L1-LIB-011')!, lines.byKey.get('r4')!])
+    const targets = plan.indentTargets(lines.all, set, 1)!
+    const once = rowsOf()
+    plan.applyIndentTargets(once, targets)
+    const twice = structuredClone(once)
+    plan.applyIndentTargets(twice, targets)
+    expect(shape(twice)).toEqual(shape(once))
+    expect(once[3]!.indent).toBe(3)
+    expect(once[4]!.indent).toBe(3)
+    // what the service would refuse is not shown
+    expect(plan.indentTargets(lines.all, [lines.byKey.get('L1-LIB-010')!], 1)).toBeNull()
+  })
+
+  it('finds a moved title by its fingerprint when its index changed; a move applied twice stays put', () => {
+    const { lines } = make()
+    const set = plan.withNested(lines.all, [lines.byKey.get('r0')!])
+    const locs = set.map((l) => plan.locatorOf(l.row))
+    const after = plan.locatorOf(lines.byKey.get('ASM-001')!.row)
+    const once = rowsOf()
+    plan.applyMove(once, locs, after)
+    // a snapshot with the move in it: the file's indexes are new
+    const snap: RegisterRow[] = once.map((r, i) => ({ ...r, index: r.arranged ? i : null }))
+    expect(plan.locate(snap, locs[0]!)).toBe(5)
+    const again = structuredClone(snap)
+    plan.applyMove(again, locs, after)
+    expect(shape(again)).toEqual(shape(snap))
+  })
+
+  it('finds a title or note by its fingerprint only when no other has it', () => {
+    const rows = rowsOf()
+    const fp = rows[4]!.fingerprint
+    rows[4]!.index = 40 // the note moved
+    expect(plan.locate(rows, { index: 4, fingerprint: fp })).toBe(4)
+    rows[10] = { ...rows[10]!, fingerprint: fp }
+    expect(plan.locate(rows, { index: 4, fingerprint: fp })).toBe(-1)
+  })
+
+  it('a move is shown by the order: the moved rows directly below the row they went under', () => {
+    const rows = rowsOf()
+    const moved = [plan.identityOf(rows[3]!)] // L1-LIB-011
+    const under = plan.identityOf(rows[4]!) // the note
+    expect(plan.showsMove(rows, moved, under)).toBe(false)
+    const done = rowsOf()
+    done.splice(4, 0, ...done.splice(3, 1))
+    expect(plan.showsMove(done, moved, under)).toBe(true)
+    expect(plan.showsMove(rows, [plan.identityOf(rows[0]!)], null)).toBe(true)
+  })
+})

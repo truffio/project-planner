@@ -326,6 +326,9 @@ def main(argv: list[str] | None = None) -> int:
         "--max-lines", type=int, default=120, help="output lines shown per failing suite"
     )
     args = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # test output can hold characters the console lacks
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
 
     changed = changed_files(args.base, args.head)
     if not changed:

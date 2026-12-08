@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "project_planner"
-version = "2.0.0"
+version = "3.0.0"
 description = "AI-first, file-based project planning toolkit"
 readme = "README.md"
 requires-python = ">=3.11"

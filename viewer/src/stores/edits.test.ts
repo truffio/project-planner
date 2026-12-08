@@ -3,8 +3,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { EditRequest } from '@/contract/edit'
+import type { Snapshot } from '@/contract/snapshot'
 import { example, nextBuild, startedContext } from '@/app/testing'
-import { retryDelayMs, readEditToken, type EditSpec } from './edits'
+import { MAX_MISSES, reflectedIn, retryDelayMs, readEditToken, rowTransform, type EditDraft, type EditSpec } from './edits'
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -130,14 +131,81 @@ describe('optimistic display and reconciling', () => {
   })
 
   it('drops the edit at once when a snapshot that arrived during the request already holds it', async () => {
-    const s = await setup()
+    // the answer names the row written, with its new fingerprint: the snapshot shows it
+    const s = await setup(() => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: 'tagged' }] } }))
     s.fetcher.holdAnswers()
     const done = s.edits.submit(tagSpec(6, 'a', 'RFT'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'RFT') })
     await flushPromises()
-    s.service.serve(nextBuild(example('renovation'), 2, (snap) => void (snap.register.rows[6]!.tags.origin = 'RFT')))
+    s.service.serve(nextBuild(example('renovation'), 2, (snap) => void Object.assign(snap.register.rows[6]!, { fingerprint: 'tagged', tags: { origin: 'RFT' } })))
     await s.ctx.snapshot.refresh()
     s.fetcher.release()
     await done
+    expect(s.edits.view.value!.register).toBe(s.ctx.snapshot.snapshot.value!.register)
+  })
+
+  // A build that was running when the edit was written arrives after the answer, without the edit
+  // (TO #183, TO #203 under load): the display must not go back to the old data.
+  const tagged = () => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: 'tagged' }] } })
+  const showsTag = (snap: Snapshot) => void Object.assign(snap.register.rows[6]!, { fingerprint: 'tagged', tags: { origin: 'RFT' } })
+  const tagRFT = { optimistic: (d: EditDraft) => void (d.register.rows[6]!.tags.origin = 'RFT') }
+
+  it('keeps the edit when a snapshot that was built before it was written arrives after the answer', async () => {
+    const s = await setup(tagged)
+    await s.edits.submit(tagSpec(6, 'a', 'RFT'), tagRFT)
+    s.service.serve(nextBuild(example('renovation'), 2, (snap) => void (snap.register.rows[7]!.tags.origin = 'other change')))
+    await s.ctx.snapshot.refresh()
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe('RFT')
+    expect(s.edits.view.value!.register.rows[7]!.tags.origin).toBe('other change')
+    s.service.serve(nextBuild(example('renovation'), 3, showsTag))
+    await s.ctx.snapshot.refresh()
+    expect(s.edits.view.value!.register).toBe(s.ctx.snapshot.snapshot.value!.register)
+  })
+
+  it('keeps the edit when a snapshot without it arrives while the request is out', async () => {
+    const s = await setup(tagged)
+    s.fetcher.holdAnswers()
+    const done = s.edits.submit(tagSpec(6, 'a', 'RFT'), tagRFT)
+    await flushPromises()
+    s.service.serve(nextBuild(example('renovation'), 2))
+    await s.ctx.snapshot.refresh()
+    s.fetcher.release()
+    await done
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe('RFT')
+  })
+
+  it('a snapshot that shows a later edit holds every earlier one: their displays go too', async () => {
+    const s = await setup((request) => ({ status: 200, body: { ok: true, rows: [{ index: request.op === 'set_tag' && 'index' in request.row ? request.row.index : 0, fingerprint: 'w' }] } }))
+    await s.edits.submit(tagSpec(6, 'a', 'one'), { optimistic: (d) => void (d.register.rows[6]!.tags.origin = 'one') })
+    await s.edits.submit(tagSpec(7, 'b', 'two'), { optimistic: (d) => void (d.register.rows[7]!.tags.origin = 'two') })
+    // row 7 shows the second edit; row 6 does not show the first (it was written again since)
+    s.service.serve(nextBuild(example('renovation'), 2, (snap) => void Object.assign(snap.register.rows[7]!, { fingerprint: 'w', tags: { origin: 'two' } })))
+    await s.ctx.snapshot.refresh()
+    expect(s.edits.view.value!.register).toBe(s.ctx.snapshot.snapshot.value!.register)
+  })
+
+  it(`gives up on an edit after ${MAX_MISSES} snapshots that do not show it (somebody else changed the row)`, async () => {
+    const s = await setup(tagged)
+    await s.edits.submit(tagSpec(6, 'a', 'RFT'), tagRFT)
+    for (let build = 2; build < 2 + MAX_MISSES; build++) {
+      expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe('RFT')
+      s.service.serve(nextBuild(example('renovation'), build, (snap) => void (snap.register.rows[6]!.tags.origin = 'theirs')))
+      await s.ctx.snapshot.refresh()
+    }
+    expect(s.edits.view.value!.register.rows[6]!.tags.origin).toBe('theirs')
+  })
+
+  it('uses the witness given with the edit when the answer names nothing written', async () => {
+    const s = await setup()
+    const shown = (d: EditDraft) => d.register.rows[0]!.id === 'L1-LIB-010'
+    await s.edits.submit(
+      { op: 'move_rows', rows: [{ index: 2, fingerprint: 'x' }], after: null },
+      { optimistic: (d) => void d.register.rows.unshift(...d.register.rows.splice(2, 1)), reflected: shown },
+    )
+    s.service.serve(nextBuild(example('renovation'), 2))
+    await s.ctx.snapshot.refresh()
+    expect(s.edits.view.value!.register.rows[0]!.id).toBe('L1-LIB-010') // not shown yet: still on screen
+    s.service.serve(nextBuild(example('renovation'), 3, (snap) => void snap.register.rows.unshift(...snap.register.rows.splice(2, 1))))
+    await s.ctx.snapshot.refresh()
     expect(s.edits.view.value!.register).toBe(s.ctx.snapshot.snapshot.value!.register)
   })
 
@@ -234,6 +302,49 @@ describe('file locked (503)', () => {
   })
 })
 
+describe('reflectedIn: does a snapshot show an edit answered 200?', () => {
+  const data = (patch: (s: Snapshot) => void = () => {}): EditDraft => {
+    const s = structuredClone(example('renovation'))
+    patch(s)
+    return { register: s.register, requirements: s.requirements }
+  }
+  const row6 = example('renovation').register.rows[6]!
+  const rec = example('renovation').requirements.records[0]!
+
+  it('rows and records written: there with their new fingerprints', () => {
+    const answer = { ok: true as const, rows: [{ index: 6, fingerprint: 'new' }] }
+    expect(reflectedIn(tagSpec(6, row6.fingerprint!, 'x'), answer, data())).toBe(false)
+    expect(reflectedIn(tagSpec(6, row6.fingerprint!, 'x'), answer, data((s) => void (s.register.rows[6]!.fingerprint = 'new')))).toBe(true)
+    const field: EditSpec = { op: 'set_field', id: rec.id, fingerprint: rec.fingerprint, field: 'status', value: 'x' }
+    const written = { ok: true as const, requirements: [{ id: rec.id, fingerprint: 'r2' }] }
+    expect(reflectedIn(field, written, data())).toBe(false)
+    expect(reflectedIn(field, written, data((s) => void (s.requirements.records[0]!.fingerprint = 'r2')))).toBe(true)
+  })
+
+  it('columns, deleted records and deleted rows: as the operation says', () => {
+    const ok = { ok: true as const }
+    const addCol = (s: Snapshot) => void s.register.columns.push({ id: 'owner', name: 'Owner' })
+    expect(reflectedIn({ op: 'add_column', name: 'Owner' }, { ok: true, created_id: 'owner' }, data())).toBe(false)
+    expect(reflectedIn({ op: 'add_column', name: 'Owner' }, { ok: true, created_id: 'owner' }, data(addCol))).toBe(true)
+    const first = example('renovation').register.columns[0]!
+    expect(reflectedIn({ op: 'rename_column', id: first.id, name: 'Renamed' }, ok, data())).toBe(false)
+    expect(reflectedIn({ op: 'rename_column', id: first.id, name: 'Renamed' }, ok, data((s) => void (s.register.columns[0]!.name = 'Renamed')))).toBe(true)
+    expect(reflectedIn({ op: 'move_column', id: first.id, to: 1 }, ok, data())).toBe(false)
+    expect(reflectedIn({ op: 'move_column', id: first.id, to: 1 }, ok, data((s) => void s.register.columns.reverse()))).toBe(true)
+    expect(reflectedIn({ op: 'remove_column', id: first.id }, ok, data())).toBe(false)
+    expect(reflectedIn({ op: 'remove_column', id: first.id }, ok, data((s) => void s.register.columns.shift()))).toBe(true)
+    expect(reflectedIn({ op: 'delete_requirement', id: rec.id, fingerprint: rec.fingerprint }, ok, data())).toBe(false)
+    expect(reflectedIn({ op: 'delete_requirement', id: rec.id, fingerprint: rec.fingerprint }, ok, data((s) => void s.requirements.records.shift()))).toBe(true)
+    const del: EditSpec = { op: 'delete_rows', rows: [{ index: 6, fingerprint: row6.fingerprint! }] }
+    expect(reflectedIn(del, ok, data())).toBe(false)
+    expect(reflectedIn(del, ok, data((s) => void s.register.rows.splice(6, 1)))).toBe(true)
+  })
+
+  it('null when nothing can tell (a move whose answer names no row)', () => {
+    expect(reflectedIn({ op: 'move_rows', rows: [{ index: 6, fingerprint: 'x' }], after: null }, { ok: true }, data())).toBeNull()
+  })
+})
+
 describe('fingerprints from 200 answers', () => {
   it('a later request on the same row carries the fingerprint the answer returned', async () => {
     const s = await setup((request) => ({
@@ -283,19 +394,103 @@ describe('fingerprints from 200 answers', () => {
     expect(s.fetcher.calls.map((r) => (r.op === 'set_tag' && 'fingerprint' in r.row ? r.row.fingerprint : null))).toEqual(['A', 'Z'])
   })
 
-  it('forgets an update once a snapshot shows the item changed by somebody else', async () => {
+  it("keeps the owner's own update after a snapshot; a change by somebody else still conflicts", async () => {
+    // An editor that started before the owner's own save still holds `original`: that save is the
+    // owner's, so the request carries B. Somebody else then changed the row to THIRD: B is not what the
+    // file holds, so the service answers 409 and nothing is overwritten.
     const s = await setup(() => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: 'B' }] } }))
     const original = rows(s)[6]!.fingerprint!
     await s.edits.submit(tagSpec(6, original, 'one'))
     s.service.serve(nextBuild(example('renovation'), 2, (snap) => void (snap.register.rows[6]!.fingerprint = 'THIRD')))
     await s.ctx.snapshot.refresh()
     await s.edits.submit(tagSpec(6, original, 'two'))
-    expect(s.fetcher.calls[1]).toMatchObject({ row: { fingerprint: original } })
+    expect(s.fetcher.calls[1]).toMatchObject({ row: { fingerprint: 'B' } })
+    expect(s.fetcher.calls[1]).not.toMatchObject({ row: { fingerprint: 'THIRD' } })
+  })
+
+  it('follows a chain of own saves even when the content comes back to an earlier fingerprint', async () => {
+    // indent (A -> B), outdent (B -> A), indent again (A -> B): the server holds B; an editor holding A or B sends B
+    const answers = ['B', 'A', 'B']
+    const s = await setup((_req, n) => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: answers[n - 1] ?? 'B' }] } })) // n counts from 1
+    await s.edits.submit(tagSpec(6, 'A', 'one'))
+    await s.edits.submit(tagSpec(6, 'B', 'two'))
+    await s.edits.submit(tagSpec(6, 'A', 'three'))
+    await s.edits.submit(tagSpec(6, 'A', 'four'))
+    await s.edits.submit(tagSpec(6, 'B', 'five'))
+    const sent = s.fetcher.calls.map((r) => (r.op === 'set_tag' && 'fingerprint' in r.row ? r.row.fingerprint : null))
+    expect(sent.slice(3)).toEqual(['B', 'B'])
+  })
+
+  it("does not carry an old fingerprint across somebody else's change between two own saves", async () => {
+    // own save A -> B; an agent changes B -> C; own save from C -> D. An editor still holding A must not
+    // be sent as D (that would overwrite the agent's change without a conflict): it keeps A and gets 409.
+    const answers = ['B', 'D', 'E']
+    const s = await setup((_req, n) => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: answers[n - 1] ?? 'X' }] } })) // n counts from 1
+    await s.edits.submit(tagSpec(6, 'A', 'one')) // A -> B
+    await s.edits.submit(tagSpec(6, 'C', 'two')) // the agent made B into C; C -> D
+    await s.edits.submit(tagSpec(6, 'C', 'three')) // an editor that saw C: sent as D (own save since), D -> E
+    await s.edits.submit(tagSpec(6, 'A', 'four')) // an editor from before the agent's change: left as A
+    const sent = s.fetcher.calls.map((r) => (r.op === 'set_tag' && 'fingerprint' in r.row ? r.row.fingerprint : null))
+    expect(sent).toEqual(['A', 'C', 'D', 'A'])
   })
 
   it('returns created_id', async () => {
     const s = await setup(() => ({ status: 200, body: { ok: true, created_id: 'REQ-9', rows: [{ index: 4, fingerprint: 'n' }] } }))
     const r = await s.edits.submit({ op: 'add_requirement', kind: 'requirement', after: null, indent: 0, statement: 'x' })
     expect(r).toMatchObject({ status: 'ok', created_id: 'REQ-9' })
+  })
+})
+
+describe('row references from a snapshot that does not hold every own edit yet', () => {
+  const at = (index: number, fingerprint: string) => ({ index, fingerprint })
+
+  it('rowTransform: where a row is after a move, an add, a delete and a content edit', () => {
+    // rows 2 and 3 go below row 6: 0 1 4 5 6 2 3 7 ...
+    const move = rowTransform({ op: 'move_rows', rows: [at(2, 'c'), at(3, 'd')], after: at(6, 'g') }, { ok: true })!
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => move(at(i, 'x'))!.index)).toEqual([0, 1, 5, 6, 2, 3, 4, 7])
+    // to the top: 4 5 0 1 2 3 6
+    const top = rowTransform({ op: 'move_rows', rows: [at(4, 'e'), at(5, 'f')], after: null }, { ok: true })!
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => top(at(i, 'x'))!.index)).toEqual([2, 3, 4, 5, 0, 1, 6])
+    // a moved row written at its new place (its indent reduced) gets its new fingerprint
+    const reduced = rowTransform({ op: 'move_rows', rows: [at(2, 'c')], after: at(4, 'e') }, { ok: true, rows: [at(4, 'c2')] })!
+    expect(reduced(at(2, 'c'))).toEqual(at(4, 'c2'))
+    expect(reduced(at(2, 'other'))).toEqual(at(4, 'other')) // not the content the edit replaced: left as it is
+    const add = rowTransform({ op: 'add_row', kind: 'note', after: at(3, 'd'), indent: 0, text: 'n' }, { ok: true, rows: [at(4, 'new')] })!
+    expect([at(3, 'd'), at(4, 'e'), at(4, 'new')].map(add)).toEqual([at(3, 'd'), at(5, 'e'), at(4, 'new')])
+    const del = rowTransform({ op: 'delete_rows', rows: [at(1, 'b'), at(3, 'd')] }, { ok: true })!
+    expect([0, 2, 4].map((i) => del(at(i, 'x'))!.index)).toEqual([0, 1, 2])
+    const tag = rowTransform(tagSpec(6, 'A', 'x'), { ok: true, rows: [at(6, 'B')] })!
+    expect([at(6, 'A'), at(6, 'Z'), at(7, 'A')].map(tag)).toEqual([at(6, 'B'), at(6, 'Z'), at(7, 'A')])
+    // not known: rows given to unarranged requirements first; nothing about rows: no change
+    expect(rowTransform({ op: 'move_rows', rows: [{ id: 'L1-LIB-012' }], after: at(0, 'a') }, { ok: true })!(at(3, 'd'))).toBeNull()
+    expect(rowTransform({ op: 'rename_column', id: 'origin', name: 'O' }, { ok: true })).toBeUndefined()
+  })
+
+  it('a reference from a snapshot built between two own edits is carried through the edits that followed (TO #203)', async () => {
+    // indent row 6 (A -> B), outdent it (B -> A), move it below row 8; then a snapshot built after the
+    // indent arrives: row 6 shows B. Moving it up from there names row 6 as B, which is no longer true.
+    const original = example('renovation').register.rows[6]!.fingerprint!
+    const answers: Record<string, unknown> = {}
+    const s = await setup((request) => ({ status: 200, body: answers[request.op === 'indent_rows' ? `indent${request.delta}` : request.op] ?? { ok: true } }))
+    answers['indent1'] = { ok: true, rows: [at(6, 'B')] }
+    answers['indent-1'] = { ok: true, rows: [at(6, original)] }
+    const notYet = { reflected: () => false }
+    await s.edits.submit({ op: 'indent_rows', rows: [at(6, original)], delta: 1 }, notYet)
+    await s.edits.submit({ op: 'indent_rows', rows: [at(6, original)], delta: -1 }, notYet)
+    await s.edits.submit({ op: 'move_rows', rows: [at(6, original)], after: at(8, rows(s)[8]!.fingerprint!) }, notYet)
+    expect(s.fetcher.calls.map((c) => ('rows' in c ? c.rows : null))).toEqual([[at(6, original)], [at(6, 'B')], [at(6, original)]])
+    s.service.serve(nextBuild(example('renovation'), 2, (snap) => void Object.assign(snap.register.rows[6]!, { indent: 2, fingerprint: 'B' })))
+    await s.ctx.snapshot.refresh()
+    const row5 = at(5, rows(s)[5]!.fingerprint!)
+    await s.edits.submit({ op: 'move_rows', rows: [at(6, 'B')], after: row5 })
+    // after the outdent it is A again, and after the move it is at 8 (7 and 8 moved up one)
+    expect(s.fetcher.calls[3]).toMatchObject({ op: 'move_rows', rows: [at(8, original)], after: row5 })
+  })
+
+  it('a reference made from the answer of an add is not moved by that add', async () => {
+    const s = await setup((request) => ({ status: 200, body: request.op === 'add_row' ? { ok: true, rows: [at(5, 'new')] } : { ok: true, rows: [at(5, 'renamed')] } }))
+    await s.edits.submit({ op: 'add_row', kind: 'title', after: at(4, rows(s)[4]!.fingerprint!), indent: 0, text: 'T' })
+    await s.edits.submit({ op: 'set_row_text', row: at(5, 'new'), text: 'T2' })
+    expect(s.fetcher.calls[1]).toMatchObject({ row: at(5, 'new') })
   })
 })

@@ -291,7 +291,8 @@ describe('Indent, Outdent and the keyboard', () => {
     expect(viaKeys.indent[0]).toMatchObject({ op: 'indent_rows', delta: 1, rows: [ref(keysM, 'L1-LIB-011')] })
     expect(viaKeys.outdent[0]).toMatchObject({ op: 'indent_rows', delta: -1 })
     expect(viaKeys.down[0]).toMatchObject({ op: 'move_rows', after: ref(keysM, 'r4'), rows: [ref(keysM, 'L1-LIB-011')] })
-    expect(viaKeys.up[0]).toMatchObject({ op: 'move_rows', after: ref(keysM, 'L1-LIB-010'), rows: [ref(keysM, 'L1-LIB-011')] })
+    // no snapshot since the move down: the request names L1-LIB-011 where the file has it now (below r4)
+    expect(viaKeys.up[0]).toMatchObject({ op: 'move_rows', after: ref(keysM, 'L1-LIB-010'), rows: [{ ...ref(keysM, 'L1-LIB-011'), index: 4 }] })
   })
 
   it('keys do not indent or move while a cell is being edited', async () => {
@@ -592,6 +593,81 @@ describe('drag handles', () => {
     pointer('pointerup', 5 * 30 + 1)
     await flushPromises()
     expect(m.calls).toHaveLength(0)
+  })
+})
+
+// TO #203 under load: snapshots are built while the owner keeps arranging. A build that read the file
+// before an edit was written arrives after its answer; one that read it after can arrive before.
+describe('snapshots that arrive while arranging', () => {
+  const serveBuild = async (m: M, build: number, patch?: (s: Snapshot) => void) => {
+    const next = nextBuild(example('renovation'), build, patch)
+    m.service.serve(next)
+    m.service.emit('ready', { snapshot_id: next.meta.snapshot_id, state: 'incomplete' })
+    await flushPromises()
+  }
+
+  it('a snapshot built before a move was written does not undo it on screen, and the next move starts from it', async () => {
+    const m = await mountRegister()
+    await selectRows(m, 'L1-LIB-011')
+    await press(m, { key: 'ArrowDown', altKey: true })
+    expect(keys(m).slice(0, 5)).toEqual(['r0', 'L0-LIB-001', 'L1-LIB-010', 'r4', 'L1-LIB-011'])
+    await serveBuild(m, 2) // read before the move was written: the old order
+    expect(keys(m).slice(0, 5)).toEqual(['r0', 'L0-LIB-001', 'L1-LIB-010', 'r4', 'L1-LIB-011'])
+    await press(m, { key: 'ArrowUp', altKey: true })
+    // back below L1-LIB-010, where it came from; not below L0-LIB-001 (one step up from the old order)
+    expect(m.calls[1]).toMatchObject({ op: 'move_rows', after: ref(m, 'L1-LIB-010') })
+  })
+
+  /** The register with a service whose answers wait for `release()`. */
+  async function mountHeld(reply: (request: Request) => Reply) {
+    const waiting: Array<() => void> = []
+    const calls: Request[] = []
+    const impl = (async (_url: string, init: RequestInit) => {
+      const request = JSON.parse(String(init.body)) as Request
+      calls.push(request)
+      await new Promise<void>((resolve) => waiting.push(resolve))
+      const r = reply(request)
+      return new Response(JSON.stringify(r.body ?? { ok: true }), { status: r.status ?? 200 })
+    }) as unknown as typeof fetch
+    const env = await startedContext(example('renovation'), { edits: { token: () => 'tok', fetchImpl: impl } })
+    const wrapper = mountWithContext(RequirementsView, env.ctx, { viewId: 'requirements' }, SLOTS)
+    mounted.push(wrapper)
+    await flushPromises()
+    const m: M = { ...env, wrapper, calls }
+    const release = async () => {
+      waiting.shift()?.()
+      await flushPromises()
+    }
+    return { m, release }
+  }
+
+  it('a snapshot that already holds an outdent still on its way shows it once, not twice', async () => {
+    const { m, release } = await mountHeld(() => ({ body: { ok: true, rows: [{ index: 3, fingerprint: 'outdented' }] } }))
+    await selectRows(m, 'L1-LIB-011')
+    await press(m, { key: 'Tab', shiftKey: true })
+    expect(rowEl(m, 'L1-LIB-011').attributes('data-indent')).toBe('1')
+    await serveBuild(m, 2, (s) => void Object.assign(s.register.rows[3]!, { indent: 1, fingerprint: 'outdented' }))
+    expect(rowEl(m, 'L1-LIB-011').attributes('data-indent')).toBe('1') // not 0
+    await release()
+    expect(rowEl(m, 'L1-LIB-011').attributes('data-indent')).toBe('1')
+    expect(m.ctx.edits.view.value!.register).toBe(m.ctx.snapshot.snapshot.value!.register)
+  })
+
+  it('a move of a row whose adding failed is not dropped silently: the owner is told', async () => {
+    const { m, release } = await mountHeld((request) => (request.op === 'add_row' ? { status: 400, body: { problem: { code: 'INVALID_VALUE', message: 'No.' } } } : {}))
+    await selectRows(m, 'L1-LIB-011')
+    await tb(m, 'register-add-type').setValue('note')
+    await tb(m, 'register-add').trigger('click')
+    await type(m, 'new note')
+    await m.wrapper.get('[data-testid=register-new-input]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const temp = keys(m).find((k) => k?.startsWith('r-'))!
+    await selectRows(m, temp)
+    await press(m, { key: 'ArrowUp', altKey: true }) // waits for the row to be added
+    await release() // ... which fails
+    await flushPromises()
+    expect(m.calls.map((c) => c.op)).toEqual(['add_row'])
+    expect(m.ctx.toasts.toasts.map((t) => t.text)).toContain('Not moved: a row is not saved yet. Try again in a moment.')
   })
 })
 

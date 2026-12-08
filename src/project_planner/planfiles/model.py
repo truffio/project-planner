@@ -961,6 +961,10 @@ class Requirement:
         other_fields: Every other key, as written and in file order (key ->
             text: a single value as its text, a list or mapping in YAML flow
             style). Shown as written; never interpreted.
+        layout: Key -> the value's lines as written, for each value written as a
+            folded block (``>-``) over several lines; the value itself (above)
+            joins those lines with spaces as YAML does. Lets an editor keep the
+            lines (feature #230). Empty when no value is folded.
         last_line: Last line of the record (inclusive), per the entry rule of
             :func:`project_planner.planfiles.fingerprint.entry_span`, or ``None``
             when unknown.
@@ -979,6 +983,7 @@ class Requirement:
     status: str | None = None
     provenance: Provenance | None = None
     other_fields: Mapping[str, str] = field(default_factory=ReadOnlyMap)
+    layout: Mapping[str, str] = field(default_factory=ReadOnlyMap)
     last_line: int | None = None
     fingerprint: str | None = None
 
@@ -991,6 +996,7 @@ class Requirement:
             raise TypeError("Requirement.provenance must be a Provenance or None")
         _check_last_line(self.last_line, self.location, "Requirement")
         _set(self, "other_fields", _freeze_map(self.other_fields))
+        _set(self, "layout", _freeze_map(self.layout))
 
     @property
     def is_assumption(self) -> bool:

@@ -118,6 +118,8 @@ def _requirement(root: Path, record: Requirement) -> RequirementDict:
             root, record.location.file, record.location.line, record.last_line, record.statement
         ),
     }
+    if record.layout:
+        item["as_written"] = dict(record.layout)
     prov = provenance_dict(record.provenance)
     if prov is not None:
         item["provenance"] = prov

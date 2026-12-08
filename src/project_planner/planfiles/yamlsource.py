@@ -52,11 +52,14 @@ class YScalar(YNode):
     """A scalar: resolved YAML ``tag`` and ``text`` exactly as written.
 
     ``plain`` is true for an unquoted scalar (its tag was resolved implicitly).
+    ``layout`` is set for a folded block (``>``, ``>-``) written over several lines:
+    its lines as written (see :func:`folded_layout`); ``text`` is the folded value.
     """
 
     tag: str
     text: str
     plain: bool = True
+    layout: str | None = None
 
     @property
     def is_null(self) -> bool:
@@ -116,9 +119,59 @@ def _line(node: yaml.Node) -> int:
     return int(node.start_mark.line) + 1
 
 
+def folded_layout(lines: list[str], node: yaml.Node) -> str | None:
+    """The lines of a folded block scalar as written, joined with line breaks.
+
+    ``lines`` are the file's lines. ``None`` unless ``node`` is a folded block
+    (``>``, ``>-``, ``>+``) of several lines whose lines, written again as a ``>-``
+    block, read back as the same value (less its final line breaks). The common
+    indentation is removed; lines indented further keep the extra spaces; a blank
+    line inside is an empty line.
+    """
+    if not isinstance(node, yaml.ScalarNode) or node.style != ">":
+        return None
+    body = lines[node.start_mark.line + 1 : node.end_mark.line]
+    while body and not body[-1].strip():
+        body.pop()
+    content = [line for line in body if line.strip()]
+    if len(body) < 2 or not content:
+        return None
+    pad = len(content[0]) - len(content[0].lstrip(" "))
+    if any(line[:pad].strip() for line in content):
+        return None
+    layout = "\n".join(line[pad:] if line.strip() else "" for line in body)
+    return layout if fold_reads_as(layout, str(node.value).rstrip("\n")) else None
+
+
+def folded_block(layout: str) -> list[str]:
+    """``layout`` as the lines of a ``>-`` block body, indented two spaces (blank lines empty)."""
+    return [f"  {line}" if line else "" for line in layout.split("\n")]
+
+
+def fold_reads_as(layout: str, value: str) -> bool:
+    """True when ``layout`` written as a ``>-`` block reads back as ``value``."""
+    return fold(layout) == value
+
+
+def fold(layout: str) -> str | None:
+    """The value ``layout`` reads as when written as a ``>-`` block, or ``None`` if it cannot be."""
+    if any(b in layout for b in ("\r", "\t", "\x85", "\u2028", "\u2029")):
+        return None
+    if not layout.strip() or layout[:1] == " ":
+        return None
+    doc = "k: >-\n" + "".join(line + "\n" for line in folded_block(layout))
+    try:
+        loaded = yaml.load(doc, Loader=_LOADER)  # noqa: S506 - a safe loader
+    except yaml.YAMLError:
+        return None
+    value = loaded.get("k") if isinstance(loaded, dict) else None
+    return value if isinstance(value, str) else None
+
+
 class _Converter:
-    def __init__(self, path: str) -> None:
+    def __init__(self, path: str, lines: list[str] | None = None) -> None:
         self.path = path
+        self.lines = lines or []
         self.problems: list[Problem] = []
         self.seen: set[int] = set()
 
@@ -145,6 +198,7 @@ class _Converter:
                 tag=str(node.tag),
                 text=str(node.value),
                 plain=style is None or style == "",
+                layout=folded_layout(self.lines, node) if style == ">" else None,
             )
         key = id(node)
         if key in self.seen:
@@ -248,7 +302,7 @@ def parse_bytes(path: str, data: bytes) -> ParsedFile:
         )
     if node is None:
         return ParsedFile(path, None, (), empty=True)
-    converter = _Converter(path)
+    converter = _Converter(path, text.splitlines())
     try:
         root = converter.convert(node, _line(node))
     except RecursionError:

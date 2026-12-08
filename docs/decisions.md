@@ -470,6 +470,15 @@ Agreed with the user in problem discovery on [`ai_first_requirements.md`](ai_fir
 - **Locked files:** a lock is a short, one-off event, so a save is retried until it succeeds and is never shown as failed.
 - **Branches:** work on the register stays off `main`. Plan and implementation pull requests go into `feat/requirements-register`.
 
+## D54 — After the register's release: IDs, multi-line text, branches, visual design
+
+**Status:** Confirmed by the owner, 2026-12-07. **Spec reference:** D52, D53; features #229, #230.
+**Decision:**
+- **A register row naming an ID that `requirements.yaml` does not have** stays an error, for now: the row is left out and the problem is reported.
+- **Multi-line text stays multi-line.** A statement (or other text value) written over several lines is shown and edited over several lines in the viewer, and saved in the style it had: a folded block (`>-`) stays folded with the owner's lines, a literal block (`|-`) stays literal. Editing never turns it into one line (#230).
+- **Branches:** `main` is kept production-ready. `dev` was made from `main` on 2026-12-07; every feature branches from `dev` and its pull request goes into `dev`. `dev` goes into `main` when the owner says so. This replaces the branch rule of D53.
+- **Visual design:** the viewer takes the design drawn in Paper ("alpine": white, evergreen accent, amber only for what needs attention), feature #229.
+
 ## Still open
 
 - Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it.

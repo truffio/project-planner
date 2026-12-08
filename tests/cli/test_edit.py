@@ -209,6 +209,22 @@ def test_untouched_lines_stay_byte_identical(plan: Path, run: Run) -> None:
     assert changed[0][1].strip() == b"status: Closed"
 
 
+def test_a_folded_statement_stays_folded(plan: Path, run: Run) -> None:
+    """#230: a value with line breaks keeps a folded statement folded, with those lines."""
+    lines = "Heating and lighting shall be controlled\nfrom one building management system."
+    assert run("set-field", "--id", "TEC-004", "--field", "statement", "--value", lines)[0] == 0
+    text = (plan / "requirements.yaml").read_text(encoding="utf-8")
+    assert (
+        "    statement: >-\n"
+        "      Heating and lighting shall be controlled\n"
+        "      from one building management system.\n"
+    ) in text.replace("\r\n", "\n")
+    record = load_folder(plan).requirement_record("TEC-004")
+    assert record is not None
+    assert record.statement == lines.replace("\n", " ")
+    assert record.layout == {"statement": lines}
+
+
 def test_crlf_and_bom_are_kept(plan: Path, run: Run) -> None:
     for name in ("requirements.yaml", "register.yaml"):
         text = (plan / name).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")

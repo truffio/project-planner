@@ -183,11 +183,11 @@ function onDone(): void {
   position: fixed;
   z-index: 1000;
   height: 2px;
-  background: var(--pp-text);
+  background: var(--pp-accent);
   pointer-events: none;
 }
 .drop.refused {
   height: 3px;
-  background: repeating-linear-gradient(90deg, #b00020 0 6px, transparent 6px 10px);
+  background: repeating-linear-gradient(90deg, var(--pp-danger) 0 6px, transparent 6px 10px);
 }
 </style>

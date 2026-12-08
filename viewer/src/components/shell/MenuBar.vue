@@ -147,8 +147,8 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   align-items: center;
   height: var(--pp-menubar-height);
   padding: 0 12px;
-  background: var(--pp-bg);
-  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-chrome);
+  border-bottom: 1px solid var(--pp-hairline);
   flex: none;
   z-index: 100;
 }
@@ -156,16 +156,17 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   position: relative;
 }
 .title {
-  height: 28px;
-  padding: 0 12px;
+  height: 26px;
+  padding: 0 10px;
   border: 0;
+  border-radius: var(--pp-radius-sm);
   background: none;
+  font-weight: 500;
   cursor: pointer;
 }
 .title.active,
 .title:hover {
-  background: var(--pp-selected);
-  font-weight: 600;
+  background: var(--pp-hairline);
 }
 .dropdown {
   position: absolute;
@@ -175,24 +176,27 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   margin: 0;
   padding: 0;
   list-style: none;
+  padding: 4px;
   background: var(--pp-bg);
-  border: 1px solid var(--pp-border);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-popover);
 }
 .entry {
   display: flex;
   align-items: center;
   width: 100%;
   height: 30px;
-  padding: 0 14px 0 0;
+  padding: 0 10px 0 0;
   border: 0;
+  border-radius: var(--pp-radius-sm);
   background: none;
   text-align: left;
   cursor: pointer;
 }
 .entry:hover:not(:disabled),
 .entry:focus-visible {
-  background: var(--pp-selected);
+  background: var(--pp-hover);
 }
 .entry:disabled {
   color: var(--pp-muted);
@@ -203,12 +207,14 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   width: 26px;
   text-align: center;
   font-weight: 700;
+  color: var(--pp-accent);
 }
 .label {
   flex: 1;
 }
 .shortcut {
-  font-size: 12px;
+  font-family: var(--pp-font-mono);
+  font-size: 11px;
   color: var(--pp-muted);
 }
 .separator {

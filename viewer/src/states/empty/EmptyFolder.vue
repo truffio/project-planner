@@ -39,7 +39,7 @@ p {
   color: var(--pp-muted);
 }
 .folder {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--pp-font-mono);
   font-size: 12px;
 }
 .guide {

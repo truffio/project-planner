@@ -1,5 +1,10 @@
 # Release notes
 
+## Unreleased
+
+### Changed
+- **A new look for the viewer** (#229), from the agreed design: a white page with light grey bars, evergreen for the plan (task bars, the selected row, main buttons) and amber only for what needs attention (gaps, overloads, over capacity, items not shown). Delete buttons are a muted red. The status label is green when the plan is up to date and amber when something needs a look. Titles use Inter Tight, the interface Inter, and IDs, WBS numbers and file paths JetBrains Mono. The fonts come with the viewer, so it looks the same offline.
+
 ## 3.0.0: the requirements register (unreleased)
 
 Requirements are now kept in an editable **register** that you arrange by hand, and agents and the owner can both change it at the same time (epic #158, milestone M4).

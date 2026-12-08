@@ -105,23 +105,23 @@ const cards = computed(() =>
 }
 .bar {
   height: 10px;
-  border: 1px solid var(--pp-border);
+  border: 0;
   border-radius: 3px;
-  background: var(--pp-shade);
+  background: var(--pp-accent-tint);
   overflow: hidden;
 }
 .fill {
   height: 100%;
-  background: #9e9e9e;
+  background: var(--pp-accent);
 }
 .state-over .fill {
-  background: #555;
+  background: var(--pp-warn);
 }
 .cell.forecast .fill {
-  background: repeating-linear-gradient(135deg, #9e9e9e 0 4px, #c4c4c4 4px 8px);
+  background: repeating-linear-gradient(135deg, var(--pp-accent) 0 4px, #8fb5a3 4px 8px);
 }
 .cell.forecast.state-over .fill {
-  background: repeating-linear-gradient(135deg, #555 0 4px, #888 4px 8px);
+  background: repeating-linear-gradient(135deg, var(--pp-warn) 0 4px, var(--pp-warn-border) 4px 8px);
 }
 .load {
   margin: 6px 0 10px;
@@ -130,8 +130,8 @@ const cards = computed(() =>
   white-space: pre;
 }
 .load.over {
-  color: var(--pp-text);
-  font-weight: 700;
+  color: var(--pp-warn);
+  font-weight: 600;
 }
 .cards {
   list-style: none;
@@ -148,9 +148,9 @@ const cards = computed(() =>
   gap: 8px;
   min-height: 34px;
   padding: 7px 8px;
-  background: var(--pp-shade);
-  border: 1px solid var(--pp-border);
-  border-radius: 4px;
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
   font-size: 12px;
   cursor: pointer;
   user-select: none;
@@ -166,7 +166,7 @@ const cards = computed(() =>
   flex: none;
 }
 .card:hover {
-  background: #e9e9e9;
+  background: var(--pp-hover);
 }
 .card.forecast {
   background: var(--pp-bg);

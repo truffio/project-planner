@@ -82,7 +82,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onPointerDown, t
   background: var(--pp-bg);
   border: 2px solid var(--pp-text);
   border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pp-shadow-dialog);
 }
 header {
   display: flex;

@@ -25,9 +25,9 @@ async function openView(wrapper: Awaited<ReturnType<typeof setup>>['wrapper']) {
 }
 
 describe('menu bar', () => {
-  it('has View, Project and Help', async () => {
+  it('has File, View, Project and Help', async () => {
     const { wrapper } = await setup()
-    expect(wrapper.findAll('[role="menubar"] > .menu > button').map((b) => b.text())).toEqual(['View', 'Project', 'Help'])
+    expect(wrapper.findAll('[role="menubar"] > .menu > button').map((b) => b.text())).toEqual(['File', 'View', 'Project', 'Help'])
   })
 
   it('lists every View entry of the wireframe, in order, with its shortcut', async () => {
@@ -167,7 +167,7 @@ describe('menu bar', () => {
   })
 
   it('defines every view exactly once in the View menu', () => {
-    const entries = MENUS[0]!.entries.filter((e) => e.command === 'view.show')
+    const entries = MENUS.find((m) => m.id === 'view')!.entries.filter((e) => e.command === 'view.show')
     expect(entries.map((e) => (e.payload as { view: ViewId }).view)).toEqual(VIEWS.map((v) => v.id))
   })
 })

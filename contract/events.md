@@ -2,7 +2,7 @@
 
 Contract version **2.0** (same as `meta.schema_version` in the snapshot). The payload types are in [`snapshot.schema.json`](snapshot.schema.json) (`Snapshot`, `RecalculatingEvent`, `ReadyEvent`, `BranchEvent`, `ErrorEvent`) and [`edit.schema.json`](edit.schema.json) (`EditRequest`, `EditAnswer`), generated into Python and TypeScript (see [README](README.md)).
 
-The service serves the viewer page, one JSON snapshot and one event stream, and accepts small edits on one route, `POST /api/edit` (D44, D52). Any other method or route that is not listed gets `405`; nothing else writes to the plan folder.
+The service serves the viewer page, one JSON snapshot and one event stream, and accepts small edits on one route, `POST /api/edit` (D44, D52). The File menu adds `GET /api/workspace` and three `POST /api/project/*` routes that open or create a project (see [File menu](#file-menu-the-project-shown)). Any other method or route that is not listed gets `405`; nothing else writes to the plan folder.
 
 ## Endpoints
 
@@ -12,6 +12,10 @@ The service serves the viewer page, one JSON snapshot and one event stream, and 
 | `GET /api/snapshot` | The current snapshot, `application/json`, body = `Snapshot`. |
 | `GET /api/events` | Server-Sent Events stream, `text/event-stream`. |
 | `POST /api/edit` | One edit of `requirements.yaml` or `register.yaml`; body = `EditRequest`, answer = `EditAnswer`. |
+| `GET /api/workspace` | The project open now and the recent ones (File menu). |
+| `POST /api/project/open` | Show another plan folder. |
+| `POST /api/project/new` | Create a plan folder and show it. |
+| `POST /api/project/pick` | Show the system's folder dialog on this computer; answer the folder chosen. |
 
 ### `GET /api/snapshot`
 
@@ -20,6 +24,7 @@ The service serves the viewer page, one JSON snapshot and one event stream, and 
 - While a new build runs, it keeps returning the **previous** snapshot (the viewer keeps showing it, D23). Its `meta.state` is whatever that build found; "recalculating" is signalled by the event stream, not by rewriting the old snapshot.
 - Before the very first build has finished, it returns a placeholder: `meta.state = "recalculating"`, `project = null`, every list empty, `calendar.start = null`. The viewer shows the recalculating state and waits for `ready`.
 - A folder without a plan gives a normal snapshot with `meta.state = "empty"` and `project = null`.
+- No project open (the service was started without a folder, `planner view` outside a plan): `404` with `{"problem": {"code": "NO_PROJECT", …}}`. The viewer shows its start screen.
 
 ### `GET /api/events`
 
@@ -31,6 +36,7 @@ Standard Server-Sent Events, consumed with `EventSource`. Each message has an `e
 | `ready` | `ReadyEvent` `{snapshot_id, state}` | A new snapshot is available at `GET /api/snapshot`. `state` is its `meta.state`. |
 | `branch` | `BranchEvent` `{branch, previous}` | The checked-out branch changed (`null` = not a Git repository or detached HEAD). Always followed by `recalculating` (`reason: branch_changed`). |
 | `error` | `ErrorEvent` `{message, detail}` | The build failed unexpectedly (a bug, not a bad plan entry: bad entries are listed in `problems`). The last snapshot stays valid and on screen. |
+| `project` | `{folder}` (no `id:`) | Another project was opened (`POST /api/project/open` or `/new`, from any page). It is the last message of the stream; the viewer reloads the page. Without a project, the stream sends only pings until this message. |
 
 Example:
 
@@ -76,6 +82,15 @@ The only route that writes. Request: `Content-Type: application/json`, body = on
 
 Edits are never queued by the service across a `503`: the viewer owns the retry, so its later edits wait behind the one being retried.
 
+## File menu: the project shown
+
+The service shows one project at a time, or none. Each `POST` below goes through the same guard as `POST /api/edit` (the viewer's own origin and the session token in the body, `{"token", …}`); a refusal is `400` with `{"problem": {"code", "message"}}`, the message written for the owner.
+
+- **`GET /api/workspace`** → `{folder, recent: [{folder, name}], git, picker, suggested_parent, separator}`. `folder` is the open project (`null` on the start screen); `recent` lists up to ten plan folders opened before, newest first, kept in the user's settings folder (`recent.json`; `PLANNER_CONFIG_DIR` overrides where); `git` and `picker` say whether Git and the system folder dialog are available; `suggested_parent` is where a new project goes by default; `separator` is the path separator of the service's computer.
+- **`POST /api/project/open`** `{token, folder}` → `200 {ok: true, folder}`. Refused: `NOT_A_FOLDER` (no such folder, or not a full path), `NO_PLAN` (no `plan.yaml`). On success the service builds a new snapshot for that folder, every open event stream gets `project` and ends, and the folder goes first in the recent list.
+- **`POST /api/project/new`** `{token, folder, name, id, start, git}` → as `open`, after writing `plan.yaml` (`format`, the project's `id`, `name` and `start`), `AGENTS.md` (instructions for AI assistants) and `CLAUDE.md` (`@AGENTS.md`), and running `git init` when `git` is true. `folder` is the full path of the new folder; it may exist only if empty. An empty `id` is proposed from the name. Refused: `CANNOT_CREATE`, with the reason; nothing is written.
+- **`POST /api/project/pick`** `{token, title, initial}` → `200 {folder}`: the folder chosen in the system's dialog, shown on the service's computer, or `null` (cancelled, or no dialog available). One dialog at a time.
+
 ## What the viewer does
 
 1. On load: open `GET /api/events`, then `GET /api/snapshot`, and render.
@@ -86,4 +101,6 @@ Edits are never queued by the service across a `503`: the viewer owns the retry,
 
 6. In the Requirements register: sends each edit to `POST /api/edit` as above, one at a time.
 
-The viewer never sends anything except these `GET`s and `POST /api/edit`.
+7. File menu: Open project… and New project… use the routes above; on success, and on a `project` event, the page reloads.
+
+The viewer never sends anything except these `GET`s, `POST /api/edit` and the File menu's `POST /api/project/*`.

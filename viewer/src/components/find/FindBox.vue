@@ -82,7 +82,7 @@ onBeforeUnmount(() => off?.())
 </script>
 
 <template>
-  <div class="find" data-testid="find">
+  <div v-if="!snapshot.noProject.value" class="find" data-testid="find">
     <input
       ref="inputRef"
       class="find-input"

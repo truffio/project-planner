@@ -1,15 +1,29 @@
 // The two read-only endpoints of the service (contract/events.md) and a reconnecting event stream.
 import type { BranchEvent, ErrorEvent, ReadyEvent, RecalculatingEvent, Snapshot } from '@/contract/snapshot'
 
+/** Another project was opened (File menu, here or in another tab): the page reloads. */
+export interface ProjectEvent {
+  folder: string | null
+}
+
 export interface ServiceEvents {
   recalculating: RecalculatingEvent
   ready: ReadyEvent
   branch: BranchEvent
   error: ErrorEvent
+  project: ProjectEvent
 }
 export type ServiceEventName = keyof ServiceEvents
 
-export const EVENT_NAMES: readonly ServiceEventName[] = ['recalculating', 'ready', 'branch', 'error']
+export const EVENT_NAMES: readonly ServiceEventName[] = ['recalculating', 'ready', 'branch', 'error', 'project']
+
+/** `GET /api/snapshot` answered 404 NO_PROJECT: the service has no project open (start screen). */
+export class NoProjectError extends Error {
+  constructor() {
+    super('No project is open.')
+    this.name = 'NoProjectError'
+  }
+}
 
 export interface EventStreamHandlers {
   /** An event arrived. */
@@ -67,6 +81,7 @@ export function createHttpApi(options: HttpApiOptions = {}): SnapshotApi {
       if (etag) headers['If-None-Match'] = `"${etag}"`
       const response = await doFetch(snapshotUrl, { headers, cache: 'no-cache' })
       if (response.status === 304) return null
+      if (response.status === 404) throw new NoProjectError()
       if (!response.ok) throw new Error(`The service answered ${response.status} for ${snapshotUrl}`)
       return (await response.json()) as Snapshot
     },

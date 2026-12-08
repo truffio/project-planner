@@ -1,9 +1,10 @@
-"""Starlette application: the viewer page, ``GET /api/snapshot``, ``GET /api/events`` and
-``POST /api/edit``.
+"""Starlette application: the viewer page, ``GET /api/snapshot``, ``GET /api/events``,
+``POST /api/edit``, and the File menu's ``GET /api/workspace`` and ``POST /api/project/*``.
 
-Writes go only through ``POST /api/edit``, from the viewer's own page with its session token
+Writes go only through the ``POST`` routes, from the viewer's own page with its session token
 (:mod:`.guard`); every other method gets ``405`` before routing. The edits are applied one at a
-time by :mod:`.editing`. See ``contract/events.md`` for the exact behaviour.
+time by :mod:`.editing`; the project shown can change (:mod:`.workspace`). See
+``contract/events.md`` for the exact behaviour.
 """
 
 from __future__ import annotations
@@ -12,9 +13,11 @@ import asyncio
 import json
 import logging
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
+from typing import Any
 
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -25,7 +28,30 @@ from starlette.staticfiles import StaticFiles
 from .builder import default_build_snapshot
 from .core import BuildSnapshot, PlanService
 from .editing import EditQueue, PlanEditor, lock_timeout_from_env
-from .guard import EDIT_PATH, WriteGuard, forbidden, inject_token, new_token, token_matches
+from .guard import (
+    EDIT_PATH,
+    PROJECT_NEW_PATH,
+    PROJECT_OPEN_PATH,
+    PROJECT_PICK_PATH,
+    WriteGuard,
+    forbidden,
+    inject_token,
+    new_token,
+    token_matches,
+)
+from .projects import (
+    NewPlan,
+    PlanCreationError,
+    RecentProjects,
+    create_plan,
+    describe,
+    git_available,
+    is_plan_folder,
+    pick_folder,
+    picker_available,
+    project_id_from_name,
+)
+from .workspace import Project, Workspace
 
 __all__ = ["MAX_EDIT_BYTES", "STATIC_DIR", "create_app"]
 
@@ -56,9 +82,21 @@ for (const name of ["recalculating", "ready", "branch", "error"]) {
 """
 
 
-def _invalid(message: str) -> Response:
-    body = {"problem": {"code": "INVALID_REQUEST", "message": message}}
+def _invalid(message: str, code: str = "INVALID_REQUEST") -> Response:
+    body = {"problem": {"code": code, "message": message}}
     return JSONResponse(body, status_code=400, headers={"Cache-Control": "no-store"})
+
+
+def _no_store(body: dict[str, Any], status: int = 200) -> Response:
+    return JSONResponse(body, status_code=status, headers={"Cache-Control": "no-store"})
+
+
+def _suggested_parent(current: Path | None) -> Path:
+    """Where a new project's folder goes by default: beside the open one, else Documents."""
+    if current is not None:
+        return current.parent
+    documents = Path.home() / "Documents"
+    return documents if documents.is_dir() else Path.home()
 
 
 async def _read_body(request: Request, limit: int) -> bytes | None:
@@ -92,7 +130,7 @@ def _accepts_gzip(header: str) -> bool:
 
 
 def create_app(
-    folder: str | os.PathLike[str],
+    folder: str | os.PathLike[str] | None,
     build_snapshot: BuildSnapshot = default_build_snapshot,
     *,
     static_dir: str | os.PathLike[str] | None = None,
@@ -102,36 +140,58 @@ def create_app(
     force_polling: bool | None = None,
     edit_token: str | None = None,
     lock_timeout: float | None = None,
+    recent: RecentProjects | None = None,
+    picker: Callable[[str | None, str], str | None] = pick_folder,
 ) -> Starlette:
-    """Build the viewer app for ``folder``.
+    """Build the viewer app for ``folder`` (``None``: no project yet, the start screen).
 
     ``build_snapshot(folder) -> dict`` computes a snapshot (default: the real builder,
-    :func:`project_planner.snapshot.build_snapshot`). The :class:`PlanService` is
-    ``app.state.service``; it starts with the app's lifespan and stops (watcher, worker,
-    event streams) when the app shuts down.
+    :func:`project_planner.snapshot.build_snapshot`). The workspace is ``app.state.workspace``;
+    the current project's :class:`PlanService` is ``app.state.service`` (its editor
+    ``app.state.editor``, its queue of edits ``app.state.edits``; all ``None`` without a project,
+    and replaced when another project is opened). The service starts with the app's lifespan and
+    stops (watcher, worker, event streams) when the app shuts down.
 
-    ``edit_token`` is the session token of ``POST /api/edit`` (default: a new random one),
+    ``edit_token`` is the session token of the ``POST`` routes (default: a new random one),
     ``app.state.edit_token``; the served page carries it. ``lock_timeout`` is how long a
     locked file is retried before the answer is 503 (default 30 s, or the test hook
-    ``PLANNER_TEST_LOCK_TIMEOUT_S``). The editor is ``app.state.editor`` and the queue of
-    edits ``app.state.edits``.
+    ``PLANNER_TEST_LOCK_TIMEOUT_S``). ``recent`` keeps the recent projects (default: the user's
+    settings folder) and ``picker(initial, title)`` shows the system's folder dialog.
     """
-    service = PlanService(
-        folder,
-        build_snapshot,
-        quiet_ms=quiet_ms,
-        max_group_ms=max_group_ms,
-        force_polling=force_polling,
-    )
     static_path = Path(static_dir) if static_dir is not None else STATIC_DIR
     token = edit_token if edit_token is not None else new_token()
-    editor = PlanEditor(
-        service.folder,
-        lock_timeout=lock_timeout if lock_timeout is not None else lock_timeout_from_env(),
-    )
-    queue = EditQueue(editor)
+    timeout = lock_timeout if lock_timeout is not None else lock_timeout_from_env()
+    recent_projects = recent if recent is not None else RecentProjects()
+
+    def make_project(path: Path) -> Project:
+        service = PlanService(
+            path,
+            build_snapshot,
+            quiet_ms=quiet_ms,
+            max_group_ms=max_group_ms,
+            force_polling=force_polling,
+        )
+        editor = PlanEditor(service.folder, lock_timeout=timeout)
+        return Project(service, editor, EditQueue(editor))
+
+    workspace = Workspace(make_project, Path(folder) if folder is not None else None)
+
+    def publish(project: Project | None) -> None:
+        app.state.service = project.service if project else None
+        app.state.editor = project.editor if project else None
+        app.state.edits = project.queue if project else None
+
+    def remember(project: Project) -> None:
+        if is_plan_folder(project.folder):
+            info = describe(project.folder)
+            recent_projects.add(project.folder, info["name"])
 
     async def snapshot(request: Request) -> Response:
+        project = workspace.project
+        if project is None:
+            body = {"problem": {"code": "NO_PROJECT", "message": "No project is open."}}
+            return _no_store(body, 404)
+        service = project.service
         current = service.current
         etag = f'"{current.snapshot_id}"'
         headers = {"ETag": etag, "Cache-Control": "no-cache", "Vary": "Accept-Encoding"}
@@ -146,13 +206,35 @@ def create_app(
             return Response(current.body_gzip, media_type="application/json", headers=headers)
         return Response(current.body, media_type="application/json", headers=headers)
 
+    def project_event() -> str:
+        project = workspace.project
+        data = {"folder": str(project.folder) if project else None}
+        return f"event: project\ndata: {json.dumps(data)}\n\n"
+
     async def events(request: Request) -> Response:
         loop = asyncio.get_running_loop()
-        sub = service.subscribe_async(loop)
+        generation = workspace.generation
+        project = workspace.project
+
+        async def idle() -> AsyncIterator[str]:
+            # No project: wait until one is opened (from this page or another one).
+            waited = 0.0
+            while workspace.generation == generation:
+                await asyncio.sleep(0.25)
+                waited += 0.25
+                if waited >= ping_interval:
+                    waited = 0.0
+                    yield ": ping\n\n"
+            yield project_event()
 
         async def stream() -> AsyncIterator[str]:
+            yield "retry: 2000\n\n"
+            if project is None:
+                async for chunk in idle():
+                    yield chunk
+                return
+            sub = project.service.subscribe_async(loop)
             try:
-                yield "retry: 2000\n\n"
                 while True:
                     try:
                         event = await asyncio.wait_for(sub.queue.get(), ping_interval)
@@ -160,10 +242,12 @@ def create_app(
                         yield ": ping\n\n"
                         continue
                     if event is None:
+                        if workspace.generation != generation:
+                            yield project_event()  # another project was opened
                         return
                     yield event.to_sse()
             finally:
-                service.unsubscribe(sub)
+                project.service.unsubscribe(sub)
 
         return StreamingResponse(
             stream(),
@@ -171,22 +255,33 @@ def create_app(
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
-    async def edit(request: Request) -> Response:
-        # The guard has checked the method and the origin; the token is in the body.
-        raw = await _read_body(request, MAX_EDIT_BYTES)
+    async def read_post(request: Request, limit: int) -> dict[str, Any] | Response:
+        """The JSON object of a guarded POST, or the answer refusing it."""
+        raw = await _read_body(request, limit)
         if raw is None:
-            return _invalid(f"The request is larger than {MAX_EDIT_BYTES} bytes.")
+            return _invalid(f"The request is larger than {limit} bytes.")
         try:
             body = json.loads(raw)
         except (ValueError, UnicodeDecodeError):
             body = None
         if not token_matches(body, token):
             return forbidden(
-                "This edit does not carry the viewer's current session token "
+                "This request does not carry the viewer's current session token "
                 "(the page is older than the service). Reload the viewer."
             )
+        assert isinstance(body, dict)  # token_matches checked it
+        return body
+
+    async def edit(request: Request) -> Response:
+        # The guard has checked the method and the origin; the token is in the body.
+        body = await read_post(request, MAX_EDIT_BYTES)
+        if isinstance(body, Response):
+            return body
+        project = workspace.project
+        if project is None:
+            return _invalid("No project is open.", "NO_PROJECT")
         try:
-            outcome = await queue.submit(body)
+            outcome = await project.queue.submit(body)
         except Exception:
             log.exception("POST /api/edit failed")
             return PlainTextResponse(
@@ -194,6 +289,95 @@ def create_app(
             )
         headers = {"Cache-Control": "no-store", **outcome.headers}
         return JSONResponse(outcome.answer, status_code=outcome.status, headers=headers)
+
+    async def workspace_info(request: Request) -> Response:
+        project = workspace.project
+        current = project.folder if project else None
+        recent_list = await asyncio.to_thread(recent_projects.list)
+        return _no_store(
+            {
+                "folder": str(current) if current else None,
+                "recent": recent_list,
+                "git": git_available(),
+                "picker": picker_available(),
+                "suggested_parent": str(_suggested_parent(current)),
+                "separator": os.sep,
+            }
+        )
+
+    async def switch_to(path: Path) -> Response:
+        project = await asyncio.to_thread(workspace.open, path)
+        publish(project)
+        await asyncio.to_thread(remember, project)
+        return _no_store({"ok": True, "folder": str(project.folder)})
+
+    def folder_field(body: dict[str, Any], key: str) -> Path | Response:
+        value = body.get(key)
+        if not isinstance(value, str) or not value.strip():
+            return _invalid("Give the folder's full path.", "NOT_A_FOLDER")
+        path = Path(value.strip().strip('"')).expanduser()
+        if not path.is_absolute():
+            return _invalid(
+                "Give the folder's full path, for example C:\\Plans\\House.", "NOT_A_FOLDER"
+            )
+        return path
+
+    async def open_project(request: Request) -> Response:
+        body = await read_post(request, 64 * 1024)
+        if isinstance(body, Response):
+            return body
+        path = folder_field(body, "folder")
+        if isinstance(path, Response):
+            return path
+        if not path.is_dir():
+            return _invalid(f"There is no folder {path}.", "NOT_A_FOLDER")
+        if not is_plan_folder(path):
+            return _invalid(
+                f"{path} holds no plan (no plan.yaml). Choose another folder, "
+                "or create a project there with New project.",
+                "NO_PLAN",
+            )
+        return await switch_to(path.resolve())
+
+    async def new_project(request: Request) -> Response:
+        body = await read_post(request, 64 * 1024)
+        if isinstance(body, Response):
+            return body
+        path = folder_field(body, "folder")
+        if isinstance(path, Response):
+            return path
+        name = body.get("name")
+        project_id = body.get("id")
+        start = body.get("start")
+        if not isinstance(name, str):
+            return _invalid("Give the project a name.", "CANNOT_CREATE")
+        if not isinstance(project_id, str) or not project_id.strip():
+            project_id = project_id_from_name(name)
+        try:
+            start_date = date.fromisoformat(start) if isinstance(start, str) else None
+        except ValueError:
+            start_date = None
+        if start_date is None:
+            return _invalid("Give the start date (YYYY-MM-DD).", "CANNOT_CREATE")
+        plan = NewPlan(path, name, project_id.strip(), start_date, bool(body.get("git", True)))
+        try:
+            created = await asyncio.to_thread(create_plan, plan)
+        except PlanCreationError as exc:
+            return _invalid(str(exc), "CANNOT_CREATE")
+        return await switch_to(created)
+
+    async def pick(request: Request) -> Response:
+        body = await read_post(request, 64 * 1024)
+        if isinstance(body, Response):
+            return body
+        initial = body.get("initial")
+        title = body.get("title")
+        chosen = await asyncio.to_thread(
+            picker,
+            initial if isinstance(initial, str) and initial else None,
+            title if isinstance(title, str) and title else "Choose a folder",
+        )
+        return _no_store({"folder": chosen})
 
     def page(html: bytes) -> Response:
         return Response(
@@ -215,7 +399,11 @@ def create_app(
     routes: list[BaseRoute] = [
         Route("/api/snapshot", snapshot, methods=["GET"]),
         Route("/api/events", events, methods=["GET"]),
+        Route("/api/workspace", workspace_info, methods=["GET"]),
         Route(EDIT_PATH, edit, methods=["POST"]),
+        Route(PROJECT_OPEN_PATH, open_project, methods=["POST"]),
+        Route(PROJECT_NEW_PATH, new_project, methods=["POST"]),
+        Route(PROJECT_PICK_PATH, pick, methods=["POST"]),
     ]
     if (static_path / "index.html").is_file():
         routes.append(Route("/", viewer_page, methods=["GET"]))
@@ -226,17 +414,19 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
-        service.start()
+        workspace.start()
+        if workspace.project is not None:
+            await asyncio.to_thread(remember, workspace.project)
         try:
             yield
         finally:
-            service.close_streams()
-            await asyncio.to_thread(service.stop)
+            workspace.close_streams()
+            await asyncio.to_thread(workspace.stop)
 
     app = Starlette(routes=routes, lifespan=lifespan)
     app.add_middleware(WriteGuard)
-    app.state.service = service
+    app.state.workspace = workspace
     app.state.edit_token = token
-    app.state.editor = editor
-    app.state.edits = queue
+    app.state.recent = recent_projects
+    publish(workspace.project)
     return app

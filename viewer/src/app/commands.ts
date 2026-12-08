@@ -30,6 +30,12 @@ export interface CommandMap {
   'find.focus': void
   /** Open the plan-format guide (T12). */
   'help.formatGuide': void
+  /** File > Open project…: the dialog to open another plan folder. */
+  'project.openDialog': void
+  /** File > New project…: the dialog to create a plan folder from scratch. */
+  'project.newDialog': void
+  /** The "Work with AI" page: how to change the plan with an AI assistant. */
+  'ai.guide': void
   /**
    * Open the details panel (T12) of a WBS row or a sprint backlog item (double-click in a view);
    * `id` is the row or item id.

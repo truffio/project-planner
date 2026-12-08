@@ -177,7 +177,9 @@ class LiveServer:
 
     @property
     def service(self) -> PlanService:
-        return self.server.service
+        project = self.server.workspace.project
+        assert project is not None, "no project is open"
+        return project.service
 
     def stop(self, timeout: float = 15.0) -> None:
         self.server.should_exit = True

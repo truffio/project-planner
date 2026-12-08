@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// "Work with AI" (the evergreen button in the menu bar, Help > Work with AI…): a short, static page on
+// "Work with AI" (the evergreen button in the menu bar, Help > Work with AI…): a short, static dialog on
 // changing the plan by talking to an AI assistant. A first version; the owner will refine it.
+// It closes with the ✕, the Close window button, a click outside it, or Escape (#235).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import { useEscape } from '@/dialogs/shared/escape'
@@ -52,97 +53,134 @@ function openProject(): void {
 </script>
 
 <template>
-  <section v-if="open" ref="page" class="page" role="dialog" aria-modal="true" aria-labelledby="ai-guide-title" tabindex="-1" data-testid="ai-guide">
-    <div class="inner">
+  <div v-if="open" class="backdrop" data-testid="ai-guide-backdrop" @mousedown.self="close">
+    <section ref="page" class="dialog" role="dialog" aria-modal="true" aria-labelledby="ai-guide-title" tabindex="-1" data-testid="ai-guide">
       <header class="top">
         <h1 id="ai-guide-title">Work on your plan with an AI assistant</h1>
         <button type="button" class="x" aria-label="Close" data-testid="ai-guide-close" @click="close">✕</button>
       </header>
-      <p class="lead">
-        Your plan is a folder of text files. An AI assistant on your computer reads and changes them for you; this viewer shows every
-        change as soon as a file is saved.
-      </p>
+      <div class="body">
+        <p class="lead">
+          Your plan is a folder of text files. An AI assistant on your computer reads and changes them for you; this viewer shows every
+          change as soon as a file is saved.
+        </p>
 
-      <ol class="steps">
-        <li>
-          <h2>Open a terminal in the project folder</h2>
-          <template v-if="folder">
+        <ol class="steps">
+          <li>
+            <h2>Open a terminal in the project folder</h2>
+            <template v-if="folder">
+              <div class="code-row">
+                <code class="code" data-testid="ai-guide-folder">{{ folder }}</code>
+                <button type="button" class="copy" @click="copy('folder', folder)">{{ copied === 'folder' ? 'Copied' : 'Copy' }}</button>
+              </div>
+            </template>
+            <p v-else class="muted">
+              Open or create a project first:
+              <button type="button" class="link" @click="openProject">File › Open project…</button>
+            </p>
+          </li>
+          <li>
+            <h2>Start your assistant there</h2>
+            <p class="muted">For example Claude Code:</p>
             <div class="code-row">
-              <code class="code" data-testid="ai-guide-folder">{{ folder }}</code>
-              <button type="button" class="copy" @click="copy('folder', folder)">{{ copied === 'folder' ? 'Copied' : 'Copy' }}</button>
+              <code class="code pre" data-testid="ai-guide-command">{{ command }}</code>
+              <button type="button" class="copy" @click="copy('command', command)">{{ copied === 'command' ? 'Copied' : 'Copy' }}</button>
             </div>
-          </template>
-          <p v-else class="muted">
-            Open or create a project first:
-            <button type="button" class="link" @click="openProject">File › Open project…</button>
-          </p>
-        </li>
-        <li>
-          <h2>Start your assistant there</h2>
-          <p class="muted">For example Claude Code:</p>
-          <div class="code-row">
-            <code class="code pre" data-testid="ai-guide-command">{{ command }}</code>
-            <button type="button" class="copy" @click="copy('command', command)">{{ copied === 'command' ? 'Copied' : 'Copy' }}</button>
-          </div>
-          <p class="muted small">
-            It follows <code>AGENTS.md</code> in the folder (New project writes it) and the
-            <a :href="FORMAT_GUIDE_URL" target="_blank" rel="noopener noreferrer">plan format guide</a>.
-          </p>
-        </li>
-        <li>
-          <h2>Say what you want, in plain words</h2>
-          <ul class="examples">
-            <li v-for="e in EXAMPLES" :key="e">“{{ e }}”</li>
-          </ul>
-        </li>
-        <li>
-          <h2>Check the result here</h2>
-          <p class="muted">
-            Values the assistant estimates are marked <strong class="proposed">proposed</strong> until you confirm them. Gaps and problems
-            show in amber.
-          </p>
-        </li>
-        <li>
-          <h2>Keep what you accept</h2>
-          <p class="muted"><code>git diff</code> shows exactly what changed; commit what you accept, or ask the assistant to undo the rest.</p>
-        </li>
-      </ol>
-    </div>
-  </section>
+            <p class="muted small">
+              It follows <code>AGENTS.md</code> in the folder (New project writes it) and the
+              <a :href="FORMAT_GUIDE_URL" target="_blank" rel="noopener noreferrer">plan format guide</a>.
+            </p>
+          </li>
+          <li>
+            <h2>Say what you want, in plain words</h2>
+            <ul class="examples">
+              <li v-for="e in EXAMPLES" :key="e">“{{ e }}”</li>
+            </ul>
+          </li>
+          <li>
+            <h2>Check the result here</h2>
+            <p class="muted">
+              Values the assistant estimates are marked <strong class="proposed">proposed</strong> until you confirm them. Gaps and problems
+              show in amber.
+            </p>
+          </li>
+          <li>
+            <h2>Keep what you accept</h2>
+            <p class="muted"><code>git diff</code> shows exactly what changed; commit what you accept, or ask the assistant to undo the rest.</p>
+          </li>
+        </ol>
+      </div>
+      <footer class="foot">
+        <button type="button" class="close" data-testid="ai-guide-close-window" @click="close">Close window</button>
+      </footer>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.page {
+.backdrop {
   position: fixed;
-  z-index: 150;
-  top: calc(var(--pp-header-height) + var(--pp-menubar-height));
-  bottom: var(--pp-statusbar-height);
-  left: 0;
-  right: 0;
-  overflow: auto;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pp-scrim);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: 640px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 48px);
   background: var(--pp-bg);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-dialog);
 }
-.page:focus {
+.dialog:focus {
   outline: none;
-}
-.inner {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 36px 32px 48px;
 }
 .top {
   display: flex;
   align-items: flex-start;
   gap: 16px;
+  padding: 20px 16px 0 24px;
+}
+.body {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 24px 4px;
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--pp-hairline);
+}
+.close {
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid var(--pp-accent);
+  border-radius: var(--pp-radius-md);
+  background: var(--pp-accent);
+  color: var(--pp-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.close:hover {
+  border-color: var(--pp-accent-hover);
+  background: var(--pp-accent-hover);
 }
 h1 {
   flex: 1;
   margin: 0;
   font-family: var(--pp-font-display);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 32px;
+  line-height: 28px;
 }
 .x {
   flex: none;
@@ -160,7 +198,7 @@ h1 {
   color: var(--pp-text);
 }
 .lead {
-  margin: 10px 0 28px;
+  margin: 8px 0 22px;
   font-size: 15px;
   line-height: 22px;
   color: var(--pp-muted);

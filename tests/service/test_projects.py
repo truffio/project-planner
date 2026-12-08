@@ -307,3 +307,26 @@ def test_open_pages_are_told_to_reload_when_another_project_opens(
         idle_sse.close()
         live.stop()
         idle.stop()
+
+
+def test_no_home_folder_leaves_the_recent_list_empty_and_still_serves(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A bare environment (the packaged wheel's test starts `planner view` like this): no home
+    # folder, no settings folder. The service must still start and answer; nothing is remembered.
+    def no_home() -> Path:
+        raise RuntimeError("Could not determine home directory.")
+
+    for var in ("PLANNER_CONFIG_DIR", "APPDATA", "XDG_CONFIG_HOME"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(Path, "home", staticmethod(no_home))
+    recent = RecentProjects()
+    assert recent.path is None
+    recent.add(tmp_path, "X")
+    assert recent.list() == []
+    monkeypatch.chdir(tmp_path)
+    app = create_app(None, ContentBuilder(), picker=lambda initial, title: None)
+    with TestClient(app) as client:
+        info = client.get("/api/workspace").json()
+    assert info["recent"] == []
+    assert info["suggested_parent"] == str(tmp_path)

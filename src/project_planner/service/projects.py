@@ -165,7 +165,7 @@ def create_plan(plan: NewPlan) -> Path:
             "The project ID must start with a capital letter and use only capital letters, "
             "digits and hyphens (at most 20), for example RENO or HOUSE-RENO."
         )
-    folder = plan.folder.expanduser()
+    folder = expand_user(plan.folder)
     if not folder.is_absolute():
         raise PlanCreationError("Give the full path of the new project's folder.")
     if folder.exists():
@@ -192,26 +192,50 @@ def create_plan(plan: NewPlan) -> Path:
     return folder.resolve()
 
 
-def _default_config_dir() -> Path:
+def home_folder() -> Path | None:
+    """The user's home folder, or None when the environment does not say (a service started
+    with a bare environment must still run)."""
+    try:
+        return Path.home()
+    except RuntimeError:
+        return None
+
+
+def expand_user(path: Path) -> Path:
+    """``path`` with a leading ``~`` expanded; unchanged when there is no home folder."""
+    try:
+        return path.expanduser()
+    except RuntimeError:
+        return path
+
+
+def _default_config_dir() -> Path | None:
     override = os.environ.get(CONFIG_DIR_ENV, "").strip()
     if override:
         return Path(override)
     if os.name == "nt" and os.environ.get("APPDATA"):
         return Path(os.environ["APPDATA"]) / "project-planner"
     base = os.environ.get("XDG_CONFIG_HOME", "").strip()
-    return (Path(base) if base else Path.home() / ".config") / "project-planner"
+    if base:
+        return Path(base) / "project-planner"
+    home = home_folder()
+    return home / ".config" / "project-planner" if home else None
 
 
 class RecentProjects:
-    """The folders opened last, newest first, in ``recent.json`` of the settings folder."""
+    """The folders opened last, newest first, in ``recent.json`` of the settings folder.
+    Without a settings folder (no home folder) the list stays empty."""
 
     LIMIT = 10
 
     def __init__(self, config_dir: Path | None = None) -> None:
-        self.path = (config_dir or _default_config_dir()) / "recent.json"
+        base = config_dir or _default_config_dir()
+        self.path = base / "recent.json" if base else None
         self._lock = threading.Lock()
 
     def _read(self) -> list[dict[str, str]]:
+        if self.path is None:
+            return []
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -232,6 +256,8 @@ class RecentProjects:
 
     def add(self, folder: Path, name: str | None) -> None:
         """Put ``folder`` first. A settings folder that cannot be written is ignored."""
+        if self.path is None:
+            return
         key = str(folder)
         with self._lock:
             items = [

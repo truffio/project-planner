@@ -4,9 +4,9 @@ name: tests
 
 on:
   pull_request:
-    branches: [main, "feat/**"]
+    branches: [main, dev, "feat/**"]
   push:
-    branches: [main, "feat/**"]
+    branches: [main, dev, "feat/**"]
   workflow_dispatch:
 
 concurrency:

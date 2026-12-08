@@ -36,6 +36,8 @@ export interface Contribution {
   states?: {
     /** Folder without a plan ("No plan found in this folder"). */
     empty?: Component
+    /** No project open: the start screen (open or create one). */
+    start?: Component
   }
 }
 
@@ -48,6 +50,7 @@ export interface Registry {
   overlays: readonly Component[]
   menubar: readonly Component[]
   emptyState: Component | null
+  startState: Component | null
 }
 
 export function createRegistry(contributions: readonly Contribution[]): Registry {
@@ -55,6 +58,7 @@ export function createRegistry(contributions: readonly Contribution[]): Registry
   const overlays: Component[] = []
   const menubar: Component[] = []
   let emptyState: Component | null = null
+  let startState: Component | null = null
   for (const c of contributions) {
     for (const [id, component] of Object.entries(c.views ?? {})) {
       if (component) views.set(id as ViewId, component) // a later contribution wins
@@ -62,8 +66,9 @@ export function createRegistry(contributions: readonly Contribution[]): Registry
     overlays.push(...(c.overlays ?? []))
     menubar.push(...(c.menubar ?? []))
     if (c.states?.empty) emptyState = c.states.empty
+    if (c.states?.start) startState = c.states.start
   }
-  return { view: (id) => views.get(id) ?? null, overlays, menubar, emptyState }
+  return { view: (id) => views.get(id) ?? null, overlays, menubar, emptyState, startState }
 }
 
 type Module = { default?: Contribution | Contribution[] }

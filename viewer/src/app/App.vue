@@ -18,9 +18,10 @@ const ctx = useAppContext()
 const { snapshot, view } = ctx
 const reg = computed(() => props.registry ?? defaultRegistry)
 
-type Body = { kind: 'connecting' | 'unreachable' | 'building' | 'empty' | 'view' }
+type Body = { kind: 'start' | 'connecting' | 'unreachable' | 'building' | 'empty' | 'view' }
 
 const body = computed<Body>(() => {
+  if (snapshot.noProject.value) return { kind: 'start' }
   const snap = snapshot.snapshot.value
   if (!snap) return { kind: snapshot.loadError.value ? 'unreachable' : 'connecting' }
   if (snap.meta.state === 'empty') return { kind: 'empty' }
@@ -46,7 +47,9 @@ onBeforeUnmount(() => uninstall?.())
       </template>
     </MenuBar>
     <main class="body" data-testid="app-body" :data-view="view.current.value" :data-body="body.kind">
-      <BodyState v-if="body.kind === 'connecting'" state="connecting" title="Connecting…" text="Waiting for the service." />
+      <component :is="reg.startState" v-if="body.kind === 'start' && reg.startState" />
+      <BodyState v-else-if="body.kind === 'start'" state="empty" title="No project open" text="Open or create a project from the File menu." />
+      <BodyState v-else-if="body.kind === 'connecting'" state="connecting" title="Connecting…" text="Waiting for the service." />
       <BodyState
         v-else-if="body.kind === 'unreachable'"
         state="unreachable"

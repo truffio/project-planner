@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New
+- **File menu: open or create a project from the viewer.** `planner view` no longer needs a folder: started outside a plan, it shows a start screen with your recent projects. **File › Open project…** (Ctrl+O) opens any plan folder, typed or chosen with **Browse…** in the system's folder dialog. **File › New project…** creates a plan from scratch: a name, an ID (proposed from the name), a start date and a folder. It writes `plan.yaml`, an `AGENTS.md` with the instructions an AI assistant follows in that folder, and, if you tick it, a Git repository. Every open viewer tab follows to the project you open.
+- **Work with AI.** An evergreen **Work with AI** button in the menu bar (and **Help › Work with AI…**) opens a short page on changing the plan by talking to an AI assistant: where to start it, what to ask, and how to review its changes. This is a first version.
+
 ### Changed
 - **A new look for the viewer** (#229), from the agreed design: a white page with light grey bars, evergreen for the plan (task bars, the selected row, main buttons) and amber only for what needs attention (gaps, overloads, over capacity, items not shown). Delete buttons are a muted red. The status label is green when the plan is up to date and amber when something needs a look. Titles use Inter Tight, the interface Inter, and IDs, WBS numbers and file paths JetBrains Mono. The fonts come with the viewer, so it looks the same offline.
 

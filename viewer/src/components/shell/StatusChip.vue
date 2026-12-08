@@ -24,8 +24,9 @@ function open(): void {
 </script>
 
 <template>
+  <template v-if="snapshot.noProject.value" />
   <button
-    v-if="model.clickable"
+    v-else-if="model.clickable"
     ref="el"
     type="button"
     class="chip status-chip"

@@ -1,0 +1,179 @@
+/* The File-menu dialogs (Open project, New project). */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pp-scrim);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 520px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 20px 22px;
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-dialog);
+}
+h2 {
+  margin: 0 0 2px;
+  font-family: var(--pp-font-display);
+  font-size: var(--pp-text-title);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+h3 {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-muted);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.label {
+  font-size: var(--pp-text-label);
+  font-weight: 600;
+  color: var(--pp-muted);
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.row .input {
+  flex: 1;
+}
+.input {
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-md);
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  font: inherit;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--pp-accent);
+  box-shadow: 0 0 0 3px var(--pp-accent-tint);
+}
+.mono {
+  font-family: var(--pp-font-mono);
+  font-size: var(--pp-text-label);
+}
+.hint,
+.note {
+  margin: 0;
+  font-size: var(--pp-text-label);
+  color: var(--pp-muted);
+  overflow-wrap: anywhere;
+}
+code {
+  font-family: var(--pp-font-mono);
+  font-size: 0.95em;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--pp-text-body);
+  accent-color: var(--pp-accent);
+}
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recent-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--pp-radius-sm);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.recent-item:hover:not(:disabled) {
+  background: var(--pp-hover);
+}
+.recent-item .name {
+  font-weight: 600;
+}
+.recent-item .path {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--pp-font-mono);
+  font-size: 11px;
+  color: var(--pp-muted);
+}
+.error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--pp-radius-md);
+  background: var(--pp-warn-tint);
+  color: var(--pp-warn);
+  font-size: var(--pp-text-body);
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.spacer {
+  flex: 1;
+}
+button.secondary,
+.buttons button {
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-md);
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  cursor: pointer;
+}
+button.secondary:hover:not(:disabled),
+.buttons button:hover:not(:disabled) {
+  background: var(--pp-hover);
+}
+.buttons button.primary {
+  border-color: var(--pp-accent);
+  background: var(--pp-accent);
+  color: var(--pp-on-accent);
+  font-weight: 600;
+}
+.buttons button.primary:hover:not(:disabled) {
+  border-color: var(--pp-accent-hover);
+  background: var(--pp-accent-hover);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

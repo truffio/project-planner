@@ -594,66 +594,241 @@ def team_loading():
     s.save("team-loading-pc.svg")
 
 
-def requirements_view():
-    s = Svg(W, H, "S8 — Requirements tree (PC) — M3")
-    header(s, cn=False); menubar(s, cn=False)
-    # tree
-    tw = 760
-    s.rect(0, TOP, tw, H - 28 - TOP, fill="#fff")
-    s.rect(0, TOP, tw, 30, fill=FILL2)
-    s.text(12, TOP + 20, "Needs → requirements → WBS tasks", size=12, weight=700, fill=MID)
-    s.text(tw - 12, TOP + 20, "☐ Only items without coverage", size=12, fill=MID, anchor="end")
-    tree = [
-        (0, "need", "N-001", "Patrons need modern, accessible reading spaces", ""),
-        (1, "L0", "L0-LIB-001", "The library shall reopen with modern reading spaces", ""),
-        (2, "L1", "L1-LIB-010", "The reading room shall seat 80 patrons", ""),
-        (3, "task", "1.2.3", "Carpentry and shelving", "task"),
-        (2, "L1", "L1-LIB-011", "The entrance shall be step-free", "⚠ no task"),
-        (0, "need", "N-002", "Patrons need power and safe wiring", ""),
-        (1, "L0", "L0-ELC-001", "The building shall meet current electrical code", ""),
-        (2, "L1", "L1-ELC-020", "Reading room wiring shall meet current code", ""),
-        (3, "task", "1.2.2", "Electrical rewiring", "task"),
-        (2, "L1", "L1-ELC-021", "Every study desk shall have a power outlet", "proposed"),
-        (3, "task", "1.2.2", "Electrical rewiring", "task"),
-        (0, "need", "N-003", "Patrons need to find books on site", ""),
-        (1, "L1", "L1-CAT-030", "Patrons shall search the catalogue on site", ""),
-        (2, "task", "1.3.2", "Catalogue system setup", "task"),
-        (0, "", "—", "Tasks serving no requirement: 1.1.4 Permit approval wait · 1.2.1 Strip-out", "info"),
-    ]
-    sel = 7
-    for i, (lvl, kind, rid, txt, note) in enumerate(tree):
-        y = TOP + 30 + i * 30
-        if i == sel:
-            s.rect(0, y, tw, 30, fill=SEL, stroke="none")
-        s.line(0, y + 30, tw, y + 30, stroke="#eee")
-        x = 16 + lvl * 22
-        if kind == "task":
-            s.rect(x, y + 8, 30, 15, fill="#fff", rx=3); s.text(x + 15, y + 20, "WBS", size=9, weight=700, anchor="middle")
-            s.text(x + 38, y + 20, f"{rid}  {txt}", size=13, fill=MID)
-        elif kind == "":
-            s.text(x, y + 20, txt, size=12, fill=MID, italic=True)
+# ---------------------------------------------------------------- requirements register (D44–D50)
+# (indent, kind, id, text, origin, category, collapsed_count)  kind: title | note | req
+REG_ROWS = [
+    (0, "title", "", "Commercial", "RFT", "", None),
+    (1, "req", "COM-001", "The contractor shall hold liability insurance of at least $5M.", "RFT", "Commercial", None),
+    (1, "req", "COM-002", "Payment shall follow the milestone schedule in Annex C.", "RFT", "Commercial", None),
+    (1, "note", "", "Clarify the retention percentage with the city before bidding.", "", "", None),
+    (0, "title", "", "Project", "RFT", "", None),
+    (1, "title", "", "Schedule", "", "", None),
+    (2, "req", "PRJ-004", "Phase A shall be complete within six weeks of contract award.", "RFT", "Project", None),
+    (2, "req", "PRJ-005", "The library shall reopen to the public by 1 September.", "RFT", "Project", None),
+    (1, "req", "PRJ-010", "Weekly progress reports shall go to the city architect.", "RFT", "Project", None),
+    (0, "title", "", "Technical", "", "", None),
+    (1, "title", "", "Reading room", "", "", 6),
+    (1, "req", "TEC-012", "The entrance shall be step-free.", "Design", "Technical", None),
+    (1, "req", "TEC-013", "Every study desk shall have a power outlet.", "Design", "Technical", None),
+    (0, "req", "TEC-031", "Emergency lighting shall cover all reading areas.", "", "", None),
+    (0, "req", "TEC-032", "Shelving shall carry 150 kg per metre run.", "", "", None),
+]
+REG_COLS = [("ID", 34), ("Text", 128), ("Origin", 656), ("Category", 756)]
+REG_TW = 900  # register width; the details panel takes the rest
+
+
+def reg_toolbar(s, y, sel_count=1, cn=True):
+    s.rect(0, y, REG_TW, 40, fill="#fff", stroke=LINE)
+    x = 10
+    x += s.button(x, y + 6, "+ Element") + 4
+    w = s.button(x, y + 6, "Requirement  ▾", w=130)
+    x += w + 6
+    x += 10
+    s.line(x, y + 8, x, y + 32); x += 12
+    for lab in ["⇤ Outdent", "⇥ Indent", "↑", "↓"]:
+        x += s.button(x, y + 6, lab) + 6
+    x += 10
+    s.line(x, y + 8, x, y + 32); x += 12
+    s.button(x, y + 6, "Delete")
+    s.text(REG_TW - 12, y + 25, f"{sel_count} selected" if sel_count else "", size=12, fill=MID, anchor="end")
+    if cn:
+        s.callout(1, 8, y + 4)
+
+
+def reg_table(s, x0, y0, rows, selected=(), rh=30, cn=True, height=None, newfrom=None, editing=None):
+    height = height or (H - 28 - y0)
+    s.rect(x0, y0, REG_TW, height, fill="#fff")
+    s.rect(x0, y0, REG_TW, 30, fill=FILL2)
+    for name, cx in REG_COLS:
+        s.text(x0 + cx, y0 + 20, name, size=12, weight=700, fill=MID)
+    s.text(x0 + 862, y0 + 20, "+", size=16, weight=700, fill=MID)
+    for cx in (650, 750, 850):
+        s.line(x0 + cx, y0, x0 + cx, y0 + height, stroke="#eee")
+    for i, (ind, kind, rid, txt, origin, cat, coll) in enumerate(rows):
+        y = y0 + 30 + i * rh
+        if i in selected:
+            s.rect(x0, y, REG_TW, rh, fill=SEL, stroke="none")
+        if newfrom is not None and i == newfrom:
+            s.line(x0, y, x0 + REG_TW, y, stroke=MID, dash="4 3")
+        s.line(x0, y + rh, x0 + REG_TW, y + rh, stroke="#eee")
+        s.text(x0 + 10, y + 21, "⋮⋮", size=14, weight=700, fill="#999")
+        tx = x0 + 128 + ind * 24
+        if kind == "title":
+            s.text(tx - 16, y + 20, "▸" if coll else "▾", size=12, fill=MID)
+            s.text(tx, y + 20, txt + (f"  ({coll})" if coll else ""), size=14, weight=700)
+        elif kind == "note":
+            s.text(tx, y + 20, "✎ " + txt, size=13, fill=MID, italic=True)
         else:
-            s.text(x, y + 20, ("▾ " if kind in ("need", "L0") or (kind == "L1" and i + 1 < len(tree) and tree[i + 1][0] > lvl) else "  ") + rid, size=12, weight=700)
-            s.text(x + 118, y + 20, txt, size=13)
-        if note and kind not in ("task", ""):
-            s.text(tw - 12, y + 20, note, size=12, weight=700 if "⚠" in note else 400, fill=INK if "⚠" in note else MID, anchor="end")
-    s.callout(1, 8, TOP + 34); s.callout(2, 16 + 3 * 22, TOP + 30 + 3 * 30 + 4); s.callout(3, tw - 90, TOP + 30 + 4 * 30 + 4)
-    # detail
-    x = tw + 1
-    s.rect(x, TOP, W - x, H - 28 - TOP, fill="#fff")
-    s.rect(x, TOP, W - x, 44, fill=FILL2)
-    s.text(x + 16, TOP + 28, "L1-ELC-020", size=15, weight=700)
-    rows = [("Type", "Functional"), ("Statement", "Reading room wiring shall meet current code."), ("Parent(s)", "L0-ELC-001"),
-            ("Source", "N-002 · brief.md §3.2"), ("Status", "Draft"), ("Children", "—"), ("Implemented by", "1.2.2 Electrical rewiring (WBS)"),
-            ("File", "requirements/L1.md")]
-    for i, (k, v) in enumerate(rows):
-        yy = TOP + 80 + i * 30
-        s.text(x + 16, yy, k, size=13, fill=MID); s.text(x + 150, yy, v, size=13)
-    s.callout(4, x + 4, TOP + 22)
-    s.note(x + 16, TOP + 360, "Selecting a WBS task here selects it in the WBS and Gantt, and back.")
-    s.note(x + 16, TOP + 380, "Links are written in the records (ReqViewer style); each shown from both ends.")
-    statusbar(s, "3 needs · 7 requirements · 1 without task · 2 tasks without requirement   |   requirements/L0.md, L1.md")
-    s.save("requirements-pc.svg")
+            s.text(x0 + 34, y + 20, rid, size=12, weight=600)
+            s.text(tx, y + 20, txt, size=13)
+        if editing == (i, "origin"):
+            s.rect(x0 + 652, y + 3, 96, rh - 6, fill="#fff", stroke=INK, sw=1.5, rx=3)
+            s.text(x0 + 658, y + 20, "RF|", size=13)
+        else:
+            s.text(x0 + 656, y + 20, origin, size=13)
+        s.text(x0 + 756, y + 20, cat, size=13)
+    if cn:
+        s.callout(2, x0 + 96, y0 + 46)
+        s.callout(3, x0 + 652, y0 + 6); s.callout(4, x0 + 872, y0 + 6)
+        s.callout(5, x0 + 130, y0 + 30 + 3 * rh + 4)
+
+
+def reg_details(s, x=REG_TW, y=TOP, cn=True):
+    s.rect(x, y, W - x, H - 28 - y, fill="#fff", stroke=LINE)
+    s.rect(x, y, W - x, 44, fill=FILL2)
+    s.text(x + 16, y + 28, "PRJ-004", size=15, weight=700)
+    s.text(W - 20, y + 28, "✕", size=14, anchor="end")
+    yy = y + 76
+    fields = [("ID", "PRJ-004", "locked"), ("Level", "L0", ""), ("Requirement type", "Constraint", ""),
+              ("Statement", "Phase A shall be complete within six weeks of contract award.", "area"),
+              ("Source", "RFT-2026-114 §4.2", ""), ("Status", "Approved", ""), ("Rationale", "", "")]
+    for k, v, mode in fields:
+        s.text(x + 16, yy, k, size=12, fill=MID)
+        if mode == "locked":
+            s.text(x + 150, yy, v + "   🔒", size=13, weight=600)
+            yy += 34
+            continue
+        hh = 56 if mode == "area" else 28
+        s.rect(x + 150, yy - 18, W - x - 170, hh, fill="#fff", stroke=LINE, rx=3)
+        if mode == "area":
+            s.text(x + 158, yy, "Phase A shall be complete within six weeks", size=13)
+            s.text(x + 158, yy + 18, "of contract award.", size=13)
+        else:
+            s.text(x + 158, yy, v, size=13)
+        yy += hh + 12
+    s.text(x + 16, yy + 6, "Origin   RFT        Category   Project", size=12, fill=MID)
+    s.button(x + 16, yy + 30, "Delete requirement…")
+    s.text(x + 16, H - 70, "Saved to the requirements file as you type (on leaving a field).", size=12, fill=MID, italic=True)
+    if cn:
+        s.callout(6, W - 48, y + 22)
+
+
+def register_view():
+    s = Svg(W, H, "S8 — Requirements register (PC)")
+    header(s, cn=False); menubar(s, cn=False)
+    reg_toolbar(s, TOP)
+    reg_table(s, 0, TOP + 40, REG_ROWS, selected=(6,))
+    reg_details(s)
+    statusbar(s, "41 requirements · 6 titles · 1 note   |   Saved 14:32   |   Last change: requirements by owner (viewer)")
+    s.callout(7, 820, H - 14)
+    s.save("register-pc.svg")
+
+
+def register_states():
+    HH = 940
+    s = Svg(W, HH, "S8 — Requirements register: editing states (PC)")
+    pw, ph = 460, 420
+    def panel(px, py, title):
+        s.rect(px, py, pw, ph, fill="#fff", stroke=LINE, rx=6)
+        s.text(px + 14, py + 24, title, size=14, weight=700)
+        return px + 14, py + 40
+    # a) multi-select + indent
+    x, y = panel(20, 20, "a · Indent several rows at once")
+    rows = [(0, "title", "Schedule"), (0, "req", "PRJ-004  Phase A within six weeks…"), (0, "req", "PRJ-005  Reopen by 1 September")]
+    s.text(x + 330, y + 10, "Before", size=11, weight=700, fill=MID); s.text(x + 330, y + 120, "After", size=11, weight=700, fill=MID)
+    for i, (ind, k, t) in enumerate(rows):
+        yy = y + 10 + i * 28
+        if i: s.rect(x, yy - 18, 200, 26, fill=SEL, stroke="none")
+        s.text(x + 6, yy, t if k == "req" else t, size=12, weight=700 if k == "title" else 400)
+    s.text(x + 212, y + 40, "⇥ Indent", size=13, weight=700, fill=ACCENT)
+    for i, (ind, k, t) in enumerate(rows):
+        yy = y + 120 + i * 28
+        s.text(x + 6 + (22 if i else 0), yy, t, size=12, weight=700 if k == "title" else 400)
+    s.text(x, y + 230, "Shift/Ctrl-click to select. Tab = indent, Shift+Tab = outdent,", size=12, fill=MID)
+    s.text(x, y + 248, "Alt+↑/↓ = move. Rows can also be dragged by ⋮⋮.", size=12, fill=MID)
+    s.text(x, y + 276, "A row can't go more than one level deeper than the row above.", size=12, fill=MID)
+    s.text(x, y + 294, "Moving a title moves the rows nested under it.", size=12, fill=MID)
+    # b) tag cell editing
+    x, y = panel(490, 20, "b · Type a tag in a cell")
+    s.rect(x, y + 10, 420, 30, fill=FILL2); s.text(x + 8, y + 30, "ID          Text", size=12, weight=700, fill=MID); s.text(x + 300, y + 30, "Origin", size=12, weight=700, fill=MID)
+    s.text(x + 8, y + 64, "TEC-031  Emergency lighting…", size=12)
+    s.rect(x + 296, y + 46, 110, 26, fill="#fff", stroke=INK, sw=1.5, rx=3); s.text(x + 302, y + 64, "De|", size=13)
+    s.rect(x + 296, y + 74, 110, 28, fill="#fff", stroke=LINE, rx=3); s.text(x + 304, y + 93, "Design", size=12)
+    s.text(x, y + 140, "Click a cell and type; Enter saves, Esc cancels.", size=12, fill=MID)
+    s.text(x, y + 158, "Free text, one value per cell. Values already used in the", size=12, fill=MID)
+    s.text(x, y + 176, "column are suggested as you type; any new value is accepted.", size=12, fill=MID)
+    s.text(x, y + 204, "Titles and notes take tags too.", size=12, fill=MID)
+    # c) add column
+    x, y = panel(960, 20, "c · Add a column (+ in the header)")
+    s.rect(x + 20, y + 10, 400, 150, fill="#fff", stroke=INK, rx=6, sw=1.5)
+    s.text(x + 36, y + 38, "New column", size=14, weight=700)
+    s.text(x + 36, y + 70, "Name", size=12, fill=MID); s.rect(x + 100, y + 54, 300, 26, fill="#fff", stroke=LINE, rx=3); s.text(x + 108, y + 72, "Responsible", size=13)
+    s.button(x + 236, y + 110, "Cancel"); s.button(x + 316, y + 110, "Add", active=True)
+    s.text(x, y + 200, "Column header menu (right-click): Rename, Move left,", size=12, fill=MID)
+    s.text(x, y + 218, "Move right, Remove column… (removes its tags, asks first).", size=12, fill=MID)
+    # d) new requirement
+    x, y = panel(20, 460, "d · + Element, with its type")
+    s.button(x, y + 6, "+ Element"); s.button(x + 92, y + 6, "Requirement  ▾", w=130, active=True)
+    s.rect(x + 92, y + 36, 130, 110, fill="#fff", stroke=INK, rx=4)
+    for i, t in enumerate(["✓ Requirement", "   Assumption", "   Title", "   Note"]):
+        s.text(x + 100, y + 56 + i * 26, t, size=12, weight=700 if i == 0 else 400)
+    s.rect(x, y + 156, 430, 30, fill=SEL, stroke="none")
+    s.text(x + 8, y + 176, "TEC-033", size=12, weight=600); s.rect(x + 80, y + 160, 340, 22, fill="#fff", stroke=INK, sw=1.5, rx=3); s.text(x + 86, y + 176, "|", size=13)
+    s.text(x, y + 212, "The type defaults to Requirement and stays as last chosen.", size=12, fill=MID)
+    s.text(x, y + 230, "The new row goes below the selected row, at the same indent,", size=12, fill=MID)
+    s.text(x, y + 248, "with the cursor in its text. A requirement gets a new ID", size=12, fill=MID)
+    s.text(x, y + 266, "that is never reused, formed automatically (not editable yet).", size=12, fill=MID)
+    # e) delete confirmation
+    x, y = panel(490, 460, "e · Delete a requirement")
+    s.rect(x + 10, y + 10, 410, 170, fill="#fff", stroke=INK, rx=6, sw=1.5)
+    s.text(x + 26, y + 40, "Delete PRJ-010?", size=14, weight=700)
+    s.text(x + 26, y + 68, "\"Weekly progress reports shall go to the city", size=12)
+    s.text(x + 26, y + 86, "architect.\" is removed from the requirements file.", size=12)
+    s.text(x + 26, y + 104, "Its ID will not be reused. Undo: revert the file in Git.", size=12, fill=MID)
+    s.button(x + 236, y + 136, "Cancel"); s.button(x + 316, y + 136, "Delete", active=True)
+    s.text(x, y + 220, "Titles and notes are deleted without asking; the rows", size=12, fill=MID)
+    s.text(x, y + 238, "nested under them move up one level and are kept.", size=12, fill=MID)
+    # f) save problems
+    x, y = panel(960, 460, "f · Saving always works; one rare case")
+    s.text(x, y + 26, "Edits are always saved: the plan files are kept writable.", size=12, weight=700)
+    s.text(x, y + 50, "The only case the viewer won't save over:", size=12, fill=MID)
+    y += 0
+    s.rect(x, y + 84, 430, 72, fill=FILL, stroke=INK, rx=4)
+    s.text(x + 10, y + 106, "⚠ TEC-013 was changed by agent/claude while you", size=12, weight=700)
+    s.text(x + 10, y + 124, "were editing its statement. Your text was not saved:", size=12)
+    s.text(x + 10, y + 144, "\"Every study desk shall have two power outlets.\"   Copy", size=12, fill=MID)
+    s.text(x, y + 190, "Other edits of the same file are kept: the viewer only", size=12, fill=MID)
+    s.text(x, y + 208, "changes the lines of the row you edited.", size=12, fill=MID)
+    s.save("register-pc-states.svg")
+
+
+def register_alternatives():
+    s = Svg(W, 620, "S8 — Where a requirement is edited: two alternatives")
+    for k, (px, title, rec) in enumerate([(20, "A · Statement: edit in the row  (chosen)", True), (740, "B · Other fields: edit in the details panel  (chosen)", True)]):
+        s.rect(px, 20, 680, 580, fill="#fff", stroke=INK if rec else LINE, rx=6, sw=2 if rec else 1)
+        s.text(px + 16, 48, title, size=15, weight=700, fill=ACCENT if rec else INK)
+    # A
+    x = 40
+    s.rect(x, 70, 640, 30, fill=FILL2); s.text(x + 8, 90, "ID          Text", size=12, weight=700, fill=MID); s.text(x + 520, 90, "Origin", size=12, weight=700, fill=MID)
+    s.text(x + 8, 124, "PRJ-004", size=12, weight=600)
+    s.rect(x + 80, 106, 430, 66, fill="#fff", stroke=INK, sw=1.5, rx=3)
+    s.text(x + 88, 124, "Phase A shall be complete within six weeks of", size=13); s.text(x + 88, 142, "contract award, including the asbestos survey.|", size=13)
+    s.text(x + 88, 162, "Type ▾ Constraint    Status ▾ Approved    Level ▾ L0", size=11, fill=MID)
+    s.text(x + 520, 124, "RFT", size=13)
+    s.text(x + 8, 196, "PRJ-005", size=12, weight=600); s.text(x + 88, 196, "The library shall reopen to the public by 1 September.", size=13)
+    for i, t in enumerate(["+ Fastest for wording fixes: double-click the text, type, Enter.",
+                           "+ The register stays full width.",
+                           "− The row grows while editing; long statements push rows down.",
+                           "− Other fields (source, rationale…) need a second place anyway."]):
+        s.text(x, 260 + i * 24, t, size=13)
+    # B
+    x = 760
+    s.rect(x, 70, 360, 30, fill=FILL2); s.text(x + 8, 90, "ID          Text", size=12, weight=700, fill=MID)
+    s.rect(x, 104, 360, 28, fill=SEL, stroke="none")
+    s.text(x + 8, 124, "PRJ-004", size=12, weight=600); s.text(x + 80, 124, "Phase A shall be complete…", size=13)
+    s.text(x + 8, 154, "PRJ-005", size=12, weight=600); s.text(x + 80, 154, "The library shall reopen…", size=13)
+    s.rect(x + 370, 70, 290, 200, fill="#fff", stroke=LINE)
+    s.text(x + 382, 94, "PRJ-004", size=14, weight=700)
+    for i, (k, v) in enumerate([("Level", "L0"), ("Type", "Constraint"), ("Statement", "Phase A shall be…"), ("Status", "Approved")]):
+        yy = 124 + i * 34
+        s.text(x + 382, yy, k, size=11, fill=MID); s.rect(x + 450, yy - 16, 196, 24, fill="#fff", stroke=LINE, rx=3); s.text(x + 456, yy, v, size=12)
+    for i, t in enumerate(["+ Every field in one place, one way of editing for all of them.",
+                           "+ The register's rows keep their height; easy to scan.",
+                           "+ Titles, notes and tags are still edited in place (short text).",
+                           "− One extra step for a wording fix: select, then edit on the right."]):
+        s.text(x, 300 + i * 24, t, size=13)
+    s.note(40, 590, "Agreed: the statement (and titles, notes, tags) are edited in place in the row; type, level, source, status and the rest in the details panel.")
+    s.save("register-pc-alternatives.svg")
 
 
 # ---------------------------------------------------------------- sprints (round 5)
@@ -807,7 +982,7 @@ def sprint_board():
     s.save("sprint-board-pc.svg")
 
 
-SCREENS = [main_screen, view_menu, wbs_only, columns_dialog, main_details, not_shown, states, project_info, loading, team_loading, requirements_view, sprint_gantt, sprint_board]
+SCREENS = [main_screen, view_menu, wbs_only, columns_dialog, main_details, not_shown, states, project_info, loading, team_loading, register_view, register_states, register_alternatives, sprint_gantt, sprint_board]
 
 if __name__ == "__main__":
     for f in OUT.glob("*.svg"):

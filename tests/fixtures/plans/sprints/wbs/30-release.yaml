@@ -6,7 +6,6 @@ items:
     duration: 10d
     people: [P-QA]
     after: [DEV]
-    requirements: [L0-BOOK-001]
   - id: T-ACCEPT
     name: Acceptance
     duration: 5d
@@ -14,7 +13,6 @@ items:
     needs:
       - {role: Business user, count: 2, provenance: {kind: proposed, by: staffing-agent}}
     after: [T-INTEGRATION]
-    requirements: [L0-BOOK-002]
   - id: M-GOLIVE
     name: Go-live
     type: milestone

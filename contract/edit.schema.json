@@ -1,0 +1,810 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/truffio/project-planner/contract/edit.schema.json",
+  "title": "EditRequest",
+  "description": "Body of POST /api/edit (D44, D52): one operation on requirements.yaml or register.yaml, chosen by op. The service applies edits one at a time; the viewer sends its next edit after the answer to the previous one. Answers: EditAnswer.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/AddRow"
+    },
+    {
+      "$ref": "#/$defs/SetRowText"
+    },
+    {
+      "$ref": "#/$defs/DeleteRows"
+    },
+    {
+      "$ref": "#/$defs/MoveRows"
+    },
+    {
+      "$ref": "#/$defs/IndentRows"
+    },
+    {
+      "$ref": "#/$defs/AddRequirement"
+    },
+    {
+      "$ref": "#/$defs/SetField"
+    },
+    {
+      "$ref": "#/$defs/DeleteRequirement"
+    },
+    {
+      "$ref": "#/$defs/SetTag"
+    },
+    {
+      "$ref": "#/$defs/AddColumn"
+    },
+    {
+      "$ref": "#/$defs/RenameColumn"
+    },
+    {
+      "$ref": "#/$defs/MoveColumn"
+    },
+    {
+      "$ref": "#/$defs/RemoveColumn"
+    }
+  ],
+  "$defs": {
+    "RowAt": {
+      "description": "A row of register.yaml as the snapshot gave it (register.rows[].index and .fingerprint). The service re-reads register.yaml and takes the row at index; if its fingerprint differs, it takes the one row that has this fingerprint (the row moved); if there is none, or more than one, the answer is 409.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "fingerprint"
+      ],
+      "properties": {
+        "index": {
+          "description": "0-based position in the rows list of register.yaml.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "fingerprint": {
+          "description": "The row's fingerprint from the snapshot.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        }
+      }
+    },
+    "UnarrangedRow": {
+      "description": "A requirement shown at the bottom of the register (arranged false), addressed by its ID. If the requirement has a row in register.yaml by now, that row is used; if it no longer exists, the answer is 409. An edit that needs the row in register.yaml (move, indent, tag, or adding below it) first appends the unarranged requirements, from the first one down to this one, as plain rows at the end of register.yaml, so that the order shown does not change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "RowRef": {
+      "description": "A register row: a row of register.yaml, or a requirement not yet in it.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RowAt"
+        },
+        {
+          "$ref": "#/$defs/UnarrangedRow"
+        }
+      ]
+    },
+    "NewRowKind": {
+      "description": "Kinds of row add_row creates (requirements use add_requirement).",
+      "type": "string",
+      "enum": [
+        "title",
+        "note"
+      ]
+    },
+    "NewRequirementKind": {
+      "description": "Kind of the new record (D53): requirement or assumption.",
+      "type": "string",
+      "enum": [
+        "requirement",
+        "assumption"
+      ]
+    },
+    "IndentDelta": {
+      "description": "+1 indents (Tab), -1 outdents (Shift+Tab).",
+      "type": "integer",
+      "enum": [
+        1,
+        -1
+      ]
+    },
+    "EditOp": {
+      "description": "Names of the operations.",
+      "type": "string",
+      "enum": [
+        "add_row",
+        "set_row_text",
+        "delete_rows",
+        "move_rows",
+        "indent_rows",
+        "add_requirement",
+        "set_field",
+        "delete_requirement",
+        "set_tag",
+        "add_column",
+        "rename_column",
+        "move_column",
+        "remove_column"
+      ]
+    },
+    "AddRow": {
+      "description": "Adds a title or a note below after. One new line in register.yaml.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "kind",
+        "after",
+        "indent",
+        "text"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "add_row"
+        },
+        "kind": {
+          "$ref": "#/$defs/NewRowKind"
+        },
+        "after": {
+          "description": "The row it goes directly below, as the viewer shows it; null for the top of the register. To add at the end, name the last row.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RowRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "indent": {
+          "description": "At most the indent of after plus one (0 at the top), else 400 INDENT_NOT_ALLOWED.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "description": "The title or note text. The viewer sends nothing until text has been typed (Esc on an empty new row writes nothing).",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "SetRowText": {
+      "description": "Changes the text of a title or a note (a requirement's statement is changed with set_field; a requirement row answers 400 NOT_ALLOWED).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "row",
+        "text"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "set_row_text"
+        },
+        "row": {
+          "$ref": "#/$defs/RowAt"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "DeleteRows": {
+      "description": "Deletes titles and notes at once. The rows nested under a deleted row move up one level. Requirements are deleted with delete_requirement; a requirement row here answers 400 NOT_ALLOWED and nothing is deleted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "rows"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "delete_rows"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RowAt"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "MoveRows": {
+      "description": "Moves the rows, in the order shown, to directly below after. The request names every row that moves: the viewer adds the rows nested under a moved title. Indents are kept, then every row from the first moved row on is reduced where needed so that none is more than one level deeper than the row above it. register.yaml only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "rows",
+        "after"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "move_rows"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RowRef"
+          },
+          "minItems": 1
+        },
+        "after": {
+          "description": "The row they go directly below; null for the top. Naming one of the moved rows answers 400 NOT_ALLOWED.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RowRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "IndentRows": {
+      "description": "Indents or outdents the rows by one level, together. The request names every row that changes: the viewer adds nested rows. If any row would go below 0 or end up more than one level deeper than the row above it, nothing is written and the answer is 400 INDENT_NOT_ALLOWED. register.yaml only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "rows",
+        "delta"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "indent_rows"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RowRef"
+          },
+          "minItems": 1
+        },
+        "delta": {
+          "$ref": "#/$defs/IndentDelta"
+        }
+      }
+    },
+    "AddRequirement": {
+      "description": "Writes a new requirement or assumption: a record in requirements.yaml and its row in register.yaml below after. Its ID is formed by the new-ID rule (the prefix of the nearest record of the same kind above, REQ- or ASM- when none; the next number never used with it, retired IDs included) and returned as created_id.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "kind",
+        "after",
+        "indent",
+        "statement"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "add_requirement"
+        },
+        "kind": {
+          "$ref": "#/$defs/NewRequirementKind"
+        },
+        "after": {
+          "description": "The row it goes directly below, as the viewer shows it; null for the top of the register. To add at the end, name the last row.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RowRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "indent": {
+          "description": "At most the indent of after plus one (0 at the top).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "SetField": {
+      "description": "Sets one field of a requirement record; only that record's lines in requirements.yaml change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "id",
+        "fingerprint",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "set_field"
+        },
+        "id": {
+          "description": "The requirement's ID.",
+          "type": "string",
+          "minLength": 1
+        },
+        "fingerprint": {
+          "description": "The record's fingerprint from the snapshot.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "field": {
+          "description": "A key of the record as written: statement, level, requirement_type, kind, or a key of fields (status, rationale, any other); a new key adds it. provenance.<key> (ref, quote, by, on, note, kind) sets one key of its provenance record. id is refused (400 FIELD_LOCKED).",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "description": "The new value as text (written as a YAML string, quoted where needed); null removes the key. statement and kind cannot be removed, and kind must be requirement or assumption (400 INVALID_VALUE).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "DeleteRequirement": {
+      "description": "Deletes a requirement or assumption: its record in requirements.yaml and its row in register.yaml; the ID is added to retired_ids and never given out again. Rows nested under its row move up one level. An ID that no longer exists answers 200 (already done).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "id",
+        "fingerprint"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "delete_requirement"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fingerprint": {
+          "description": "The record's fingerprint from the snapshot.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        }
+      }
+    },
+    "SetTag": {
+      "description": "Sets or clears one tag of a row of any kind. register.yaml only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "row",
+        "column",
+        "value"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "set_tag"
+        },
+        "row": {
+          "$ref": "#/$defs/RowRef"
+        },
+        "column": {
+          "description": "Column id.",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "description": "Free text; null clears the cell.",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "AddColumn": {
+      "description": "Adds a tag column. Its id is formed from the name, unique among the columns, and returned as created_id. A name already used answers 400 COLUMN_NAME_TAKEN.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "name"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "add_column"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "description": "0-based position among the columns; absent: last.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "RenameColumn": {
+      "description": "Renames a column; its id and the tags stay. One line of register.yaml.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "id",
+        "name"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "rename_column"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "MoveColumn": {
+      "description": "Moves a column to a new position.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "id",
+        "to"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "move_column"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "to": {
+          "description": "0-based position after the move; past the end means last.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "RemoveColumn": {
+      "description": "Removes a column and its tag on every row; every other line stays as it was. A column that no longer exists answers 200 (already done).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "id"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "remove_column"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "RowWritten": {
+      "description": "A row whose line the edit wrote or created, at its position after the edit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "fingerprint"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "id": {
+          "description": "Requirement id, for a requirement row.",
+          "type": "string"
+        }
+      }
+    },
+    "RequirementWritten": {
+      "description": "A requirement record the edit wrote or created.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fingerprint"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        }
+      }
+    },
+    "EditOk": {
+      "description": "200: the change is in the file. The new fingerprints let the viewer send its next edit before the new snapshot arrives; rows that only moved keep theirs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "created_id": {
+          "description": "The ID formed for add_requirement, or the column id formed for add_column.",
+          "type": "string"
+        },
+        "rows": {
+          "description": "Rows of register.yaml whose line was written or created, in file order. Absent when none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RowWritten"
+          }
+        },
+        "requirements": {
+          "description": "Records of requirements.yaml written or created. Absent when none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RequirementWritten"
+          }
+        }
+      }
+    },
+    "EditProblemCode": {
+      "description": "INVALID_REQUEST: the body does not match edit.schema.json. FIELD_LOCKED: set_field on id. INVALID_VALUE: a value the record cannot take (an empty statement, an unknown kind). NOT_ALLOWED: the operation does not apply to this row (set_row_text or delete_rows on a requirement row, a move below one of the moved rows). INDENT_NOT_ALLOWED: an indent below 0 or more than one level deeper than the row above. COLUMN_NAME_TAKEN: another column has this name. LEGACY_LAYOUT: the requirements are still in requirements/L*.md files; run planner migrate. FILE_NOT_READABLE: requirements.yaml or register.yaml cannot be read (e.g. a YAML error); fix the file first. FORBIDDEN (403 only): the request does not come from the viewer's own origin with its session token.",
+      "type": "string",
+      "enum": [
+        "INVALID_REQUEST",
+        "FIELD_LOCKED",
+        "INVALID_VALUE",
+        "NOT_ALLOWED",
+        "INDENT_NOT_ALLOWED",
+        "COLUMN_NAME_TAKEN",
+        "LEGACY_LAYOUT",
+        "FILE_NOT_READABLE",
+        "FORBIDDEN"
+      ]
+    },
+    "EditProblem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/EditProblemCode"
+        },
+        "message": {
+          "description": "What is wrong, in plain words, for the owner.",
+          "type": "string"
+        }
+      }
+    },
+    "EditProblemAnswer": {
+      "description": "400 (the edit is refused, nothing was written) or 403 (the write guard refused the request, code FORBIDDEN).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "problem"
+      ],
+      "properties": {
+        "problem": {
+          "$ref": "#/$defs/EditProblem"
+        }
+      }
+    },
+    "ConflictItemKind": {
+      "type": "string",
+      "enum": [
+        "requirement",
+        "row",
+        "column"
+      ]
+    },
+    "ConflictItem": {
+      "description": "The item another author changed, as the request named it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ConflictItemKind"
+        },
+        "id": {
+          "description": "Requirement ID or column id (or the ID of a requirement row).",
+          "type": "string"
+        },
+        "index": {
+          "description": "For a row: the index the request named.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "EditConflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item",
+        "yours",
+        "theirs"
+      ],
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/ConflictItem"
+        },
+        "yours": {
+          "description": "The text the request carried (statement, field value, title or note text, tag value, column name), shown with Copy so it is not lost; null for an operation without text (move, indent, delete).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "theirs": {
+          "description": "The item's current text in the file (for set_field, the current value of that field); null when the item no longer exists or the operation has no text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "EditConflictAnswer": {
+      "description": "409: the item was changed by someone else since the snapshot the viewer used; nothing was written. The file and the next snapshot hold the other author's version.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conflict"
+      ],
+      "properties": {
+        "conflict": {
+          "$ref": "#/$defs/EditConflict"
+        }
+      }
+    },
+    "EditRetryAnswer": {
+      "description": "503: the file was still locked by another program after the service's own retries (30 s); nothing was written. The viewer resends the same request after retry seconds and keeps showing Saving…, never a failure (D53).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retry",
+        "file"
+      ],
+      "properties": {
+        "retry": {
+          "description": "Seconds to wait before resending (also sent as Retry-After).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "file": {
+          "description": "The locked file, relative to the plan folder.",
+          "type": "string"
+        }
+      }
+    },
+    "EditAnswer": {
+      "description": "Body of every answer to POST /api/edit; the HTTP status tells which: 200 EditOk, 400 and 403 EditProblemAnswer, 409 EditConflictAnswer, 503 EditRetryAnswer.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EditOk"
+        },
+        {
+          "$ref": "#/$defs/EditProblemAnswer"
+        },
+        {
+          "$ref": "#/$defs/EditConflictAnswer"
+        },
+        {
+          "$ref": "#/$defs/EditRetryAnswer"
+        }
+      ]
+    }
+  }
+}

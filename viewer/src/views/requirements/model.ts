@@ -1,119 +1,145 @@
-// Tree building for the requirements view: needs -> requirements by level -> implementing WBS tasks.
-// Pure functions (no Vue), so the structure is easy to test.
-import type { Requirement, Requirements, Row } from '@/contract/snapshot'
+// The register as lines on screen: pure functions (no Vue), so the structure is easy to test.
+//
+// A line is one row of `register.rows` with what the view needs: its record (for requirements and
+// assumptions), the outline level, and for a title whether it can be collapsed and how many rows it
+// hides. Indentation is layout only (D45): a title "contains" the rows after it that are indented
+// deeper, up to the next row at its own level or higher.
+import type { Register, RegisterRow, Requirement, Requirements } from '@/contract/snapshot'
 
-export interface TreeNode {
-  /** Unique per occurrence: a record with several parents appears under each, with its own key. */
+export type LineKind = 'requirement' | 'assumption' | 'title' | 'note'
+
+export interface RegisterLine {
+  /**
+   * Identifies the row for selection: the requirement ID for a requirement or assumption, 'r<index>'
+   * for a title or note (its position in register.yaml). A title or note that moves gets a new key:
+   * after an edit, take the key from the next snapshot.
+   */
   key: string
-  kind: 'req' | 'task'
-  /** Requirement id or row id. */
-  id: string
-  depth: number
-  /** Keys of the ancestors, root first. */
-  ancestors: string[]
-  children: TreeNode[]
-  record?: Requirement
-  row?: Row
-  /** The requirement has no children and no implementing task (the contract's flag). */
-  uncovered: boolean
+  row: RegisterRow
+  kind: LineKind
+  /** The record of a requirement or assumption; null for titles, notes and unknown IDs. */
+  record: Requirement | null
+  /** Outline level, 0 at the left (`row.indent`). aria-level is indent + 1. */
+  indent: number
+  /** Position among every line (collapsed or not), 0-based. */
+  position: number
+  /** A title with rows inside: can be collapsed. */
+  collapsible: boolean
+  collapsed: boolean
+  /** Rows inside a title (all levels), also when it is open; the number shown beside a collapsed title. */
+  contained: number
+  /** Stable key of a title for the collapse state: its text and which of that text it is. */
+  collapseKey: string | null
 }
 
-export interface RequirementsTree {
-  roots: TreeNode[]
-  /** Every node by key. */
-  byKey: Map<string, TreeNode>
-  /** Every occurrence of an id (record or task), in display order. */
-  byId: Map<string, TreeNode[]>
-  recordsById: Map<string, Requirement>
-  /** Rows of tasks serving no requirement (informational). */
-  tasksWithout: Row[]
-  counts: { needs: number; requirements: number; uncovered: number; tasksWithout: number }
+export function rowKey(row: RegisterRow): string {
+  return row.kind === 'req' && row.id ? row.id : `r${row.index ?? 'x'}`
 }
 
-export function buildTree(reqs: Requirements | null | undefined, rowsById: ReadonlyMap<string, Row>): RequirementsTree {
-  const records = reqs?.records ?? []
-  const recordsById = new Map(records.map((r) => [r.id, r]))
-  const byKey = new Map<string, TreeNode>()
-  const byId = new Map<string, TreeNode[]>()
+export function lineKind(row: RegisterRow, record: Requirement | null): LineKind {
+  if (row.kind === 'title') return 'title'
+  if (row.kind === 'note') return 'note'
+  return record?.kind === 'assumption' ? 'assumption' : 'requirement'
+}
 
-  function add(node: TreeNode): void {
-    byKey.set(node.key, node)
-    const list = byId.get(node.id)
-    if (list) list.push(node)
-    else byId.set(node.id, [node])
-  }
+export interface RegisterLines {
+  /** Every row, in order. */
+  all: RegisterLine[]
+  /** The rows on screen: those inside a collapsed title left out. */
+  visible: RegisterLine[]
+  byKey: Map<string, RegisterLine>
+}
 
-  function make(record: Requirement, parentKey: string | null, depth: number, ancestors: string[]): TreeNode {
-    const key = parentKey === null ? record.id : `${parentKey}/${record.id}`
-    const node: TreeNode = { key, kind: 'req', id: record.id, depth, ancestors, children: [], record, uncovered: record.uncovered }
-    add(node)
-    const below = [...ancestors, key]
-    const onPath = new Set(ancestors.map((k) => k.split('/').pop()))
-    onPath.add(record.id)
-    for (const childId of record.children) {
-      const child = recordsById.get(childId)
-      if (child && !onPath.has(childId)) node.children.push(make(child, key, depth + 1, below))
+/** The lines of the register; `collapsed` holds the collapse keys of the titles that are closed. */
+export function buildLines(register: Pick<Register, 'rows'>, requirements: Pick<Requirements, 'records'>, collapsed: ReadonlySet<string>): RegisterLines {
+  const records = new Map(requirements.records.map((r) => [r.id, r]))
+  const seenTitles = new Map<string, number>()
+  const all: RegisterLine[] = register.rows.map((row, position) => {
+    const record = row.kind === 'req' && row.id ? (records.get(row.id) ?? null) : null
+    let collapseKey: string | null = null
+    if (row.kind === 'title') {
+      const text = row.text ?? ''
+      const n = (seenTitles.get(text) ?? 0) + 1
+      seenTitles.set(text, n)
+      collapseKey = `${text}#${n}`
     }
-    for (const taskId of record.tasks) {
-      const row = rowsById.get(taskId)
-      if (!row) continue
-      const tnode: TreeNode = { key: `${key}/${taskId}`, kind: 'task', id: taskId, depth: depth + 1, ancestors: below, children: [], row, uncovered: false }
-      add(tnode)
-      node.children.push(tnode)
+    return {
+      key: rowKey(row),
+      row,
+      kind: lineKind(row, record),
+      record,
+      indent: row.indent,
+      position,
+      collapsible: false,
+      collapsed: false,
+      contained: 0,
+      collapseKey,
     }
-    return node
+  })
+
+  for (const line of all) {
+    if (line.kind !== 'title') continue
+    let n = 0
+    for (let i = line.position + 1; i < all.length && all[i]!.indent > line.indent; i++) n++
+    line.contained = n
+    line.collapsible = n > 0
+    line.collapsed = n > 0 && collapsed.has(line.collapseKey!)
   }
 
-  // Roots: records without a (known) parent, in the contract's display order.
-  const roots = records.filter((r) => !r.parents.some((p) => recordsById.has(p))).map((r) => make(r, null, 0, []))
-
-  const tasksWithout = (reqs?.tasks_without_requirement ?? []).map((id) => rowsById.get(id)).filter((r): r is Row => r !== undefined)
-  const needs = records.filter((r) => r.level === 'need').length
-  return {
-    roots,
-    byKey,
-    byId,
-    recordsById,
-    tasksWithout,
-    counts: { needs, requirements: records.length - needs, uncovered: records.filter((r) => r.uncovered).length, tasksWithout: tasksWithout.length },
+  const visible: RegisterLine[] = []
+  let hideBelow: number | null = null
+  for (const line of all) {
+    if (hideBelow !== null) {
+      if (line.indent > hideBelow) continue
+      hideBelow = null
+    }
+    visible.push(line)
+    if (line.collapsed) hideBelow = line.indent
   }
+  return { all, visible, byKey: new Map(all.map((l) => [l.key, l])) }
 }
 
-export interface VisibleRow {
-  node: TreeNode
-  /** Expandable: has children. */
-  expandable: boolean
-  expanded: boolean
-  /** Shown only as the path to a match in the coverage filter. */
-  context: boolean
+/** Collapse keys of every title that has rows inside (collapse all). */
+export function collapsibleKeys(lines: RegisterLines): string[] {
+  return lines.all.filter((l) => l.collapsible).map((l) => l.collapseKey!)
 }
 
-/** Flatten to the rows on screen: collapsed branches skipped; with `onlyUncovered`, matches and their ancestors only. */
-export function visibleRows(tree: RequirementsTree, collapsed: ReadonlySet<string>, onlyUncovered: boolean): VisibleRow[] {
-  const out: VisibleRow[] = []
-  // With the filter, a node is kept when it or a descendant is uncovered; tasks are never matches.
-  const keep = new Map<string, boolean>()
-  function matches(node: TreeNode): boolean {
-    let any = node.kind === 'req' && node.uncovered
-    for (const c of node.children) if (matches(c)) any = true
-    keep.set(node.key, any)
-    return any
-  }
-  if (onlyUncovered) for (const r of tree.roots) matches(r)
-
-  function walk(node: TreeNode): void {
-    if (onlyUncovered && !keep.get(node.key)) return
-    const kids = onlyUncovered ? node.children.filter((c) => keep.get(c.key)) : node.children
-    const expandable = kids.length > 0
-    const expanded = expandable && !collapsed.has(node.key)
-    out.push({ node, expandable, expanded, context: onlyUncovered && !node.uncovered })
-    if (expanded) for (const c of kids) walk(c)
-  }
-  for (const r of tree.roots) walk(r)
-  return out
+export interface RegisterCounts {
+  requirements: number
+  assumptions: number
+  titles: number
+  notes: number
 }
 
-/** Keys of every node that has children (for collapse all). */
-export function groupKeys(tree: RequirementsTree): string[] {
-  return [...tree.byKey.values()].filter((n) => n.children.length > 0).map((n) => n.key)
+/** The figures of the status bar, from the rows shown (so an edit on screen counts at once). */
+export function countLines(lines: RegisterLines): RegisterCounts {
+  const counts: RegisterCounts = { requirements: 0, assumptions: 0, titles: 0, notes: 0 }
+  for (const l of lines.all) {
+    if (l.kind === 'requirement') counts.requirements++
+    else if (l.kind === 'assumption') counts.assumptions++
+    else if (l.kind === 'title') counts.titles++
+    else counts.notes++
+  }
+  return counts
+}
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+
+/** "41 requirements · 2 assumptions · 6 titles · 1 note": nothing about tasks or coverage (D48). */
+export function summaryText(c: RegisterCounts): string {
+  return [
+    plural(c.requirements, 'requirement', 'requirements'),
+    plural(c.assumptions, 'assumption', 'assumptions'),
+    plural(c.titles, 'title', 'titles'),
+    plural(c.notes, 'note', 'notes'),
+  ].join(' · ')
+}
+
+/** The rows from `from` to `to` (either order) among the visible lines, for a Shift-click range. */
+export function rangeKeys(visible: readonly RegisterLine[], from: string, to: string): string[] {
+  const a = visible.findIndex((l) => l.key === from)
+  const b = visible.findIndex((l) => l.key === to)
+  if (a < 0 || b < 0) return [to]
+  const [lo, hi] = a <= b ? [a, b] : [b, a]
+  return visible.slice(lo, hi + 1).map((l) => l.key)
 }

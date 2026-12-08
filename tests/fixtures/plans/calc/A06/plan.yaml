@@ -1,5 +1,5 @@
 # A06: a task with three predecessors starts no earlier than the latest constraint.
-format: "0.1"
+format: "0.2"
 project: {id: A06, name: "A06 several predecessors", start: 2026-10-05}
 wbs:
   - {id: A, name: A, duration: 1d}

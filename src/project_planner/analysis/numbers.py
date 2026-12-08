@@ -54,7 +54,8 @@ def dec(value: Decimal | Fraction | int, places: int = DAYS) -> str:
     if not d.is_finite():  # never produced by the engine; keep the contract valid
         return "0"
     with localcontext() as ctx:
-        ctx.prec = 80
+        # Enough digits for every integer digit plus the decimals, however large.
+        ctx.prec = max(80, d.adjusted() + places + 2)
         q = d.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_EVEN)
     text = format(q, "f")
     if "." in text:

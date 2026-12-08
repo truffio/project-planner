@@ -531,13 +531,10 @@ def row_dicts(
         else:
             pending_rollups.append((len(rows), slot, r))
         flags.extend(overload_flags.get(nid, []))
-        tags = ctx.links.structures.by_node.get(nid)
+        tags = ctx.structures.by_node.get(nid)
         if tags:
             row["structures"] = dict(tags)
-        reqs = ctx.links.requirements.task_requirements.get(nid)
-        if reqs:
-            row["requirements"] = list(reqs)
-        dels = ctx.links.deliverables.by_task.get(nid)
+        dels = ctx.deliverables.by_task.get(nid)
         if dels:
             row["deliverables"] = list(dels)
         if flags:

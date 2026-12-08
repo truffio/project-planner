@@ -111,7 +111,7 @@ def test_a27_impossible_calendar() -> None:
     assert {"calendar.hours_per_day", "calendar.working_weekdays"} <= plan.defaults_used
 
 
-@pytest.mark.parametrize("name", ["renovation", "sprints", "structure-only", "gaps"])
+@pytest.mark.parametrize("name", ["renovation", "sprints", "structure-only", "gaps", "register"])
 def test_clean_fixtures_have_no_problem(name: str) -> None:
     assert check_folder(PLANS / name) == []
 
@@ -158,7 +158,7 @@ def test_yaml_syntax_leaves_only_that_file_out(tmp_path: Path) -> None:
 
 
 def test_not_utf8(tmp_path: Path) -> None:
-    write(tmp_path, {"plan.yaml": 'format: "0.1"\nproject: {id: P, name: X, start: 2026-10-05}\n'})
+    write(tmp_path, {"plan.yaml": 'format: "0.2"\nproject: {id: P, name: X, start: 2026-10-05}\n'})
     (tmp_path / "wbs").mkdir()
     (tmp_path / "wbs" / "a.yaml").write_bytes(b"id: T\nname: \xff\xfe\n")
     p = only(load(tmp_path), "YAML_SYNTAX")
@@ -204,13 +204,37 @@ def test_unknown_format_version(tmp_path: Path) -> None:
     assert plan.format_version == "9.9" and plan_found(plan)
 
 
-@pytest.mark.parametrize("text", ['"0.1"', "0.1", "0.10"])
+@pytest.mark.parametrize("text", ['"0.2"', "0.2", "0.20"])
 def test_current_format_is_silent(tmp_path: Path, text: str) -> None:
     write(
         tmp_path, {"plan.yaml": f"format: {text}\nproject: {{id: P, name: X, start: 2026-10-05}}\n"}
     )
     plan = load(tmp_path)
-    assert plan.problems == () and plan.format_version == "0.1"
+    assert plan.problems == () and plan.format_version == "0.2"
+
+
+@pytest.mark.parametrize("text", ['"0.1"', "0.1", "0.10"])
+def test_older_format_is_read_and_reported(tmp_path: Path, text: str) -> None:
+    write(
+        tmp_path,
+        {
+            "plan.yaml": f"# old plan\nformat: {text}\n"
+            "project: {id: P, name: X, start: 2026-10-05}\n"
+            "wbs: [{id: T, name: T, duration: 1d}]\n"
+        },
+    )
+    plan = load(tmp_path)
+    p = only(plan, "FORMAT_OLDER")
+    assert (p.file, p.line, p.field, p.fallback, p.severity) == (
+        "plan.yaml",
+        2,
+        "format",
+        None,
+        Severity.WARNING,
+    )
+    assert "0.2" in (p.expected or "") and "migrate" in (p.expected or "")
+    assert codes(plan.problems) == ["FORMAT_OLDER"]
+    assert plan.format_version == "0.1" and plan.project.node("T").is_sized
 
 
 def test_missing_format(tmp_path: Path) -> None:
@@ -251,14 +275,14 @@ def test_item_without_id_or_name(tmp_path: Path) -> None:
 
 
 def test_project_without_start_has_no_plan(tmp_path: Path) -> None:
-    write(tmp_path, {"plan.yaml": 'format: "0.1"\nproject: {id: P, name: X}\nwbs: [{id: T}]\n'})
+    write(tmp_path, {"plan.yaml": 'format: "0.2"\nproject: {id: P, name: X}\nwbs: [{id: T}]\n'})
     plan = load(tmp_path)
     assert codes(plan.problems) == ["MISSING_KEY", "MISSING_KEY"]  # start; T without name
     assert not plan_found(plan)
 
 
 def test_project_without_name_uses_id(tmp_path: Path) -> None:
-    write(tmp_path, {"plan.yaml": 'format: "0.1"\nproject: {id: P, start: 2026-10-05}\n'})
+    write(tmp_path, {"plan.yaml": 'format: "0.2"\nproject: {id: P, start: 2026-10-05}\n'})
     plan = load(tmp_path)
     p = only(plan, "MISSING_KEY")
     assert (p.field, p.fallback) == ("name", DEFAULT)
@@ -281,7 +305,7 @@ def test_bad_project_values_use_defaults(tmp_path: Path) -> None:
     write(
         tmp_path,
         {
-            "plan.yaml": 'format: "0.1"\nproject: {id: P, name: X, start: 2026-10-05, '
+            "plan.yaml": 'format: "0.2"\nproject: {id: P, name: X, start: 2026-10-05, '
             "currency: euro, cost_report_unit: days}\n"
         },
     )
@@ -748,11 +772,14 @@ def test_locations_and_metadata_of_renovation() -> None:
         "wbs/10-preparation.yaml",
         "wbs/20-works.yaml",
         "wbs/30-finishing.yaml",
+        "requirements.yaml",
+        "register.yaml",
     )
     assert plan.source_file("T-REWIRE") == "wbs/20-works.yaml"
+    assert plan.source_file("L1-ELEC-001") == "requirements.yaml"
     assert plan.location_of("T-REWIRE") is not None
     assert plan.location_of("T-REWIRE").line == 14  # type: ignore[union-attr]
-    assert plan.wbs["T-REWIRE"].requirement_ids == ("L1-ELEC-001", "L1-ELEC-002")
+    assert plan.wbs["T-REWIRE"].requirement_ids == ()
     assert plan.wbs["T-REWIRE"].structure_tags["contractual"] == "Lot 2"
     assert plan.effective_structure_tag("T-SURVEY", "management") == "Permits"
     assert plan.people["P-ANA"].provenance["hourly_rate"].ref == "brief.md §6"

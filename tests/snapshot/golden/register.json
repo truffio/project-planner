@@ -1,0 +1,1480 @@
+{
+ "meta": {
+  "schema_version": "2.0",
+  "snapshot_id": "test",
+  "fingerprint": "<fingerprint>",
+  "generated_at": "2026-12-04T10:00:00+01:00",
+  "state": "incomplete",
+  "folder": "register",
+  "branch": "main",
+  "plan_format": "0.2",
+  "last_change": null
+ },
+ "project": {
+  "id": "NORTHGATE",
+  "name": "Northgate Library renovation",
+  "file": "plan.yaml",
+  "settings": {
+   "start": {
+    "value": "2027-03-01",
+    "default": false,
+    "file": "plan.yaml"
+   },
+   "working_weekdays": {
+    "value": [
+     "Mon",
+     "Tue",
+     "Wed",
+     "Thu",
+     "Fri"
+    ],
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "workday_start": {
+    "value": "09:00",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "hours_per_day": {
+    "value": "8",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "working_days_per_year": {
+    "value": 220,
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "holidays": {
+    "value": [],
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "exceptions": {
+    "value": [],
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "currency": {
+    "value": "USD",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "cost_report_unit": {
+    "value": "person_days",
+    "default": true,
+    "file": "plan.yaml"
+   },
+   "max_assignment_percent": {
+    "value": "100",
+    "default": true,
+    "file": "plan.yaml"
+   }
+  },
+  "schedule_start": "2027-03-01T09:00",
+  "start_note": null
+ },
+ "people": [],
+ "rows": [],
+ "bars": [],
+ "dependencies": [],
+ "calendar": {
+  "start": "2027-03-01",
+  "end": "2027-03-07",
+  "non_working": [
+   {
+    "start": "2027-03-06",
+    "end": "2027-03-07",
+    "kind": "weekend"
+   }
+  ]
+ },
+ "loading": {
+  "people": [],
+  "needs": []
+ },
+ "team": {
+  "team_size": "0",
+  "named": [
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null
+  ],
+  "needs": [
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   null,
+   null
+  ]
+ },
+ "requirements": {
+  "layout": "yaml",
+  "files": [
+   "requirements.yaml"
+  ],
+  "records": [
+   {
+    "id": "COM-001",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "The contractor shall hold liability insurance of at least $5M.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 8,
+    "fingerprint": "e09eb090fc98",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §2.1"
+    }
+   },
+   {
+    "id": "COM-002",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "Payment shall follow the milestone schedule in Annex C.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 15,
+    "fingerprint": "cdb7b6b49096",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §2.3",
+     "quote": "Payments follow the milestones of Annex C."
+    }
+   },
+   {
+    "id": "COM-003",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "The contractor shall provide a performance bond of 10% of the contract value.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 22,
+    "fingerprint": "a33dd21e00e1",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §2.2"
+    }
+   },
+   {
+    "id": "PRJ-001",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "The contractor shall name a site manager who is on site every working day.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 31,
+    "fingerprint": "9af1daec2007",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §4.1"
+    }
+   },
+   {
+    "id": "PRJ-002",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "Noisy work shall be limited to weekdays between 8 am and 5 pm.",
+    "fields": {
+     "rationale": "The neighbouring school is open during the works.",
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 38,
+    "fingerprint": "0db137b259bc",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §4.4"
+    }
+   },
+   {
+    "id": "PRJ-003",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "The site shall be fenced off and closed to the public throughout the works.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 46,
+    "fingerprint": "d5175e4ac7a4",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §4.6"
+    }
+   },
+   {
+    "id": "PRJ-004",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "Phase A shall be complete within six weeks of contract award.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 53,
+    "fingerprint": "994ec4b0542f",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §4.2"
+    }
+   },
+   {
+    "id": "PRJ-005",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "The library shall reopen to the public by 1 September.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 61,
+    "fingerprint": "e58aa08b8b51",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §4.3"
+    }
+   },
+   {
+    "id": "PRJ-010",
+    "kind": "requirement",
+    "level": "L0",
+    "requirement_type": "Constraint",
+    "statement": "Weekly progress reports shall go to the city architect.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 68,
+    "fingerprint": "dc1d61b7da6b",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §4.5"
+    }
+   },
+   {
+    "id": "ASM-001",
+    "kind": "assumption",
+    "level": "L0",
+    "requirement_type": null,
+    "statement": "The library stays closed to the public for the whole of the works.",
+    "fields": {
+     "rationale": "The tender does not say whether part of the building must stay open.",
+     "status": "Open"
+    },
+    "file": "requirements.yaml",
+    "line": 75,
+    "fingerprint": "db7040374a36",
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent"
+    }
+   },
+   {
+    "id": "TEC-001",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Constraint",
+    "statement": "The works shall comply with the current building code for public buildings.",
+    "fields": {
+     "status": "Approved",
+     "verification": "Inspection"
+    },
+    "file": "requirements.yaml",
+    "line": 85,
+    "fingerprint": "5195af3e4588",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.1"
+    }
+   },
+   {
+    "id": "TEC-002",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Safety",
+    "statement": "All new materials shall be rated at least Class B for reaction to fire.",
+    "fields": {
+     "status": "Approved",
+     "verification": "Inspection"
+    },
+    "file": "requirements.yaml",
+    "line": 93,
+    "fingerprint": "0cd50bc3f9e4",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.1"
+    }
+   },
+   {
+    "id": "TEC-003",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Constraint",
+    "statement": "The listed street façade shall be kept unchanged.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 101,
+    "fingerprint": "85d3b8c18850",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.2"
+    }
+   },
+   {
+    "id": "TEC-004",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Heating, ventilation and lighting shall be controlled from one building management system.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 108,
+    "fingerprint": "a2d8f840f209",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.4"
+    }
+   },
+   {
+    "id": "TEC-005",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Performance",
+    "statement": "The renovated building shall use at least 30% less energy than before the works.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 117,
+    "fingerprint": "f9ade51c4337",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.4"
+    }
+   },
+   {
+    "id": "TEC-006",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Performance",
+    "statement": "The reading room shall seat at least 120 readers.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 124,
+    "fingerprint": "b12a2b253e73",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §3"
+    }
+   },
+   {
+    "id": "TEC-007",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Daylight shall reach every reading desk.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 131,
+    "fingerprint": "bc4f215e1898",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §3"
+    }
+   },
+   {
+    "id": "TEC-008",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Performance",
+    "statement": "Background noise in the reading room shall stay below 35 dB(A).",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 138,
+    "fingerprint": "49c9d9d7b501",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §3"
+    }
+   },
+   {
+    "id": "TEC-009",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "The reading room shall have a quiet zone behind glass walls.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 145,
+    "fingerprint": "40783efe1b61",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §3"
+    }
+   },
+   {
+    "id": "TEC-010",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Every reading desk shall have its own task light.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 152,
+    "fingerprint": "4339723c4772",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §3"
+    }
+   },
+   {
+    "id": "TEC-011",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "The reading room floor shall be covered with sound-absorbing carpet.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 159,
+    "fingerprint": "08d974da03a6",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §3"
+    }
+   },
+   {
+    "id": "TEC-012",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "The entrance shall be step-free.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 166,
+    "fingerprint": "816b473c41c8",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §2"
+    }
+   },
+   {
+    "id": "TEC-013",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Every study desk shall have a power outlet.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 173,
+    "fingerprint": "057b03bf3877",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §3"
+    }
+   },
+   {
+    "id": "TEC-014",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "A lift shall serve every public floor.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 180,
+    "fingerprint": "94bdfc377fd8",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.3"
+    }
+   },
+   {
+    "id": "TEC-015",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Each floor shall have at least one accessible public toilet.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 187,
+    "fingerprint": "5ed6eaf8a311",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.3"
+    }
+   },
+   {
+    "id": "TEC-016",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Wi-Fi shall cover every public area.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 194,
+    "fingerprint": "99faae194824",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §5"
+    }
+   },
+   {
+    "id": "TEC-017",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Constraint",
+    "statement": "The children's area shall be on the ground floor.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 201,
+    "fingerprint": "1b42604d8a24",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §4"
+    }
+   },
+   {
+    "id": "TEC-018",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Performance",
+    "statement": "The archive room shall be kept between 16 and 20 °C.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 208,
+    "fingerprint": "5da531c0f125",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.5"
+    }
+   },
+   {
+    "id": "TEC-019",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Performance",
+    "statement": "The relative humidity of the archive room shall stay between 40% and 55%.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 215,
+    "fingerprint": "1d32dd79283d",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.5"
+    }
+   },
+   {
+    "id": "TEC-020",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Books shall be returnable from the street when the library is closed.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 222,
+    "fingerprint": "081c56a85fc3",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §2"
+    }
+   },
+   {
+    "id": "TEC-021",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Performance",
+    "statement": "The roof shall be insulated to the current energy standard.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 229,
+    "fingerprint": "2e3a82ae80f4",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.4"
+    }
+   },
+   {
+    "id": "TEC-022",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "All windows shall be replaced with double-glazed units.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 236,
+    "fingerprint": "652cd287fd04",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.4"
+    }
+   },
+   {
+    "id": "TEC-023",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Safety",
+    "statement": "The fire alarm shall be connected to the city's emergency centre.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 243,
+    "fingerprint": "1b9d1eaf81cf",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.6"
+    }
+   },
+   {
+    "id": "TEC-024",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Safety",
+    "statement": "Every public area shall be covered by sprinklers.",
+    "fields": {
+     "status": "Approved"
+    },
+    "file": "requirements.yaml",
+    "line": 250,
+    "fingerprint": "649eeb91d2c5",
+    "provenance": {
+     "kind": "source",
+     "ref": "RFT-2026-114 §5.6"
+    }
+   },
+   {
+    "id": "TEC-025",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "The staff area shall have a kitchen and a rest room.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 257,
+    "fingerprint": "44cce445c53c",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §6"
+    }
+   },
+   {
+    "id": "TEC-026",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "A meeting room for 30 people shall be bookable by the public.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 264,
+    "fingerprint": "c10fff1bf6f9",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §4"
+    }
+   },
+   {
+    "id": "TEC-027",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Parking for 40 bicycles shall be provided at the entrance.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 271,
+    "fingerprint": "23951ac4f07f",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §2"
+    }
+   },
+   {
+    "id": "TEC-028",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Functional",
+    "statement": "Self-service lending stations shall stand near the entrance.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 278,
+    "fingerprint": "059934d029ed",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §2"
+    }
+   },
+   {
+    "id": "TEC-029",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Interface",
+    "statement": "Network cabling shall reach every desk and service point.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 285,
+    "fingerprint": "a7f2d0b63027",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §5"
+    }
+   },
+   {
+    "id": "TEC-030",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Interface",
+    "statement": "The security gates shall read the library's existing RFID tags.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 292,
+    "fingerprint": "957e656d6874",
+    "provenance": {
+     "kind": "source",
+     "ref": "design-brief.md §5"
+    }
+   },
+   {
+    "id": "ASM-002",
+    "kind": "assumption",
+    "level": "L1",
+    "requirement_type": null,
+    "statement": "The existing electrical supply can carry the new outlets and lighting.",
+    "fields": {
+     "status": "Open"
+    },
+    "file": "requirements.yaml",
+    "line": 299,
+    "fingerprint": "54240a44a78f",
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent",
+     "note": "to be checked in the survey"
+    }
+   },
+   {
+    "id": "TEC-031",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Safety",
+    "statement": "Emergency lighting shall cover all reading areas.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 308,
+    "fingerprint": "bc2edb6a835a",
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent",
+     "note": "building code for public buildings"
+    }
+   },
+   {
+    "id": "TEC-032",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": "Performance",
+    "statement": "Shelving shall carry 150 kg per metre run.",
+    "fields": {
+     "status": "Draft"
+    },
+    "file": "requirements.yaml",
+    "line": 315,
+    "fingerprint": "28c6579e50e7",
+    "provenance": {
+     "kind": "proposed",
+     "by": "requirements-agent"
+    }
+   }
+  ]
+ },
+ "register": {
+  "columns": [
+   {
+    "id": "origin",
+    "name": "Origin"
+   },
+   {
+    "id": "category",
+    "name": "Category"
+   }
+  ],
+  "rows": [
+   {
+    "index": 0,
+    "kind": "title",
+    "indent": 0,
+    "tags": {
+     "origin": "RFT"
+    },
+    "fingerprint": "af8a78d4497f",
+    "arranged": true,
+    "text": "Commercial"
+   },
+   {
+    "index": 1,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Commercial"
+    },
+    "fingerprint": "df529d5ce5b6",
+    "arranged": true,
+    "id": "COM-001"
+   },
+   {
+    "index": 2,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Commercial"
+    },
+    "fingerprint": "14b26c54b8c3",
+    "arranged": true,
+    "id": "COM-002"
+   },
+   {
+    "index": 3,
+    "kind": "note",
+    "indent": 1,
+    "tags": {},
+    "fingerprint": "00e4ceb94a00",
+    "arranged": true,
+    "text": "Clarify the retention percentage with the city before bidding."
+   },
+   {
+    "index": 4,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Commercial"
+    },
+    "fingerprint": "ff81d15f2ccb",
+    "arranged": true,
+    "id": "COM-003"
+   },
+   {
+    "index": 5,
+    "kind": "title",
+    "indent": 0,
+    "tags": {
+     "origin": "RFT"
+    },
+    "fingerprint": "e2ee8184c012",
+    "arranged": true,
+    "text": "Project"
+   },
+   {
+    "index": 6,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Project"
+    },
+    "fingerprint": "ba6632907a32",
+    "arranged": true,
+    "id": "PRJ-001"
+   },
+   {
+    "index": 7,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Project"
+    },
+    "fingerprint": "872c106e5e43",
+    "arranged": true,
+    "id": "PRJ-002"
+   },
+   {
+    "index": 8,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Project"
+    },
+    "fingerprint": "064be876b584",
+    "arranged": true,
+    "id": "PRJ-003"
+   },
+   {
+    "index": 9,
+    "kind": "title",
+    "indent": 1,
+    "tags": {},
+    "fingerprint": "e559a862bef5",
+    "arranged": true,
+    "text": "Schedule"
+   },
+   {
+    "index": 10,
+    "kind": "req",
+    "indent": 2,
+    "tags": {
+     "origin": "RFT",
+     "category": "Project"
+    },
+    "fingerprint": "f0b0426786f3",
+    "arranged": true,
+    "id": "PRJ-004"
+   },
+   {
+    "index": 11,
+    "kind": "req",
+    "indent": 2,
+    "tags": {
+     "origin": "RFT",
+     "category": "Project"
+    },
+    "fingerprint": "bf58d4c2e13f",
+    "arranged": true,
+    "id": "PRJ-005"
+   },
+   {
+    "index": 12,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Project"
+    },
+    "fingerprint": "1f998f41704d",
+    "arranged": true,
+    "id": "PRJ-010"
+   },
+   {
+    "index": 13,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "category": "Project"
+    },
+    "fingerprint": "43da5560fc93",
+    "arranged": true,
+    "id": "ASM-001"
+   },
+   {
+    "index": 14,
+    "kind": "title",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": "bd18eb7718cd",
+    "arranged": true,
+    "text": "Technical"
+   },
+   {
+    "index": 15,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "531f4688d438",
+    "arranged": true,
+    "id": "TEC-001"
+   },
+   {
+    "index": 16,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "0b147aacde80",
+    "arranged": true,
+    "id": "TEC-002"
+   },
+   {
+    "index": 17,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "4cca021ae5c8",
+    "arranged": true,
+    "id": "TEC-003"
+   },
+   {
+    "index": 18,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "0b63eb2cfef0",
+    "arranged": true,
+    "id": "TEC-004"
+   },
+   {
+    "index": 19,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "adbaa33baa97",
+    "arranged": true,
+    "id": "TEC-005"
+   },
+   {
+    "index": 20,
+    "kind": "title",
+    "indent": 1,
+    "tags": {},
+    "fingerprint": "eda9a1d0e990",
+    "arranged": true,
+    "text": "Reading room"
+   },
+   {
+    "index": 21,
+    "kind": "req",
+    "indent": 2,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "e90fd50828ee",
+    "arranged": true,
+    "id": "TEC-006"
+   },
+   {
+    "index": 22,
+    "kind": "req",
+    "indent": 2,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "e3436e45c076",
+    "arranged": true,
+    "id": "TEC-007"
+   },
+   {
+    "index": 23,
+    "kind": "req",
+    "indent": 2,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "52e4704cf6f1",
+    "arranged": true,
+    "id": "TEC-008"
+   },
+   {
+    "index": 24,
+    "kind": "req",
+    "indent": 2,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "3fde3b692bb6",
+    "arranged": true,
+    "id": "TEC-009"
+   },
+   {
+    "index": 25,
+    "kind": "req",
+    "indent": 2,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "f8ae6d21518b",
+    "arranged": true,
+    "id": "TEC-010"
+   },
+   {
+    "index": 26,
+    "kind": "req",
+    "indent": 2,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "af4c2697a35f",
+    "arranged": true,
+    "id": "TEC-011"
+   },
+   {
+    "index": 27,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "37f49465515f",
+    "arranged": true,
+    "id": "TEC-012"
+   },
+   {
+    "index": 28,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "130f8767a292",
+    "arranged": true,
+    "id": "TEC-013"
+   },
+   {
+    "index": 29,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "d470f3d46775",
+    "arranged": true,
+    "id": "TEC-014"
+   },
+   {
+    "index": 30,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "7e135d8601f6",
+    "arranged": true,
+    "id": "TEC-015"
+   },
+   {
+    "index": 31,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "27da84398e89",
+    "arranged": true,
+    "id": "TEC-016"
+   },
+   {
+    "index": 32,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "1dc63a0b31cb",
+    "arranged": true,
+    "id": "TEC-017"
+   },
+   {
+    "index": 33,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "6898d9446ba7",
+    "arranged": true,
+    "id": "TEC-018"
+   },
+   {
+    "index": 34,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "5288d5bf0e68",
+    "arranged": true,
+    "id": "TEC-019"
+   },
+   {
+    "index": 35,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "09db2b172d57",
+    "arranged": true,
+    "id": "TEC-020"
+   },
+   {
+    "index": 36,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "ea4e49d1c2b1",
+    "arranged": true,
+    "id": "TEC-021"
+   },
+   {
+    "index": 37,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "effac0e55088",
+    "arranged": true,
+    "id": "TEC-022"
+   },
+   {
+    "index": 38,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "c44dd2f672a1",
+    "arranged": true,
+    "id": "TEC-023"
+   },
+   {
+    "index": 39,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "RFT",
+     "category": "Technical"
+    },
+    "fingerprint": "b10684e6e5e7",
+    "arranged": true,
+    "id": "TEC-024"
+   },
+   {
+    "index": 40,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "3ec3bcc397b9",
+    "arranged": true,
+    "id": "TEC-025"
+   },
+   {
+    "index": 41,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "77e9f020af66",
+    "arranged": true,
+    "id": "TEC-026"
+   },
+   {
+    "index": 42,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "ff7be30ac65e",
+    "arranged": true,
+    "id": "TEC-027"
+   },
+   {
+    "index": 43,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "b973963fc6f9",
+    "arranged": true,
+    "id": "TEC-028"
+   },
+   {
+    "index": 44,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "815ea7751d86",
+    "arranged": true,
+    "id": "TEC-029"
+   },
+   {
+    "index": 45,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "origin": "Design",
+     "category": "Technical"
+    },
+    "fingerprint": "9bdd1d279d83",
+    "arranged": true,
+    "id": "TEC-030"
+   },
+   {
+    "index": 46,
+    "kind": "req",
+    "indent": 1,
+    "tags": {
+     "category": "Technical"
+    },
+    "fingerprint": "2c51976ebbe4",
+    "arranged": true,
+    "id": "ASM-002"
+   },
+   {
+    "index": null,
+    "kind": "req",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": null,
+    "arranged": false,
+    "id": "TEC-031"
+   },
+   {
+    "index": null,
+    "kind": "req",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": null,
+    "arranged": false,
+    "id": "TEC-032"
+   }
+  ],
+  "counts": {
+   "requirements": 41,
+   "assumptions": 2,
+   "titles": 5,
+   "notes": 1
+  }
+ },
+ "deliverables": [],
+ "sprints": {
+  "series": [],
+  "backlog": []
+ },
+ "problems": [],
+ "gaps": [],
+ "totals": {
+  "start": null,
+  "finish": null,
+  "finish_complete": false,
+  "working_span_days": null,
+  "calendar_span_days": null,
+  "effort_days": "0",
+  "effort_complete": true,
+  "cost": "0",
+  "cost_complete": true,
+  "work": "0",
+  "missing_rates": [],
+  "counts": {
+   "nodes": 0,
+   "tasks": 0,
+   "milestones": 0,
+   "gaps": 0,
+   "not_shown": 0,
+   "sprint_series": 0,
+   "sprints": 0,
+   "deliverables": 0
+  }
+ }
+}

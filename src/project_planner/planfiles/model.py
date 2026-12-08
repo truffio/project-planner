@@ -1,10 +1,17 @@
 """What a plan folder becomes once loaded: :class:`LoadedPlan` and :class:`Problem`.
 
-This module is the contract between the plan-file format v0.1
+This module is the contract between the plan-file format v0.2
 (``docs/format/reference.md``) and every Python layer built on it: the tolerant
-loader and checker, the requirements/deliverables/structures links, the sprint
-layer and the snapshot builder. It holds data only: no file reading, no
+loader and checker, the deliverables/structures links, the sprint layer, the
+snapshot builder and the edit layer. It holds data only: no file reading, no
 validation across items and no calculation.
+
+Format v0.2 (D53) keeps every v0.1 key except task ``requirements`` and adds the
+requirements register: the records of ``requirements.yaml``
+(:class:`Requirement`) and the arrangement of ``register.yaml``
+(:class:`Register`). The ReqViewer types :class:`RequirementKind` and
+:class:`RequirementRecord` describe the old ``requirements/L*.md`` layout and are
+kept only until the links layer stops using them.
 
 Overview
 --------
@@ -16,8 +23,8 @@ A :class:`LoadedPlan` is
 * the metadata the engine does not know about: where each item was written (file
   and line), provenance per field, requirement links, structure tags, staffing
   needs, deliverables, sprint series and their tracks, the backlog and its
-  placements, the requirement records, the settings that took their default,
-  and the list of :class:`Problem` found while loading.
+  placements, the requirement records and the register, the settings that took
+  their default, and the list of :class:`Problem` found while loading.
 
 Mapping of the plan files onto the engine ``Project``
 -----------------------------------------------------
@@ -79,8 +86,11 @@ __all__ = [
     "BACKLOG_FILE",
     "DEPENDENCY_ID_SEPARATOR",
     "FORMAT_VERSION",
+    "OLDER_FORMAT_VERSIONS",
     "PLAN_FILE",
+    "REGISTER_FILE",
     "REQUIREMENTS_DIR",
+    "REQUIREMENTS_FILE",
     "SPRINTS_FILE",
     "SUPPORTED_FORMAT_VERSIONS",
     "WBS_DIR",
@@ -96,6 +106,12 @@ __all__ = [
     "ProblemCode",
     "Provenance",
     "ProvenanceKind",
+    "RecordKind",
+    "Register",
+    "RegisterColumn",
+    "RegisterRow",
+    "RegisterRowKind",
+    "Requirement",
     "RequirementKind",
     "RequirementRecord",
     "Severity",
@@ -116,11 +132,21 @@ __all__ = [
 # Format constants
 # =============================================================================
 
-FORMAT_VERSION = "0.1"
-"""The format version this toolkit writes and documents."""
+FORMAT_VERSION = "0.2"
+"""The format version this toolkit writes and documents (D53: the requirements register)."""
 
-SUPPORTED_FORMAT_VERSIONS: tuple[str, ...] = ("0.1",)
-"""Every ``format`` value the loader reads. Anything else is reported (``FORMAT_UNSUPPORTED``)."""
+SUPPORTED_FORMAT_VERSIONS: tuple[str, ...] = ("0.1", "0.2")
+"""Every ``format`` value the loader reads, oldest first; the last is :data:`FORMAT_VERSION`.
+
+Anything else is reported (``FORMAT_UNSUPPORTED``) and read as the current version.
+"""
+
+OLDER_FORMAT_VERSIONS: tuple[str, ...] = ("0.1",)
+"""Supported versions older than :data:`FORMAT_VERSION`.
+
+A folder declaring one is still read in full and reported (``FORMAT_OLDER``);
+``planner migrate`` raises it to the current version.
+"""
 
 PLAN_FILE = "plan.yaml"
 """The one required file of a plan folder."""
@@ -130,8 +156,15 @@ BACKLOG_FILE = "backlog.yaml"
 """Optional backlog section file."""
 SPRINTS_FILE = "sprints.yaml"
 """Optional sprint-series section file."""
+REQUIREMENTS_FILE = "requirements.yaml"
+"""Optional file of requirement and assumption records (:class:`Requirement`), at the root."""
+REGISTER_FILE = "register.yaml"
+"""Optional file of the register (:class:`Register`): columns, rows and retired IDs."""
 REQUIREMENTS_DIR = "requirements"
-"""Folder of requirement level files in ReqViewer format (``requirements/L*.md``)."""
+"""Folder of the old requirement level files (``requirements/L*.md``, ReqViewer format).
+
+Format v0.1 only: still read and reported (``REQ_LEGACY_LEVEL_FILES``) in v0.2.
+"""
 
 DEPENDENCY_ID_SEPARATOR = "->"
 """Separator in generated dependency IDs: ``"<pred>-><succ>"``."""
@@ -290,6 +323,16 @@ class ProblemCode(StrEnum):
     """A backlog item placed in more than one sprint; counted in none."""
     ESTIMATE_NOT_LEAF = "ESTIMATE_NOT_LEAF"
     """An estimate on a backlog item that has sub-items; left out (would count twice)."""
+    FORMAT_OLDER = "FORMAT_OLDER"
+    """``format`` names an older supported version (``0.1``); read in full, reported only."""
+    REQ_LEGACY_LEVEL_FILES = "REQ_LEGACY_LEVEL_FILES"
+    """Requirements in old level files (``requirements/L*.md``); read, reported only."""
+    REQ_TYPE_RENAMED = "REQ_TYPE_RENAMED"
+    """A record says ``type`` (``Type``): read as ``requirement_type``, reported only."""
+    LINK_NOT_USED = "LINK_NOT_USED"
+    """A link the format no longer has (task ``requirements``, ``Parent(s)``); left out (D49)."""
+    REGISTER_UNKNOWN_ID = "REGISTER_UNKNOWN_ID"
+    """A register row names a requirement that does not exist; the row is left out."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -881,7 +924,241 @@ class BacklogItem:
 
 
 # =============================================================================
-# Requirements (ReqViewer records)
+# Requirements register (format v0.2: requirements.yaml and register.yaml)
+# =============================================================================
+
+
+class RecordKind(StrEnum):
+    """Kind of a record of ``requirements.yaml`` (``kind:``; default ``requirement``, D53)."""
+
+    REQUIREMENT = "requirement"
+    ASSUMPTION = "assumption"
+
+
+@dataclass(frozen=True, slots=True)
+class Requirement:
+    """One record of ``requirements.yaml``: a requirement or an assumption (D50, D52).
+
+    A record read from an old level file (``requirements/L*.md``) has the same
+    type: its level comes from the file name, ``Type`` becomes
+    ``requirement_type``, ``asm`` blocks are assumptions and links are dropped
+    (reference section "Requirements", D49, D50).
+
+    Attributes:
+        id: ``id`` as written: permanent, unique in the plan folder.
+        location: File and first line of the record (the line of its list entry's
+            ``-``; for an old level file, the line of its fence).
+        statement: ``statement`` text as written; ``""`` when missing (reported).
+        kind: :class:`RecordKind`; ``requirement`` when not written.
+        level: ``level`` as text (``"L0"``, ``"L1"``...), or ``None`` when not
+            written (no problem: the level is optional).
+        requirement_type: ``requirement_type`` (D46, shown as "Requirement type":
+            ``"Functional"``, ``"Constraint"``...), or ``None``.
+        rationale: ``rationale`` text, or ``None``.
+        status: ``status`` as written (``"Draft"``, ``"Approved"``...), or ``None``.
+        provenance: The record's ``provenance`` (one record for the requirement
+            as a whole), or ``None``.
+        other_fields: Every other key, as written and in file order (key ->
+            text: a single value as its text, a list or mapping in YAML flow
+            style). Shown as written; never interpreted.
+        last_line: Last line of the record (inclusive), per the entry rule of
+            :func:`project_planner.planfiles.fingerprint.entry_span`, or ``None``
+            when unknown.
+        fingerprint: :func:`project_planner.planfiles.fingerprint.fingerprint` of
+            the record's lines, or ``None`` when not read from ``requirements.yaml``
+            (old level files are not edited in place).
+    """
+
+    id: str
+    location: SourceLocation
+    statement: str
+    kind: RecordKind = RecordKind.REQUIREMENT
+    level: str | None = None
+    requirement_type: str | None = None
+    rationale: str | None = None
+    status: str | None = None
+    provenance: Provenance | None = None
+    other_fields: Mapping[str, str] = field(default_factory=ReadOnlyMap)
+    last_line: int | None = None
+    fingerprint: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.kind, RecordKind):
+            _set(self, "kind", RecordKind(self.kind))
+        if not isinstance(self.statement, str):
+            raise TypeError("Requirement.statement must be a str")
+        if self.provenance is not None and not isinstance(self.provenance, Provenance):
+            raise TypeError("Requirement.provenance must be a Provenance or None")
+        _check_last_line(self.last_line, self.location, "Requirement")
+        _set(self, "other_fields", _freeze_map(self.other_fields))
+
+    @property
+    def is_assumption(self) -> bool:
+        """True for ``kind: assumption``."""
+        return self.kind is RecordKind.ASSUMPTION
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready dict with the attribute names as keys."""
+        return _fields_dict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class RegisterColumn:
+    """A tag column of the register, declared in ``register.yaml`` ``columns``.
+
+    Attributes:
+        id: Stable column ID, the key of the column's values in a row's ``tags``.
+            Column IDs are unique among the columns; they are not plan item IDs.
+        name: Header shown in the register; renaming changes only this.
+        location: File and line of the column's entry.
+    """
+
+    id: str
+    name: str
+    location: SourceLocation
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready dict."""
+        return _fields_dict(self)
+
+
+class RegisterRowKind(StrEnum):
+    """Kind of a register row, from its key in ``register.yaml`` (D46: not the requirement type)."""
+
+    REQ = "req"
+    """A requirement or assumption, named by ID (``{req: PRJ-004}``)."""
+    TITLE = "title"
+    """A title (``{title: Commercial}``): a heading of the outline."""
+    NOTE = "note"
+    """A note (``{note: "..."}``): free text that is not a requirement."""
+
+
+@dataclass(frozen=True, slots=True)
+class RegisterRow:
+    """One row of the register, in display order.
+
+    Rows written in ``register.yaml`` are *arranged* (``index`` is set). A record
+    of ``requirements.yaml`` that no row names is shown after the last row,
+    unindented, in file order, as an *unarranged* row (``index`` ``None``, no
+    location, no tags; see :meth:`LoadedPlan.register_rows`).
+
+    Attributes:
+        kind: :class:`RegisterRowKind`.
+        indent: Outline level, ``0`` for the left margin. At most one more than
+            the row above (a deeper indent in the file is reported and clamped).
+            Layout only: it never links anything (D45).
+        req_id: The record's ID for a ``req`` row, else ``None``.
+        text: The text of a ``title`` or ``note`` row, else ``None``.
+        tags: Column ID -> value, in written order. Empty values are not kept.
+        index: 0-based position of the row's entry in the file's ``rows`` list,
+            counting every entry as written (also entries left out), or ``None``
+            for an unarranged row. With :attr:`fingerprint`, it addresses the row
+            for an edit (implementation plan §3).
+        location: File and line of the entry, or ``None`` for an unarranged row.
+        last_line: Last line of the entry (inclusive; the same as the first line
+            for a row written on one line), or ``None``.
+        fingerprint: Fingerprint of the entry's lines, or ``None`` for an
+            unarranged row.
+    """
+
+    kind: RegisterRowKind
+    indent: int = 0
+    req_id: str | None = None
+    text: str | None = None
+    tags: Mapping[str, str] = field(default_factory=ReadOnlyMap)
+    index: int | None = None
+    location: SourceLocation | None = None
+    last_line: int | None = None
+    fingerprint: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.kind, RegisterRowKind):
+            _set(self, "kind", RegisterRowKind(self.kind))
+        indent = self.indent
+        if isinstance(indent, bool) or not isinstance(indent, int) or indent < 0:
+            raise ValueError(f"RegisterRow.indent must be an int >= 0, got {indent!r}")
+        if self.kind is RegisterRowKind.REQ:
+            if not isinstance(self.req_id, str) or self.text is not None:
+                raise ValueError("a req row has a req_id and no text")
+        elif not isinstance(self.text, str) or self.req_id is not None:
+            raise ValueError(f"a {self.kind.value} row has a text and no req_id")
+        index = self.index
+        if index is not None and (
+            isinstance(index, bool) or not isinstance(index, int) or index < 0
+        ):
+            raise ValueError(f"RegisterRow.index must be an int >= 0 or None, got {index!r}")
+        if self.location is not None:
+            _check_last_line(self.last_line, self.location, "RegisterRow")
+        _set(self, "tags", _freeze_map(self.tags))
+
+    @property
+    def arranged(self) -> bool:
+        """True for a row written in ``register.yaml``; False for an unarranged requirement."""
+        return self.index is not None
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready dict with the attribute names as keys, plus ``arranged``."""
+        out = _fields_dict(self)
+        out["arranged"] = self.arranged
+        return out
+
+
+@dataclass(frozen=True, slots=True)
+class Register:
+    """The contents of ``register.yaml`` as loaded (D45, D52).
+
+    Attributes:
+        file: ``"register.yaml"`` when the folder has one, else ``None`` (then
+            every record is unarranged).
+        columns: Tag columns in written order (unusable entries left out).
+        rows: Usable rows in written order: entries that cannot be used (wrong
+            shape, unknown or repeated requirement ID) are left out, indents
+            deeper than allowed are clamped. Every row here is arranged.
+        retired_ids: IDs of deleted records, in written order, duplicates removed.
+            They are never given to a new record (reference "New IDs").
+    """
+
+    file: str | None = None
+    columns: tuple[RegisterColumn, ...] = ()
+    rows: tuple[RegisterRow, ...] = ()
+    retired_ids: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        _set(self, "columns", _freeze_tuple(self.columns, "columns"))
+        _set(self, "rows", _freeze_tuple(self.rows, "rows"))
+        _set(self, "retired_ids", _freeze_tuple(self.retired_ids, "retired_ids"))
+        for row in self.rows:
+            if not row.arranged:
+                raise ValueError("Register.rows holds arranged rows only (index set)")
+
+    def column(self, column_id: str) -> RegisterColumn | None:
+        """The column with this ID, or ``None``."""
+        for column in self.columns:
+            if column.id == column_id:
+                return column
+        return None
+
+    @property
+    def arranged_ids(self) -> frozenset[str]:
+        """IDs of the records that have a row."""
+        return frozenset(r.req_id for r in self.rows if r.req_id is not None)
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready dict."""
+        return _fields_dict(self)
+
+
+def _check_last_line(last_line: int | None, location: SourceLocation, what: str) -> None:
+    if last_line is None:
+        return
+    if isinstance(last_line, bool) or not isinstance(last_line, int) or last_line < 1:
+        raise ValueError(f"{what}.last_line must be an int >= 1 or None, got {last_line!r}")
+    if location.line is not None and last_line < location.line:
+        raise ValueError(f"{what}.last_line {last_line} is before its first line {location.line}")
+
+
+# =============================================================================
+# Requirements (ReqViewer records, format v0.1)
 # =============================================================================
 
 
@@ -894,7 +1171,10 @@ class RequirementKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class RequirementRecord:
-    """One record of ``requirements/L*.md`` in ReqViewer format (D36).
+    """One record of ``requirements/L*.md`` in ReqViewer format (D36; format v0.1).
+
+    Superseded by :class:`Requirement` (D50, D52); kept while the links layer reads
+    the old layout.
 
     Attributes:
         id: ``ID`` field.
@@ -1028,7 +1308,8 @@ class LoadedPlan:
             ``"calendar.workday_start"``.
         files: Every plan file read, relative paths, in reading order
             (``plan.yaml``, ``wbs/*.yaml`` by name, ``backlog.yaml``,
-            ``sprints.yaml``, ``requirements/L*.md``). Other files are ignored.
+            ``sprints.yaml``, ``requirements.yaml``, ``requirements/L*.md``,
+            ``register.yaml``). Other files are ignored.
         wbs: Node ID -> :class:`WbsItemInfo`, one per node of ``project`` (groups,
             tasks, milestones, sprint series and tracks).
         people: Person ID -> :class:`PersonInfo`, one per ``project`` resource.
@@ -1043,8 +1324,16 @@ class LoadedPlan:
         deliverables: Deliverables, in file order.
         sprint_series: Sprint series, in file order.
         backlog: Backlog items in backlog order (``BacklogItem.order``).
-        requirements: Requirement records in file order (L0 first).
+        requirements: Old ReqViewer records (format v0.1, ``requirements/L*.md``)
+            as read by the links layer, L0 first. Superseded by
+            :attr:`requirement_records`.
         problems: Every problem found, sorted by :meth:`Problem.sort_key`.
+        requirement_records: Records of ``requirements.yaml`` in file order, then
+            records of old level files (``L0.md``, ``L1.md``... natural order), as
+            :class:`Requirement` (format v0.2).
+        register: The register as loaded (an empty :class:`Register` when the
+            folder has no ``register.yaml``). See :meth:`register_rows` for the
+            rows in display order.
     """
 
     folder: str
@@ -1064,6 +1353,8 @@ class LoadedPlan:
     backlog: tuple[BacklogItem, ...] = ()
     requirements: tuple[RequirementRecord, ...] = ()
     problems: tuple[Problem, ...] = ()
+    requirement_records: tuple[Requirement, ...] = ()
+    register: Register = field(default_factory=Register)
 
     def __post_init__(self) -> None:
         if not isinstance(self.project, Project):
@@ -1080,8 +1371,11 @@ class LoadedPlan:
             "sprint_series",
             "backlog",
             "requirements",
+            "requirement_records",
         ):
             _set(self, name, _freeze_tuple(getattr(self, name), name))
+        if not isinstance(self.register, Register):
+            raise TypeError("LoadedPlan.register must be a Register")
         _set(
             self,
             "problems",
@@ -1119,6 +1413,8 @@ class LoadedPlan:
             yield b.id, b.location
         for r in self.requirements:
             yield r.id, r.location
+        for rec in self.requirement_records:
+            yield rec.id, rec.location
 
     def location_of(self, item_id: str) -> SourceLocation | None:
         """Where an item with an ID (any kind) is written, or ``None`` if unknown."""
@@ -1131,6 +1427,28 @@ class LoadedPlan:
         """File an item with an ID is written in, or ``None`` if unknown."""
         location = self.location_of(item_id)
         return location.file if location is not None else None
+
+    def requirement_record(self, record_id: str) -> Requirement | None:
+        """The record of ``requirements.yaml`` (or an old level file) with this ID, or ``None``."""
+        for record in self.requirement_records:
+            if record.id == record_id:
+                return record
+        return None
+
+    def register_rows(self) -> tuple[RegisterRow, ...]:
+        """The register's rows in display order (reference "The register").
+
+        The arranged rows of :attr:`register` (``register.yaml``) as loaded, then
+        one unarranged ``req`` row per record that no row names: unindented,
+        without tags, in the order of :attr:`requirement_records`.
+        """
+        arranged = self.register.arranged_ids
+        extra = tuple(
+            RegisterRow(RegisterRowKind.REQ, 0, req_id=r.id)
+            for r in self.requirement_records
+            if r.id not in arranged
+        )
+        return self.register.rows + extra
 
     def needs_for(self, task_id: str) -> tuple[StaffingNeed, ...]:
         """Staffing needs of one task, in file order."""

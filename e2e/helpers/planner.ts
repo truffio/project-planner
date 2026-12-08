@@ -110,10 +110,53 @@ export interface Plan {
   git(...args: string[]): string
   /** Fetch the current snapshot JSON from the service. */
   snapshot(): Promise<any>
+  /**
+   * Write a file directly, the way an agent does (a plain write, no service call), then wait until the
+   * service has built a snapshot after it (a new `snapshot_id`, state no longer `recalculating`, and
+   * `until` true when given). Resolves with that snapshot.
+   */
+  agentWrite(rel: string, content: string, until?: (snapshot: any) => boolean): Promise<any>
+  /** `edit` as an agent: replace text in a file on disk, then wait for the snapshot. */
+  agentEdit(rel: string, from: string | RegExp, to: string, until?: (snapshot: any) => boolean): Promise<any>
+  /** Append lines to a file on disk as an agent would (using the file's own line ending), then wait for the snapshot. */
+  agentAppend(rel: string, lines: string | string[], until?: (snapshot: any) => boolean): Promise<any>
+  /** Wait for a snapshot newer than `afterId` (default: the one served now) that satisfies `until`. */
+  waitForSnapshot(afterId?: string, until?: (snapshot: any) => boolean, timeoutMs?: number): Promise<any>
+  /** `git diff` of the working tree against HEAD with no context lines: the changed lines, without line endings. */
+  diff(...paths: string[]): GitDiff
+  /** `git status --porcelain` of the plan folder. */
+  status(): string
   restart(): Promise<void>
   stop(): Promise<void>
   /** Server output so far (for diagnosing failures). */
   log(): string
+}
+
+/** What `git diff -U0` changed: the removed and added lines (trailing CR dropped), in order, per file. */
+export interface GitDiff {
+  /** Files with changes. */
+  files: string[]
+  removed: string[]
+  added: string[]
+  /** The changed ranges of the old file (1-based first line and number of lines; a pure insertion has count 0). */
+  hunks: { file: string; oldStart: number; oldCount: number }[]
+  /** The whole diff as Git prints it. */
+  raw: string
+}
+
+/** Parse the output of `git diff -U0`. */
+export function parseDiff(raw: string): GitDiff {
+  const out: GitDiff = { files: [], removed: [], added: [], hunks: [], raw }
+  for (const line of raw.split('\n')) {
+    const l = line.replace(/\r$/, '')
+    const hunk = /^@@ -(\d+)(?:,(\d+))? \+/.exec(l)
+    if (hunk) out.hunks.push({ file: out.files[out.files.length - 1] ?? '', oldStart: Number(hunk[1]), oldCount: hunk[2] === undefined ? 1 : Number(hunk[2]) })
+    else if (l.startsWith('+++ b/')) out.files.push(l.slice(6))
+    else if (l.startsWith('+++ ') || l.startsWith('--- ')) continue
+    else if (l.startsWith('+')) out.added.push(l.slice(1))
+    else if (l.startsWith('-')) out.removed.push(l.slice(1))
+  }
+  return out
 }
 
 async function waitReady(url: string, child: ChildProcess, log: () => string, noWait: boolean): Promise<void> {
@@ -187,6 +230,27 @@ export async function startPlanner(opts: StartOptions): Promise<Plan> {
   }
 
   const file = (rel: string): string => path.join(dir, rel)
+  const currentSnapshot = async (): Promise<any> => (await fetch(`${url}/api/snapshot`)).json()
+  const waitForSnapshot = async (afterId?: string, until?: (snapshot: any) => boolean, timeoutMs = 20_000): Promise<any> => {
+    const before = afterId ?? (await currentSnapshot())?.meta?.snapshot_id
+    const deadline = Date.now() + timeoutMs
+    for (;;) {
+      try {
+        const snap = await currentSnapshot()
+        if (snap?.meta?.snapshot_id !== before && snap?.meta?.state !== 'recalculating' && (!until || until(snap))) return snap
+      } catch {
+        /* the service is busy: ask again */
+      }
+      if (Date.now() > deadline) throw new Error(`no new snapshot within ${timeoutMs} ms`)
+      await sleep(50)
+    }
+  }
+  const agentWrite = async (rel: string, content: string, until?: (snapshot: any) => boolean): Promise<any> => {
+    const before = (await currentSnapshot())?.meta?.snapshot_id
+    fs.mkdirSync(path.dirname(file(rel)), { recursive: true })
+    fs.writeFileSync(file(rel), content)
+    return waitForSnapshot(before, until)
+  }
   return {
     dir,
     url,
@@ -210,14 +274,36 @@ export async function startPlanner(opts: StartOptions): Promise<Plan> {
     },
     remove: (rel) => fs.rmSync(file(rel), { recursive: true, force: true }),
     git: (...args) => git(dir, ...args),
-    snapshot: async () => (await fetch(`${url}/api/snapshot`)).json(),
+    snapshot: currentSnapshot,
+    agentWrite,
+    agentEdit: async (rel, from, to, until) => {
+      const text = fs.readFileSync(file(rel), 'utf8')
+      const next = text.replace(from, to)
+      if (next === text) throw new Error(`agentEdit: ${String(from)} not found in ${rel}`)
+      return agentWrite(rel, next, until)
+    },
+    agentAppend: async (rel, lines, until) => {
+      const text = fs.readFileSync(file(rel), 'utf8')
+      const eol = text.includes('\r\n') ? '\r\n' : '\n'
+      const add = (Array.isArray(lines) ? lines : [lines]).join(eol)
+      return agentWrite(rel, text + (text.endsWith('\n') || text === '' ? '' : eol) + add + eol, until)
+    },
+    waitForSnapshot,
+    diff: (...paths) => parseDiff(git(dir, 'diff', '-U0', '--no-color', '--no-ext-diff', 'HEAD', '--', ...paths)),
+    status: () => git(dir, 'status', '--porcelain'),
     restart: async () => {
       await stop()
       await launch()
     },
     stop: async () => {
       await stop()
-      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+      // Windows can keep the folder busy for a moment after the service is killed (it may have been writing a
+      // file): try longer, and leave a temporary folder behind rather than fail a test that has passed.
+      try {
+        fs.rmSync(dir, { recursive: true, force: true, maxRetries: 25, retryDelay: 200 })
+      } catch (e) {
+        if (!['EPERM', 'EBUSY'].includes((e as NodeJS.ErrnoException).code ?? '')) throw e
+      }
     },
     log,
   }

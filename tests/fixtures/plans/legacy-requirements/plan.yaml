@@ -1,0 +1,73 @@
+# House renovation in the old layout (format 0.1): requirements in level files with Type and
+# Parent(s), and tasks linking requirements. A copy of the renovation fixture before format 0.2.
+format: "0.1"
+
+project:
+  id: RENO
+  name: House renovation
+  description: Rewire, renew the bathroom and redecorate a two-storey house.
+  start: 2027-03-01
+  currency: EUR
+  cost_report_unit: person_days
+
+calendar:
+  hours_per_day: 8
+  working_days_per_year: 220
+  working_weekdays: [Mon, Tue, Wed, Thu, Fri]
+  workday_start: "08:00"
+  holidays:
+    - {date: 2027-04-05, name: Easter Monday}
+  exceptions:
+    - {date: 2027-04-10, kind: working, name: Saturday shift}
+
+people:
+  - id: P-ANA
+    name: Ana
+    role: Electrician
+    hourly_rate: 55
+    provenance:
+      hourly_rate: {kind: source, ref: "brief.md §6", quote: "the electrician charges 55 an hour"}
+  - id: P-BEN
+    name: Ben
+    role: Plumber
+    hourly_rate: 50
+    provenance:
+      hourly_rate: {kind: confirmed, by: owner, date: 2027-02-15}
+  - id: P-CARA
+    name: Cara
+    role: Carpenter
+    hourly_rate: 45
+    provenance:
+      hourly_rate: {kind: proposed, by: estimator-agent, note: typical local rate}
+  - id: P-DAN
+    name: Dan
+    role: Site manager
+    hourly_rate: 60
+  - id: P-EVA
+    name: Eva
+    role: Painter
+    hourly_rate: 40
+
+structures:
+  - id: technical
+    name: Trade
+    tags: [Building, Electrical, Plumbing, Finishes]
+  - id: contractual
+    name: Contract lot
+    tags: [Lot 1, Lot 2, Lot 3]
+  - id: management
+    name: Management
+    tags: [Permits, Site works, Handover]
+
+deliverables:
+  - id: D-PERMIT
+    name: Building permit
+    produced_by: [T-PERMIT-APP, T-PERMIT-WAIT]
+    milestone: M-PERMIT
+  - id: D-ELEC-CERT
+    name: Electrical safety certificate
+    description: Signed by the inspector; needed for the insurance.
+    produced_by: [T-REWIRE, T-INSPECT]
+    milestone: M-HANDOVER
+    provenance:
+      item: {kind: source, ref: "brief.md §5"}

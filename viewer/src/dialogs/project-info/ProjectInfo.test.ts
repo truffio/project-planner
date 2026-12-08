@@ -38,7 +38,7 @@ describe('Project info', () => {
     expect(text('info-currency')).toContain('USD')
     expect(text('info-cost_report_unit')).toContain('person-days')
     expect(text('info-max_assignment_percent')).toContain('100%')
-    expect(text('info-plan_format')).toBe('v0.1')
+    expect(text('info-plan_format')).toBe('v0.2')
     expect(text('info-folder')).toBe(example('renovation').meta.folder)
     expect(text('info-branch')).toBe('agent/estimates-v2')
   })

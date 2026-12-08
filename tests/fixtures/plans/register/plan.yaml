@@ -1,0 +1,8 @@
+# Northgate Library renovation: the requirements register of screen S8 (requirements.yaml and
+# register.yaml). The plan itself holds only the project: it has no WBS.
+format: "0.2"
+
+project:
+  id: NORTHGATE
+  name: Northgate Library renovation
+  start: 2027-03-01

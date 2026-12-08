@@ -2,7 +2,7 @@
 
 User-level test objectives, one GitHub issue each (label `test-objective`), attached as sub-issues of their feature. They state *what* must be demonstrated; procedures are added by `/implementation-plan` once the architecture is chosen.
 
-**85 objectives** for **37 features**. By kind: Main flow 48, Edge case 15, Failure & recovery 13, Context (device/language/accessibility) 4, Permission 3, Concurrency 2.
+**119 objectives** for **51 features**. By kind: Main flow 66, Failure & recovery 20, Edge case 19, Context (device/language/accessibility) 5, Concurrency 5, Permission 4. *M4 (requirements register, 2026-12-05): 34 objectives for 14 features.*
 
 ## Coverage
 
@@ -51,6 +51,21 @@ User-level test objectives, one GitHub issue each (label `test-objective`), atta
 | [#42](https://github.com/truffio/project-planner/issues/42) See sprint series in the WBS and Gantt | M2 | 1 | Main flow |  |
 | [#43](https://github.com/truffio/project-planner/issues/43) Browse the backlog and sprints on the sprint board | M2 | 2 | Main flow, Permission |  |
 
+| **[#158](https://github.com/truffio/project-planner/issues/158) Organize project requirements in a register** | | | | |
+| [#159](https://github.com/truffio/project-planner/issues/159) See requirements as a register | M4 | 4 | Edge case, Failure & recovery, Main flow |  |
+| [#160](https://github.com/truffio/project-planner/issues/160) Add titles and notes to the register | M4 | 2 | Main flow |  |
+| [#161](https://github.com/truffio/project-planner/issues/161) Arrange the register by moving and indenting rows | M4 | 3 | Edge case, Main flow |  |
+| [#162](https://github.com/truffio/project-planner/issues/162) Tag rows in columns I define | M4 | 3 | Edge case, Main flow |  |
+| [#163](https://github.com/truffio/project-planner/issues/163) Change a requirement in the register | M4 | 3 | Concurrency, Main flow, Permission |  |
+| [#164](https://github.com/truffio/project-planner/issues/164) Write or delete a requirement in the register | M4 | 2 | Failure & recovery, Main flow |  |
+| [#165](https://github.com/truffio/project-planner/issues/165) Edits made in the viewer are saved to the plan files | M4 | 4 | Concurrency, Failure & recovery, Main flow | Saving always works (D51). |
+| [#166](https://github.com/truffio/project-planner/issues/166) "Requirement type" is named plainly | M4 | 2 | Failure & recovery, Main flow |  |
+| [#167](https://github.com/truffio/project-planner/issues/167) Requirements and tasks hold no links | M4 | 2 | Failure & recovery, Main flow | Supersedes #57, #99, #100. |
+| [#168](https://github.com/truffio/project-planner/issues/168) All requirements in one file, with the level as a field | M4 | 2 | Failure & recovery, Main flow | Supersedes #56 (level files). |
+| [#169](https://github.com/truffio/project-planner/issues/169) Add any kind of row with one "+ Element" button | M4 | 2 | Edge case, Main flow |  |
+| [#170](https://github.com/truffio/project-planner/issues/170) Arrange rows with the keyboard and by dragging | M4 | 2 | Context (device/language/accessibility), Main flow | AC "large enough to see and grab easily" sharpened to **at least 25% larger than first proposed** (UI review). |
+| [#171](https://github.com/truffio/project-planner/issues/171) Edit a requirement in its row or in the details panel | M4 | 2 | Concurrency, Main flow |  |
+| [#172](https://github.com/truffio/project-planner/issues/172) Suggest tags already used in a column | M4 | 1 | Main flow |  |
 Every acceptance criterion of every feature is covered by at least one objective, (the open rules on #12 and #17 were settled later in D42).
 
 ## [#2](https://github.com/truffio/project-planner/issues/2) Write a plan as files
@@ -222,13 +237,92 @@ Every acceptance criterion of every feature is covered by at least one objective
 - [#127](https://github.com/truffio/project-planner/issues/127) The sprint board shows how the technical work is packaged — *Main flow*
 - [#128](https://github.com/truffio/project-planner/issues/128) The sprint board cannot be used to change the plan — *Permission*
 
+## [#158](https://github.com/truffio/project-planner/issues/158) Organize project requirements in a register
+
+### [#159](https://github.com/truffio/project-planner/issues/159) See requirements as a register
+- [#174](https://github.com/truffio/project-planner/issues/174) The register shows requirements, titles and notes as arranged — *Main flow*
+- [#175](https://github.com/truffio/project-planner/issues/175) New requirements appear at the bottom, each exactly once — *Edge case*
+- [#176](https://github.com/truffio/project-planner/issues/176) A register entry for a missing requirement is left out and reported — *Failure & recovery*
+- [#177](https://github.com/truffio/project-planner/issues/177) The register shows no tasks or coverage — *Main flow*
+
+### [#160](https://github.com/truffio/project-planner/issues/160) Add titles and notes to the register
+- [#178](https://github.com/truffio/project-planner/issues/178) The owner adds, renames and deletes titles and notes — *Main flow*
+- [#179](https://github.com/truffio/project-planner/issues/179) Titles and notes are never mistaken for requirements — *Main flow*
+
+### [#161](https://github.com/truffio/project-planner/issues/161) Arrange the register by moving and indenting rows
+- [#180](https://github.com/truffio/project-planner/issues/180) The owner moves rows and indents several at once — *Main flow*
+- [#181](https://github.com/truffio/project-planner/issues/181) The outline stays well formed — *Edge case*
+- [#182](https://github.com/truffio/project-planner/issues/182) The arrangement is kept in the plan files — *Main flow*
+
+### [#162](https://github.com/truffio/project-planner/issues/162) Tag rows in columns I define
+- [#183](https://github.com/truffio/project-planner/issues/183) The owner defines columns and tags any row — *Main flow*
+- [#184](https://github.com/truffio/project-planner/issues/184) Removing a column removes only its tags — *Edge case*
+- [#185](https://github.com/truffio/project-planner/issues/185) Columns and tags written by an agent appear in the register — *Main flow*
+
+### [#163](https://github.com/truffio/project-planner/issues/163) Change a requirement in the register
+- [#186](https://github.com/truffio/project-planner/issues/186) The owner corrects a requirement in the register — *Main flow*
+- [#187](https://github.com/truffio/project-planner/issues/187) A requirement's ID cannot be changed — *Permission*
+- [#188](https://github.com/truffio/project-planner/issues/188) A change by an agent shows in the register — *Concurrency*
+
+### [#164](https://github.com/truffio/project-planner/issues/164) Write or delete a requirement in the register
+- [#189](https://github.com/truffio/project-planner/issues/189) The owner writes a new requirement where it belongs — *Main flow*
+- [#190](https://github.com/truffio/project-planner/issues/190) The owner deletes a requirement after confirming — *Failure & recovery*
+
+### [#165](https://github.com/truffio/project-planner/issues/165) Edits made in the viewer are saved to the plan files
+- [#191](https://github.com/truffio/project-planner/issues/191) Every viewer edit is in the files at once, as a small change — *Main flow*
+- [#192](https://github.com/truffio/project-planner/issues/192) Edits by the owner and an agent in the same file are both kept — *Concurrency*
+- [#193](https://github.com/truffio/project-planner/issues/193) An edit that clashes with an agent's change is not lost — *Failure & recovery*
+- [#194](https://github.com/truffio/project-planner/issues/194) Saving works even if a plan file was read-only — *Failure & recovery*
+
+### [#166](https://github.com/truffio/project-planner/issues/166) "Requirement type" is named plainly
+- [#195](https://github.com/truffio/project-planner/issues/195) The requirement type has its own plain name — *Main flow*
+- [#196](https://github.com/truffio/project-planner/issues/196) A record still using Type keeps working — *Failure & recovery*
+
+### [#167](https://github.com/truffio/project-planner/issues/167) Requirements and tasks hold no links
+- [#197](https://github.com/truffio/project-planner/issues/197) Requirements and tasks carry no links, and nothing reports coverage — *Main flow*
+- [#198](https://github.com/truffio/project-planner/issues/198) An older plan with links still opens — *Failure & recovery*
+
+### [#168](https://github.com/truffio/project-planner/issues/168) All requirements in one file, with the level as a field
+- [#199](https://github.com/truffio/project-planner/issues/199) All requirements live in one file, each with its level — *Main flow*
+- [#200](https://github.com/truffio/project-planner/issues/200) A plan with level files still opens — *Failure & recovery*
+
+### [#169](https://github.com/truffio/project-planner/issues/169) Add any kind of row with one "+ Element" button
+- [#201](https://github.com/truffio/project-planner/issues/201) One "+ Element" button adds a row of the chosen type — *Main flow*
+- [#202](https://github.com/truffio/project-planner/issues/202) An empty new row can be dropped — *Edge case*
+
+### [#170](https://github.com/truffio/project-planner/issues/170) Arrange rows with the keyboard and by dragging
+- [#203](https://github.com/truffio/project-planner/issues/203) The owner selects and arranges rows from the keyboard — *Main flow*
+- [#204](https://github.com/truffio/project-planner/issues/204) The owner drags rows by a handle that is easy to find — *Context (device/language/accessibility)*
+
+### [#171](https://github.com/truffio/project-planner/issues/171) Edit a requirement in its row or in the details panel
+- [#205](https://github.com/truffio/project-planner/issues/205) The owner fixes wording in the row and other fields in the panel — *Main flow*
+- [#206](https://github.com/truffio/project-planner/issues/206) The row and the details panel always agree — *Concurrency*
+
+### [#172](https://github.com/truffio/project-planner/issues/172) Suggest tags already used in a column
+- [#207](https://github.com/truffio/project-planner/issues/207) Tag cells suggest the values already used in their column — *Main flow*
+
+#173 (choose or edit a new requirement's ID) is planned for later, outside M4; it gets objectives when it is scheduled.
+
 ## Criteria sharpened (confirmed, D41)
 
 - #16: AC "results reflect it" had no time bound — objective proposes **within 5 s of saving on a 10,000-task plan**, confirmed (D41).
 - #22: AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan**, confirmed (D41).
 - #33: AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan**, confirmed (D41).
 
+- #170 (M4): AC "large enough to see and grab easily" sharpened to **at least 25% larger than the handle first proposed**, as asked in the UI review of 2026-12-05 (to be confirmed).
+
+## Superseded by the requirements register (D48–D50)
+
+These closed objectives describe behaviour that no longer applies; their replacements are listed.
+
+- [#56](https://github.com/truffio/project-planner/issues/56) Requirements are recorded in the ReqViewer format: level files give way to one requirements file (D50) → #199, #200.
+- [#57](https://github.com/truffio/project-planner/issues/57) Tasks link to requirements, and broken links are caught: tasks hold no links (D49) → #197, #198.
+- [#99](https://github.com/truffio/project-planner/issues/99) Requirements can be browsed as a tree down to the tasks: replaced by the register (D45, D48) → #174, #177.
+- [#100](https://github.com/truffio/project-planner/issues/100) Coverage gaps are visible without false alarms: a requirement without tasks is not a gap (D48) → #177, #197.
+
 ## Not covered
 
 - Planning skills (D24), resource leveling (D25), progress tracking (D26), tablet and remote access (D18): deferred, not in the backlog.
 - Open rules on #12 and #17 are now settled (D42); objectives #70 and #78 cover them.
+- #173 Choose or edit a new requirement's ID: later, outside M4.
+- Undo in the viewer (D47) and filtering or sorting by tag (D45): later, not in the backlog yet.

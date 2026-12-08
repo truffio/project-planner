@@ -1,5 +1,5 @@
 # A16: 40 h effort, Alice 80% at 100/h and Bob 20% at 50/h.
-format: "0.1"
+format: "0.2"
 project: {id: A16, name: "A16 cost split", start: 2026-10-05, currency: USD}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

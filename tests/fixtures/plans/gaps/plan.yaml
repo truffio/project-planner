@@ -1,5 +1,5 @@
 # Three gaps: a task without sizing, an effort task without people, a person without a rate.
-format: "0.1"
+format: "0.2"
 project: {id: GAPS, name: Kitchen refit, start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, role: Fitter, hourly_rate: 60}

@@ -43,8 +43,14 @@ pytestmark = pytest.mark.slow
 
 def _run(cmd: list[str], *, cwd: Path, what: str, env: dict[str, str] | None = None) -> None:
     proc = subprocess.run(
-        cmd, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8",
-        errors="replace", timeout=900,
+        cmd,
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=900,
     )
     if proc.returncode == 0:
         return

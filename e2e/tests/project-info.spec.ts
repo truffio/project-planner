@@ -22,7 +22,7 @@ test('project info shows the settings behind the results (TO #107)', async ({ ap
   await expect(line('exceptions')).toContainText('none')
   await expect(line('currency')).toContainText('USD')
   await expect(line('cost_report_unit')).toContainText('person-days')
-  await expect(line('plan_format')).toContainText('v0.1')
+  await expect(line('plan_format')).toContainText('v0.2')
   await expect(line('folder')).toContainText(plan.dir.split(/[\\/]/).pop()!)
   await expect(line('branch')).toContainText('main')
 

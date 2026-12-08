@@ -15,11 +15,21 @@ to every plan folder in this project.
 ## Writing and editing
 
 - **Write the files directly.** The files are the plan; nothing else holds planning data. Edit
-  YAML and requirements Markdown with your normal file tools. There is no import step and no
-  database.
+  YAML (including `requirements.yaml` and `register.yaml`) with your normal file tools. There is
+  no import step and no database. Plans are format 0.2 (`format: "0.2"`); an older plan (format
+  0.1, requirements in `requirements/L*.md`) is converted with `planner migrate <folder>`, which
+  you run only when asked.
 - **Never invent a value.** An estimate, rate, person, date or dependency that the source does
   not give is either left out (the toolkit shows it as a gap, which is correct) or proposed and
   marked as such with provenance. Do not fill a gap to make the plan look complete.
+- **Requirements and assumptions.** They are records in `requirements.yaml` (one list, the level
+  is a field); each gets one `provenance` record for the whole record. Arrange them in
+  `register.yaml` (titles, notes, indent, tag columns), one row per line. There are no links:
+  not between requirements, not from tasks to requirements.
+- **Register changes.** Prefer `planner edit <folder> OPERATION ...` (see `--help`): it applies
+  the same checks as the viewer, never overwrites a changed item and keeps IDs retired. If you
+  delete a requirement or assumption by hand, add its ID to `retired_ids` in `register.yaml` so
+  it is never given again. If you edit `register.yaml` by hand, keep one row per line.
 - **Provenance.** Give every estimate, rate and assumption a `provenance` record. Taken from a
   document: `{kind: source, ref: "brief.md §4", quote: "..."}`. Your own estimate or guess:
   `{kind: proposed, by: <your agent name>, note: "<reasoning>"}`. Never write `confirmed`; only
@@ -55,7 +65,7 @@ which gaps remain, what you could not decide, and that `planner check` is clean.
 
 ## How the owner reviews
 
-The owner opens the plan with `planner view <folder>`: a read-only viewer of the checked-out
+The owner opens the plan with `planner view <folder>`: a viewer of the checked-out
 branch that recalculates on every saved file, and shows gaps and provenance. Changes arrive as
 Git diffs: an estimate change is one readable line, which is why the format is plain text, why
 files are small and why you must not touch unrelated lines. The owner confirms proposed values

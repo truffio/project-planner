@@ -1,13 +1,13 @@
 {
  "meta": {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "snapshot_id": "20261203T143312-bad-entries",
   "fingerprint": "sha256:9b04e1c37d2a",
   "generated_at": "2026-12-03T14:31:07+01:00",
   "state": "incomplete",
   "folder": "C:\\Users\\owner\\plans\\library-renovation",
   "branch": "agent/estimates-v2",
-  "plan_format": "0.1",
+  "plan_format": "0.2",
   "last_change": {
    "file": "plan.yaml",
    "time": "2026-12-03T14:33:00+01:00",
@@ -228,10 +228,7 @@
    },
    "structures": {
     "management": "Phase A"
-   },
-   "requirements": [
-    "L0-LIB-001"
-   ]
+   }
   },
   {
    "id": "T-DESIGN",
@@ -285,10 +282,7 @@
    },
    "structures": {
     "management": "Phase A"
-   },
-   "requirements": [
-    "L0-LIB-001"
-   ]
+   }
   },
   {
    "id": "M-PERMIT-SUB",
@@ -466,10 +460,6 @@
     "technical": "Building services",
     "contractual": "Lot 3 Electrical"
    },
-   "requirements": [
-    "L1-ELC-020",
-    "L1-ELC-021"
-   ],
    "flags": [
     {
      "code": "missing_people",
@@ -534,9 +524,6 @@
     "contractual": "Lot 2 Joinery",
     "management": "Phase B"
    },
-   "requirements": [
-    "L1-LIB-010"
-   ],
    "flags": [
     {
      "code": "not_used",
@@ -615,9 +602,6 @@
      }
     ]
    },
-   "requirements": [
-    "L1-LIB-010"
-   ],
    "deliverables": [
     "DL-01"
    ],
@@ -691,9 +675,6 @@
      }
     ]
    },
-   "requirements": [
-    "L1-CAT-030"
-   ],
    "deliverables": [
     "DL-01"
    ],
@@ -1421,190 +1402,333 @@
   ]
  },
  "requirements": {
+  "layout": "yaml",
   "files": [
-   "requirements/L0.md",
-   "requirements/L1.md",
-   "requirements/needs.md"
+   "requirements.yaml"
   ],
   "records": [
    {
-    "id": "N-001",
-    "level": "need",
-    "type": null,
-    "statement": "Patrons need modern, accessible reading spaces.",
-    "parents": [],
-    "children": [
-     "L0-LIB-001"
-    ],
-    "source": "brief.md §1",
-    "status": "Approved",
-    "file": "requirements/needs.md",
-    "tasks": [],
-    "uncovered": false
-   },
-   {
     "id": "L0-LIB-001",
+    "kind": "requirement",
     "level": "L0",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "The library shall reopen with modern reading spaces.",
-    "parents": [
-     "N-001"
-    ],
-    "children": [
-     "L1-LIB-010",
-     "L1-LIB-011"
-    ],
-    "source": "N-001 · brief.md §1",
-    "status": "Approved",
-    "file": "requirements/L0.md",
-    "tasks": [
-     "T-SURVEY",
-     "T-DESIGN"
-    ],
-    "uncovered": false
+    "fields": {
+     "rationale": "The reading rooms date from 1974.",
+     "status": "Approved"
+    },
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §1"
+    },
+    "file": "requirements.yaml",
+    "line": 3,
+    "fingerprint": "68ce0d04ca0d"
    },
    {
     "id": "L1-LIB-010",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "The reading room shall seat 80 patrons.",
-    "parents": [
-     "L0-LIB-001"
-    ],
-    "children": [],
-    "source": "brief.md §2",
-    "status": "Approved",
-    "file": "requirements/L1.md",
-    "tasks": [
-     "T-CARPENTRY",
-     "T-FURNITURE"
-    ],
-    "uncovered": false
+    "fields": {
+     "status": "Approved"
+    },
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §2",
+     "quote": "seating for 80"
+    },
+    "file": "requirements.yaml",
+    "line": 10,
+    "fingerprint": "6288f7cf0ace"
    },
    {
     "id": "L1-LIB-011",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Constraint",
     "statement": "The entrance shall be step-free.",
-    "parents": [
-     "L0-LIB-001"
-    ],
-    "children": [],
-    "source": "brief.md §2",
-    "status": "Draft",
-    "file": "requirements/L1.md",
-    "tasks": [],
-    "uncovered": true
-   },
-   {
-    "id": "N-002",
-    "level": "need",
-    "type": null,
-    "statement": "Patrons need power and safe wiring.",
-    "parents": [],
-    "children": [
-     "L0-ELC-001"
-    ],
-    "source": "brief.md §3",
-    "status": "Approved",
-    "file": "requirements/needs.md",
-    "tasks": [],
-    "uncovered": false
+    "fields": {
+     "status": "Draft"
+    },
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §2"
+    },
+    "file": "requirements.yaml",
+    "line": 16,
+    "fingerprint": "918ac466d514"
    },
    {
     "id": "L0-ELC-001",
+    "kind": "requirement",
     "level": "L0",
-    "type": "Functional",
+    "requirement_type": "Constraint",
     "statement": "The building shall meet current electrical code.",
-    "parents": [
-     "N-002"
-    ],
-    "children": [
-     "L1-ELC-020",
-     "L1-ELC-021"
-    ],
-    "source": "N-002 · brief.md §3",
-    "status": "Approved",
-    "file": "requirements/L0.md",
-    "tasks": [],
-    "uncovered": false
+    "fields": {
+     "status": "Approved"
+    },
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §3"
+    },
+    "file": "requirements.yaml",
+    "line": 22,
+    "fingerprint": "dd3af73837d9"
    },
    {
     "id": "L1-ELC-020",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Constraint",
     "statement": "Reading room wiring shall meet current code.",
-    "parents": [
-     "L0-ELC-001"
-    ],
-    "children": [],
-    "source": "N-002 · brief.md §3.2",
-    "status": "Draft",
-    "file": "requirements/L1.md",
-    "tasks": [
-     "T-REWIRE"
-    ],
-    "uncovered": false
+    "fields": {
+     "status": "Draft"
+    },
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §3.2"
+    },
+    "file": "requirements.yaml",
+    "line": 28,
+    "fingerprint": "79c214df16f1"
    },
    {
     "id": "L1-ELC-021",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "Every study desk shall have a power outlet.",
-    "parents": [
-     "L0-ELC-001"
-    ],
-    "children": [],
-    "source": null,
-    "status": "Draft",
-    "file": "requirements/L1.md",
-    "tasks": [
-     "T-REWIRE"
-    ],
-    "uncovered": false,
+    "fields": {
+     "status": "Draft",
+     "verification": "Inspection"
+    },
     "provenance": {
      "kind": "proposed",
      "by": "agent/claude",
      "on": "2026-12-03"
-    }
-   },
-   {
-    "id": "N-003",
-    "level": "need",
-    "type": null,
-    "statement": "Patrons need to find books on site.",
-    "parents": [],
-    "children": [
-     "L1-CAT-030"
-    ],
-    "source": "brief.md §5",
-    "status": "Approved",
-    "file": "requirements/needs.md",
-    "tasks": [],
-    "uncovered": false
+    },
+    "file": "requirements.yaml",
+    "line": 34,
+    "fingerprint": "6a1841063104"
    },
    {
     "id": "L1-CAT-030",
+    "kind": "requirement",
     "level": "L1",
-    "type": "Functional",
+    "requirement_type": "Functional",
     "statement": "Patrons shall search the catalogue on site.",
-    "parents": [
-     "N-003"
-    ],
-    "children": [],
-    "source": "N-003 · brief.md §5",
-    "status": "Approved",
-    "file": "requirements/L1.md",
-    "tasks": [
-     "T-CATALOGUE"
-    ],
-    "uncovered": false
+    "fields": {
+     "status": "Approved"
+    },
+    "provenance": {
+     "kind": "source",
+     "ref": "brief.md §5"
+    },
+    "file": "requirements.yaml",
+    "line": 41,
+    "fingerprint": "c83bbfa4fa86"
+   },
+   {
+    "id": "ASM-001",
+    "kind": "assumption",
+    "level": null,
+    "requirement_type": null,
+    "statement": "The main electrical supply can take the load of the new desk outlets.",
+    "fields": {
+     "status": "Open"
+    },
+    "provenance": {
+     "kind": "proposed",
+     "by": "agent/claude",
+     "on": "2026-12-03"
+    },
+    "file": "requirements.yaml",
+    "line": 47,
+    "fingerprint": "083e79854a5d"
+   },
+   {
+    "id": "L1-LIB-012",
+    "kind": "requirement",
+    "level": "L1",
+    "requirement_type": null,
+    "statement": "The shelving shall hold 20,000 volumes.",
+    "fields": {
+     "status": "Draft"
+    },
+    "provenance": {
+     "kind": "proposed",
+     "by": "agent/claude",
+     "on": "2026-12-03"
+    },
+    "file": "requirements.yaml",
+    "line": 52,
+    "fingerprint": "f18d977b1b5e"
+   }
+  ]
+ },
+ "register": {
+  "columns": [
+   {
+    "id": "origin",
+    "name": "Origin"
+   },
+   {
+    "id": "category",
+    "name": "Category"
    }
   ],
-  "tasks_without_requirement": [
-   "T-PERMIT-WAIT",
-   "T-STRIP"
-  ]
+  "rows": [
+   {
+    "index": 0,
+    "kind": "title",
+    "text": "Reading spaces",
+    "indent": 0,
+    "tags": {
+     "origin": "Brief"
+    },
+    "fingerprint": "35d627724618",
+    "arranged": true
+   },
+   {
+    "index": 1,
+    "kind": "req",
+    "id": "L0-LIB-001",
+    "indent": 1,
+    "tags": {
+     "origin": "Brief",
+     "category": "Scope"
+    },
+    "fingerprint": "9824cb1eb4cd",
+    "arranged": true
+   },
+   {
+    "index": 2,
+    "kind": "req",
+    "id": "L1-LIB-010",
+    "indent": 2,
+    "tags": {
+     "origin": "Brief",
+     "category": "Capacity"
+    },
+    "fingerprint": "8a1aafc7bae8",
+    "arranged": true
+   },
+   {
+    "index": 3,
+    "kind": "req",
+    "id": "L1-LIB-011",
+    "indent": 2,
+    "tags": {
+     "origin": "Brief",
+     "category": "Access"
+    },
+    "fingerprint": "0dd98eefbbbb",
+    "arranged": true
+   },
+   {
+    "index": 4,
+    "kind": "note",
+    "text": "Confirm the seat count with the city before the design review.",
+    "indent": 2,
+    "tags": {},
+    "fingerprint": "a2c139efd35c",
+    "arranged": true
+   },
+   {
+    "index": 5,
+    "kind": "title",
+    "text": "Power and data",
+    "indent": 0,
+    "tags": {
+     "origin": "Brief"
+    },
+    "fingerprint": "29ac24a5581e",
+    "arranged": true
+   },
+   {
+    "index": 6,
+    "kind": "req",
+    "id": "L0-ELC-001",
+    "indent": 1,
+    "tags": {
+     "category": "Code"
+    },
+    "fingerprint": "679ea5b3cd0c",
+    "arranged": true
+   },
+   {
+    "index": 7,
+    "kind": "req",
+    "id": "L1-ELC-020",
+    "indent": 2,
+    "tags": {
+     "origin": "Brief",
+     "category": "Code"
+    },
+    "fingerprint": "682c5a01fb1b",
+    "arranged": true
+   },
+   {
+    "index": 8,
+    "kind": "req",
+    "id": "L1-ELC-021",
+    "indent": 2,
+    "tags": {
+     "origin": "Agent"
+    },
+    "fingerprint": "6ca4dbc3f220",
+    "arranged": true
+   },
+   {
+    "index": 9,
+    "kind": "req",
+    "id": "ASM-001",
+    "indent": 2,
+    "tags": {
+     "origin": "Agent",
+     "category": "Supply"
+    },
+    "fingerprint": "ab692f2244a4",
+    "arranged": true
+   },
+   {
+    "index": 10,
+    "kind": "title",
+    "text": "Catalogue",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": "4d05347951e3",
+    "arranged": true
+   },
+   {
+    "index": 11,
+    "kind": "req",
+    "id": "L1-CAT-030",
+    "indent": 1,
+    "tags": {
+     "origin": "Brief"
+    },
+    "fingerprint": "a388da1b575a",
+    "arranged": true
+   },
+   {
+    "index": null,
+    "kind": "req",
+    "id": "L1-LIB-012",
+    "indent": 0,
+    "tags": {},
+    "fingerprint": null,
+    "arranged": false
+   }
+  ],
+  "counts": {
+   "requirements": 8,
+   "assumptions": 1,
+   "titles": 3,
+   "notes": 1
+  }
  },
  "deliverables": [
   {

@@ -1,5 +1,5 @@
 # A18: raising a rate in the file changes costs, never dates.
-format: "0.1"
+format: "0.2"
 project: {id: A18, name: "A18 rate change", start: 2026-10-05}
 people:
   - {id: P-ALICE, name: Alice, hourly_rate: 100}

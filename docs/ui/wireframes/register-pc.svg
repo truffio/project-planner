@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"><title>S8 — Requirements register (PC)</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="0" y="0" width="1440" height="56" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="20" y="24" font-size="16" font-weight="700" fill="#222" text-anchor="start">Northgate Library renovation  ⓘ</text>
+<text x="20" y="44" font-size="11" font-weight="400" fill="#666" text-anchor="start">C:\Users\owner\projects\northgate-renovation</text>
+<rect x="340" y="16" width="198" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="439.0" y="32.32" font-size="12" font-weight="600" fill="#222" text-anchor="middle">Branch: agent/estimates-v2</text>
+<rect x="548" y="16" width="150" height="24" rx="12" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="623.0" y="32.32" font-size="12" font-weight="400" fill="#222" text-anchor="middle">Incomplete · 3 gaps</text>
+<rect x="0" y="56" width="1440" height="32" rx="0" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="24" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">View</text>
+<text x="80" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">Project</text>
+<text x="160" y="77" font-size="13" font-weight="400" fill="#222" text-anchor="start">Help</text>
+<rect x="1180" y="60" width="248" height="24" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1190" y="77" font-size="12" font-weight="400" fill="#666" text-anchor="start">Find task by name or ID…   Ctrl+F</text>
+<rect x="0" y="88" width="900" height="40" rx="0" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="10" y="94" width="86" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="53.0" y="112.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">+ Element</text>
+<rect x="100" y="94" width="130" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="165.0" y="112.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">Requirement  ▾</text>
+<line x1="246" y1="96" x2="246" y2="120" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="258" y="94" width="86" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="301.0" y="112.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">⇤ Outdent</text>
+<rect x="350" y="94" width="79" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="389.5" y="112.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">⇥ Indent</text>
+<rect x="435" y="94" width="29" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="449.5" y="112.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">↑</text>
+<rect x="470" y="94" width="29" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="484.5" y="112.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">↓</text>
+<line x1="515" y1="96" x2="515" y2="120" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="527" y="94" width="65" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="559.5" y="112.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">Delete</text>
+<text x="888" y="113" font-size="12" font-weight="400" fill="#666" text-anchor="end">1 selected</text>
+<circle cx="8" cy="92" r="11" fill="#d9480f"/>
+<text x="8" y="96.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<rect x="0" y="128" width="900" height="744" rx="0" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="0" y="128" width="900" height="30" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="34" y="148" font-size="12" font-weight="700" fill="#666" text-anchor="start">ID</text>
+<text x="128" y="148" font-size="12" font-weight="700" fill="#666" text-anchor="start">Text</text>
+<text x="656" y="148" font-size="12" font-weight="700" fill="#666" text-anchor="start">Origin</text>
+<text x="756" y="148" font-size="12" font-weight="700" fill="#666" text-anchor="start">Category</text>
+<text x="862" y="148" font-size="16" font-weight="700" fill="#666" text-anchor="start">+</text>
+<line x1="650" y1="128" x2="650" y2="872" stroke="#eee" stroke-width="1"/>
+<line x1="750" y1="128" x2="750" y2="872" stroke="#eee" stroke-width="1"/>
+<line x1="850" y1="128" x2="850" y2="872" stroke="#eee" stroke-width="1"/>
+<line x1="0" y1="188" x2="900" y2="188" stroke="#eee" stroke-width="1"/>
+<text x="10" y="179" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="112" y="178" font-size="12" font-weight="400" fill="#666" text-anchor="start">▾</text>
+<text x="128" y="178" font-size="14" font-weight="700" fill="#222" text-anchor="start">Commercial</text>
+<text x="656" y="178" font-size="13" font-weight="400" fill="#222" text-anchor="start">RFT</text>
+<text x="756" y="178" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<line x1="0" y1="218" x2="900" y2="218" stroke="#eee" stroke-width="1"/>
+<text x="10" y="209" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="208" font-size="12" font-weight="600" fill="#222" text-anchor="start">COM-001</text>
+<text x="152" y="208" font-size="13" font-weight="400" fill="#222" text-anchor="start">The contractor shall hold liability insurance of at least $5M.</text>
+<text x="656" y="208" font-size="13" font-weight="400" fill="#222" text-anchor="start">RFT</text>
+<text x="756" y="208" font-size="13" font-weight="400" fill="#222" text-anchor="start">Commercial</text>
+<line x1="0" y1="248" x2="900" y2="248" stroke="#eee" stroke-width="1"/>
+<text x="10" y="239" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="238" font-size="12" font-weight="600" fill="#222" text-anchor="start">COM-002</text>
+<text x="152" y="238" font-size="13" font-weight="400" fill="#222" text-anchor="start">Payment shall follow the milestone schedule in Annex C.</text>
+<text x="656" y="238" font-size="13" font-weight="400" fill="#222" text-anchor="start">RFT</text>
+<text x="756" y="238" font-size="13" font-weight="400" fill="#222" text-anchor="start">Commercial</text>
+<line x1="0" y1="278" x2="900" y2="278" stroke="#eee" stroke-width="1"/>
+<text x="10" y="269" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="152" y="268" font-size="13" font-weight="400" fill="#666" text-anchor="start" font-style="italic">✎ Clarify the retention percentage with the city before bidding.</text>
+<text x="656" y="268" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="756" y="268" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<line x1="0" y1="308" x2="900" y2="308" stroke="#eee" stroke-width="1"/>
+<text x="10" y="299" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="112" y="298" font-size="12" font-weight="400" fill="#666" text-anchor="start">▾</text>
+<text x="128" y="298" font-size="14" font-weight="700" fill="#222" text-anchor="start">Project</text>
+<text x="656" y="298" font-size="13" font-weight="400" fill="#222" text-anchor="start">RFT</text>
+<text x="756" y="298" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<line x1="0" y1="338" x2="900" y2="338" stroke="#eee" stroke-width="1"/>
+<text x="10" y="329" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="136" y="328" font-size="12" font-weight="400" fill="#666" text-anchor="start">▾</text>
+<text x="152" y="328" font-size="14" font-weight="700" fill="#222" text-anchor="start">Schedule</text>
+<text x="656" y="328" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="756" y="328" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<rect x="0" y="338" width="900" height="30" rx="0" fill="#d0d0d0" stroke="none" stroke-width="1"/>
+<line x1="0" y1="368" x2="900" y2="368" stroke="#eee" stroke-width="1"/>
+<text x="10" y="359" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="358" font-size="12" font-weight="600" fill="#222" text-anchor="start">PRJ-004</text>
+<text x="176" y="358" font-size="13" font-weight="400" fill="#222" text-anchor="start">Phase A shall be complete within six weeks of contract award.</text>
+<text x="656" y="358" font-size="13" font-weight="400" fill="#222" text-anchor="start">RFT</text>
+<text x="756" y="358" font-size="13" font-weight="400" fill="#222" text-anchor="start">Project</text>
+<line x1="0" y1="398" x2="900" y2="398" stroke="#eee" stroke-width="1"/>
+<text x="10" y="389" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="388" font-size="12" font-weight="600" fill="#222" text-anchor="start">PRJ-005</text>
+<text x="176" y="388" font-size="13" font-weight="400" fill="#222" text-anchor="start">The library shall reopen to the public by 1 September.</text>
+<text x="656" y="388" font-size="13" font-weight="400" fill="#222" text-anchor="start">RFT</text>
+<text x="756" y="388" font-size="13" font-weight="400" fill="#222" text-anchor="start">Project</text>
+<line x1="0" y1="428" x2="900" y2="428" stroke="#eee" stroke-width="1"/>
+<text x="10" y="419" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="418" font-size="12" font-weight="600" fill="#222" text-anchor="start">PRJ-010</text>
+<text x="152" y="418" font-size="13" font-weight="400" fill="#222" text-anchor="start">Weekly progress reports shall go to the city architect.</text>
+<text x="656" y="418" font-size="13" font-weight="400" fill="#222" text-anchor="start">RFT</text>
+<text x="756" y="418" font-size="13" font-weight="400" fill="#222" text-anchor="start">Project</text>
+<line x1="0" y1="458" x2="900" y2="458" stroke="#eee" stroke-width="1"/>
+<text x="10" y="449" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="112" y="448" font-size="12" font-weight="400" fill="#666" text-anchor="start">▾</text>
+<text x="128" y="448" font-size="14" font-weight="700" fill="#222" text-anchor="start">Technical</text>
+<text x="656" y="448" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="756" y="448" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<line x1="0" y1="488" x2="900" y2="488" stroke="#eee" stroke-width="1"/>
+<text x="10" y="479" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="136" y="478" font-size="12" font-weight="400" fill="#666" text-anchor="start">▸</text>
+<text x="152" y="478" font-size="14" font-weight="700" fill="#222" text-anchor="start">Reading room  (6)</text>
+<text x="656" y="478" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="756" y="478" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<line x1="0" y1="518" x2="900" y2="518" stroke="#eee" stroke-width="1"/>
+<text x="10" y="509" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="508" font-size="12" font-weight="600" fill="#222" text-anchor="start">TEC-012</text>
+<text x="152" y="508" font-size="13" font-weight="400" fill="#222" text-anchor="start">The entrance shall be step-free.</text>
+<text x="656" y="508" font-size="13" font-weight="400" fill="#222" text-anchor="start">Design</text>
+<text x="756" y="508" font-size="13" font-weight="400" fill="#222" text-anchor="start">Technical</text>
+<line x1="0" y1="548" x2="900" y2="548" stroke="#eee" stroke-width="1"/>
+<text x="10" y="539" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="538" font-size="12" font-weight="600" fill="#222" text-anchor="start">TEC-013</text>
+<text x="152" y="538" font-size="13" font-weight="400" fill="#222" text-anchor="start">Every study desk shall have a power outlet.</text>
+<text x="656" y="538" font-size="13" font-weight="400" fill="#222" text-anchor="start">Design</text>
+<text x="756" y="538" font-size="13" font-weight="400" fill="#222" text-anchor="start">Technical</text>
+<line x1="0" y1="578" x2="900" y2="578" stroke="#eee" stroke-width="1"/>
+<text x="10" y="569" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="568" font-size="12" font-weight="600" fill="#222" text-anchor="start">TEC-031</text>
+<text x="128" y="568" font-size="13" font-weight="400" fill="#222" text-anchor="start">Emergency lighting shall cover all reading areas.</text>
+<text x="656" y="568" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="756" y="568" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<line x1="0" y1="608" x2="900" y2="608" stroke="#eee" stroke-width="1"/>
+<text x="10" y="599" font-size="14" font-weight="700" fill="#999" text-anchor="start">⋮⋮</text>
+<text x="34" y="598" font-size="12" font-weight="600" fill="#222" text-anchor="start">TEC-032</text>
+<text x="128" y="598" font-size="13" font-weight="400" fill="#222" text-anchor="start">Shelving shall carry 150 kg per metre run.</text>
+<text x="656" y="598" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="756" y="598" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<circle cx="96" cy="174" r="11" fill="#d9480f"/>
+<text x="96" y="178.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="652" cy="134" r="11" fill="#d9480f"/>
+<text x="652" y="138.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="872" cy="134" r="11" fill="#d9480f"/>
+<text x="872" y="138.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<circle cx="130" cy="252" r="11" fill="#d9480f"/>
+<text x="130" y="256.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<rect x="900" y="88" width="540" height="784" rx="0" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="900" y="88" width="540" height="44" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="916" y="116" font-size="15" font-weight="700" fill="#222" text-anchor="start">PRJ-004</text>
+<text x="1420" y="116" font-size="14" font-weight="400" fill="#222" text-anchor="end">✕</text>
+<text x="916" y="164" font-size="12" font-weight="400" fill="#666" text-anchor="start">ID</text>
+<text x="1050" y="164" font-size="13" font-weight="600" fill="#222" text-anchor="start">PRJ-004   🔒</text>
+<text x="916" y="198" font-size="12" font-weight="400" fill="#666" text-anchor="start">Level</text>
+<rect x="1050" y="180" width="370" height="28" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1058" y="198" font-size="13" font-weight="400" fill="#222" text-anchor="start">L0</text>
+<text x="916" y="238" font-size="12" font-weight="400" fill="#666" text-anchor="start">Requirement type</text>
+<rect x="1050" y="220" width="370" height="28" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1058" y="238" font-size="13" font-weight="400" fill="#222" text-anchor="start">Constraint</text>
+<text x="916" y="278" font-size="12" font-weight="400" fill="#666" text-anchor="start">Statement</text>
+<rect x="1050" y="260" width="370" height="56" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1058" y="278" font-size="13" font-weight="400" fill="#222" text-anchor="start">Phase A shall be complete within six weeks</text>
+<text x="1058" y="296" font-size="13" font-weight="400" fill="#222" text-anchor="start">of contract award.</text>
+<text x="916" y="346" font-size="12" font-weight="400" fill="#666" text-anchor="start">Source</text>
+<rect x="1050" y="328" width="370" height="28" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1058" y="346" font-size="13" font-weight="400" fill="#222" text-anchor="start">RFT-2026-114 §4.2</text>
+<text x="916" y="386" font-size="12" font-weight="400" fill="#666" text-anchor="start">Status</text>
+<rect x="1050" y="368" width="370" height="28" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1058" y="386" font-size="13" font-weight="400" fill="#222" text-anchor="start">Approved</text>
+<text x="916" y="426" font-size="12" font-weight="400" fill="#666" text-anchor="start">Rationale</text>
+<rect x="1050" y="408" width="370" height="28" rx="3" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="1058" y="426" font-size="13" font-weight="400" fill="#222" text-anchor="start"></text>
+<text x="916" y="472" font-size="12" font-weight="400" fill="#666" text-anchor="start">Origin   RFT        Category   Project</text>
+<rect x="916" y="496" width="158" height="28" rx="4" fill="#fff" stroke="#9a9a9a" stroke-width="1"/>
+<text x="995.0" y="514.5" font-size="13" font-weight="400" fill="#222" text-anchor="middle">Delete requirement…</text>
+<text x="916" y="830" font-size="12" font-weight="400" fill="#666" text-anchor="start" font-style="italic">Saved to the requirements file as you type (on leaving a field).</text>
+<circle cx="1392" cy="110" r="11" fill="#d9480f"/>
+<text x="1392" y="114.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<rect x="0" y="872" width="1440" height="28" rx="0" fill="#e4e4e4" stroke="#9a9a9a" stroke-width="1"/>
+<text x="16" y="890" font-size="12" font-weight="400" fill="#666" text-anchor="start">41 requirements · 6 titles · 1 note   |   Saved 14:32   |   Last change: requirements by owner (viewer)</text>
+<circle cx="820" cy="886" r="11" fill="#d9480f"/>
+<text x="820" y="890.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">7</text></svg>

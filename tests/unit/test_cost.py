@@ -136,14 +136,7 @@ def test_a20_missing_rate_and_zero_rate() -> None:
 
 
 def test_milestone_and_unschedulable() -> None:
-    p = (
-        ProjectBuilder()
-        .resource("r", rate=10)
-        .milestone("m1")
-        .task("t1")
-        .assign("t1", "r")
-        .build()
-    )
+    p = ProjectBuilder().resource("r", rate=10).milestone("m1").task("t1").assign("t1", "r").build()
     r = compute_costs(p, {"m1": 0, "t1": None})
     assert r.tasks["m1"].cost == 0 and r.tasks["m1"].cost_complete
     assert r.tasks["t1"].cost == 0 and not r.tasks["t1"].cost_complete

@@ -6,12 +6,13 @@ validity they are checked for the cross-references the viewer relies on.
 
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
 from typing import Any
 
 import pytest
 
-from .conftest import CONTRACT, EXAMPLE_NAMES, EXAMPLES_DIR, load_script
+from .conftest import CONTRACT, EDIT_EXAMPLE_NAMES, EXAMPLE_NAMES, EXAMPLES_DIR, load_script
 
 jsonschema = pytest.importorskip("jsonschema", reason="dev dependency jsonschema not installed")
 
@@ -25,7 +26,7 @@ def test_schema_is_valid_draft_2020_12(schema: dict[str, Any]) -> None:
 
 def test_every_example_file_is_listed() -> None:
     found = {p.stem for p in EXAMPLES_DIR.glob("*.json")}
-    assert found == set(EXAMPLE_NAMES)
+    assert found == set(EXAMPLE_NAMES) | set(EDIT_EXAMPLE_NAMES)
 
 
 @pytest.mark.parametrize("name", EXAMPLE_NAMES)
@@ -45,12 +46,37 @@ def test_schema_rejects_a_broken_snapshot(schema: dict[str, Any], examples: dict
 
 
 def test_examples_are_up_to_date() -> None:
-    """The checked-in examples are exactly what make_examples.py produces."""
+    """The checked-in examples (and their typed TS copy) are what make_examples.py produces."""
     script = load_script(CONTRACT / "examples" / "make_examples.py", "_pp_make_examples")
-    for name in EXAMPLE_NAMES:
-        current = (EXAMPLES_DIR / f"{name}.json").read_text(encoding="utf-8")
-        current = current.replace("\r\n", "\n")  # Git may check out CRLF
-        assert current == script.render(f"{name}.json"), f"{name}.json is stale"
+    outputs = script.outputs()
+    names = {f"{n}.json" for n in (*EXAMPLE_NAMES, *EDIT_EXAMPLE_NAMES)} | {"examples.ts"}
+    assert {path.name for path in outputs} == names
+    for path, text in outputs.items():
+        current = path.read_text(encoding="utf-8").replace("\r\n", "\n")  # Git may use CRLF
+        assert current == text, f"{path.name} is stale: run contract/examples/make_examples.py"
+
+
+def test_snapshot_has_no_coverage_fields(schema: dict[str, Any], examples: dict[str, Any]) -> None:
+    """D48/D49: no task links, 'no task' flags or coverage anywhere in the contract."""
+    gone = {"uncovered", "tasks_without_requirement", "parents", "children"}
+    for name, node in schema["$defs"].items():
+        assert not gone & set(node.get("properties", {})), name
+    assert "requirements" not in schema["$defs"]["Row"]["properties"]
+    assert "tasks" not in schema["$defs"]["Requirement"]["properties"]
+    for snap in examples.values():
+        text = json.dumps(snap)
+        assert not any(f'"{key}"' in text for key in gone)
+        assert all("requirements" not in row for row in snap["rows"])
+
+
+def test_problem_codes_of_the_requirements_layout(schema: dict[str, Any]) -> None:
+    """R02 fixes these names; R03 reports them."""
+    assert schema["$defs"]["RequirementsProblemCode"]["enum"] == [
+        "REQ_LEGACY_LEVEL_FILES",
+        "REQ_TYPE_RENAMED",
+        "LINK_NOT_USED",
+        "REGISTER_UNKNOWN_ID",
+    ]
 
 
 # --------------------------------------------------------------------------- consistency
@@ -96,7 +122,6 @@ def test_references_resolve(name: str, examples: dict[str, Any]) -> None:
     snap = examples[name]
     rows = {r["id"]: r for r in snap["rows"]}
     people = {p["id"] for p in snap["people"]}
-    reqs = {r["id"] for r in snap["requirements"]["records"]}
     deliverables = {d["id"] for d in snap["deliverables"]}
     sprints = {s["id"]: s for ser in snap["sprints"]["series"] for s in ser["sprints"]}
     backlog = {b["id"] for b in snap["sprints"]["backlog"]}
@@ -109,18 +134,10 @@ def test_references_resolve(name: str, examples: dict[str, Any]) -> None:
         assert [p["person"] for p in row["results"].get("people", [])] == [
             a["person"] for a in inputs.get("assignments", [])
         ] or row["kind"] == "track"
-        assert set(row.get("requirements", [])) <= reqs
         assert set(row.get("deliverables", [])) <= deliverables
     for bar in snap["bars"]:
         assert rows[bar["row"]]["kind"] == "track"
         assert bar["sprint"] in sprints
-    for rec in snap["requirements"]["records"]:
-        assert set(rec["parents"]) <= reqs and set(rec["children"]) <= reqs
-        assert all(rows[t]["kind"] == "task" for t in rec["tasks"])
-        for t in rec["tasks"]:
-            assert rec["id"] in rows[t].get("requirements", [])
-    for t in snap["requirements"]["tasks_without_requirement"]:
-        assert not rows[t].get("requirements")
     for item in snap["sprints"]["backlog"]:
         assert item["sprint"] is None or item["sprint"] in sprints
         assert item["parent"] is None or item["parent"] in backlog
@@ -132,6 +149,49 @@ def test_references_resolve(name: str, examples: dict[str, Any]) -> None:
         assert set(lp["tasks"]) <= set(rows)
     for gap in snap["gaps"]:
         assert gap["item"] in set(rows) | people | backlog | deliverables
+
+
+@pytest.mark.parametrize("name", EXAMPLE_NAMES)
+def test_register_follows_the_rules(name: str, examples: dict[str, Any]) -> None:
+    """The register invariants of plan §3 that the viewer relies on."""
+    snap = examples[name]
+    records = snap["requirements"]["records"]
+    register = snap["register"]
+    rows = register["rows"]
+    kinds = {r["id"]: r["kind"] for r in records}
+    assert len(kinds) == len(records), "duplicate requirement id"
+    assert len({r["fingerprint"] for r in records}) == len(records)
+    # Every record appears exactly once; the unarranged ones last, unindented, in file order.
+    assert sorted(r["id"] for r in rows if r["kind"] == "req") == sorted(kinds)
+    arranged = [r for r in rows if r["arranged"]]
+    bottom = [r for r in rows if not r["arranged"]]
+    assert rows == arranged + bottom
+    order = [r["id"] for r in records]
+    assert [r["id"] for r in bottom] == [i for i in order if i in {r["id"] for r in bottom}]
+    for row in bottom:
+        assert (row["index"], row["fingerprint"], row["indent"], row["tags"]) == (None, None, 0, {})
+    indexes = [r["index"] for r in arranged]
+    assert indexes == sorted(set(indexes)), "arranged rows follow register.yaml order"
+    # Kind-specific keys, indents and tags.
+    columns = {c["id"] for c in register["columns"]}
+    above = -1
+    for row in rows:
+        assert ("id" in row) == (row["kind"] == "req")
+        assert ("text" in row) == (row["kind"] in ("title", "note"))
+        assert 0 <= row["indent"] <= above + 1
+        above = row["indent"]
+        assert set(row["tags"]) <= columns
+    counts = register["counts"]
+    req_kinds = [kinds[r["id"]] for r in rows if r["kind"] == "req"]
+    assert counts == {
+        "requirements": req_kinds.count("requirement"),
+        "assumptions": req_kinds.count("assumption"),
+        "titles": sum(r["kind"] == "title" for r in rows),
+        "notes": sum(r["kind"] == "note" for r in rows),
+    }
+    layout = snap["requirements"]["layout"]
+    assert (layout == "none") == (not records)
+    assert {r["file"] for r in records} <= set(snap["requirements"]["files"])
 
 
 @pytest.mark.parametrize("name", EXAMPLE_NAMES)
@@ -183,10 +243,24 @@ def test_renovation_matches_the_wireframe_story(examples: dict[str, Any]) -> Non
     okafor = next(p for p in snap["loading"]["people"] if p["person"] == "P-OKAFOR")
     assert okafor["peak_percent"] == "130" and okafor["overloaded"]
     assert {t["task"] for t in okafor["overloads"][0]["tasks"]} == {"T-FURNITURE", "T-CATALOGUE"}
-    uncovered = [r["id"] for r in snap["requirements"]["records"] if r["uncovered"]]
-    assert uncovered == ["L1-LIB-011"]
-    assert "T-PERMIT-WAIT" in snap["requirements"]["tasks_without_requirement"]
     assert snap["totals"]["cost_complete"] is False
+
+
+def test_renovation_shows_a_register(examples: dict[str, Any]) -> None:
+    """Titles, a note, tags, an assumption and a requirement not yet arranged."""
+    snap = examples["renovation"]
+    register = snap["register"]
+    assert [c["name"] for c in register["columns"]] == ["Origin", "Category"]
+    kinds = {r["kind"] for r in register["rows"]}
+    assert kinds == {"req", "title", "note"}
+    assert any(r["tags"] for r in register["rows"] if r["kind"] == "title")
+    records = {r["id"]: r for r in snap["requirements"]["records"]}
+    assert records["ASM-001"]["kind"] == "assumption"
+    assert records["L1-LIB-012"]["requirement_type"] is None
+    assert records["L1-ELC-021"]["fields"] == {"status": "Draft", "verification": "Inspection"}
+    last = register["rows"][-1]
+    assert (last["id"], last["arranged"]) == ("L1-LIB-012", False)
+    assert register["counts"] == {"requirements": 8, "assumptions": 1, "titles": 3, "notes": 1}
 
 
 def test_sprints_shows_b11_load_states(examples: dict[str, Any]) -> None:

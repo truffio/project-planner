@@ -9,6 +9,8 @@ export type ViewId =
   | 'team-loading'
   | 'requirements'
   | 'sprint-board'
+  | 'calendar'
+  | 'resources'
 
 /** What a view offers, so the View menu can grey out entries that do nothing there. */
 export interface ViewCapabilities {
@@ -39,6 +41,8 @@ export const VIEWS: readonly ViewInfo[] = [
   { id: 'wbs-only', label: 'WBS', milestone: 'M1', capabilities: { ...none, tree: true, columns: true } },
   { id: 'wbs-gantt', label: 'Gantt', milestone: 'M1', capabilities: { timeAxis: true, tree: true, columns: true, dependencies: true } },
   { id: 'sprint-board', label: 'Sprint board', milestone: 'M3', capabilities: none },
+  { id: 'calendar', label: 'Working calendar', milestone: 'M3', capabilities: none },
+  { id: 'resources', label: 'Resources', milestone: 'M3', capabilities: none },
   { id: 'loading-person', label: 'Loading per person', milestone: 'M2', capabilities: { ...none, timeAxis: true } },
   { id: 'team-loading', label: 'Team loading', milestone: 'M2', capabilities: { ...none, timeAxis: true } },
 ]

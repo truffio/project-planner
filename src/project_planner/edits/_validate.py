@@ -14,6 +14,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 _FINGERPRINT = re.compile(r"[0-9a-f]{12}")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 Check = Callable[[Any, str], None]
 
@@ -49,6 +50,21 @@ def _whole(value: Any, path: str) -> None:
 def _fingerprint(value: Any, path: str) -> None:
     if not isinstance(value, str) or _FINGERPRINT.fullmatch(value) is None:
         _fail(path, "a fingerprint (12 lower-case hex characters)")
+
+
+def _fingerprint_or_null(value: Any, path: str) -> None:
+    if value is not None:
+        _fingerprint(value, path)
+
+
+def _any_text(value: Any, path: str) -> None:
+    if not isinstance(value, str):
+        _fail(path, "text")
+
+
+def _date_text(value: Any, path: str) -> None:
+    if not isinstance(value, str) or _DATE.fullmatch(value) is None:
+        _fail(path, "a date YYYY-MM-DD")
 
 
 def _enum(*choices: Any) -> Check:
@@ -88,6 +104,25 @@ def _row_ref(value: Any, path: str) -> None:
 def _row_ref_or_null(value: Any, path: str) -> None:
     if value is not None:
         _row_ref(value, path)
+
+
+def _calendar_day(value: Any, path: str) -> None:
+    _object(
+        value,
+        path,
+        {"date": _date_text},
+        {"name": _any_text, "kind": _enum("working", "nonworking")},
+    )
+
+
+def _list_or_empty_of(item: Check) -> Check:
+    def check(value: Any, path: str) -> None:
+        if not isinstance(value, list):
+            _fail(path, "a list")
+        for i, entry in enumerate(value):
+            item(entry, f"{path}[{i}]")
+
+    return check
 
 
 def _list_of(item: Check) -> Check:
@@ -136,6 +171,39 @@ _OPERATIONS: dict[str, tuple[dict[str, Check], dict[str, Check]]] = {
     "rename_column": ({"id": _text, "name": _text}, {}),
     "move_column": ({"id": _text, "to": _whole}, {}),
     "remove_column": ({"id": _text}, {}),
+    # The calendar and the people (PlanEditOp; see project_planner.edits.plan_settings).
+    "set_calendar": (
+        {
+            "key": _enum(
+                "hours_per_day", "working_days_per_year", "working_weekdays", "workday_start"
+            ),
+            "value": _text_or_null,
+            "fingerprint": _fingerprint_or_null,
+        },
+        {},
+    ),
+    "set_calendar_days": (
+        {
+            "key": _enum("holidays", "exceptions"),
+            "days": _list_or_empty_of(_calendar_day),
+            "fingerprint": _fingerprint_or_null,
+        },
+        {},
+    ),
+    "add_person": (
+        {"name": _text},
+        {"role": _text, "hourly_rate": _text, "description": _text},
+    ),
+    "set_person": (
+        {
+            "id": _text,
+            "fingerprint": _fingerprint,
+            "field": _enum("name", "role", "hourly_rate", "description"),
+            "value": _text_or_null,
+        },
+        {},
+    ),
+    "delete_person": ({"id": _text, "fingerprint": _fingerprint}, {}),
 }
 
 

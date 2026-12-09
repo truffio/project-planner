@@ -92,7 +92,8 @@
    }
   },
   "schedule_start": "2027-03-01T09:00",
-  "start_note": null
+  "start_note": null,
+  "calendar_fingerprint": "ea32b9b166fb"
  },
  "people": [
   {
@@ -102,7 +103,8 @@
    "count": 1,
    "hourly_rate": "105",
    "rate": "840",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "8caca820aab2"
   },
   {
    "id": "P-OKAFOR",
@@ -111,7 +113,8 @@
    "count": 1,
    "hourly_rate": "70",
    "rate": "560",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "1733cb5d31b3"
   },
   {
    "id": "P-CARP",
@@ -121,6 +124,7 @@
    "hourly_rate": "87.5",
    "rate": "700",
    "file": "plan.yaml",
+   "fingerprint": "a22973741154",
    "provenance": {
     "kind": "proposed",
     "by": "agent/claude",

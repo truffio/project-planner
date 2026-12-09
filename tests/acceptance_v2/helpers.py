@@ -249,9 +249,11 @@ def calculated(snap: Mapping[str, Any], *, ignore_files: bool = False) -> dict[s
     """Everything calculated in a snapshot: all of it except ``meta``.
 
     ``ignore_files`` also drops every ``file`` / ``files`` key (for plans laid out in other
-    files).
+    files). Edit fingerprints (``fingerprint``, ``calendar_fingerprint``) identify the text
+    as written, not a result, and are always left out.
     """
     data = copy.deepcopy({k: v for k, v in snap.items() if k != "meta"})
+    data = strip_keys(data, {"fingerprint", "calendar_fingerprint"})
     if ignore_files:
         data = strip_keys(data, {"file", "files", "line"})
     return data  # type: ignore[no-any-return]

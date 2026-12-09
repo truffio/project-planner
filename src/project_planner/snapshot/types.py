@@ -9,6 +9,7 @@ from typing import Literal, NotRequired, TypeAlias, TypedDict
 
 __all__ = [
     "AddColumn",
+    "AddPerson",
     "AddRequirement",
     "AddRow",
     "AssignmentInput",
@@ -17,13 +18,17 @@ __all__ = [
     "Bar",
     "BranchEvent",
     "CalendarAxis",
+    "CalendarDay",
+    "CalendarDaysKey",
     "CalendarExceptionEntry",
+    "CalendarKey",
     "Card",
     "ConflictItem",
     "ConflictItemKind",
     "Counts",
     "DailySeries",
     "DecimalString",
+    "DeletePerson",
     "DeleteRequirement",
     "DeleteRows",
     "Deliverable",
@@ -64,8 +69,10 @@ __all__ = [
     "Overload",
     "OverloadTask",
     "Person",
+    "PersonField",
     "PersonLoading",
     "PersonResult",
+    "PlanEditOp",
     "Problem",
     "Project",
     "ProjectSettings",
@@ -94,7 +101,10 @@ __all__ = [
     "RowRef",
     "RowResults",
     "RowWritten",
+    "SetCalendar",
+    "SetCalendarDays",
     "SetField",
+    "SetPerson",
     "SetRowText",
     "SetTag",
     "SettingDate",
@@ -413,6 +423,9 @@ class Project(TypedDict):
     schedule_start: IsoDateTime
     # Plain-language note when the start falls on a non-working day, else null.
     start_note: str | None
+    # Fingerprint of the calendar block of plan.yaml, for edits (set_calendar, set_calendar_days);
+    # absent when the plan has no calendar block.
+    calendar_fingerprint: NotRequired[str]
 
 
 class Person(TypedDict):
@@ -423,6 +436,8 @@ class Person(TypedDict):
     id: str
     name: str
     role: str | None
+    # description as written; absent when none.
+    description: NotRequired[str]
     # 1 for a named person; head count for a role.
     count: int
     # Rate per hour as entered; null when missing (flagged).
@@ -430,6 +445,9 @@ class Person(TypedDict):
     # Rate per project report unit; null when missing.
     rate: DecimalString | None
     file: str
+    # Fingerprint of the person's entry in file, for edits (set_person, delete_person); absent when
+    # the entry cannot be located.
+    fingerprint: NotRequired[str]
     provenance: NotRequired[Provenance]
     flags: NotRequired[list[Flag]]
 
@@ -1058,15 +1076,38 @@ EditOp: TypeAlias = Literal[
     "remove_column",
 ]
 
+# Names of the operations on the calendar and the people (plan.yaml, or the file that holds the
+# people). Kept apart from EditOp, the operations on the requirements files.
+PlanEditOp: TypeAlias = Literal[
+    "set_calendar",
+    "set_calendar_days",
+    "add_person",
+    "set_person",
+    "delete_person",
+]
+
+# A calendar setting with one value.
+CalendarKey: TypeAlias = Literal[
+    "hours_per_day",
+    "working_days_per_year",
+    "working_weekdays",
+    "workday_start",
+]
+
+CalendarDaysKey: TypeAlias = Literal["holidays", "exceptions"]
+
+PersonField: TypeAlias = Literal["name", "role", "hourly_rate", "description"]
+
 # INVALID_REQUEST: the body does not match edit.schema.json. FIELD_LOCKED: set_field on id.
 # INVALID_VALUE: a value the record cannot take (an empty statement, an unknown kind). NOT_ALLOWED:
 # the operation does not apply to this row (set_row_text or delete_rows on a requirement row, a move
-# below one of the moved rows). INDENT_NOT_ALLOWED: an indent below 0 or more than one level deeper
-# than the row above. COLUMN_NAME_TAKEN: another column has this name. LEGACY_LAYOUT: the
-# requirements are still in requirements/L*.md files; run planner migrate. FILE_NOT_READABLE:
-# requirements.yaml or register.yaml cannot be read (e.g. a YAML error); fix the file first.
-# FORBIDDEN (403 only): the request does not come from the viewer's own origin with its session
-# token.
+# below one of the moved rows), a person still named by a task or track cannot be deleted, or the
+# calendar or person is written in a form the viewer does not edit (e.g. on one line).
+# INDENT_NOT_ALLOWED: an indent below 0 or more than one level deeper than the row above.
+# COLUMN_NAME_TAKEN: another column has this name. LEGACY_LAYOUT: the requirements are still in
+# requirements/L*.md files; run planner migrate. FILE_NOT_READABLE: requirements.yaml, register.yaml
+# or the plan file edited cannot be read (e.g. a YAML error); fix the file first. FORBIDDEN (403
+# only): the request does not come from the viewer's own origin with its session token.
 EditProblemCode: TypeAlias = Literal[
     "INVALID_REQUEST",
     "FIELD_LOCKED",
@@ -1079,7 +1120,7 @@ EditProblemCode: TypeAlias = Literal[
     "FORBIDDEN",
 ]
 
-ConflictItemKind: TypeAlias = Literal["requirement", "row", "column"]
+ConflictItemKind: TypeAlias = Literal["requirement", "row", "column", "calendar", "person"]
 
 
 class RowAt(TypedDict):
@@ -1294,6 +1335,95 @@ class RemoveColumn(TypedDict):
     id: str
 
 
+class CalendarDay(TypedDict):
+    """A holiday ({date, name}) or an exception ({date, kind, name})."""
+
+    date: str
+    name: NotRequired[str]
+    # Exceptions only: the day is working or non-working.
+    kind: NotRequired[Literal["working", "nonworking"]]
+
+
+class SetCalendar(TypedDict):
+    """Sets or clears one calendar setting in plan.yaml; only that key's lines change (the calendar
+    block is created after project when absent). Values are text as typed: hours_per_day a number
+    of hours (> 0, at most 24, whole minutes), working_days_per_year a whole number 1 to 366,
+    working_weekdays day names separated by commas (Mon, Tue, ...), workday_start HH:MM. Checked
+    together with the other settings (workday_start + hours_per_day before midnight); a bad value
+    is 400 INVALID_VALUE.
+    """
+
+    # Session token from the viewer page (see events.md); else 403.
+    token: str
+    op: Literal["set_calendar"]
+    key: CalendarKey
+    # The new value as text; null removes the key (the default applies).
+    value: str | None
+    # project.calendar_fingerprint from the snapshot; null when the plan has no calendar block.
+    fingerprint: str | None
+
+
+class SetCalendarDays(TypedDict):
+    """Replaces the holidays or the exceptions of the calendar, one flow mapping per line. Dates
+    must be valid and unique, and an exception cannot fall on a holiday (400 INVALID_VALUE). An
+    empty list removes the key.
+    """
+
+    # Session token from the viewer page (see events.md); else 403.
+    token: str
+    op: Literal["set_calendar_days"]
+    key: CalendarDaysKey
+    days: list[CalendarDay]
+    # project.calendar_fingerprint from the snapshot; null when the plan has no calendar block.
+    fingerprint: str | None
+
+
+class AddPerson(TypedDict):
+    """Adds a person at the end of the people list (in the file that holds it, else plan.yaml). The
+    ID is formed from the name (P- and its first word in capitals, made unique across the plan)
+    and returned as created_id.
+    """
+
+    # Session token from the viewer page (see events.md); else 403.
+    token: str
+    op: Literal["add_person"]
+    name: str
+    role: NotRequired[str]
+    # A number >= 0, as text.
+    hourly_rate: NotRequired[str]
+    description: NotRequired[str]
+
+
+class SetPerson(TypedDict):
+    """Sets or clears one field of a person; only that person's lines change. name cannot be removed
+    or empty; hourly_rate is a number >= 0 (a missing rate stays missing: null removes it).
+    Setting or removing hourly_rate also removes its provenance entry, which described the old
+    value.
+    """
+
+    # Session token from the viewer page (see events.md); else 403.
+    token: str
+    op: Literal["set_person"]
+    id: str
+    # The person's fingerprint from the snapshot.
+    fingerprint: str
+    field: PersonField
+    value: str | None
+
+
+class DeletePerson(TypedDict):
+    """Removes a person from the people list. Refused (400 NOT_ALLOWED, the message names the tasks
+    and tracks) while a task or a sprint track names them. A person already gone answers 200.
+    """
+
+    # Session token from the viewer page (see events.md); else 403.
+    token: str
+    op: Literal["delete_person"]
+    id: str
+    # The person's fingerprint from the snapshot.
+    fingerprint: str
+
+
 class RowWritten(TypedDict):
     """A row whose line the edit wrote or created, at its position after the edit."""
 
@@ -1316,12 +1446,16 @@ class EditOk(TypedDict):
     """
 
     ok: Literal[True]
-    # The ID formed for add_requirement, or the column id formed for add_column.
+    # The ID formed for add_requirement or add_person, or the column id formed for add_column.
     created_id: NotRequired[str]
     # Rows of register.yaml whose line was written or created, in file order. Absent when none.
     rows: NotRequired[list[RowWritten]]
     # Records of requirements.yaml written or created. Absent when none.
     requirements: NotRequired[list[RequirementWritten]]
+    # Calendar and people edits: the new fingerprint of the calendar block (null when the edit
+    # removed it) or of the person's entry (set_person, add_person), for the next edit of the same
+    # item.
+    fingerprint: NotRequired[str | None]
 
 
 class EditProblem(TypedDict):
@@ -1344,7 +1478,7 @@ class ConflictItem(TypedDict):
     """The item another author changed, as the request named it."""
 
     kind: ConflictItemKind
-    # Requirement ID or column id (or the ID of a requirement row).
+    # Requirement ID, column id (or the ID of a requirement row), or person ID.
     id: NotRequired[str]
     # For a row: the index the request named.
     index: NotRequired[int]
@@ -1388,9 +1522,10 @@ class EditRetryAnswer(TypedDict):
 EditAnswer: TypeAlias = EditOk | EditProblemAnswer | EditConflictAnswer | EditRetryAnswer
 
 
-# Body of POST /api/edit (D44, D52): one operation on requirements.yaml or register.yaml, chosen by
-# op. The service applies edits one at a time; the viewer sends its next edit after the answer to
-# the previous one. Answers: EditAnswer.
+# Body of POST /api/edit (D44, D52): one operation on requirements.yaml or register.yaml, or
+# (Working calendar and Resources views) on the calendar and the people of the plan, chosen by op.
+# The service applies edits one at a time; the viewer sends its next edit after the answer to the
+# previous one. Answers: EditAnswer.
 EditRequest: TypeAlias = (
     AddRow
     | SetRowText
@@ -1405,4 +1540,9 @@ EditRequest: TypeAlias = (
     | RenameColumn
     | MoveColumn
     | RemoveColumn
+    | SetCalendar
+    | SetCalendarDays
+    | AddPerson
+    | SetPerson
+    | DeletePerson
 )

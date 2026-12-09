@@ -91,8 +91,10 @@ export const MENUS: Menu[] = [
       viewEntry('wbs-only', 2, true),
       viewEntry('wbs-gantt', 3),
       viewEntry('sprint-board', 4, true),
-      viewEntry('loading-person', 5, true),
-      viewEntry('team-loading', 6),
+      viewEntry('calendar', 5, true),
+      viewEntry('resources', 6),
+      viewEntry('loading-person', 7),
+      viewEntry('team-loading', 8),
       { id: 'columns', label: 'Columns…', command: 'columns.open', enabled: caps('columns'), separatorBefore: true },
       {
         id: 'zoom-in',

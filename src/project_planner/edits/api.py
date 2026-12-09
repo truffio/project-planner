@@ -28,6 +28,7 @@ from project_planner.edits._records import record_block_lines
 from project_planner.edits._text import LineEdits
 from project_planner.edits._validate import InvalidRequest, validate_request
 from project_planner.edits._yaml import Doc, NotReadable, inline, last_line
+from project_planner.edits.plan_settings import PLAN_OPS
 from project_planner.planfiles.model import REGISTER_FILE, REQUIREMENTS_FILE
 
 __all__ = ["EditResult", "PlanTexts", "apply", "decode", "encode"]
@@ -115,6 +116,13 @@ def apply(files: PlanTexts, request: Mapping[str, Any]) -> EditResult:
         op = validate_request(request)
     except InvalidRequest as exc:
         return _problem(files, "INVALID_REQUEST", str(exc))
+    if op in PLAN_OPS:
+        return _problem(
+            files,
+            "INVALID_REQUEST",
+            f"{op} edits the calendar or the people: apply it with "
+            "project_planner.edits.plan_settings.apply_plan_edit",
+        )
     if files.legacy:
         return _problem(
             files,

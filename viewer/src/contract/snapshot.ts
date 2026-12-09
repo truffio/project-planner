@@ -209,6 +209,11 @@ export interface Project {
   schedule_start: IsoDateTime;
   /** Plain-language note when the start falls on a non-working day, else null. */
   start_note: string | null;
+  /**
+   * Fingerprint of the calendar block of plan.yaml, for edits (set_calendar, set_calendar_days);
+   * absent when the plan has no calendar block.
+   */
+  calendar_fingerprint?: string;
 }
 
 /**
@@ -219,6 +224,8 @@ export interface Person {
   id: string;
   name: string;
   role: string | null;
+  /** description as written; absent when none. */
+  description?: string;
   /** 1 for a named person; head count for a role. */
   count: number;
   /** Rate per hour as entered; null when missing (flagged). */
@@ -226,6 +233,11 @@ export interface Person {
   /** Rate per project report unit; null when missing. */
   rate: DecimalString | null;
   file: string;
+  /**
+   * Fingerprint of the person's entry in file, for edits (set_person, delete_person); absent when
+   * the entry cannot be located.
+   */
+  fingerprint?: string;
   provenance?: Provenance;
   flags?: Flag[];
 }

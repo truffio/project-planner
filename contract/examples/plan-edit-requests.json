@@ -1,0 +1,50 @@
+{
+ "set_calendar": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "set_calendar",
+  "key": "hours_per_day",
+  "value": "7.5",
+  "fingerprint": "ea32b9b166fb"
+ },
+ "set_calendar_days": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "set_calendar_days",
+  "key": "holidays",
+  "days": [
+   {
+    "date": "2027-03-26",
+    "name": "Good Friday"
+   },
+   {
+    "date": "2027-03-29",
+    "name": "Easter Monday"
+   },
+   {
+    "date": "2027-05-31",
+    "name": "Spring bank holiday"
+   }
+  ],
+  "fingerprint": "ea32b9b166fb"
+ },
+ "add_person": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "add_person",
+  "name": "Grace Okafor",
+  "role": "Painter",
+  "hourly_rate": "42"
+ },
+ "set_person": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "set_person",
+  "id": "P-RUIZ",
+  "fingerprint": "8caca820aab2",
+  "field": "hourly_rate",
+  "value": "58"
+ },
+ "delete_person": {
+  "token": "k7Qd2v9RmX4sT1pZ",
+  "op": "delete_person",
+  "id": "P-CARP",
+  "fingerprint": "a22973741154"
+ }
+}

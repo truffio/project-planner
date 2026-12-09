@@ -236,6 +236,16 @@ def fingerprint(lines: list[str]) -> str:
     return hashlib.sha1(("\n".join(lines) + "\n").encode("utf-8")).hexdigest()[:12]
 
 
+def person_lines(pid: str, p: PersonSpec) -> list[str]:
+    """The person's entry as plan.yaml would hold it (for its example fingerprint)."""
+    lines = [f"  - id: {pid}", f"    name: {p.name}"]
+    if p.role is not None:
+        lines.append(f"    role: {p.role}")
+    if p.hourly is not None:
+        lines.append(f"    hourly_rate: {p.hourly}")
+    return lines
+
+
 def _scalar(value: str) -> str:
     """A YAML scalar: plain when obviously safe, else double-quoted (valid YAML)."""
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .'()/-]*", value) and not value.endswith(" "):
@@ -714,6 +724,7 @@ class Plan:
                 "hourly_rate": None if p.hourly is None else num(p.hourly, 6),
                 "rate": None if p.hourly is None else num(p.hourly * self.hpd, 6),
                 "file": p.file,
+                "fingerprint": fingerprint(person_lines(pid, p)),
             }
             if p.provenance:
                 pj["provenance"] = p.provenance
@@ -1446,6 +1457,17 @@ def renovation_project() -> J:
         ),
         "schedule_start": "2027-03-01T09:00",
         "start_note": None,
+        "calendar_fingerprint": fingerprint(
+            [
+                "calendar:",
+                "  hours_per_day: 8",
+                "  holidays:",
+                "    - {date: 2027-03-26, name: Good Friday}",
+                "    - {date: 2027-05-31, name: Spring bank holiday}",
+                "  exceptions:",
+                "    - {date: 2027-05-08, kind: working, name: Saturday catch-up day}",
+            ]
+        ),
     }
 
 
@@ -2030,6 +2052,52 @@ def edit_requests() -> J:
     }
 
 
+def plan_edit_requests() -> J:
+    """One valid request per calendar or people operation (PlanEditOp), keyed by op."""
+    snap = renovation()
+    cal = snap["project"]["calendar_fingerprint"]
+    people = {p["id"]: p["fingerprint"] for p in snap["people"]}
+    first, *rest = people
+    last = rest[-1] if rest else first
+    t = {"token": EDIT_TOKEN}
+    return {
+        "set_calendar": {
+            **t,
+            "op": "set_calendar",
+            "key": "hours_per_day",
+            "value": "7.5",
+            "fingerprint": cal,
+        },
+        "set_calendar_days": {
+            **t,
+            "op": "set_calendar_days",
+            "key": "holidays",
+            "days": [
+                {"date": "2027-03-26", "name": "Good Friday"},
+                {"date": "2027-03-29", "name": "Easter Monday"},
+                {"date": "2027-05-31", "name": "Spring bank holiday"},
+            ],
+            "fingerprint": cal,
+        },
+        "add_person": {
+            **t,
+            "op": "add_person",
+            "name": "Grace Okafor",
+            "role": "Painter",
+            "hourly_rate": "42",
+        },
+        "set_person": {
+            **t,
+            "op": "set_person",
+            "id": first,
+            "fingerprint": people[first],
+            "field": "hourly_rate",
+            "value": "58",
+        },
+        "delete_person": {**t, "op": "delete_person", "id": last, "fingerprint": people[last]},
+    }
+
+
 def edit_answers() -> J:
     """One example per answer, with its HTTP status and the request it answers."""
     p, _, _ = _renovation_register()
@@ -2147,6 +2215,7 @@ def typescript_examples() -> str:
             "  EditConflictAnswer,",
             "  EditOk,",
             "  EditOp,",
+            "  PlanEditOp,",
             "  EditProblemAnswer,",
             "  EditRequest,",
             "  EditRetryAnswer,",
@@ -2165,6 +2234,10 @@ def typescript_examples() -> str:
             "export const editRequests: { [K in EditOp]: Extract<EditRequest, { op: K }> } = "
             f"{value(edit_requests())}",
             "",
+            "export const planEditRequests: "
+            "{ [K in PlanEditOp]: Extract<EditRequest, { op: K }> } = "
+            f"{value(plan_edit_requests())}",
+            "",
             f"export const editAnswers: Record<string, EditExchange> = {value(edit_answers())}",
             "",
         ]
@@ -2180,6 +2253,7 @@ EXAMPLES = {
     "empty.json": empty,
     "large-1k.json": large_1k,
     "edit-requests.json": edit_requests,
+    "plan-edit-requests.json": plan_edit_requests,
     "edit-answers.json": edit_answers,
 }
 

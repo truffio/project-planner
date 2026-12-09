@@ -42,8 +42,10 @@ describe('menu bar', () => {
       ['WBS', 'Ctrl+2'],
       ['Gantt', 'Ctrl+3'],
       ['Sprint board', 'Ctrl+4'],
-      ['Loading per person', 'Ctrl+5'],
-      ['Team loading', 'Ctrl+6'],
+      ['Working calendar', 'Ctrl+5'],
+      ['Resources', 'Ctrl+6'],
+      ['Loading per person', 'Ctrl+7'],
+      ['Team loading', 'Ctrl+8'],
       ['Columns…', ''],
       ['Zoom in (time)', 'Ctrl+='],
       ['Zoom out (time)', 'Ctrl+−'],
@@ -54,7 +56,7 @@ describe('menu bar', () => {
     ])
     expect(wrapper.findAll('[role="separator"]')).toHaveLength(6)
     const separatorAbove = wrapper.findAll('[data-testid="menu-view-list"] > *').map((el) => (el.attributes('role') === 'separator' ? 'separator' : el.find('.label').text()))
-    expect(separatorAbove.slice(0, 9)).toEqual(['Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Loading per person', 'Team loading'])
+    expect(separatorAbove.slice(0, 11)).toEqual(['Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
   })
 
   it('marks the current view and dependency lines with a check', async () => {
@@ -191,13 +193,13 @@ describe('keyboard shortcuts', () => {
 
   it('works with Cmd on a Mac', async () => {
     const { ctx } = await startedContext()
-    key(ctx, { key: '6', metaKey: true })
+    key(ctx, { key: '8', metaKey: true })
     expect(ctx.view.current.value).toBe('team-loading')
   })
 
   it('ignores plain keys, Alt combinations and other Ctrl keys', async () => {
     const { ctx } = await startedContext()
-    for (const init of [{ key: '2' }, { key: '2', ctrlKey: true, altKey: true }, { key: 'q', ctrlKey: true }, { key: '8', ctrlKey: true }]) {
+    for (const init of [{ key: '2' }, { key: '2', ctrlKey: true, altKey: true }, { key: 'q', ctrlKey: true }, { key: '9', ctrlKey: true }]) {
       expect(key(ctx, init).defaultPrevented).toBe(false)
     }
     expect(ctx.view.current.value).toBe('wbs-gantt')

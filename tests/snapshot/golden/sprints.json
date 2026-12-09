@@ -78,7 +78,8 @@
    }
   },
   "schedule_start": "2027-03-01T09:00",
-  "start_note": null
+  "start_note": null,
+  "calendar_fingerprint": "89d39ee9c93e"
  },
  "people": [
   {
@@ -88,7 +89,8 @@
    "count": 1,
    "hourly_rate": "90",
    "rate": "720",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "6f75af14d1a9"
   },
   {
    "id": "P-A1",
@@ -97,7 +99,8 @@
    "count": 1,
    "hourly_rate": "80",
    "rate": "640",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "9e5fd2c7bb19"
   },
   {
    "id": "P-A2",
@@ -106,7 +109,8 @@
    "count": 1,
    "hourly_rate": "80",
    "rate": "640",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "2437b39ce73c"
   },
   {
    "id": "P-A3",
@@ -115,7 +119,8 @@
    "count": 1,
    "hourly_rate": "75",
    "rate": "600",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "3684c60aa521"
   },
   {
    "id": "P-B1",
@@ -124,7 +129,8 @@
    "count": 1,
    "hourly_rate": "80",
    "rate": "640",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "140846971be1"
   },
   {
    "id": "P-B2",
@@ -133,7 +139,8 @@
    "count": 1,
    "hourly_rate": "70",
    "rate": "560",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "fca64c08361b"
   },
   {
    "id": "P-QA",
@@ -142,7 +149,8 @@
    "count": 1,
    "hourly_rate": "65",
    "rate": "520",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "18bbeac130ed"
   }
  ],
  "rows": [

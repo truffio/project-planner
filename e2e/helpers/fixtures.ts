@@ -6,20 +6,18 @@ import { startPlanner, type Plan, type StartOptions } from './planner'
 export type ViewId =
   | 'wbs-gantt'
   | 'wbs-only'
-  | 'gantt-only'
   | 'loading-person'
   | 'team-loading'
   | 'requirements'
   | 'sprint-board'
 
 export const VIEW_SHORTCUT: Record<ViewId, string> = {
-  'wbs-gantt': '1',
+  'requirements': '1',
   'wbs-only': '2',
-  'gantt-only': '3',
-  'loading-person': '4',
-  'team-loading': '5',
-  'requirements': '6',
-  'sprint-board': '7',
+  'wbs-gantt': '3',
+  'sprint-board': '4',
+  'loading-person': '5',
+  'team-loading': '6',
 }
 
 /** A drawn Gantt item as published by the test hook (`window.__planner.gantt`). */

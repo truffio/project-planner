@@ -85,7 +85,7 @@ export interface GanttFrame {
   left: number
   width: number
   showDependencies: boolean
-  /** Gantt only: write each row's name next to its mark (there is no WBS beside it). */
+  /** Write each row's name next to its mark (the WBS beside it is dragged almost shut). */
   nameLabels?: boolean
   selectedId?: string | null
   pending?: boolean

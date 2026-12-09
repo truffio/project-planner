@@ -5,7 +5,6 @@
 export type ViewId =
   | 'wbs-gantt'
   | 'wbs-only'
-  | 'gantt-only'
   | 'loading-person'
   | 'team-loading'
   | 'requirements'
@@ -34,14 +33,14 @@ export interface ViewInfo {
 
 const none: ViewCapabilities = { timeAxis: false, tree: false, columns: false, dependencies: false }
 
+/** In View-menu order. "Gantt" is the WBS beside the Gantt, with a divider the owner drags. */
 export const VIEWS: readonly ViewInfo[] = [
-  { id: 'wbs-gantt', label: 'WBS + Gantt', milestone: 'M1', capabilities: { timeAxis: true, tree: true, columns: true, dependencies: true } },
-  { id: 'wbs-only', label: 'WBS only', milestone: 'M1', capabilities: { ...none, tree: true, columns: true } },
-  { id: 'gantt-only', label: 'Gantt only', milestone: 'M1', capabilities: { timeAxis: true, tree: true, columns: false, dependencies: true } },
+  { id: 'requirements', label: 'Requirements', milestone: 'M3', capabilities: { ...none, tree: true } },
+  { id: 'wbs-only', label: 'WBS', milestone: 'M1', capabilities: { ...none, tree: true, columns: true } },
+  { id: 'wbs-gantt', label: 'Gantt', milestone: 'M1', capabilities: { timeAxis: true, tree: true, columns: true, dependencies: true } },
+  { id: 'sprint-board', label: 'Sprint board', milestone: 'M3', capabilities: none },
   { id: 'loading-person', label: 'Loading per person', milestone: 'M2', capabilities: { ...none, timeAxis: true } },
   { id: 'team-loading', label: 'Team loading', milestone: 'M2', capabilities: { ...none, timeAxis: true } },
-  { id: 'requirements', label: 'Requirements', milestone: 'M3', capabilities: { ...none, tree: true } },
-  { id: 'sprint-board', label: 'Sprint board', milestone: 'M3', capabilities: none },
 ]
 
 export const DEFAULT_VIEW: ViewId = 'wbs-gantt'
@@ -51,7 +50,7 @@ export function isViewId(value: unknown): value is ViewId {
 }
 
 export function viewInfo(id: ViewId): ViewInfo {
-  return VIEWS.find((v) => v.id === id) ?? VIEWS[0]!
+  return VIEWS.find((v) => v.id === id) ?? VIEWS.find((v) => v.id === DEFAULT_VIEW)!
 }
 
 /**

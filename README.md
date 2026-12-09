@@ -82,7 +82,7 @@ complete worked example (`tests/fixtures/plans/renovation`).
 
 | View | Shows |
 |---|---|
-| WBS + Gantt | The work breakdown beside the time axis, scrolling together; zoom on screen; dependencies, milestones, bars with start and finish |
+| Gantt (and WBS) | The work breakdown beside the time axis, scrolling together, with a divider you drag to share the width; zoom on screen; dependencies, milestones, bars with start and finish. **WBS** shows the table alone |
 | Details panel | One item: sizing, people, dates, cost, predecessors, provenance |
 | Columns, find, project info | Choose columns, find an item, project settings and totals |
 | Loading per person / team | Each person's load over time, overloads shown honestly (130 % is 130 %); staffing needs |

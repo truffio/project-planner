@@ -21,8 +21,6 @@ test('selecting a task selects it everywhere (TO #93)', async ({ app, page, star
   await page.mouse.click(demo.x + demo.w / 2, demo.y + demo.h / 2)
   await expectSelectedEverywhere(app, 'T-DEMO')
   // The selection is the same in the other layouts.
-  await app.showView('gantt-only')
-  expect((await app.ganttState()).selectedId).toBe('T-DEMO')
   await app.showView('wbs-only')
   await expect(app.row('T-DEMO')).toHaveAttribute('aria-selected', 'true')
   await app.showView('wbs-gantt')

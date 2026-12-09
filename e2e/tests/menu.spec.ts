@@ -1,13 +1,12 @@
 import { expect, test, type ViewId } from '../helpers/fixtures'
 
 const VIEWS: { id: ViewId; label: string; digit: string; marker: string }[] = [
-  { id: 'wbs-gantt', label: 'WBS + Gantt', digit: '1', marker: 'gantt' },
-  { id: 'wbs-only', label: 'WBS only', digit: '2', marker: 'wbs-row' },
-  { id: 'gantt-only', label: 'Gantt only', digit: '3', marker: 'gantt' },
-  { id: 'loading-person', label: 'Loading per person', digit: '4', marker: 'loading-chart' },
-  { id: 'team-loading', label: 'Team loading', digit: '5', marker: 'team-chart' },
-  { id: 'requirements', label: 'Requirements', digit: '6', marker: 'requirements-view' },
-  { id: 'sprint-board', label: 'Sprint board', digit: '7', marker: 'sprint-board' },
+  { id: 'requirements', label: 'Requirements', digit: '1', marker: 'requirements-view' },
+  { id: 'wbs-only', label: 'WBS', digit: '2', marker: 'wbs-row' },
+  { id: 'wbs-gantt', label: 'Gantt', digit: '3', marker: 'gantt' },
+  { id: 'sprint-board', label: 'Sprint board', digit: '4', marker: 'sprint-board' },
+  { id: 'loading-person', label: 'Loading per person', digit: '5', marker: 'loading-chart' },
+  { id: 'team-loading', label: 'Team loading', digit: '6', marker: 'team-chart' },
 ]
 
 test.describe('sprints plan', () => {
@@ -37,7 +36,7 @@ test.describe('sprints plan', () => {
       await app.closeMenus()
     }
 
-    // ... and by its keyboard shortcut (Ctrl+1 .. Ctrl+7). The viewer's keydown handler takes them.
+    // ... and by its keyboard shortcut (Ctrl+1 .. Ctrl+6). The viewer's keydown handler takes them.
     for (const v of [...VIEWS].reverse().concat(VIEWS[1]!)) {
       await page.locator('body').click({ position: { x: 5, y: 300 } })
       await page.keyboard.press(`Control+${v.digit}`)
@@ -48,7 +47,7 @@ test.describe('sprints plan', () => {
     await expect(page.getByTestId('menu-item-view-wbs-only')).toContainText('Ctrl+2')
     await app.closeMenus()
 
-    // WBS only uses the full width for columns; Gantt only for the timeline.
+    // WBS only uses the full width for columns; in Gantt the divider gives the timeline any width.
     await app.showView('wbs-gantt')
     const split = await page.getByTestId('wbs-row').first().evaluate((el) => el.getBoundingClientRect().width)
     const total = await page.getByTestId('app-body').evaluate((el) => el.getBoundingClientRect().width)
@@ -60,12 +59,20 @@ test.describe('sprints plan', () => {
     // (wbs-only shows more columns than the split view)
     expect(await page.getByTestId('wbs-column').count()).toBeGreaterThan(7)
     await expect(page).toHaveScreenshot('wbs-only-sprints.png', { mask: app.volatile })
-    await app.showView('gantt-only')
-    await expect(app.wbsRows).toHaveCount(0)
-    await expect(page.getByTestId('wbs-column')).toHaveCount(0)
+    await app.showView('wbs-gantt')
+    const splitter = page.getByTestId('wbs-splitter')
+    const automatic = await splitter.getAttribute('aria-valuenow')
+    const box = (await splitter.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + 200)
+    await page.mouse.down()
+    await page.mouse.move(0, box.y + 200, { steps: 5 })
+    await page.mouse.up()
+    await expect(splitter).toHaveAttribute('aria-valuenow', '0')
     const gw = await page.getByTestId('gantt').evaluate((el) => el.getBoundingClientRect().width)
     expect(gw).toBeGreaterThan(total * 0.9)
-    await expect(page).toHaveScreenshot('gantt-only-sprints.png', { mask: app.volatile })
+    await expect(page).toHaveScreenshot('gantt-wbs-shut-sprints.png', { mask: app.volatile })
+    await splitter.dblclick()
+    await expect(splitter).toHaveAttribute('aria-valuenow', automatic!)
 
     // The chosen view is kept when the plan updates ...
     await app.showView('team-loading')

@@ -145,8 +145,9 @@ def test_example_snapshots_round_trip_through_the_python_types(name: str) -> Non
 
 
 def test_edit_examples_round_trip_through_the_python_types() -> None:
-    assert EDIT_EXAMPLE_NAMES == ("edit-requests", "edit-answers")
+    assert EDIT_EXAMPLE_NAMES == ("edit-requests", "edit-answers", "plan-edit-requests")
     requests = load_json(EXAMPLES_DIR / "edit-requests.json")
+    requests.update(load_json(EXAMPLES_DIR / "plan-edit-requests.json"))
     for op, body in requests.items():
         _check(body, contract_types.EditRequest, op)
     for name, example in load_json(EXAMPLES_DIR / "edit-answers.json").items():

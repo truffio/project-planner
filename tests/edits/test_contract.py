@@ -14,6 +14,7 @@ from hypothesis import strategies as st
 from project_planner.edits import PlanTexts, apply
 from project_planner.edits._ops import LISTS_WRITTEN, OPERATIONS
 from project_planner.edits._validate import OPERATION_NAMES, InvalidRequest, validate_request
+from project_planner.edits.plan_settings import PLAN_OPS
 
 from .conftest import ANSWER_SCHEMA, CONTRACT, Plan, fixture_files
 
@@ -33,9 +34,11 @@ REQUEST_VALIDATOR = jsonschema.Draft202012Validator(SCHEMA)
 @pytest.mark.unit
 def test_every_operation_of_the_contract_is_implemented() -> None:
     names = SCHEMA["$defs"]["EditOp"]["enum"]
+    plan_names = SCHEMA["$defs"]["PlanEditOp"]["enum"]
     assert sorted(OPERATIONS) == sorted(names)
-    assert sorted(OPERATION_NAMES) == sorted(names)
     assert sorted(LISTS_WRITTEN) == sorted(names)
+    assert sorted(PLAN_OPS) == sorted(plan_names)
+    assert sorted(OPERATION_NAMES) == sorted(names + plan_names)
 
 
 @pytest.mark.unit

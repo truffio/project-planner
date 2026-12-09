@@ -10,14 +10,18 @@ export type ViewId =
   | 'team-loading'
   | 'requirements'
   | 'sprint-board'
+  | 'calendar'
+  | 'resources'
 
 export const VIEW_SHORTCUT: Record<ViewId, string> = {
   'requirements': '1',
   'wbs-only': '2',
   'wbs-gantt': '3',
   'sprint-board': '4',
-  'loading-person': '5',
-  'team-loading': '6',
+  'calendar': '5',
+  'resources': '6',
+  'loading-person': '7',
+  'team-loading': '8',
 }
 
 /** A drawn Gantt item as published by the test hook (`window.__planner.gantt`). */

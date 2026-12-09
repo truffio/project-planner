@@ -8,6 +8,8 @@ records that exist in ``renovation.json``.
 from __future__ import annotations
 
 import copy
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -30,6 +32,14 @@ OPS = (
     "rename_column",
     "move_column",
     "remove_column",
+)
+
+PLAN_OPS = ("set_calendar", "set_calendar_days", "add_person", "set_person", "delete_person")
+
+PLAN_REQUESTS: dict[str, Any] = json.loads(
+    (
+        Path(__file__).resolve().parents[2] / "contract" / "examples" / "plan-edit-requests.json"
+    ).read_text(encoding="utf-8")
 )
 
 
@@ -89,9 +99,10 @@ def test_edit_schema_is_valid_draft_2020_12(edit_schema: dict[str, Any]) -> None
 def test_every_operation_is_in_the_schema(edit_schema: dict[str, Any]) -> None:
     defs = edit_schema["$defs"]
     assert tuple(defs["EditOp"]["enum"]) == OPS
+    assert tuple(defs["PlanEditOp"]["enum"]) == PLAN_OPS
     ops = [defs[ref["$ref"].rsplit("/", 1)[1]]["properties"]["op"]["const"]
            for ref in edit_schema["anyOf"]]  # fmt: skip
-    assert tuple(ops) == OPS
+    assert tuple(ops) == OPS + PLAN_OPS
     for ref in edit_schema["anyOf"]:
         node = defs[ref["$ref"].rsplit("/", 1)[1]]
         assert {"token", "op"} <= set(node["required"])
@@ -209,3 +220,44 @@ def test_example_requests_address_the_renovation_register(
             assert body["column"] in columns
         if body["op"] in ("rename_column", "move_column", "remove_column"):
             assert body["id"] in columns
+
+
+PLAN_INVALID: dict[str, list[tuple[str, Any]]] = {
+    "set_calendar": [
+        ("only the four settings with one value", _set("key", "holidays")),
+        ("the fingerprint is required (null when no calendar)", _drop("fingerprint")),
+    ],
+    "set_calendar_days": [
+        ("a date is YYYY-MM-DD", _set("days", [{"date": "5 May"}])),
+        ("only holidays or exceptions", _set("key", "hours_per_day")),
+    ],
+    "add_person": [("a name is required", _set("name", ""))],
+    "set_person": [
+        ("id is not editable", _set("field", "id")),
+        ("a fingerprint is required", _drop("fingerprint")),
+    ],
+    "delete_person": [("a fingerprint has 12 hex characters", _set("fingerprint", "x"))],
+}
+
+
+def test_plan_examples_cover_every_plan_operation() -> None:
+    assert tuple(PLAN_REQUESTS) == PLAN_OPS
+    assert all(body["op"] == op for op, body in PLAN_REQUESTS.items())
+    assert set(PLAN_INVALID) == set(PLAN_OPS)
+
+
+@pytest.mark.parametrize("op", PLAN_OPS)
+def test_valid_plan_request(op: str, edit_schema: dict[str, Any]) -> None:
+    errors = list(_validator(edit_schema).iter_errors(PLAN_REQUESTS[op]))
+    assert not errors, [e.message for e in errors]
+
+
+@pytest.mark.parametrize(
+    ("op", "why", "change"),
+    [(op, why, change) for op, cases in PLAN_INVALID.items() for why, change in cases],
+    ids=[f"{op}: {why}" for op, cases in PLAN_INVALID.items() for why, _ in cases],
+)
+def test_invalid_plan_request(op: str, why: str, change: Any, edit_schema: dict[str, Any]) -> None:
+    body = copy.deepcopy(PLAN_REQUESTS[op])
+    change(body)
+    assert not _validator(edit_schema).is_valid(body), why

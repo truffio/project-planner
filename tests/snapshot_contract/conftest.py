@@ -18,7 +18,7 @@ EDIT_SCHEMA_PATH = CONTRACT / "edit.schema.json"
 EXAMPLES_DIR = CONTRACT / "examples"
 EXAMPLE_NAMES = ("renovation", "sprints", "bad-entries", "empty", "large-1k")
 """Example snapshots (``<name>.json``)."""
-EDIT_EXAMPLE_NAMES = ("edit-requests", "edit-answers")
+EDIT_EXAMPLE_NAMES = ("edit-requests", "edit-answers", "plan-edit-requests")
 """Edit-API examples: one request per operation, and one answer per kind with its status."""
 
 

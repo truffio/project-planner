@@ -1,5 +1,10 @@
 """``POST /api/edit``: one edit of ``requirements.yaml`` or ``register.yaml`` at a time (D52).
 
+Edits of the calendar and the people (``PlanEditOp``: the Working calendar and Resources views)
+go through the same lock, reading, writing and retries, with
+:func:`project_planner.edits.plan_settings.apply_plan_edit` in place of step 2 on ``plan.yaml``
+and the other plan files that hold a ``people`` list.
+
 :class:`PlanEditor` does the work of one request, under its lock:
 
 1. Re-read ``requirements.yaml`` and ``register.yaml`` (``legacy`` when ``requirements/L*.md``
@@ -26,6 +31,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -43,9 +49,11 @@ from project_planner.edits._io import (
     remove_file,
     write_atomically,
 )
+from project_planner.edits._validate import InvalidRequest, validate_request
+from project_planner.edits.plan_settings import PLAN_OPS, apply_plan_edit
 from project_planner.planfiles.legacy_requirements import level_file_paths
 from project_planner.planfiles.loader import load_folder, plan_file_paths
-from project_planner.planfiles.model import REGISTER_FILE, REQUIREMENTS_FILE
+from project_planner.planfiles.model import PLAN_FILE, REGISTER_FILE, REQUIREMENTS_FILE
 
 __all__ = [
     "LOCK_TIMEOUT",
@@ -69,6 +77,9 @@ LOCK_TIMEOUT_ENV = "PLANNER_TEST_LOCK_TIMEOUT_S"
 RETRY_AFTER = 2
 
 _FILES = (REQUIREMENTS_FILE, REGISTER_FILE)
+
+#: A top-level ``people:`` key (files other than plan.yaml that hold people).
+_PEOPLE_KEY = re.compile(rb"^people[ 	]*:", re.MULTILINE)
 
 Sleep = Callable[[float], None]
 
@@ -176,6 +187,8 @@ class PlanEditor:
 
     def _apply(self, request: Mapping[str, Any]) -> EditOutcome:
         deadline = time.monotonic() + self.lock_timeout
+        if isinstance(request, Mapping) and request.get("op") in PLAN_OPS:
+            return self._apply_plan(request, deadline)
         try:
             raw = self._read(deadline)
         except FileLocked as exc:
@@ -205,9 +218,66 @@ class PlanEditor:
         written = tuple(name for name, _ in result.writes)
         return EditOutcome(result.status, result.answer, written=written)
 
-    def _read(self, deadline: float) -> dict[str, bytes | None]:
+    def _apply_plan(self, request: Mapping[str, Any], deadline: float) -> EditOutcome:
+        """A calendar or people edit: plan.yaml and the other files holding people."""
+        try:
+            validate_request(request)
+        except InvalidRequest as exc:
+            return _problem(400, "INVALID_REQUEST", str(exc))
+        names = [PLAN_FILE]
+        if request["op"] != "set_calendar" and request["op"] != "set_calendar_days":
+            for rel in plan_file_paths(self.folder):
+                if rel in names or rel in _FILES or not rel.endswith((".yaml", ".yml")):
+                    continue
+                try:
+                    head = (self.folder / rel).read_bytes()
+                except OSError:
+                    continue
+                if _PEOPLE_KEY.search(head):
+                    names.append(rel)
+        try:
+            raw = self._read(deadline, names)
+        except FileLocked as exc:
+            return _retry(exc.path)
+        except _Unreadable as exc:
+            return _problem(400, "FILE_NOT_READABLE", f"{exc}. Fix the file first.")
+        texts: dict[str, str | None] = {}
+        for name, data in raw.items():
+            try:
+                texts[name] = None if data is None else edits.decode(data)
+            except UnicodeDecodeError:
+                return _problem(
+                    400, "FILE_NOT_READABLE", f"{name} is not UTF-8 text. Fix the file first."
+                )
+        used: frozenset[str] = frozenset()
+        references: dict[str, list[str]] = {}
+        if request["op"] in ("add_person", "delete_person"):
+            plan = load_folder(self.folder)
+            self.plan_loads += 1
+            used = other_ids_of(plan) | {r.id for r in plan.requirement_records}
+            for key in plan.assignments:
+                task, _, person = key.rpartition("/")
+                references.setdefault(person, []).append(task)
+            for series in plan.sprint_series:
+                for track in series.tracks:
+                    for member in track.members:
+                        references.setdefault(member.person_id, []).append(
+                            f"track {track.id} of {series.id}"
+                        )
+        result = apply_plan_edit(texts, request, used_ids=used, references=references)
+        if not result.writes:
+            return EditOutcome(result.status, result.answer)
+        try:
+            self._write(result.writes, raw, deadline)
+        except FileLocked as exc:
+            return _retry(exc.path)
+        return EditOutcome(result.status, result.answer, written=tuple(n for n, _ in result.writes))
+
+    def _read(
+        self, deadline: float, names: tuple[str, ...] | list[str] = _FILES
+    ) -> dict[str, bytes | None]:
         out: dict[str, bytes | None] = {}
-        for name in _FILES:
+        for name in names:
             path = self.folder / name
             try:
                 out[name] = read_bytes(path, retry_for=self._remaining(deadline), sleep=self._sleep)

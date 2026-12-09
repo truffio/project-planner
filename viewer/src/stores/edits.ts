@@ -37,6 +37,7 @@ import type {
   EditOp,
   EditProblem,
   EditRequest,
+  PlanEditOp,
   RowAt,
   RowRef,
 } from '@/contract/edit'
@@ -111,6 +112,9 @@ export function reflectedIn(spec: EditSpec, answer: EditOk, data: EditDraft): bo
   }
   return checks.length === 0 ? null : checks.every(Boolean)
 }
+
+/** The key of the calendar block in the chains of plan saves. */
+const CALENDAR_KEY = 'calendar'
 
 /** Snapshots after the answer that do not show an edit before its display is dropped anyway (see `prune`). */
 export const MAX_MISSES = 3
@@ -206,7 +210,7 @@ export type EditResult =
 
 export interface ConflictEvent {
   id: number
-  op: EditOp
+  op: EditOp | PlanEditOp
   item: ConflictItem
   /** What the request carried (shown with Copy so it is not lost); null for edits without text. */
   yours: string | null
@@ -303,6 +307,8 @@ export function createEditsStore(options: EditsOptions) {
    * holds the old fingerprint, and that change is the owner's, not someone else's. */
   const rowSaved = new Map<number, Array<[string, string]>>()
   const reqSaved = new Map<string, Array<[string, string]>>()
+  /** The calendar (CALENDAR_KEY) and people (`person:<id>`): fingerprints chained by the owner's saves. */
+  const planSaved = new Map<string, Array<[string, string]>>()
   const conflictListeners = new Set<(event: ConflictEvent) => void>()
 
   // --- optimistic display ------------------------------------------------------------------------
@@ -442,6 +448,17 @@ export function createEditsStore(options: EditsOptions) {
         const fp = follow(reqSaved.get(spec.id), spec.fingerprint)
         return fp === spec.fingerprint ? spec : { ...spec, fingerprint: fp }
       }
+      // The calendar and the people (plan.yaml): the chain of the owner's saves of the same item.
+      case 'set_calendar':
+      case 'set_calendar_days': {
+        const fp = follow(planSaved.get(CALENDAR_KEY), spec.fingerprint ?? '')
+        return { ...spec, fingerprint: fp === '' ? null : fp }
+      }
+      case 'set_person':
+      case 'delete_person': {
+        const fp = follow(planSaved.get(`person:${spec.id}`), spec.fingerprint)
+        return fp === spec.fingerprint ? spec : { ...spec, fingerprint: fp }
+      }
       default:
         return spec
     }
@@ -457,6 +474,13 @@ export function createEditsStore(options: EditsOptions) {
       const from = carried.get(row.index)
       if (from !== undefined) record(rowSaved, row.index, from, row.fingerprint)
     }
+    if ((spec.op === 'set_calendar' || spec.op === 'set_calendar_days') && answer.fingerprint !== undefined) {
+      record(planSaved, CALENDAR_KEY, spec.fingerprint ?? '', answer.fingerprint ?? '')
+    }
+    if (spec.op === 'set_person' && typeof answer.fingerprint === 'string') {
+      record(planSaved, `person:${spec.id}`, spec.fingerprint, answer.fingerprint)
+    }
+    if (spec.op === 'delete_person') planSaved.delete(`person:${spec.id}`)
     if (spec.op === 'set_field') {
       for (const rec of answer.requirements ?? []) {
         if (rec.id === spec.id) record(reqSaved, rec.id, spec.fingerprint, rec.fingerprint)

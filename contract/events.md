@@ -11,7 +11,7 @@ The service serves the viewer page, one JSON snapshot and one event stream, and 
 | `GET /` and static files | The built viewer (served by the service; not part of this contract, except the edit token below). |
 | `GET /api/snapshot` | The current snapshot, `application/json`, body = `Snapshot`. |
 | `GET /api/events` | Server-Sent Events stream, `text/event-stream`. |
-| `POST /api/edit` | One edit of `requirements.yaml` or `register.yaml`; body = `EditRequest`, answer = `EditAnswer`. |
+| `POST /api/edit` | One edit of `requirements.yaml` or `register.yaml`, or of the calendar or the people (`plan.yaml`, or the file that holds the people); body = `EditRequest`, answer = `EditAnswer`. |
 | `GET /api/workspace` | The project open now and the recent ones (File menu). |
 | `POST /api/project/open` | Show another plan folder. |
 | `POST /api/project/new` | Create a plan folder and show it. |
@@ -70,11 +70,12 @@ The only route that writes. Request: `Content-Type: application/json`, body = on
 
 - **Who may write (the write guard).** The request must come from the viewer's own origin (the `Origin` header equals the address the service serves, e.g. `http://127.0.0.1:8765`) and carry the session token. The service makes a new random token at start-up and puts it in the served page as `<meta name="planner-edit-token" content="…">`; the viewer reads it from there. Anything else answers `403`.
 - **One at a time.** The service applies edits in arrival order, one at a time. For each it re-reads the file, finds the row or record (row: at `index`, else the one row with the `fingerprint`; requirement: by `id`, with the `fingerprint` checked) and writes only the lines concerned, atomically (a temporary file, then a replace), clearing a read-only flag first (D51). The watcher then rebuilds the snapshot as for any other change (`recalculating`, `ready`).
+- **The calendar and the people** (`PlanEditOp`: `set_calendar`, `set_calendar_days`, `add_person`, `set_person`, `delete_person`; the Working calendar and Resources views) go through the same guard, queue and atomic write. The calendar is found by `project.calendar_fingerprint` (null when `plan.yaml` has no `calendar` block), a person by `id` with `people[].fingerprint`; a changed item is `409` with `item.kind` `calendar` or `person`. Values are checked as the loader checks them (`400 INVALID_VALUE`), clearing a setting removes its key so the default applies, and a person still named by a task or track cannot be removed (`400 NOT_ALLOWED`). The `200` answer carries the item's new `fingerprint` for the next edit of it.
 - **Answers** (body = `EditAnswer`):
 
 | Status | Body | Meaning | What the viewer does |
 |---|---|---|---|
-| `200` | `EditOk` `{ok: true, created_id?, rows?, requirements?}` | The change is in the file. | Keeps its own display of the edit, takes the new fingerprints for the next edit, and reconciles with the next snapshot. |
+| `200` | `EditOk` `{ok: true, created_id?, rows?, requirements?, fingerprint?}` | The change is in the file. | Keeps its own display of the edit, takes the new fingerprints for the next edit, and reconciles with the next snapshot. |
 | `400` | `EditProblemAnswer` `{problem: {code, message}}` | The edit is refused (invalid request, ID locked, indent not allowed, old layout…); nothing was written. | Shows the message and undoes its display of the edit. |
 | `403` | `EditProblemAnswer` with code `FORBIDDEN` | The guard refused the request (wrong origin or token, e.g. a page from before a restart). | Asks the owner to reload the page. |
 | `409` | `EditConflictAnswer` `{conflict: {item, yours, theirs}}` | Someone else changed the item since the snapshot the viewer used; nothing was written. | Shows a message naming the item with *yours* and *Copy* (D51); the next snapshot shows *theirs*. |
@@ -99,7 +100,7 @@ The service shows one project at a time, or none. Each `POST` below goes through
 4. On `branch`: show the toast "Now showing branch *B* (was *A*)"; the following `ready` brings the new plan.
 5. On `error`: keep the current results; show that the last change could not be calculated, with `message`.
 
-6. In the Requirements register: sends each edit to `POST /api/edit` as above, one at a time.
+6. In the Requirements register, the Working calendar and Resources: sends each edit to `POST /api/edit` as above, one at a time.
 
 7. File menu: Open project… and New project… use the routes above; on success, and on a `project` event, the page reloads.
 

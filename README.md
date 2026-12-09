@@ -85,6 +85,8 @@ complete worked example (`tests/fixtures/plans/renovation`).
 | Gantt (and WBS) | The work breakdown beside the time axis, scrolling together, with a divider you drag to share the width; zoom on screen; dependencies, milestones, bars with start and finish. **WBS** shows the table alone |
 | Details panel | One item: sizing, people, dates, cost, predecessors, provenance |
 | Columns, find, project info | Choose columns, find an item, project settings and totals |
+| Working calendar | The working week, workday hours, holidays and exceptions, and the year month by month; edit them in place (only the setting's lines in `plan.yaml` change) |
+| Resources | The people with role, hourly rate (a missing rate is a gap), rate source, tasks and peak load; add, edit or remove people; staffing needs listed apart |
 | Loading per person / team | Each person's load over time, overloads shown honestly (130 % is 130 %); staffing needs |
 | Requirements register | The requirements and assumptions in the owner's own outline, with titles, notes and tag columns; small edits write the two requirements files. No links to tasks (traceability will come in its own file) |
 | Sprints | Sprint series on the Gantt, sprint load, sprints needed, board |

@@ -38,13 +38,12 @@ describe('menu bar', () => {
       b.find('.shortcut').exists() ? b.find('.shortcut').text() : '',
     ])
     expect(rows).toEqual([
-      ['WBS + Gantt', 'Ctrl+1'],
-      ['WBS only', 'Ctrl+2'],
-      ['Gantt only', 'Ctrl+3'],
-      ['Loading per person', 'Ctrl+4'],
-      ['Team loading', 'Ctrl+5'],
-      ['Requirements', 'Ctrl+6'],
-      ['Sprint board', 'Ctrl+7'],
+      ['Requirements', 'Ctrl+1'],
+      ['WBS', 'Ctrl+2'],
+      ['Gantt', 'Ctrl+3'],
+      ['Sprint board', 'Ctrl+4'],
+      ['Loading per person', 'Ctrl+5'],
+      ['Team loading', 'Ctrl+6'],
       ['Columns…', ''],
       ['Zoom in (time)', 'Ctrl+='],
       ['Zoom out (time)', 'Ctrl+−'],
@@ -53,7 +52,9 @@ describe('menu bar', () => {
       ['Collapse all groups', ''],
       ['Show dependency lines', ''],
     ])
-    expect(wrapper.findAll('[role="separator"]')).toHaveLength(4)
+    expect(wrapper.findAll('[role="separator"]')).toHaveLength(6)
+    const separatorAbove = wrapper.findAll('[data-testid="menu-view-list"] > *').map((el) => (el.attributes('role') === 'separator' ? 'separator' : el.find('.label').text()))
+    expect(separatorAbove.slice(0, 9)).toEqual(['Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Loading per person', 'Team loading'])
   })
 
   it('marks the current view and dependency lines with a check', async () => {
@@ -61,9 +62,9 @@ describe('menu bar', () => {
     await openView(wrapper)
     const checked = () => wrapper.findAll('[data-checked="true"]').map((b) => b.attributes('data-testid'))
     expect(checked()).toEqual(['menu-item-view-wbs-gantt', 'menu-item-dependency-lines'])
-    ctx.view.setView('gantt-only')
+    ctx.view.setView('sprint-board')
     await flushPromises()
-    expect(checked()).toEqual(['menu-item-view-gantt-only', 'menu-item-dependency-lines'])
+    expect(checked()).toEqual(['menu-item-view-sprint-board', 'menu-item-dependency-lines'])
   })
 
   it.each(VIEWS.map((v) => [v.id, v.label] as [ViewId, string]))('switches to %s from the menu', async (id) => {
@@ -151,7 +152,7 @@ describe('menu bar', () => {
     await title.trigger('keydown', { key: 'ArrowDown' })
     await flushPromises()
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true)
-    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-wbs-gantt')
+    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-requirements')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'ArrowDown' })
     expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-wbs-only')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'Escape' })
@@ -190,7 +191,7 @@ describe('keyboard shortcuts', () => {
 
   it('works with Cmd on a Mac', async () => {
     const { ctx } = await startedContext()
-    key(ctx, { key: '5', metaKey: true })
+    key(ctx, { key: '6', metaKey: true })
     expect(ctx.view.current.value).toBe('team-loading')
   })
 

@@ -10,7 +10,7 @@
 // stored while the folder keeps the default set. The value is never written to the plan files (D30).
 //
 // The default set (one rule for the table and the dialog): while nothing is stored, each layout shows
-// its own default: WBS + Gantt the standard set (DEFAULT_COLUMNS), WBS only the wider set of
+// its own default: Gantt the standard set (DEFAULT_COLUMNS), WBS only the wider set of
 // wbs-only-pc.svg (DEFAULT_COLUMNS_WBS_ONLY), since it has the whole width. Once the owner applies a
 // choice in the Columns dialog, that choice is used in both layouts. The dialog opens on the current
 // layout's columns, and "Reset to default" returns to the current layout's default (nothing stored).

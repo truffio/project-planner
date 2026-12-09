@@ -7,6 +7,7 @@
 - **Work with AI.** An evergreen **Work with AI** button in the menu bar (and **Help › Work with AI…**) opens a short page on changing the plan by talking to an AI assistant: where to start it, what to ask, and how to review its changes. This is a first version.
 
 ### Changed
+- **The View menu is reordered**, with new shortcuts: **Requirements** (Ctrl+1); **WBS** (Ctrl+2, was "WBS only") and **Gantt** (Ctrl+3, was "WBS + Gantt"); **Sprint board** (Ctrl+4); **Loading per person** (Ctrl+5) and **Team loading** (Ctrl+6). **Gantt only** is gone: in **Gantt**, drag the divider between the WBS and the Gantt to give either side the width you want, all the way left to see only the Gantt (the names then appear beside the bars). The position is remembered per plan; double-click the divider to return to the automatic width. With the keyboard: Tab to the divider, then the arrow keys, Home or End.
 - **A new look for the viewer** (#229), from the agreed design: a white page with light grey bars, evergreen for the plan (task bars, the selected row, main buttons) and amber only for what needs attention (gaps, overloads, over capacity, items not shown). Delete buttons are a muted red. The status label is green when the plan is up to date and amber when something needs a look. Titles use Inter Tight, the interface Inter, and IDs, WBS numbers and file paths JetBrains Mono. The fonts come with the viewer, so it looks the same offline.
 
 ## 3.0.0: the requirements register (unreleased)

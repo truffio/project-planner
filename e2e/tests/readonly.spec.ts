@@ -3,7 +3,7 @@ import { git, hashFolder } from '../helpers/planner'
 
 test.use({ fixture: 'renovation' })
 
-const ALL_VIEWS: ViewId[] = ['wbs-gantt', 'wbs-only', 'gantt-only', 'loading-person', 'team-loading', 'requirements', 'sprint-board']
+const ALL_VIEWS: ViewId[] = ['wbs-gantt', 'wbs-only', 'loading-person', 'team-loading', 'requirements', 'sprint-board']
 const MENU_ENTRIES: Record<string, string[]> = {
   view: [
     'columns', 'zoom-in', 'zoom-out', 'zoom-fit', 'expand-all', 'collapse-all', 'expand-all', 'dependency-lines', 'dependency-lines',

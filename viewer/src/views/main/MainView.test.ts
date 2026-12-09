@@ -49,7 +49,7 @@ async function scrollTo(w: VueWrapper, top: number) {
   await nextTick()
 }
 
-describe('WBS + Gantt', () => {
+describe('Gantt (WBS beside the Gantt)', () => {
   it('shows the WBS rows with the default columns and draws the Gantt beside them', async () => {
     const { wrapper } = await view()
     expect(wrapper.findAll('[data-testid="wbs-column"]').map((c) => c.attributes('data-column'))).toEqual([
@@ -263,11 +263,42 @@ describe('layouts', () => {
     expect(wrapper.get('[data-row-id="G-ALL"] [data-column="cost"]').text()).toBe('$37,072.00*')
   })
 
-  it('Gantt only: no WBS columns, names written next to the marks', async () => {
-    const { wrapper, ctx } = await view(example('renovation'), 'gantt-only')
-    expect(wrapper.find('[data-testid="wbs-pane"]').exists()).toBe(false)
+  it('Gantt: dragging the divider resizes the WBS; the width is kept, double-click resets it', async () => {
+    const { wrapper, ctx } = await view()
+    const pane = () => wrapper.get('[data-testid="wbs-pane"]').element as HTMLElement
+    const splitter = wrapper.get('[data-testid="wbs-splitter"]')
+    const auto = parseInt(pane().style.width)
+    expect(splitter.attributes('aria-valuenow')).toBe(String(auto))
+
+    await splitter.trigger('pointerdown', { button: 0, clientX: 500 })
+    await splitter.trigger('pointermove', { clientX: 400 })
+    expect(parseInt(pane().style.width)).toBe(auto - 100)
+    expect(ctx.viewport.visibleWidth.value).toBe(1200 - (auto - 100))
+    await splitter.trigger('pointerup')
+    expect(ctx.prefs.get('wbsSplit', null)).toBe(auto - 100)
+
+    // Wider than the columns: Name takes the extra width. Never wider than the window minus 160 px.
+    await splitter.trigger('pointerdown', { button: 0, clientX: 0 })
+    await splitter.trigger('pointermove', { clientX: 5000 })
+    await splitter.trigger('pointerup')
+    expect(parseInt(pane().style.width)).toBe(1200 - 160)
+
+    // Shut: no WBS width; the names are written next to the marks instead.
+    await splitter.trigger('keydown', { key: 'Home' })
+    expect(parseInt(pane().style.width)).toBe(0)
     expect(ctx.viewport.visibleWidth.value).toBe(1200)
     expect(hook().items().find((i) => i.kind === 'bar' && i.id === 'T-SURVEY')?.label).toBe('Site survey')
+    await splitter.trigger('keydown', { key: 'ArrowRight' })
+    expect(parseInt(pane().style.width)).toBe(16)
+
+    await splitter.trigger('dblclick')
+    expect(ctx.prefs.get('wbsSplit', null)).toBeNull()
+    expect(parseInt(pane().style.width)).toBe(auto)
+  })
+
+  it('WBS only: no divider', async () => {
+    const { wrapper } = await view(example('renovation'), 'wbs-only')
+    expect(wrapper.find('[data-testid="wbs-splitter"]').exists()).toBe(false)
   })
 
   it('follows the stored column choice', async () => {

@@ -67,9 +67,6 @@ test('B13 (TO #110)', async ({ app, page }) => {
   await app.showView('wbs-only')
   await expect(app.wbsRows).toHaveCount(4)
   await expect(page.getByTestId('body-state')).toHaveCount(0)
-  await app.showView('gantt-only')
-  expect((await app.items()).filter((i) => i.kind === 'bar')).toHaveLength(2)
-  await expect(page.getByTestId('body-state')).toHaveCount(0)
 })
 
 test('list and fix (TO #111)', async ({ app, page, plan }) => {

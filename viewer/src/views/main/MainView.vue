@@ -10,8 +10,10 @@
 //
 // Horizontal scrolling exists only in the Gantt and is virtual: `viewport.scrollLeft` moves the
 // canvas window and the time scale; the WBS columns never move (in WBS only, the table may scroll
-// sideways natively when its columns are wider than the window). One component serves the three
-// layouts (wbs-gantt, wbs-only, gantt-only); switching keeps scroll, zoom and expand state.
+// sideways natively when its columns are wider than the window). One component serves both layouts
+// (wbs-gantt, shown as "Gantt", and wbs-only); switching keeps scroll, zoom and expand state.
+// In Gantt, the divider between the panes is dragged (or moved with the arrow keys) to give the WBS
+// any width, down to none; the width is remembered per plan folder, double-click returns to automatic.
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
@@ -30,7 +32,6 @@ const props = defineProps<{ viewId: ViewId }>()
 const ctx = useAppContext()
 const { snapshot, selection, view, viewport, prefs } = ctx
 
-const showWbs = computed(() => props.viewId !== 'gantt-only')
 const showGantt = computed(() => props.viewId !== 'wbs-only')
 
 // --- data ----------------------------------------------------------------------------------------
@@ -75,17 +76,37 @@ function measure(): void {
 }
 
 const naturalWbsWidth = computed(() => columns.value.reduce((sum, c) => sum + c.width, 0))
-/** WBS pane width: its columns; next to the Gantt at most 60 % of the width (Name shrinks first). */
+
+/** The Gantt keeps at least this width when the divider is dragged right. */
+const MIN_GANTT_WIDTH = 160
+/** Below this WBS width the Gantt writes the names next to the bars. */
+const NAME_LABELS_BELOW = 60
+/** The divider position the owner chose (WBS width in px), per plan folder; null = automatic. */
+const chosenSplit = prefs.ref<number | null>('wbsSplit', null)
+/** The width while the divider is being dragged (saved on release). */
+const dragWidth = ref<number | null>(null)
+
+function clampSplit(width: number): number {
+  return Math.round(Math.max(0, Math.min(width, clientWidth.value - MIN_GANTT_WIDTH)))
+}
+
+/**
+ * WBS pane width. WBS only: its columns. Gantt: where the owner put the divider, else its columns
+ * up to 60 % of the width. Name absorbs the difference (it shrinks first and grows when wider).
+ */
 const wbsWidth = computed(() => {
-  if (!showWbs.value) return 0
   if (!showGantt.value) return naturalWbsWidth.value
+  if (clientWidth.value <= 0) return naturalWbsWidth.value
+  const chosen = dragWidth.value ?? chosenSplit.value
+  if (typeof chosen === 'number') return clampSplit(chosen)
   const cap = Math.max(320, Math.floor(clientWidth.value * 0.6))
-  return clientWidth.value > 0 ? Math.min(naturalWbsWidth.value, cap) : naturalWbsWidth.value
+  return Math.min(naturalWbsWidth.value, cap)
 })
 const columnWidths = computed(() => {
-  const shrink = Math.max(0, naturalWbsWidth.value - wbsWidth.value)
+  const shrink = naturalWbsWidth.value - wbsWidth.value
   return columns.value.map((c) => (c.id === 'name' ? Math.max(120, c.width - shrink) : c.width))
 })
+const nameLabels = computed(() => showGantt.value && wbsWidth.value < NAME_LABELS_BELOW)
 const ganttWidth = computed(() => (showGantt.value ? Math.max(0, clientWidth.value - wbsWidth.value) : 0))
 const LEGEND_HEIGHT = 64
 const rowsHeight = computed(() => visible.value.count * ROW_HEIGHT)
@@ -105,7 +126,7 @@ const virtualizer = useVirtualizer(
 )
 const virtualRows = computed(() => {
   const m = model.value
-  if (!m || !showWbs.value) return []
+  if (!m) return []
   return virtualizer.value.getVirtualItems().map((item) => {
     const index = visible.value.order[item.index]!
     return { key: m.rows[index]!.id, index, start: item.index * ROW_HEIGHT }
@@ -280,6 +301,50 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
 }
 
+// --- divider between WBS and Gantt ------------------------------------------------------------------
+
+let dragStartX = 0
+let dragStartWidth = 0
+
+function onSplitDown(event: PointerEvent): void {
+  if (event.button !== 0) return
+  ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+  dragStartX = event.clientX
+  dragStartWidth = wbsWidth.value
+  dragWidth.value = wbsWidth.value
+}
+
+function onSplitMove(event: PointerEvent): void {
+  if (dragWidth.value === null) return
+  dragWidth.value = clampSplit(dragStartWidth + event.clientX - dragStartX)
+}
+
+function onSplitUp(): void {
+  if (dragWidth.value === null) return
+  chosenSplit.value = dragWidth.value
+  dragWidth.value = null
+}
+
+/** Double-click: back to the automatic width. */
+function onSplitReset(): void {
+  chosenSplit.value = null
+}
+
+/** Arrow keys move the divider (Shift: further); Home and End close and open the WBS. */
+function onSplitKey(event: KeyboardEvent): void {
+  const step = event.shiftKey ? 64 : 16
+  const moves: Record<string, number> = {
+    ArrowLeft: wbsWidth.value - step,
+    ArrowRight: wbsWidth.value + step,
+    Home: 0,
+    End: clientWidth.value,
+  }
+  const target = moves[event.key]
+  if (target === undefined) return
+  event.preventDefault()
+  chosenSplit.value = clampSplit(target)
+}
+
 // --- lifecycle -----------------------------------------------------------------------------------
 
 let resizeObserver: ResizeObserver | null = null
@@ -326,12 +391,12 @@ const fitted = new WeakSet<object>()
   <section
     ref="rootRef"
     class="main-view"
-    :class="{ 'wbs-only': !showGantt, 'gantt-only': !showWbs, pending: snapshot.pending.value }"
+    :class="{ 'wbs-only': !showGantt, pending: snapshot.pending.value, resizing: dragWidth !== null }"
     data-testid="main-view"
     :data-view="viewId"
   >
     <div class="heads">
-      <div v-if="showWbs" class="wbs-head" :style="{ width: `${wbsWidth}px` }" data-testid="wbs-header">
+      <div class="wbs-head" :style="{ width: `${wbsWidth}px` }" data-testid="wbs-header">
         <div class="wbs-head-inner" :style="{ transform: `translateX(${-wbsScrollLeft}px)` }">
           <div
             v-for="(col, i) in columns"
@@ -362,7 +427,7 @@ const fitted = new WeakSet<object>()
       @keydown="onKeydown"
     >
       <div class="content" :style="{ height: `${contentHeight}px`, width: showGantt ? undefined : `${wbsWidth}px` }">
-        <div v-if="showWbs && model" class="wbs-pane" :style="{ width: `${wbsWidth}px` }" data-testid="wbs-pane">
+        <div v-if="model" class="wbs-pane" :style="{ width: `${wbsWidth}px` }" data-testid="wbs-pane">
           <WbsRow
             v-for="vr in virtualRows"
             :key="vr.key"
@@ -399,7 +464,7 @@ const fitted = new WeakSet<object>()
             :show-dependencies="view.showDependencyLines.value"
             :selected-id="selectedId"
             :pending="snapshot.pending.value"
-            :name-labels="!showWbs"
+            :name-labels="nameLabels"
             :view-id="viewId"
             @select="select"
             @open="openDetails"
@@ -424,6 +489,28 @@ const fitted = new WeakSet<object>()
         </div>
       </TimeFooter>
     </div>
+
+    <div
+      v-if="showGantt"
+      class="splitter"
+      :style="{ left: `${wbsWidth}px` }"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Divider between the WBS and the Gantt"
+      :aria-valuenow="wbsWidth"
+      aria-valuemin="0"
+      :aria-valuemax="Math.max(0, clientWidth - MIN_GANTT_WIDTH)"
+      tabindex="0"
+      title="Drag to resize the WBS; double-click for the automatic width"
+      data-testid="wbs-splitter"
+      @mousedown.prevent
+      @pointerdown="onSplitDown"
+      @pointermove="onSplitMove"
+      @pointerup="onSplitUp"
+      @pointercancel="onSplitUp"
+      @dblclick="onSplitReset"
+      @keydown="onSplitKey"
+    />
 
     <div v-if="snapshot.pending.value && showGantt" class="pending-badge" data-testid="gantt-pending" role="status">
       Recalculating… showing the previous results
@@ -451,9 +538,6 @@ const fitted = new WeakSet<object>()
   flex: none;
   overflow: hidden;
   border-right: 1px solid var(--pp-hairline);
-}
-.gantt-only .wbs-head {
-  display: none;
 }
 .wbs-only .wbs-head {
   border-right: 0;
@@ -542,9 +626,6 @@ const fitted = new WeakSet<object>()
   flex: none;
   border-right: 1px solid var(--pp-hairline);
 }
-.gantt-only .footer-spacer {
-  display: none;
-}
 .footer :deep(.time-footer) {
   flex: 1;
   min-width: 0;
@@ -556,6 +637,38 @@ const fitted = new WeakSet<object>()
 }
 .hbar-spacer {
   height: 1px;
+}
+.splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 9px;
+  margin-left: -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.splitter::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 3px;
+  background: transparent;
+  transition: background-color 0.1s;
+}
+.splitter:hover::after,
+.splitter:focus-visible::after,
+.resizing .splitter::after {
+  background: var(--pp-accent);
+}
+.splitter:focus-visible {
+  outline: none;
+}
+.resizing {
+  cursor: col-resize;
+  user-select: none;
 }
 .pending-badge {
   position: absolute;

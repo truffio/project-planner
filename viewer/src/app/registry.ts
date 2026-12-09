@@ -2,7 +2,7 @@
 // whose default export is a Contribution; this file finds them with a glob, so a new view, dialog or
 // state never needs an edit here (or anywhere else owned by the shell).
 //
-//   src/views/main/index.ts          views:    wbs-gantt, wbs-only, gantt-only        (T11)
+//   src/views/main/index.ts          views:    wbs-gantt, wbs-only                    (T11)
 //   src/components/find/index.ts     menubar:  the Find box                           (T11)
 //   src/dialogs/<name>/index.ts      overlays: Project info, Columns, not-shown list   (T12)
 //   src/states/<name>/index.ts       states / overlays: empty folder, details panel    (T12)
@@ -14,7 +14,7 @@
 //   import { defineContribution } from '@/app/registry'
 //   import MainView from './MainView.vue'
 //   export default defineContribution({
-//     views: { 'wbs-gantt': MainView, 'wbs-only': MainView, 'gantt-only': MainView },
+//     views: { 'wbs-gantt': MainView, 'wbs-only': MainView },
 //   })
 import type { Component } from 'vue'
 import type { ViewId } from './views'

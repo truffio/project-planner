@@ -74,7 +74,7 @@ test('choose and order (TO #105)', async ({ app, page }) => {
   await expect(app.cell('T-REWIRE', 'duration')).toHaveText('12.00')
   await expect(app.cell('T-REWIRE', 'start')).toHaveText('Wed 31 Mar')
   await expect(app.cell('T-REWIRE', 'finish')).toHaveText('Thu 15 Apr')
-  await expect(app.cell('T-REWIRE', 'cost')).toHaveText('€5,280.00')
+  await expect(app.cell('T-REWIRE', 'cost')).toHaveText('$5,280.00')
   await expect(app.cell('T-REWIRE', 'structure')).toContainText('Electrical')
   await expect(app.cell('T-REWIRE', 'taskId')).toHaveText('T-REWIRE')
   await expect(app.cell('T-REWIRE', 'file')).toHaveText('wbs/20-works.yaml')

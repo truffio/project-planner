@@ -68,7 +68,7 @@
     "file": "plan.yaml"
    },
    "currency": {
-    "value": "EUR",
+    "value": "USD",
     "default": false,
     "file": "plan.yaml"
    },

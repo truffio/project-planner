@@ -306,7 +306,7 @@ def test_bad_project_values_use_defaults(tmp_path: Path) -> None:
         tmp_path,
         {
             "plan.yaml": 'format: "0.2"\nproject: {id: P, name: X, start: 2026-10-05, '
-            "currency: euro, cost_report_unit: days}\n"
+            "currency: dollar, cost_report_unit: days}\n"
         },
     )
     plan = load(tmp_path)
@@ -790,7 +790,7 @@ def test_locations_and_metadata_of_renovation() -> None:
     assert [s.id for s in plan.structures] == ["technical", "contractual", "management"]
     assert plan.deliverables[1].produced_by == ("T-REWIRE", "T-INSPECT")
     assert plan.needs_for("T-PLASTER")[0].count == 2
-    assert plan.project.currency == "EUR"
+    assert plan.project.currency == "USD"
     assert plan.project.calendar.workday_start.hour == 8
     assert [n.id for n in plan.project.children(None)] == ["G-PREP", "G-WORKS", "G-FINISH"]
     assert plan.requirements == ()

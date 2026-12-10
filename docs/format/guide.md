@@ -67,7 +67,7 @@ project:
   id: RENO
   name: House renovation
   start: 2027-03-01
-  currency: EUR
+  currency: USD
 ```
 
 `currency` defaults to `USD` and `cost_report_unit` to `person_days`; leave out what you do not
@@ -378,7 +378,7 @@ Before you hand over, check:
 ## Complete example
 
 The renovation plan in full. Copy these files into a folder to try them. Expected results: no
-problems; finish Wednesday 2027-04-28 16:00; cost 12,800.00 EUR (see the fixture's `README.md`).
+problems; finish Wednesday 2027-04-28 16:00; cost $12,800.00 (see the fixture's `README.md`).
 
 <!-- file: plan.yaml -->
 
@@ -391,7 +391,7 @@ project:
   name: House renovation
   description: Rewire, renew the bathroom and redecorate a two-storey house.
   start: 2027-03-01
-  currency: EUR
+  currency: USD
   cost_report_unit: person_days
 
 calendar:

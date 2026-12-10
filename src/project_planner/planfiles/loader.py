@@ -940,7 +940,7 @@ class _Build:
                     ProblemCode.BAD_VALUE,
                     f"currency {describe(cur_node)} is not three upper-case letters; "
                     f"{engine_config.DEFAULT_CURRENCY} is used",
-                    "a currency code such as 'EUR' or 'USD'",
+                    "a currency code such as 'USD'",
                     _DEFAULT,
                 )
                 self.defaults_used.add("project.currency")

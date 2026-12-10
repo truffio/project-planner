@@ -17,7 +17,7 @@ brief.md                  the cited project definition (not a plan file)
 ```
 
 The schedule, costs and metadata are those of `renovation` (see its `README.md`): finish
-**Wed 2027-04-28 16:00**, cost **12,800.00 EUR**. Links never change dates or costs.
+**Wed 2027-04-28 16:00**, cost **$12,800.00**. Links never change dates or costs.
 
 ## Records read from the level files (reference §10, old layouts)
 

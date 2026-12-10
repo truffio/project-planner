@@ -64,7 +64,7 @@ describe('format', () => {
     expect(formatDays('66.2')).toBe('66.20')
     expect(formatDays(null)).toBe('—')
     expect(formatDate('2028-01-03T09:00', 2027)).toBe('Mon 3 Jan 2028')
-    expect(formatMoney('1234.5', 'EUR')).toBe('€1,234.50')
+    expect(formatMoney('1234.5', 'USD')).toBe('$1,234.50')
     expect(formatMoney('10', 'XYZ1')).toBe('10.00 XYZ1')
   })
 })

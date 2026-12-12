@@ -32,11 +32,11 @@ describe('App shell', () => {
   })
 
   it('mounts the registered component for the current view with its id', async () => {
-    const { wrapper, ctx } = await app(example('renovation'), createRegistry([{ views: { 'wbs-gantt': FakeView, 'gantt-only': FakeView } }]))
+    const { wrapper, ctx } = await app(example('renovation'), createRegistry([{ views: { 'wbs-gantt': FakeView, 'wbs-only': FakeView } }]))
     expect(wrapper.get('[data-testid="fake-view"]').text()).toBe('wbs-gantt')
-    ctx.view.setView('gantt-only')
+    ctx.view.setView('wbs-only')
     await flushPromises()
-    expect(wrapper.get('[data-testid="fake-view"]').text()).toBe('gantt-only')
+    expect(wrapper.get('[data-testid="fake-view"]').text()).toBe('wbs-only')
     ctx.view.setView('team-loading')
     await flushPromises()
     expect(wrapper.find('[data-testid="fake-view"]').exists()).toBe(false)
@@ -117,11 +117,11 @@ describe('App shell', () => {
 
   it('handles keyboard shortcuts while mounted, and stops after unmount', async () => {
     const { wrapper, ctx } = await app()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', ctrlKey: true }))
-    expect(ctx.view.current.value).toBe('gantt-only')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', ctrlKey: true }))
+    expect(ctx.view.current.value).toBe('requirements')
     wrapper.unmount()
     mounted.pop()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', ctrlKey: true }))
-    expect(ctx.view.current.value).toBe('gantt-only')
+    expect(ctx.view.current.value).toBe('requirements')
   })
 })

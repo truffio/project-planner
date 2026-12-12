@@ -25,9 +25,9 @@ async function openView(wrapper: Awaited<ReturnType<typeof setup>>['wrapper']) {
 }
 
 describe('menu bar', () => {
-  it('has View, Project and Help', async () => {
+  it('has File, View, Project and Help', async () => {
     const { wrapper } = await setup()
-    expect(wrapper.findAll('[role="menubar"] > .menu > button').map((b) => b.text())).toEqual(['View', 'Project', 'Help'])
+    expect(wrapper.findAll('[role="menubar"] > .menu > button').map((b) => b.text())).toEqual(['File', 'View', 'Project', 'Help'])
   })
 
   it('lists every View entry of the wireframe, in order, with its shortcut', async () => {
@@ -38,13 +38,14 @@ describe('menu bar', () => {
       b.find('.shortcut').exists() ? b.find('.shortcut').text() : '',
     ])
     expect(rows).toEqual([
-      ['WBS + Gantt', 'Ctrl+1'],
-      ['WBS only', 'Ctrl+2'],
-      ['Gantt only', 'Ctrl+3'],
-      ['Loading per person', 'Ctrl+4'],
-      ['Team loading', 'Ctrl+5'],
-      ['Requirements', 'Ctrl+6'],
-      ['Sprint board', 'Ctrl+7'],
+      ['Requirements', 'Ctrl+1'],
+      ['WBS', 'Ctrl+2'],
+      ['Gantt', 'Ctrl+3'],
+      ['Sprint board', 'Ctrl+4'],
+      ['Working calendar', 'Ctrl+5'],
+      ['Resources', 'Ctrl+6'],
+      ['Loading per person', 'Ctrl+7'],
+      ['Team loading', 'Ctrl+8'],
       ['Columns…', ''],
       ['Zoom in (time)', 'Ctrl+='],
       ['Zoom out (time)', 'Ctrl+−'],
@@ -53,7 +54,9 @@ describe('menu bar', () => {
       ['Collapse all groups', ''],
       ['Show dependency lines', ''],
     ])
-    expect(wrapper.findAll('[role="separator"]')).toHaveLength(4)
+    expect(wrapper.findAll('[role="separator"]')).toHaveLength(6)
+    const separatorAbove = wrapper.findAll('[data-testid="menu-view-list"] > *').map((el) => (el.attributes('role') === 'separator' ? 'separator' : el.find('.label').text()))
+    expect(separatorAbove.slice(0, 11)).toEqual(['Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
   })
 
   it('marks the current view and dependency lines with a check', async () => {
@@ -61,9 +64,9 @@ describe('menu bar', () => {
     await openView(wrapper)
     const checked = () => wrapper.findAll('[data-checked="true"]').map((b) => b.attributes('data-testid'))
     expect(checked()).toEqual(['menu-item-view-wbs-gantt', 'menu-item-dependency-lines'])
-    ctx.view.setView('gantt-only')
+    ctx.view.setView('sprint-board')
     await flushPromises()
-    expect(checked()).toEqual(['menu-item-view-gantt-only', 'menu-item-dependency-lines'])
+    expect(checked()).toEqual(['menu-item-view-sprint-board', 'menu-item-dependency-lines'])
   })
 
   it.each(VIEWS.map((v) => [v.id, v.label] as [ViewId, string]))('switches to %s from the menu', async (id) => {
@@ -151,7 +154,7 @@ describe('menu bar', () => {
     await title.trigger('keydown', { key: 'ArrowDown' })
     await flushPromises()
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true)
-    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-wbs-gantt')
+    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-requirements')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'ArrowDown' })
     expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-wbs-only')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'Escape' })
@@ -167,7 +170,7 @@ describe('menu bar', () => {
   })
 
   it('defines every view exactly once in the View menu', () => {
-    const entries = MENUS[0]!.entries.filter((e) => e.command === 'view.show')
+    const entries = MENUS.find((m) => m.id === 'view')!.entries.filter((e) => e.command === 'view.show')
     expect(entries.map((e) => (e.payload as { view: ViewId }).view)).toEqual(VIEWS.map((v) => v.id))
   })
 })
@@ -190,13 +193,13 @@ describe('keyboard shortcuts', () => {
 
   it('works with Cmd on a Mac', async () => {
     const { ctx } = await startedContext()
-    key(ctx, { key: '5', metaKey: true })
+    key(ctx, { key: '8', metaKey: true })
     expect(ctx.view.current.value).toBe('team-loading')
   })
 
   it('ignores plain keys, Alt combinations and other Ctrl keys', async () => {
     const { ctx } = await startedContext()
-    for (const init of [{ key: '2' }, { key: '2', ctrlKey: true, altKey: true }, { key: 'q', ctrlKey: true }, { key: '8', ctrlKey: true }]) {
+    for (const init of [{ key: '2' }, { key: '2', ctrlKey: true, altKey: true }, { key: 'q', ctrlKey: true }, { key: '9', ctrlKey: true }]) {
       expect(key(ctx, init).defaultPrevented).toBe(false)
     }
     expect(ctx.view.current.value).toBe('wbs-gantt')

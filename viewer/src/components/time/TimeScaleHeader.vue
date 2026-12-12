@@ -43,8 +43,8 @@ const header = computed(() => props.axis.header(props.scrollLeft, props.viewport
   position: relative;
   height: 30px;
   overflow: hidden;
-  background: var(--pp-chrome);
-  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-bg);
+  border-bottom: 1px solid var(--pp-hairline);
   color: var(--pp-muted);
   user-select: none;
 }
@@ -62,11 +62,13 @@ const header = computed(() => props.axis.header(props.scrollLeft, props.viewport
   white-space: nowrap;
 }
 .top .label {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--pp-text-label);
+  font-weight: 600;
+  color: var(--pp-text);
 }
 .bottom .label {
-  font-size: 9px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .bottom small {
   margin-left: 2px;

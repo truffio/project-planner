@@ -66,17 +66,19 @@ function onSlider(event: Event): void {
   gap: 4px;
   width: var(--pp-zoom-control-width);
   height: var(--pp-zoom-control-height);
-  padding: 0 4px;
+  padding: 0 6px;
   background: var(--pp-chrome);
-  font-size: 11px;
+  font-size: var(--pp-text-label);
   flex: none;
 }
 .step,
 .fit {
-  height: 16px;
+  height: 18px;
   padding: 0;
-  border: 1px solid var(--pp-border);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-sm);
   background: var(--pp-bg);
+  color: var(--pp-muted);
   line-height: 1;
   cursor: pointer;
 }
@@ -85,6 +87,8 @@ function onSlider(event: Event): void {
 }
 .fit {
   width: 30px;
+  font-weight: 500;
+  color: var(--pp-text);
 }
 .step:disabled {
   opacity: 0.4;
@@ -95,7 +99,7 @@ function onSlider(event: Event): void {
   min-width: 0;
   height: 14px;
   margin: 0;
-  accent-color: #666;
+  accent-color: var(--pp-accent);
 }
 .scale {
   width: 50px;

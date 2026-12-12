@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/truffio/project-planner/contract/edit.schema.json",
   "title": "EditRequest",
-  "description": "Body of POST /api/edit (D44, D52): one operation on requirements.yaml or register.yaml, chosen by op. The service applies edits one at a time; the viewer sends its next edit after the answer to the previous one. Answers: EditAnswer.",
+  "description": "Body of POST /api/edit (D44, D52): one operation on requirements.yaml or register.yaml, or (Working calendar and Resources views) on the calendar and the people of the plan, chosen by op. The service applies edits one at a time; the viewer sends its next edit after the answer to the previous one. Answers: EditAnswer.",
   "anyOf": [
     {
       "$ref": "#/$defs/AddRow"
@@ -42,6 +42,21 @@
     },
     {
       "$ref": "#/$defs/RemoveColumn"
+    },
+    {
+      "$ref": "#/$defs/SetCalendar"
+    },
+    {
+      "$ref": "#/$defs/SetCalendarDays"
+    },
+    {
+      "$ref": "#/$defs/AddPerson"
+    },
+    {
+      "$ref": "#/$defs/SetPerson"
+    },
+    {
+      "$ref": "#/$defs/DeletePerson"
     }
   ],
   "$defs": {
@@ -581,6 +596,263 @@
         }
       }
     },
+    "PlanEditOp": {
+      "description": "Names of the operations on the calendar and the people (plan.yaml, or the file that holds the people). Kept apart from EditOp, the operations on the requirements files.",
+      "type": "string",
+      "enum": [
+        "set_calendar",
+        "set_calendar_days",
+        "add_person",
+        "set_person",
+        "delete_person"
+      ]
+    },
+    "CalendarKey": {
+      "description": "A calendar setting with one value.",
+      "type": "string",
+      "enum": [
+        "hours_per_day",
+        "working_days_per_year",
+        "working_weekdays",
+        "workday_start"
+      ]
+    },
+    "CalendarDaysKey": {
+      "type": "string",
+      "enum": [
+        "holidays",
+        "exceptions"
+      ]
+    },
+    "CalendarDay": {
+      "description": "A holiday ({date, name}) or an exception ({date, kind, name}).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date"
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "Exceptions only: the day is working or non-working.",
+          "type": "string",
+          "enum": [
+            "working",
+            "nonworking"
+          ]
+        }
+      }
+    },
+    "SetCalendar": {
+      "description": "Sets or clears one calendar setting in plan.yaml; only that key's lines change (the calendar block is created after project when absent). Values are text as typed: hours_per_day a number of hours (> 0, at most 24, whole minutes), working_days_per_year a whole number 1 to 366, working_weekdays day names separated by commas (Mon, Tue, ...), workday_start HH:MM. Checked together with the other settings (workday_start + hours_per_day before midnight); a bad value is 400 INVALID_VALUE.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "key",
+        "value",
+        "fingerprint"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "set_calendar"
+        },
+        "key": {
+          "$ref": "#/$defs/CalendarKey"
+        },
+        "value": {
+          "description": "The new value as text; null removes the key (the default applies).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fingerprint": {
+          "description": "project.calendar_fingerprint from the snapshot; null when the plan has no calendar block.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SetCalendarDays": {
+      "description": "Replaces the holidays or the exceptions of the calendar, one flow mapping per line. Dates must be valid and unique, and an exception cannot fall on a holiday (400 INVALID_VALUE). An empty list removes the key.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "key",
+        "days",
+        "fingerprint"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "set_calendar_days"
+        },
+        "key": {
+          "$ref": "#/$defs/CalendarDaysKey"
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CalendarDay"
+          }
+        },
+        "fingerprint": {
+          "description": "project.calendar_fingerprint from the snapshot; null when the plan has no calendar block.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "AddPerson": {
+      "description": "Adds a person at the end of the people list (in the file that holds it, else plan.yaml). The ID is formed from the name (P- and its first word in capitals, made unique across the plan) and returned as created_id.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "name"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "add_person"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hourly_rate": {
+          "description": "A number >= 0, as text.",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "PersonField": {
+      "type": "string",
+      "enum": [
+        "name",
+        "role",
+        "hourly_rate",
+        "description"
+      ]
+    },
+    "SetPerson": {
+      "description": "Sets or clears one field of a person; only that person's lines change. name cannot be removed or empty; hourly_rate is a number >= 0 (a missing rate stays missing: null removes it). Setting or removing hourly_rate also removes its provenance entry, which described the old value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "id",
+        "fingerprint",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "set_person"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fingerprint": {
+          "description": "The person's fingerprint from the snapshot.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "field": {
+          "$ref": "#/$defs/PersonField"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "DeletePerson": {
+      "description": "Removes a person from the people list. Refused (400 NOT_ALLOWED, the message names the tasks and tracks) while a task or a sprint track names them. A person already gone answers 200.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "op",
+        "id",
+        "fingerprint"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token from the viewer page (see events.md); else 403.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "delete_person"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fingerprint": {
+          "description": "The person's fingerprint from the snapshot.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        }
+      }
+    },
     "RowWritten": {
       "description": "A row whose line the edit wrote or created, at its position after the edit.",
       "type": "object",
@@ -634,7 +906,7 @@
           "const": true
         },
         "created_id": {
-          "description": "The ID formed for add_requirement, or the column id formed for add_column.",
+          "description": "The ID formed for add_requirement or add_person, or the column id formed for add_column.",
           "type": "string"
         },
         "rows": {
@@ -650,11 +922,23 @@
           "items": {
             "$ref": "#/$defs/RequirementWritten"
           }
+        },
+        "fingerprint": {
+          "description": "Calendar and people edits: the new fingerprint of the calendar block (null when the edit removed it) or of the person's entry (set_person, add_person), for the next edit of the same item.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
     "EditProblemCode": {
-      "description": "INVALID_REQUEST: the body does not match edit.schema.json. FIELD_LOCKED: set_field on id. INVALID_VALUE: a value the record cannot take (an empty statement, an unknown kind). NOT_ALLOWED: the operation does not apply to this row (set_row_text or delete_rows on a requirement row, a move below one of the moved rows). INDENT_NOT_ALLOWED: an indent below 0 or more than one level deeper than the row above. COLUMN_NAME_TAKEN: another column has this name. LEGACY_LAYOUT: the requirements are still in requirements/L*.md files; run planner migrate. FILE_NOT_READABLE: requirements.yaml or register.yaml cannot be read (e.g. a YAML error); fix the file first. FORBIDDEN (403 only): the request does not come from the viewer's own origin with its session token.",
+      "description": "INVALID_REQUEST: the body does not match edit.schema.json. FIELD_LOCKED: set_field on id. INVALID_VALUE: a value the record cannot take (an empty statement, an unknown kind). NOT_ALLOWED: the operation does not apply to this row (set_row_text or delete_rows on a requirement row, a move below one of the moved rows), a person still named by a task or track cannot be deleted, or the calendar or person is written in a form the viewer does not edit (e.g. on one line). INDENT_NOT_ALLOWED: an indent below 0 or more than one level deeper than the row above. COLUMN_NAME_TAKEN: another column has this name. LEGACY_LAYOUT: the requirements are still in requirements/L*.md files; run planner migrate. FILE_NOT_READABLE: requirements.yaml, register.yaml or the plan file edited cannot be read (e.g. a YAML error); fix the file first. FORBIDDEN (403 only): the request does not come from the viewer's own origin with its session token.",
       "type": "string",
       "enum": [
         "INVALID_REQUEST",
@@ -703,7 +987,9 @@
       "enum": [
         "requirement",
         "row",
-        "column"
+        "column",
+        "calendar",
+        "person"
       ]
     },
     "ConflictItem": {
@@ -718,7 +1004,7 @@
           "$ref": "#/$defs/ConflictItemKind"
         },
         "id": {
-          "description": "Requirement ID or column id (or the ID of a requirement row).",
+          "description": "Requirement ID, column id (or the ID of a requirement row), or person ID.",
           "type": "string"
         },
         "index": {

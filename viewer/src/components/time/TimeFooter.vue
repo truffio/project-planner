@@ -18,7 +18,7 @@ import ZoomControl from './ZoomControl.vue'
   align-items: center;
   height: var(--pp-zoom-control-height);
   flex: none;
-  background: var(--pp-hover);
+  background: var(--pp-chrome);
 }
 .scroll {
   flex: 1;

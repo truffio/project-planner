@@ -1,12 +1,13 @@
-"""The write guard: only the viewer's own page may write, and only through ``POST /api/edit``.
+"""The write guard: only the viewer's own page may write, and only through its ``POST`` routes.
 
 Replaces the read-only middleware of D30 (D44, D52; ``contract/events.md``, "Who may write"):
 
 * ``GET`` and ``HEAD`` pass on every path, as before.
-* ``POST /api/edit`` passes only when the ``Origin`` header is the address the service serves
-  (:func:`served_origins`); any other origin, or none, gets ``403 FORBIDDEN``. The session
-  token in the body is checked by the endpoint (:func:`token_matches`), which has the body.
-* Any other method on ``/api/edit`` gets ``405`` (``Allow: POST``); any method other than
+* ``POST`` on :data:`POST_PATHS` (``/api/edit`` and the File menu's ``/api/project/open``,
+  ``/new`` and ``/pick``) passes only when the ``Origin`` header is the address the service
+  serves (:func:`served_origins`); any other origin, or none, gets ``403 FORBIDDEN``. The
+  session token in the body is checked by the endpoint (:func:`token_matches`), which has it.
+* Any other method on those paths gets ``405`` (``Allow: POST``); any method other than
   ``GET``/``HEAD`` on any other path gets ``405`` (``Allow: GET, HEAD``), whatever the origin.
 
 The token is made at start-up (:func:`new_token`) and put in the served page as
@@ -32,6 +33,10 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 __all__ = [
     "EDIT_PATH",
+    "POST_PATHS",
+    "PROJECT_NEW_PATH",
+    "PROJECT_OPEN_PATH",
+    "PROJECT_PICK_PATH",
     "READ_METHODS",
     "TOKEN_META",
     "WriteGuard",
@@ -43,6 +48,11 @@ __all__ = [
 ]
 
 EDIT_PATH = "/api/edit"
+PROJECT_OPEN_PATH = "/api/project/open"
+PROJECT_NEW_PATH = "/api/project/new"
+PROJECT_PICK_PATH = "/api/project/pick"
+#: The only routes that take a POST (from the viewer's own page, with its token).
+POST_PATHS = frozenset({EDIT_PATH, PROJECT_OPEN_PATH, PROJECT_NEW_PATH, PROJECT_PICK_PATH})
 READ_METHODS = frozenset({"GET", "HEAD"})
 TOKEN_META = "planner-edit-token"
 
@@ -114,7 +124,7 @@ def forbidden(message: str) -> Response:
 
 
 class WriteGuard:
-    """ASGI middleware: refuses every write except ``POST /api/edit`` from the viewer's origin."""
+    """ASGI middleware: refuses every write except a ``POST`` route from the viewer's origin."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -125,21 +135,21 @@ class WriteGuard:
             return
         method = scope["method"]
         response: Response | None = None
-        if scope["path"] == EDIT_PATH:
+        if scope["path"] in POST_PATHS:
             if method != "POST":
                 response = PlainTextResponse(
-                    "Method Not Allowed: edits are sent with POST.",
+                    "Method Not Allowed: send this with POST.",
                     status_code=405,
                     headers={"Allow": "POST"},
                 )
             elif _origin(scope) not in served_origins(scope.get("server")):
                 response = forbidden(
-                    "This edit does not come from the planner viewer's own page. "
+                    "This request does not come from the planner viewer's own page. "
                     "Reload the viewer and try again."
                 )
         elif method not in READ_METHODS:
             response = PlainTextResponse(
-                "Method Not Allowed: only the viewer's edits are written, through POST /api/edit.",
+                "Method Not Allowed: only the viewer's own page writes, through its POST routes.",
                 status_code=405,
                 headers={"Allow": "GET, HEAD"},
             )

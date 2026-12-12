@@ -171,7 +171,7 @@ li {
 }
 .item.selected {
   background: var(--pp-selected);
-  border-color: var(--pp-text);
+  border-color: var(--pp-accent);
 }
 .item.forecast {
   border-style: dashed;

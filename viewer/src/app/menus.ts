@@ -1,5 +1,6 @@
-// The menu bar as data: View (UI proposal S1a, wireframe menu-view-pc.svg), Project and Help. The same
-// table drives the dropdowns, the keyboard shortcuts and the tests, so they cannot drift apart.
+// The menu bar as data: File, View (UI proposal S1a, wireframe menu-view-pc.svg), Project and Help.
+// The same table drives the dropdowns, the keyboard shortcuts and the tests, so they cannot drift
+// apart. Without an open project (the start screen) only File and Help work.
 import type { CommandId, CommandMap } from './commands'
 import { viewInfo, type ViewId } from './views'
 
@@ -21,6 +22,8 @@ export interface Shortcut {
 export interface MenuState {
   view: ViewId
   showDependencyLines: boolean
+  /** A project is open (false on the start screen). */
+  hasProject: boolean
 }
 
 export interface MenuEntry {
@@ -36,6 +39,14 @@ export interface MenuEntry {
   enabled?: (state: MenuState) => boolean
   /** Draw a separator above. */
   separatorBefore?: boolean
+  /** Works without an open project too (File, Help). */
+  anyTime?: boolean
+}
+
+/** Whether an entry can be chosen now. */
+export function isEntryEnabled(entry: MenuEntry, state: MenuState): boolean {
+  if (!entry.anyTime && !state.hasProject) return false
+  return !entry.enabled || entry.enabled(state)
 }
 
 export interface Menu {
@@ -65,16 +76,25 @@ export const FIND_SHORTCUT: Shortcut = ctrl('f')
 
 export const MENUS: Menu[] = [
   {
+    id: 'file',
+    label: 'File',
+    entries: [
+      { id: 'file-open', label: 'Open project…', command: 'project.openDialog', shortcut: ctrl('o'), anyTime: true },
+      { id: 'file-new', label: 'New project…', command: 'project.newDialog', anyTime: true },
+    ],
+  },
+  {
     id: 'view',
     label: 'View',
     entries: [
-      viewEntry('wbs-gantt', 1),
-      viewEntry('wbs-only', 2),
-      viewEntry('gantt-only', 3),
-      viewEntry('loading-person', 4, true),
-      viewEntry('team-loading', 5),
-      viewEntry('requirements', 6),
-      viewEntry('sprint-board', 7),
+      viewEntry('requirements', 1),
+      viewEntry('wbs-only', 2, true),
+      viewEntry('wbs-gantt', 3),
+      viewEntry('sprint-board', 4, true),
+      viewEntry('calendar', 5, true),
+      viewEntry('resources', 6),
+      viewEntry('loading-person', 7),
+      viewEntry('team-loading', 8),
       { id: 'columns', label: 'Columns…', command: 'columns.open', enabled: caps('columns'), separatorBefore: true },
       {
         id: 'zoom-in',
@@ -111,7 +131,10 @@ export const MENUS: Menu[] = [
   {
     id: 'help',
     label: 'Help',
-    entries: [{ id: 'format-guide', label: 'Plan format guide…', command: 'help.formatGuide' }],
+    entries: [
+      { id: 'ai-guide', label: 'Work with AI…', command: 'ai.guide', anyTime: true },
+      { id: 'format-guide', label: 'Plan format guide…', command: 'help.formatGuide', anyTime: true },
+    ],
   },
 ]
 

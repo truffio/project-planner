@@ -113,6 +113,19 @@ def test_view_calls_serve() -> None:
     serve.assert_called_once_with(PLANS / "renovation", port=9000, open_browser=False)
 
 
+def test_view_without_a_folder_opens_the_plan_here_or_the_start_screen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with mock.patch("project_planner.service.serve") as serve:
+        assert main(["view", "--no-browser"]) == 0
+    serve.assert_called_once_with(None, port=8765, open_browser=False)  # the start screen
+    (tmp_path / "plan.yaml").write_text('format: "0.2"\n', encoding="utf-8")
+    with mock.patch("project_planner.service.serve") as serve:
+        assert main(["view", "--no-browser"]) == 0
+    serve.assert_called_once_with(tmp_path, port=8765, open_browser=False)
+
+
 def test_view_ctrl_c_is_clean() -> None:
     with mock.patch("project_planner.service.serve", side_effect=KeyboardInterrupt):
         assert main(["view", str(PLANS / "renovation")]) == 0

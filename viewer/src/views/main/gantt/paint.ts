@@ -1,28 +1,32 @@
-// Paints laid-out Gantt items (layout.ts) on a 2D canvas. Greyscale like the wireframes (main-pc.svg,
-// sprints-gantt-pc.svg). The canvas covers the content rectangle [left, left + width] x [top, top +
+// Paints laid-out Gantt items (layout.ts) on a 2D canvas, in the viewer's design (#229; layout as in
+// main-pc.svg, sprints-gantt-pc.svg). The canvas covers the content rectangle [left, left + width] x [top, top +
 // height]; devicePixelRatio is applied so lines stay crisp.
 import { GEOMETRY, ROW_HEIGHT, type GanttItem } from './layout'
 
+// Colours of the theme (app/theme.css, #229). The canvas cannot read CSS variables cheaply, so they are
+// repeated here; keep the two in step.
 export const COLORS = {
-  shade: '#f3f3f3', // non-working days (theme --pp-shade)
-  band: '#f7f7f7', // sprint series and track rows
-  selected: '#d0d0d0', // theme --pp-selected
-  rowLine: '#e6e6e6', // theme --pp-hairline
-  barFill: '#bdbdbd',
-  barStroke: '#777',
-  span: '#555',
-  milestone: '#333',
-  dependency: '#666',
-  text: '#222',
-  muted: '#666',
-  sprintBg: '#fff',
-  sprintOver: '#555',
-  forecastFill: '#d6d6d6',
+  shade: '#f7f8f8', // non-working days (--pp-shade)
+  band: '#f7f8f8', // sprint series and track rows (--pp-shade)
+  selected: '#d5e6dd', // the selected row (--pp-accent-tint)
+  rowLine: '#e3e7e5', // --pp-hairline
+  barFill: '#1e5a44', // tasks: the plan (--pp-accent)
+  span: '#17201c', // group and series spans (--pp-text)
+  milestone: '#1e5a44', // --pp-accent
+  dependency: '#5b6661', // --pp-muted
+  text: '#17201c',
+  muted: '#5b6661',
+  warn: '#a86200', // gaps, overloads, over capacity (--pp-warn)
+  sprintBg: '#d5e6dd', // capacity not used yet (--pp-accent-tint)
+  sprintOver: '#a86200', // over capacity (--pp-warn)
+  forecastFill: '#8fb5a3', // a forecast sprint: lighter than a planned one
+  onFill: '#fff',
 } as const
 
-const FONT = '11px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
-const FONT_BOLD = `700 ${FONT}`
-const FONT_ITALIC = `italic 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
+const FAMILY = '"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+const FONT = `11px ${FAMILY}`
+const FONT_BOLD = `600 ${FONT}`
+const FONT_ITALIC = `italic 12px ${FAMILY}`
 
 export interface PaintArea {
   left: number
@@ -85,16 +89,19 @@ function paintSprint(ctx: CanvasRenderingContext2D, it: GanttItem): void {
   const over = it.state === 'over'
   ctx.lineWidth = 1
   // Frame = capacity; inner fill = load against capacity (sprints-gantt-pc.svg).
-  roundRect(ctx, half(it.x), half(it.y), Math.max(1, Math.round(it.w) - 1), it.h - 1, 2)
+  roundRect(ctx, half(it.x), half(it.y), Math.max(1, Math.round(it.w) - 1), it.h - 1, 3)
   ctx.fillStyle = COLORS.sprintBg
   ctx.fill()
-  ctx.strokeStyle = COLORS.barStroke
-  if (it.forecast) ctx.setLineDash([3, 2]) // forecast sprints: dashed frame, lighter fill
-  ctx.stroke()
-  ctx.setLineDash([])
+  if (it.forecast) {
+    // Forecast sprints: a dashed frame and a lighter fill.
+    ctx.strokeStyle = COLORS.forecastFill
+    ctx.setLineDash([3, 2])
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
   const fw = Math.max(0, (it.w - 2) * (it.fill ?? 0))
   if (fw > 0.5) {
-    roundRect(ctx, it.x + 1, it.y + 1, fw, it.h - 2, 2)
+    roundRect(ctx, it.x, it.y, Math.min(fw + 1, it.w), it.h - 1, 3)
     ctx.fillStyle = over ? COLORS.sprintOver : it.forecast ? COLORS.forecastFill : COLORS.barFill
     ctx.fill()
   }
@@ -104,7 +111,7 @@ function paintSprint(ctx: CanvasRenderingContext2D, it: GanttItem): void {
     ctx.beginPath()
     ctx.rect(it.x + 1, it.y + 1, it.w - 2, it.h - 2)
     ctx.clip()
-    ctx.strokeStyle = '#999'
+    ctx.strokeStyle = COLORS.muted
     ctx.beginPath()
     for (let x = it.x - it.h; x < it.x + it.w; x += 6) {
       ctx.moveTo(x, it.y + it.h)
@@ -115,11 +122,10 @@ function paintSprint(ctx: CanvasRenderingContext2D, it: GanttItem): void {
   }
   const label = over ? `${it.label ?? ''} ⚠` : (it.label ?? '')
   ctx.font = FONT_BOLD
-  if (label && ctx.measureText(label).width + 4 <= it.w) {
-    ctx.fillStyle = over ? '#fff' : COLORS.text
-    ctx.textAlign = 'center'
-    ctx.fillText(label, it.x + it.w / 2, it.y + it.h / 2 + 4)
-    ctx.textAlign = 'left'
+  if (label && ctx.measureText(label).width + 8 <= it.w) {
+    // White on the fill, ink where the label sits on the empty (tint) part of the bar.
+    ctx.fillStyle = over || fw >= ctx.measureText(label).width + 6 ? COLORS.onFill : COLORS.text
+    ctx.fillText(label, it.x + 5, it.y + it.h / 2 + 4)
   }
 }
 
@@ -197,13 +203,10 @@ export function paintGantt(ctx: CanvasRenderingContext2D, items: readonly GanttI
         if (it.label) paintLabel(ctx, { ...it, w: it.w + (it.incomplete ? 12 : 0) }, it.label, false, COLORS.muted)
         break
       case 'bar':
-        roundRect(ctx, half(it.x), half(it.y), Math.max(1, Math.round(it.w) - 1), it.h - 1, 2)
+        roundRect(ctx, it.x, it.y, Math.max(1, it.w), it.h, 3)
         ctx.fillStyle = COLORS.barFill
         ctx.fill()
-        ctx.strokeStyle = COLORS.barStroke
-        ctx.lineWidth = 1
-        ctx.stroke()
-        if (it.flagLabel) paintLabel(ctx, it, it.flagLabel, true, COLORS.text)
+        if (it.flagLabel) paintLabel(ctx, it, it.flagLabel, true, COLORS.warn)
         else if (it.label) paintLabel(ctx, it, it.label, false, COLORS.muted)
         break
       case 'milestone': {
@@ -226,7 +229,7 @@ export function paintGantt(ctx: CanvasRenderingContext2D, items: readonly GanttI
         break
       case 'unscheduled':
         ctx.font = FONT_ITALIC
-        ctx.fillStyle = COLORS.muted
+        ctx.fillStyle = COLORS.warn
         ctx.fillText(it.label ?? '', it.x, it.y + ROW_HEIGHT / 2 + 4)
         break
     }

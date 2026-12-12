@@ -202,6 +202,9 @@ export async function startPlanner(opts: StartOptions): Promise<Plan> {
       PYTHONPATH: path.join(repoRoot, 'src'),
       PYTHONUNBUFFERED: '1',
       PYTHONIOENCODING: 'utf-8',
+      // Recent projects go to a throw-away settings folder; no system folder dialog in tests.
+      PLANNER_CONFIG_DIR: path.join(dir, '..', `${path.basename(dir)}-config`),
+      PLANNER_NO_PICKER: '1',
     }
     if (opts.buildDelayMs) env.PLANNER_TEST_BUILD_DELAY_MS = String(opts.buildDelayMs)
     const c = spawn(pythonExe(), ['-m', 'project_planner', 'view', dir, '--port', String(port), '--no-browser'], {

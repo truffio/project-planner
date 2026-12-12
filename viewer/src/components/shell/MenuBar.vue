@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// The menu bar: View, Project, Help (S1, S1a). Entries come from app/menus.ts; the same table drives
-// the keyboard shortcuts. The `end` slot is the right end of the bar (the Find box, T11).
+// The menu bar: File, View, Project, Help (S1, S1a), then the "Work with AI" button. Entries come
+// from app/menus.ts; the same table drives the keyboard shortcuts. The `end` slot is the right end
+// of the bar (the Find box, T11).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
-import { MENUS, type MenuEntry } from '@/app/menus'
+import { isEntryEnabled, MENUS, type MenuEntry } from '@/app/menus'
 
 const ctx = useAppContext()
 const open = ref<string | null>(null)
@@ -12,9 +13,15 @@ const root = ref<HTMLElement | null>(null)
 const state = computed(() => ({
   view: ctx.view.current.value,
   showDependencyLines: ctx.view.showDependencyLines.value,
+  hasProject: !ctx.snapshot.noProject.value,
 }))
 
-const isEnabled = (entry: MenuEntry): boolean => !entry.enabled || entry.enabled(state.value)
+const isEnabled = (entry: MenuEntry): boolean => isEntryEnabled(entry, state.value)
+
+function openAiGuide(): void {
+  close()
+  ctx.run('ai.guide', undefined, 'Work with AI')
+}
 const isChecked = (entry: MenuEntry): boolean => !!entry.checked && entry.checked(state.value)
 
 function close(): void {
@@ -136,6 +143,19 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
         </template>
       </ul>
     </div>
+    <button
+      type="button"
+      class="ai"
+      data-testid="ai-guide-button"
+      title="How to change this plan by talking to an AI assistant"
+      @click="openAiGuide"
+    >
+      <svg class="ai-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 1.5l1.6 4.4 4.4 1.6-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" fill="currentColor" />
+        <path d="M13 1l.6 1.4L15 3l-1.4.6L13 5l-.6-1.4L11 3l1.4-.6z" fill="currentColor" opacity="0.75" />
+      </svg>
+      Work with AI
+    </button>
     <div class="end"><slot name="end" /></div>
   </nav>
 </template>
@@ -147,8 +167,8 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   align-items: center;
   height: var(--pp-menubar-height);
   padding: 0 12px;
-  background: var(--pp-bg);
-  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-chrome);
+  border-bottom: 1px solid var(--pp-hairline);
   flex: none;
   z-index: 100;
 }
@@ -156,16 +176,17 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   position: relative;
 }
 .title {
-  height: 28px;
-  padding: 0 12px;
+  height: 26px;
+  padding: 0 10px;
   border: 0;
+  border-radius: var(--pp-radius-sm);
   background: none;
+  font-weight: 500;
   cursor: pointer;
 }
 .title.active,
 .title:hover {
-  background: var(--pp-selected);
-  font-weight: 600;
+  background: var(--pp-hairline);
 }
 .dropdown {
   position: absolute;
@@ -175,24 +196,27 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   margin: 0;
   padding: 0;
   list-style: none;
+  padding: 4px;
   background: var(--pp-bg);
-  border: 1px solid var(--pp-border);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  border: 1px solid var(--pp-hairline);
+  border-radius: var(--pp-radius-md);
+  box-shadow: var(--pp-shadow-popover);
 }
 .entry {
   display: flex;
   align-items: center;
   width: 100%;
   height: 30px;
-  padding: 0 14px 0 0;
+  padding: 0 10px 0 0;
   border: 0;
+  border-radius: var(--pp-radius-sm);
   background: none;
   text-align: left;
   cursor: pointer;
 }
 .entry:hover:not(:disabled),
 .entry:focus-visible {
-  background: var(--pp-selected);
+  background: var(--pp-hover);
 }
 .entry:disabled {
   color: var(--pp-muted);
@@ -203,18 +227,48 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   width: 26px;
   text-align: center;
   font-weight: 700;
+  color: var(--pp-accent);
 }
 .label {
   flex: 1;
 }
 .shortcut {
-  font-size: 12px;
+  font-family: var(--pp-font-mono);
+  font-size: 11px;
   color: var(--pp-muted);
 }
 .separator {
   height: 1px;
   margin: 4px 0;
   background: var(--pp-hairline);
+}
+/* Stands out from the plain menu titles on purpose: the way to work on the plan (AI first). */
+.ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-left: 10px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--pp-accent);
+  color: var(--pp-on-accent);
+  font-size: var(--pp-text-label);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(23 32 28 / 18%);
+}
+.ai:hover {
+  background: var(--pp-accent-hover);
+}
+.ai:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+}
+.ai-icon {
+  flex: none;
 }
 .end {
   margin-left: auto;

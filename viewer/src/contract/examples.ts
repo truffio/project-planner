@@ -6,6 +6,7 @@ import type {
   EditConflictAnswer,
   EditOk,
   EditOp,
+  PlanEditOp,
   EditProblemAnswer,
   EditRequest,
   EditRetryAnswer,
@@ -113,7 +114,8 @@ export const renovation: Snapshot = {
       }
     },
     "schedule_start": "2027-03-01T09:00",
-    "start_note": null
+    "start_note": null,
+    "calendar_fingerprint": "ea32b9b166fb"
   },
   "people": [
     {
@@ -123,7 +125,8 @@ export const renovation: Snapshot = {
       "count": 1,
       "hourly_rate": "105",
       "rate": "840",
-      "file": "plan.yaml"
+      "file": "plan.yaml",
+      "fingerprint": "8caca820aab2"
     },
     {
       "id": "P-OKAFOR",
@@ -132,7 +135,8 @@ export const renovation: Snapshot = {
       "count": 1,
       "hourly_rate": "70",
       "rate": "560",
-      "file": "plan.yaml"
+      "file": "plan.yaml",
+      "fingerprint": "1733cb5d31b3"
     },
     {
       "id": "P-CARP",
@@ -142,6 +146,7 @@ export const renovation: Snapshot = {
       "hourly_rate": "87.5",
       "rate": "700",
       "file": "plan.yaml",
+      "fingerprint": "a22973741154",
       "provenance": {
         "kind": "proposed",
         "by": "agent/claude",
@@ -1936,6 +1941,57 @@ export const editRequests: { [K in EditOp]: Extract<EditRequest, { op: K }> } = 
     "token": "k7Qd2v9RmX4sT1pZ",
     "op": "remove_column",
     "id": "origin"
+  }
+}
+
+export const planEditRequests: { [K in PlanEditOp]: Extract<EditRequest, { op: K }> } = {
+  "set_calendar": {
+    "token": "k7Qd2v9RmX4sT1pZ",
+    "op": "set_calendar",
+    "key": "hours_per_day",
+    "value": "7.5",
+    "fingerprint": "ea32b9b166fb"
+  },
+  "set_calendar_days": {
+    "token": "k7Qd2v9RmX4sT1pZ",
+    "op": "set_calendar_days",
+    "key": "holidays",
+    "days": [
+      {
+        "date": "2027-03-26",
+        "name": "Good Friday"
+      },
+      {
+        "date": "2027-03-29",
+        "name": "Easter Monday"
+      },
+      {
+        "date": "2027-05-31",
+        "name": "Spring bank holiday"
+      }
+    ],
+    "fingerprint": "ea32b9b166fb"
+  },
+  "add_person": {
+    "token": "k7Qd2v9RmX4sT1pZ",
+    "op": "add_person",
+    "name": "Grace Okafor",
+    "role": "Painter",
+    "hourly_rate": "42"
+  },
+  "set_person": {
+    "token": "k7Qd2v9RmX4sT1pZ",
+    "op": "set_person",
+    "id": "P-RUIZ",
+    "fingerprint": "8caca820aab2",
+    "field": "hourly_rate",
+    "value": "58"
+  },
+  "delete_person": {
+    "token": "k7Qd2v9RmX4sT1pZ",
+    "op": "delete_person",
+    "id": "P-CARP",
+    "fingerprint": "a22973741154"
   }
 }
 

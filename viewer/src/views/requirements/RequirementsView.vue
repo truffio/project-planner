@@ -357,17 +357,20 @@ function conflictLabel(item: { kind: string; id?: string | undefined; index?: nu
   background: var(--pp-hover);
 }
 .row.selected {
-  background: var(--pp-selected);
+  background: var(--pp-accent-tint);
+  box-shadow: inset 3px 0 0 var(--pp-accent);
 }
 .row.head {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--pp-chrome);
-  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-bg);
+  border-bottom: 1px solid var(--pp-hairline);
   color: var(--pp-muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .cell {
   min-width: 0;
@@ -377,10 +380,22 @@ function conflictLabel(item: { kind: string; id?: string | undefined; index?: nu
   padding: 0 4px;
   color: var(--pp-muted);
 }
+/* A column being renamed or a header menu: typed text keeps its case. */
+.row.head :deep(input),
+.row.head :deep([role='menu']),
+.row.head :deep([role='dialog']) {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}
 .cell.id {
+  font-family: var(--pp-font-mono);
   font-size: 12px;
-  font-weight: 600;
+  color: var(--pp-muted);
   white-space: nowrap;
+}
+.row.selected .cell.id {
+  color: var(--pp-accent);
 }
 .cell.text {
   display: flex;

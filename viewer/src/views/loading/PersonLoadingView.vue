@@ -490,7 +490,7 @@ const summaryTitle = computed(() => (pinned.value ? bucketLabel(pinned.value, sc
   fill: var(--pp-muted);
 }
 .ylabel.hundred {
-  fill: #d9480f;
+  fill: var(--pp-warn);
 }
 .shade {
   fill: var(--pp-hairline);
@@ -504,34 +504,34 @@ const summaryTitle = computed(() => (pinned.value ? bucketLabel(pinned.value, sc
   stroke: none;
 }
 .cap-line {
-  stroke: #d9480f;
+  stroke: var(--pp-warn);
   stroke-width: 1.5;
   stroke-dasharray: 6 4;
 }
 .cap-label {
   font-size: 11px;
-  fill: #d9480f;
+  fill: var(--pp-warn);
 }
 .hit {
   fill: transparent;
 }
 .cap-back {
-  fill: #fff;
+  fill: var(--pp-bg);
   fill-opacity: 0.85;
 }
 .bar.clickable {
   cursor: pointer;
 }
+/* Load within capacity in the plan colour, over capacity in the attention colour. */
 .avg {
-  fill: #bdbdbd;
+  fill: var(--pp-accent);
 }
 .avg.dark {
-  fill: #555;
+  fill: var(--pp-warn);
 }
 .peak-part {
-  fill: #555;
-  fill-opacity: 0.45;
-  stroke: #555;
+  fill: var(--pp-needs);
+  stroke: var(--pp-accent);
   stroke-width: 1;
 }
 .value {

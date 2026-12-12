@@ -25,10 +25,13 @@ const segments = computed(() => statusBarSegments(snapshot.snapshot.value))
   height: var(--pp-statusbar-height);
   padding: 0 16px;
   background: var(--pp-chrome);
-  border-top: 1px solid var(--pp-border);
+  border-top: 1px solid var(--pp-hairline);
   color: var(--pp-muted);
-  font-size: 12px;
+  font-size: var(--pp-text-label);
   flex: none;
   white-space: pre;
+}
+.sep {
+  color: var(--pp-border);
 }
 </style>

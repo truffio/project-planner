@@ -34,7 +34,7 @@ const { toasts } = useAppContext()
   background: var(--pp-bg);
   border: 1px solid var(--pp-border);
   border-radius: 4px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  box-shadow: var(--pp-shadow-popover);
   pointer-events: auto;
 }
 .close {

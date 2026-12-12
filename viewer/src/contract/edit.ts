@@ -230,6 +230,106 @@ export interface RemoveColumn {
   id: string;
 }
 
+/**
+ * Names of the operations on the calendar and the people (plan.yaml, or the file that holds the
+ * people). Kept apart from EditOp, the operations on the requirements files.
+ */
+export type PlanEditOp = "set_calendar" | "set_calendar_days" | "add_person" | "set_person" | "delete_person";
+
+/** A calendar setting with one value. */
+export type CalendarKey = "hours_per_day" | "working_days_per_year" | "working_weekdays" | "workday_start";
+
+export type CalendarDaysKey = "holidays" | "exceptions";
+
+/** A holiday ({date, name}) or an exception ({date, kind, name}). */
+export interface CalendarDay {
+  date: string;
+  name?: string;
+  /** Exceptions only: the day is working or non-working. */
+  kind?: "working" | "nonworking";
+}
+
+/**
+ * Sets or clears one calendar setting in plan.yaml; only that key's lines change (the calendar
+ * block is created after project when absent). Values are text as typed: hours_per_day a number of
+ * hours (> 0, at most 24, whole minutes), working_days_per_year a whole number 1 to 366,
+ * working_weekdays day names separated by commas (Mon, Tue, ...), workday_start HH:MM. Checked
+ * together with the other settings (workday_start + hours_per_day before midnight); a bad value is
+ * 400 INVALID_VALUE.
+ */
+export interface SetCalendar {
+  /** Session token from the viewer page (see events.md); else 403. */
+  token: string;
+  op: "set_calendar";
+  key: CalendarKey;
+  /** The new value as text; null removes the key (the default applies). */
+  value: string | null;
+  /** project.calendar_fingerprint from the snapshot; null when the plan has no calendar block. */
+  fingerprint: string | null;
+}
+
+/**
+ * Replaces the holidays or the exceptions of the calendar, one flow mapping per line. Dates must be
+ * valid and unique, and an exception cannot fall on a holiday (400 INVALID_VALUE). An empty list
+ * removes the key.
+ */
+export interface SetCalendarDays {
+  /** Session token from the viewer page (see events.md); else 403. */
+  token: string;
+  op: "set_calendar_days";
+  key: CalendarDaysKey;
+  days: CalendarDay[];
+  /** project.calendar_fingerprint from the snapshot; null when the plan has no calendar block. */
+  fingerprint: string | null;
+}
+
+/**
+ * Adds a person at the end of the people list (in the file that holds it, else plan.yaml). The ID
+ * is formed from the name (P- and its first word in capitals, made unique across the plan) and
+ * returned as created_id.
+ */
+export interface AddPerson {
+  /** Session token from the viewer page (see events.md); else 403. */
+  token: string;
+  op: "add_person";
+  name: string;
+  role?: string;
+  /** A number >= 0, as text. */
+  hourly_rate?: string;
+  description?: string;
+}
+
+export type PersonField = "name" | "role" | "hourly_rate" | "description";
+
+/**
+ * Sets or clears one field of a person; only that person's lines change. name cannot be removed or
+ * empty; hourly_rate is a number >= 0 (a missing rate stays missing: null removes it). Setting or
+ * removing hourly_rate also removes its provenance entry, which described the old value.
+ */
+export interface SetPerson {
+  /** Session token from the viewer page (see events.md); else 403. */
+  token: string;
+  op: "set_person";
+  id: string;
+  /** The person's fingerprint from the snapshot. */
+  fingerprint: string;
+  field: PersonField;
+  value: string | null;
+}
+
+/**
+ * Removes a person from the people list. Refused (400 NOT_ALLOWED, the message names the tasks and
+ * tracks) while a task or a sprint track names them. A person already gone answers 200.
+ */
+export interface DeletePerson {
+  /** Session token from the viewer page (see events.md); else 403. */
+  token: string;
+  op: "delete_person";
+  id: string;
+  /** The person's fingerprint from the snapshot. */
+  fingerprint: string;
+}
+
 /** A row whose line the edit wrote or created, at its position after the edit. */
 export interface RowWritten {
   index: number;
@@ -250,22 +350,30 @@ export interface RequirementWritten {
  */
 export interface EditOk {
   ok: true;
-  /** The ID formed for add_requirement, or the column id formed for add_column. */
+  /** The ID formed for add_requirement or add_person, or the column id formed for add_column. */
   created_id?: string;
   /** Rows of register.yaml whose line was written or created, in file order. Absent when none. */
   rows?: RowWritten[];
   /** Records of requirements.yaml written or created. Absent when none. */
   requirements?: RequirementWritten[];
+  /**
+   * Calendar and people edits: the new fingerprint of the calendar block (null when the edit
+   * removed it) or of the person's entry (set_person, add_person), for the next edit of the same
+   * item.
+   */
+  fingerprint?: string | null;
 }
 
 /**
  * INVALID_REQUEST: the body does not match edit.schema.json. FIELD_LOCKED: set_field on id.
  * INVALID_VALUE: a value the record cannot take (an empty statement, an unknown kind). NOT_ALLOWED:
  * the operation does not apply to this row (set_row_text or delete_rows on a requirement row, a
- * move below one of the moved rows). INDENT_NOT_ALLOWED: an indent below 0 or more than one level
- * deeper than the row above. COLUMN_NAME_TAKEN: another column has this name. LEGACY_LAYOUT: the
- * requirements are still in requirements/L*.md files; run planner migrate. FILE_NOT_READABLE:
- * requirements.yaml or register.yaml cannot be read (e.g. a YAML error); fix the file first.
+ * move below one of the moved rows), a person still named by a task or track cannot be deleted, or
+ * the calendar or person is written in a form the viewer does not edit (e.g. on one line).
+ * INDENT_NOT_ALLOWED: an indent below 0 or more than one level deeper than the row above.
+ * COLUMN_NAME_TAKEN: another column has this name. LEGACY_LAYOUT: the requirements are still in
+ * requirements/L*.md files; run planner migrate. FILE_NOT_READABLE: requirements.yaml,
+ * register.yaml or the plan file edited cannot be read (e.g. a YAML error); fix the file first.
  * FORBIDDEN (403 only): the request does not come from the viewer's own origin with its session
  * token.
  */
@@ -285,12 +393,12 @@ export interface EditProblemAnswer {
   problem: EditProblem;
 }
 
-export type ConflictItemKind = "requirement" | "row" | "column";
+export type ConflictItemKind = "requirement" | "row" | "column" | "calendar" | "person";
 
 /** The item another author changed, as the request named it. */
 export interface ConflictItem {
   kind: ConflictItemKind;
-  /** Requirement ID or column id (or the ID of a requirement row). */
+  /** Requirement ID, column id (or the ID of a requirement row), or person ID. */
   id?: string;
   /** For a row: the index the request named. */
   index?: number;
@@ -338,8 +446,9 @@ export interface EditRetryAnswer {
 export type EditAnswer = EditOk | EditProblemAnswer | EditConflictAnswer | EditRetryAnswer;
 
 /**
- * Body of POST /api/edit (D44, D52): one operation on requirements.yaml or register.yaml, chosen by
- * op. The service applies edits one at a time; the viewer sends its next edit after the answer to
- * the previous one. Answers: EditAnswer.
+ * Body of POST /api/edit (D44, D52): one operation on requirements.yaml or register.yaml, or
+ * (Working calendar and Resources views) on the calendar and the people of the plan, chosen by op.
+ * The service applies edits one at a time; the viewer sends its next edit after the answer to the
+ * previous one. Answers: EditAnswer.
  */
-export type EditRequest = AddRow | SetRowText | DeleteRows | MoveRows | IndentRows | AddRequirement | SetField | DeleteRequirement | SetTag | AddColumn | RenameColumn | MoveColumn | RemoveColumn;
+export type EditRequest = AddRow | SetRowText | DeleteRows | MoveRows | IndentRows | AddRequirement | SetField | DeleteRequirement | SetTag | AddColumn | RenameColumn | MoveColumn | RemoveColumn | SetCalendar | SetCalendarDays | AddPerson | SetPerson | DeletePerson;

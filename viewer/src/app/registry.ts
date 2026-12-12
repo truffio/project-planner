@@ -2,7 +2,7 @@
 // whose default export is a Contribution; this file finds them with a glob, so a new view, dialog or
 // state never needs an edit here (or anywhere else owned by the shell).
 //
-//   src/views/main/index.ts          views:    wbs-gantt, wbs-only, gantt-only        (T11)
+//   src/views/main/index.ts          views:    wbs-gantt, wbs-only                    (T11)
 //   src/components/find/index.ts     menubar:  the Find box                           (T11)
 //   src/dialogs/<name>/index.ts      overlays: Project info, Columns, not-shown list   (T12)
 //   src/states/<name>/index.ts       states / overlays: empty folder, details panel    (T12)
@@ -14,7 +14,7 @@
 //   import { defineContribution } from '@/app/registry'
 //   import MainView from './MainView.vue'
 //   export default defineContribution({
-//     views: { 'wbs-gantt': MainView, 'wbs-only': MainView, 'gantt-only': MainView },
+//     views: { 'wbs-gantt': MainView, 'wbs-only': MainView },
 //   })
 import type { Component } from 'vue'
 import type { ViewId } from './views'
@@ -36,6 +36,8 @@ export interface Contribution {
   states?: {
     /** Folder without a plan ("No plan found in this folder"). */
     empty?: Component
+    /** No project open: the start screen (open or create one). */
+    start?: Component
   }
 }
 
@@ -48,6 +50,7 @@ export interface Registry {
   overlays: readonly Component[]
   menubar: readonly Component[]
   emptyState: Component | null
+  startState: Component | null
 }
 
 export function createRegistry(contributions: readonly Contribution[]): Registry {
@@ -55,6 +58,7 @@ export function createRegistry(contributions: readonly Contribution[]): Registry
   const overlays: Component[] = []
   const menubar: Component[] = []
   let emptyState: Component | null = null
+  let startState: Component | null = null
   for (const c of contributions) {
     for (const [id, component] of Object.entries(c.views ?? {})) {
       if (component) views.set(id as ViewId, component) // a later contribution wins
@@ -62,8 +66,9 @@ export function createRegistry(contributions: readonly Contribution[]): Registry
     overlays.push(...(c.overlays ?? []))
     menubar.push(...(c.menubar ?? []))
     if (c.states?.empty) emptyState = c.states.empty
+    if (c.states?.start) startState = c.states.start
   }
-  return { view: (id) => views.get(id) ?? null, overlays, menubar, emptyState }
+  return { view: (id) => views.get(id) ?? null, overlays, menubar, emptyState, startState }
 }
 
 type Module = { default?: Contribution | Contribution[] }

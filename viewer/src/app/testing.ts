@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import type { Component } from 'vue'
 import type { Snapshot } from '@/contract/snapshot'
-import type { EventStream, EventStreamHandlers, ServiceEventName, ServiceEvents, SnapshotApi } from '@/stores/api'
+import { NoProjectError, type EventStream, type EventStreamHandlers, type ServiceEventName, type ServiceEvents, type SnapshotApi } from '@/stores/api'
 import type { Scheduler } from '@/stores/toasts'
 import { APP_CONTEXT, createAppContext, type AppContext, type AppContextOptions } from './context'
 
@@ -30,6 +30,8 @@ export interface FakeService {
   serve(snapshot: Snapshot): void
   /** Make the next n snapshot requests fail. */
   failNext(n?: number): void
+  /** From now on GET /api/snapshot answers 404 NO_PROJECT (the start screen). */
+  noProject(): void
   /** Simulate the stream dropping / reconnecting. */
   drop(): void
   open(): void
@@ -43,6 +45,7 @@ export function createFakeService(initial: Snapshot): FakeService {
   let current = initial
   let handlers: EventStreamHandlers | null = null
   let failures = 0
+  let without = false
   let holding: Array<() => void> | null = null
   const service: FakeService = {
     fetches: [],
@@ -52,6 +55,7 @@ export function createFakeService(initial: Snapshot): FakeService {
         service.fetches.push({ etag })
         const snapshot = current
         if (holding) await new Promise<void>((resolve) => holding!.push(resolve))
+        if (without) throw new NoProjectError()
         if (failures > 0) {
           failures--
           throw new Error('Failed to fetch')
@@ -74,6 +78,9 @@ export function createFakeService(initial: Snapshot): FakeService {
     },
     failNext: (n = 1) => {
       failures = n
+    },
+    noProject: () => {
+      without = true
     },
     drop: () => handlers?.onDrop(),
     open: () => handlers?.onOpen(),
@@ -119,11 +126,16 @@ export function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 /** A started app context on a fake service showing `snapshot`. */
-export async function startedContext(snapshot: Snapshot = example('renovation'), extra: Pick<AppContextOptions, 'edits'> = {}) {
+export async function startedContext(
+  snapshot: Snapshot = example('renovation'),
+  extra: Pick<AppContextOptions, 'edits' | 'workspace' | 'onProjectChanged'> & { noProject?: boolean } = {},
+) {
+  const { noProject, ...options } = extra
   const service = createFakeService(snapshot)
+  if (noProject) service.noProject()
   const scheduler = manualScheduler()
   const storage = memoryStorage()
-  const ctx = createAppContext({ api: service.api, storage, schedule: scheduler.schedule, ...extra })
+  const ctx = createAppContext({ api: service.api, storage, schedule: scheduler.schedule, onProjectChanged: () => {}, ...options })
   ctx.start()
   await flushPromises()
   return { ctx, service, scheduler, storage }

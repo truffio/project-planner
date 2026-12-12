@@ -86,16 +86,18 @@ const band = computed(() => props.row.kind === 'sprint_series' || props.row.kind
   height: 30px;
   min-width: 100%;
   border-bottom: 1px solid var(--pp-hairline);
-  font-size: 12px;
+  font-size: var(--pp-text-body);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: default;
   user-select: none;
 }
 .wbs-row.band {
-  background: #f7f7f7;
+  background: var(--pp-shade);
 }
 .wbs-row.selected {
-  background: var(--pp-selected);
+  background: var(--pp-accent-tint);
+  box-shadow: inset 3px 0 0 var(--pp-accent);
 }
 .cell {
   flex: none;
@@ -103,31 +105,53 @@ const band = computed(() => props.row.kind === 'sprint_series' || props.row.kind
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.cell[data-column='wbs'],
+.cell[data-column='taskId'],
+.cell[data-column='file'] {
+  font-family: var(--pp-font-mono);
+  font-size: var(--pp-text-label);
+  color: var(--pp-muted);
+}
+.selected .cell[data-column='wbs'] {
+  color: var(--pp-accent);
+}
+.cell:not(.name) {
+  font-size: var(--pp-text-label);
+}
 .cell.name {
   display: flex;
   align-items: center;
-  font-size: 13px;
 }
 .strong .cell.name {
-  font-weight: 700;
+  font-weight: 600;
+}
+.selected .cell.name {
+  font-weight: 500;
+}
+.selected.strong .cell.name {
+  font-weight: 600;
 }
 .cell.muted {
   color: var(--pp-muted);
 }
-.cell.strong,
+.cell.strong {
+  font-weight: 600;
+}
+/* A gap or an overload in the Status column: the attention colour. */
 .cell.flag {
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pp-warn);
 }
 .toggle {
   flex: none;
   width: 14px;
-  margin-right: 2px;
-}
-.toggle {
   height: 20px;
+  margin-right: 2px;
   padding: 0;
   border: 0;
   background: none;
+  color: var(--pp-text);
   font-size: 10px;
   line-height: 20px;
   cursor: pointer;
@@ -136,6 +160,7 @@ const band = computed(() => props.row.kind === 'sprint_series' || props.row.kind
   flex: none;
   margin-right: 5px;
   font-size: 10px;
+  color: var(--pp-accent);
 }
 .text {
   overflow: hidden;

@@ -353,16 +353,16 @@ label {
   fill: transparent;
 }
 .named {
-  fill: #9e9e9e;
+  fill: var(--pp-accent);
 }
 .needs {
-  fill: #fff;
-  stroke: #777;
+  fill: var(--pp-needs);
+  stroke: var(--pp-accent);
   stroke-width: 1;
   stroke-dasharray: 4 2;
 }
 .bar:hover .named {
-  fill: #8a8a8a;
+  fill: var(--pp-accent-hover);
 }
 .peak-label {
   font-size: 12px;
@@ -390,11 +390,11 @@ label {
   height: 12px;
 }
 .named-sw {
-  background: #9e9e9e;
+  background: var(--pp-accent);
 }
 .needs-sw {
-  background: #fff;
-  border: 1px dashed #777;
+  background: var(--pp-needs);
+  border: 1px dashed var(--pp-accent);
   margin-left: 14px;
 }
 .note {

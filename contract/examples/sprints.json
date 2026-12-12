@@ -92,7 +92,8 @@
    "count": 1,
    "hourly_rate": "80",
    "rate": "640",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "25130e080aa8"
   },
   {
    "id": "P-LEE",
@@ -101,7 +102,8 @@
    "count": 1,
    "hourly_rate": "75",
    "rate": "600",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "ab0d4c275755"
   },
   {
    "id": "P-PATEL",
@@ -110,7 +112,8 @@
    "count": 1,
    "hourly_rate": "75",
    "rate": "600",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "0277b6b026c2"
   },
   {
    "id": "P-NOVAK",
@@ -119,7 +122,8 @@
    "count": 1,
    "hourly_rate": "75",
    "rate": "600",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "b01547b63f54"
   },
   {
    "id": "P-BERG",
@@ -128,7 +132,8 @@
    "count": 1,
    "hourly_rate": "70",
    "rate": "560",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "329263abc188"
   },
   {
    "id": "P-IYER",
@@ -137,7 +142,8 @@
    "count": 1,
    "hourly_rate": "70",
    "rate": "560",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "4d87eec7e599"
   },
   {
    "id": "P-MOREAU",
@@ -146,7 +152,8 @@
    "count": 1,
    "hourly_rate": "65",
    "rate": "520",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "b82d4d8c9ca3"
   }
  ],
  "rows": [

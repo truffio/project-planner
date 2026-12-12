@@ -14,7 +14,8 @@ from starlette.applications import Starlette
 
 from .app import create_app
 from .builder import default_build_snapshot
-from .core import BuildSnapshot, PlanService
+from .core import BuildSnapshot
+from .workspace import Workspace
 
 __all__ = ["DEFAULT_PORT", "PlannerServer", "bind_socket", "serve"]
 
@@ -27,12 +28,12 @@ class PlannerServer(uvicorn.Server):
     Without this, open ``/api/events`` streams would keep a graceful shutdown waiting forever.
     """
 
-    def __init__(self, config: uvicorn.Config, service: PlanService) -> None:
+    def __init__(self, config: uvicorn.Config, workspace: Workspace) -> None:
         super().__init__(config)
-        self.service = service
+        self.workspace = workspace
 
     async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
-        self.service.close_streams()
+        self.workspace.close_streams()
         await super().shutdown(sockets)
 
 
@@ -69,18 +70,18 @@ def bind_socket(host: str, port: int) -> socket.socket:
 def make_server(
     app: Starlette, *, log_level: str = "warning", graceful_timeout: float = 3.0
 ) -> PlannerServer:
-    service: PlanService = app.state.service
+    workspace: Workspace = app.state.workspace
     config = uvicorn.Config(
         app,
         log_level=log_level,
         lifespan="on",
         timeout_graceful_shutdown=int(max(1, graceful_timeout)),
     )
-    return PlannerServer(config, service)
+    return PlannerServer(config, workspace)
 
 
 def serve(
-    folder: str | os.PathLike[str],
+    folder: str | os.PathLike[str] | None,
     host: str = "127.0.0.1",
     port: int = DEFAULT_PORT,
     open_browser: bool = True,
@@ -88,7 +89,7 @@ def serve(
     build_snapshot: BuildSnapshot = default_build_snapshot,
     log_level: str = "warning",
 ) -> None:
-    """Serve the viewer for ``folder`` until Ctrl+C.
+    """Serve the viewer for ``folder`` until Ctrl+C (``None``: the start screen, no project).
 
     Listens on ``host`` (loopback only). If the default port is busy, a free port is used.
     Opens the browser on the page once the server is up when ``open_browser`` is true.
@@ -121,5 +122,5 @@ def serve(
     finally:
         server.should_exit = True
         sock.close()
-        app.state.service.stop()
+        app.state.workspace.stop()
         announcer.join(1.0)

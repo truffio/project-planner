@@ -84,7 +84,8 @@
    }
   },
   "schedule_start": "2027-03-01T08:00",
-  "start_note": null
+  "start_note": null,
+  "calendar_fingerprint": "4955d847c3a0"
  },
  "people": [
   {
@@ -95,6 +96,7 @@
    "hourly_rate": "55",
    "rate": "440",
    "file": "plan.yaml",
+   "fingerprint": "041a593b2d0e",
    "provenance": {
     "kind": "source",
     "ref": "brief.md §6",
@@ -109,6 +111,7 @@
    "hourly_rate": "50",
    "rate": "400",
    "file": "plan.yaml",
+   "fingerprint": "1739e5ab3bf4",
    "provenance": {
     "kind": "confirmed",
     "by": "owner",
@@ -123,6 +126,7 @@
    "hourly_rate": "45",
    "rate": "360",
    "file": "plan.yaml",
+   "fingerprint": "acb224f13498",
    "provenance": {
     "kind": "proposed",
     "by": "estimator-agent",
@@ -136,7 +140,8 @@
    "count": 1,
    "hourly_rate": "60",
    "rate": "480",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "e49e500e4ba5"
   },
   {
    "id": "P-EVA",
@@ -145,7 +150,8 @@
    "count": 1,
    "hourly_rate": "40",
    "rate": "320",
-   "file": "plan.yaml"
+   "file": "plan.yaml",
+   "fingerprint": "32767817cae2"
   }
  ],
  "rows": [

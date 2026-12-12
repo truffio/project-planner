@@ -9,7 +9,7 @@
 // The snapshot is held in a shallow ref: a 10,000-row snapshot is never made deeply reactive.
 import { computed, ref, shallowRef } from 'vue'
 import type { ErrorEvent, RecalculatingEvent, Row, Snapshot } from '@/contract/snapshot'
-import type { EventStream, ServiceEventName, ServiceEvents, SnapshotApi } from './api'
+import { NoProjectError, type EventStream, type ServiceEventName, type ServiceEvents, type SnapshotApi } from './api'
 import { browserScheduler, type Scheduler, type ToastStore } from './toasts'
 
 export type Connection = 'connecting' | 'live' | 'lost'
@@ -18,6 +18,8 @@ export interface SnapshotStoreOptions {
   api: SnapshotApi
   toasts: ToastStore
   schedule?: Scheduler
+  /** Another project was opened (`project` event): default, reload the page. */
+  onProjectChanged?: () => void
 }
 
 const RETRY_MS = [2000, 4000, 8000, 10000]
@@ -35,6 +37,8 @@ export function createSnapshotStore(options: SnapshotStoreOptions) {
   const buildError = shallowRef<ErrorEvent | null>(null)
   /** The snapshot could not be fetched (service unreachable); retried automatically. */
   const loadError = ref<string | null>(null)
+  /** The service has no project open: the start screen (File > Open project / New project). */
+  const noProject = ref(false)
   /** Branch announced by a `branch` event, until the snapshot that belongs to it arrives. */
   const branchHint = shallowRef<{ name: string | null } | null>(null)
   /** Counts applied snapshots; lets tests and views notice an update. */
@@ -96,6 +100,12 @@ export function createSnapshotStore(options: SnapshotStoreOptions) {
       else if (clearPending && recalcCount === recalcAtStart) pending.value = false
     } catch (e) {
       if (token !== fetchToken || stopped) return
+      if (e instanceof NoProjectError) {
+        // Not an error to retry: the `project` event says when one is opened.
+        noProject.value = true
+        loadError.value = null
+        return
+      }
       loadError.value = e instanceof Error ? e.message : String(e)
       const wait = RETRY_MS[Math.min(retryAttempt++, RETRY_MS.length - 1)]!
       cancelRetry = schedule(() => void refresh(clearPending), wait)
@@ -139,6 +149,11 @@ export function createSnapshotStore(options: SnapshotStoreOptions) {
         buildError.value = data as ErrorEvent
         pending.value = false
         pendingInfo.value = null
+        break
+      }
+      case 'project': {
+        stop()
+        ;(options.onProjectChanged ?? (() => window.location.reload()))()
         break
       }
     }
@@ -188,6 +203,7 @@ export function createSnapshotStore(options: SnapshotStoreOptions) {
     pendingInfo,
     buildError,
     loadError,
+    noProject,
     generation,
     onApplied,
     start,

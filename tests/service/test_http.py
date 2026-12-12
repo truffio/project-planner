@@ -26,6 +26,7 @@ with warnings.catch_warnings():  # starlette 1.x suggests httpx2; httpx works th
     warnings.simplefilter("ignore")
     from starlette.testclient import TestClient
 from project_planner.service.app import _accepts_gzip
+from project_planner.service.guard import POST_PATHS
 
 from .conftest import ContentBuilder, git, write
 
@@ -60,14 +61,14 @@ def test_only_the_edit_route_writes(plan_repo: Path, tmp_path: Path, built: bool
     for route in app.routes:
         if isinstance(route, Route):
             assert route.methods is not None
-            if route.path == "/api/edit":
+            if route.path in POST_PATHS:  # /api/edit and the File menu's /api/project/*
                 assert route.methods == {"POST"}
             else:
                 assert route.methods <= {"GET", "HEAD"}, route.path
         else:
             assert isinstance(route, Mount)  # static files: GET/HEAD only
     paths = {getattr(r, "path", None) for r in app.routes}
-    assert {"/api/snapshot", "/api/events", "/api/edit"} <= paths
+    assert {"/api/snapshot", "/api/events", "/api/workspace"} | POST_PATHS <= paths
 
 
 @pytest.mark.parametrize("method", WRITE_METHODS)

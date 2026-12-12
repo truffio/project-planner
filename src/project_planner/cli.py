@@ -94,10 +94,15 @@ def _check(args: argparse.Namespace) -> int:
 def _view(args: argparse.Namespace) -> int:
     from project_planner.service import serve
 
-    folder = Path(args.folder)
-    if not folder.is_dir():
-        print(f"planner: not a folder: {folder}", file=sys.stderr)
-        return 2
+    folder: Path | None
+    if args.folder is None:
+        # No folder given: the plan in the current folder, else the start screen (File menu).
+        folder = Path.cwd() if (Path.cwd() / "plan.yaml").is_file() else None
+    else:
+        folder = Path(args.folder)
+        if not folder.is_dir():
+            print(f"planner: not a folder: {folder}", file=sys.stderr)
+            return 2
     try:
         serve(folder, port=args.port, open_browser=not args.no_browser)
     except KeyboardInterrupt:
@@ -640,9 +645,16 @@ def _parser() -> argparse.ArgumentParser:
     view = sub.add_parser(
         "view",
         help="open the live viewer for a plan folder",
-        description="Serve the live viewer on this computer; Ctrl+C stops it.",
+        description="Serve the live viewer on this computer; Ctrl+C stops it. Without a "
+        "folder, it shows the plan of the current folder, or else a start screen where you "
+        "open or create a project (File menu).",
     )
-    view.add_argument("folder", nargs="?", default=".", help="plan folder (default: current)")
+    view.add_argument(
+        "folder",
+        nargs="?",
+        default=None,
+        help="plan folder (default: the current folder if it holds a plan, else none)",
+    )
     view.add_argument("--port", type=int, default=8765, help="port (default: 8765)")
     view.add_argument("--no-browser", action="store_true", help="do not open the browser")
     view.set_defaults(func=_view)

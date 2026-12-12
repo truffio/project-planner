@@ -60,6 +60,7 @@ from project_planner.analysis.numbers import (
     fmt_date,
     fmt_datetime,
 )
+from project_planner.edits.plan_settings import calendar_fingerprint, person_fingerprints
 from project_planner.engine.calendar import WorkingAxis
 from project_planner.engine.config import DEFAULT_CONFIG
 from project_planner.engine.model import (
@@ -378,6 +379,14 @@ def _empty(plan: LoadedPlan, fingerprint: str, extra: dict[str, Any]) -> Snapsho
 # -------------------------------------------------------------------------- project
 
 
+def _plan_text(ctx: Context, name: str) -> str | None:
+    """A plan file's text as on disk (for edit fingerprints), or ``None``."""
+    try:
+        return (Path(ctx.plan.folder) / name).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
 def _project(ctx: Context) -> ProjectDict:
     p = ctx.project
     cal = p.calendar
@@ -441,7 +450,7 @@ def _project(ctx: Context) -> ProjectDict:
             "file": PLAN_FILE,
         },
     }
-    return {
+    out: ProjectDict = {
         "id": p.id,
         "name": p.name,
         "file": PLAN_FILE,
@@ -449,6 +458,11 @@ def _project(ctx: Context) -> ProjectDict:
         "schedule_start": fmt_datetime(origin),
         "start_note": note,
     }
+    plan_text = _plan_text(ctx, PLAN_FILE)
+    calendar_print = calendar_fingerprint(plan_text) if plan_text is not None else None
+    if calendar_print is not None:
+        out["calendar_fingerprint"] = calendar_print
+    return out
 
 
 # --------------------------------------------------------------------- day axis
@@ -479,6 +493,14 @@ def _people(
     ctx: Context, order: list[str], overload_flags: Mapping[str, list[Flag]]
 ) -> list[Person]:
     out: list[Person] = []
+    prints: dict[str, dict[str, str]] = {}
+
+    def person_print(file: str, pid: str) -> str | None:
+        if file not in prints:
+            text = _plan_text(ctx, file)
+            prints[file] = person_fingerprints(text, file) if text is not None else {}
+        return prints[file].get(pid)
+
     for pid in order:
         res = ctx.project.resource(pid)
         info = ctx.plan.people.get(pid)
@@ -492,6 +514,12 @@ def _people(
             "rate": dec(rate * ctx.hours_per_unit, UNIT) if rate is not None else None,
             "file": info.location.file if info is not None else PLAN_FILE,
         }
+        if info is not None and info.description is not None:
+            person["description"] = info.description
+        if info is not None:
+            fp = person_print(info.location.file, pid)
+            if fp is not None:
+                person["fingerprint"] = fp
         if info is not None:
             prov = provenance_dict(
                 info.provenance.get("hourly_rate") or info.provenance.get("item")

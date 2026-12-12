@@ -734,6 +734,11 @@
             "string",
             "null"
           ]
+        },
+        "calendar_fingerprint": {
+          "description": "Fingerprint of the calendar block of plan.yaml, for edits (set_calendar, set_calendar_days); absent when the plan has no calendar block.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
         }
       }
     },
@@ -762,6 +767,10 @@
             "string",
             "null"
           ]
+        },
+        "description": {
+          "description": "description as written; absent when none.",
+          "type": "string"
         },
         "count": {
           "description": "1 for a named person; head count for a role.",
@@ -792,6 +801,11 @@
         },
         "file": {
           "type": "string"
+        },
+        "fingerprint": {
+          "description": "Fingerprint of the person's entry in file, for edits (set_person, delete_person); absent when the entry cannot be located.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
         },
         "provenance": {
           "$ref": "#/$defs/Provenance"

@@ -10,6 +10,7 @@ import { createSnapshotStore } from '@/stores/snapshot'
 import { browserScheduler, createToastStore, type Scheduler } from '@/stores/toasts'
 import { createViewStore } from '@/stores/view'
 import { createViewportStore } from '@/stores/viewport'
+import { createWorkspaceApi, type WorkspaceApi } from '@/stores/workspace'
 
 export interface AppContextOptions {
   api?: SnapshotApi
@@ -17,6 +18,10 @@ export interface AppContextOptions {
   schedule?: Scheduler
   /** The edit client's fetch, url and token (tests). */
   edits?: Pick<EditsOptions, 'fetchImpl' | 'url' | 'token'>
+  /** The File menu's client (tests). */
+  workspace?: WorkspaceApi
+  /** Another project was opened: default, reload the page (tests). */
+  onProjectChanged?: () => void
 }
 
 export function createAppContext(options: AppContextOptions = {}) {
@@ -26,7 +31,10 @@ export function createAppContext(options: AppContextOptions = {}) {
     const commands: CommandBus = createCommandBus()
     const toasts = createToastStore(schedule)
     const prefs = createPrefsStore(options.storage === undefined ? {} : { storage: options.storage })
-    const snapshot = createSnapshotStore({ api: options.api ?? createHttpApi(), toasts, schedule })
+    /** Another project is open now (File menu, here or in another tab): start over on it. */
+    const projectChanged = options.onProjectChanged ?? (() => window.location.reload())
+    const snapshot = createSnapshotStore({ api: options.api ?? createHttpApi(), toasts, schedule, onProjectChanged: projectChanged })
+    const workspace = options.workspace ?? createWorkspaceApi()
     const selection = createSelectionStore()
     const edits = createEditsStore({ snapshot, toasts, schedule, ...options.edits })
     const view = createViewStore(prefs)
@@ -88,6 +96,8 @@ export function createAppContext(options: AppContextOptions = {}) {
       edits,
       view,
       viewport,
+      workspace,
+      projectChanged,
       run,
       /** Connect to the service: event stream and first snapshot. */
       start: () => snapshot.start(),

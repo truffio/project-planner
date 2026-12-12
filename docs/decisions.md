@@ -512,7 +512,7 @@ Agreed with the owner in problem discovery on the feature "an AI assistant chang
 - A value the AI works out itself ("estimate phase 2") is recorded as **proposed**.
 - A value taken from a document stays **source**.
 - The user can accept proposed values in the conversation ("OK, keep those"); they then become **confirmed**.
-- In the viewer, everything proposed **stands out** clearly (italics was mentioned as one way; the look is settled in the UI step).
+- In the viewer, everything proposed **stands out** clearly: proposed values are shown in **italics** in every view (agreed in UI round 7, S10, 2026-12-12).
 
 *Amends the "never write `confirmed`" rule of AGENTS.md: the assistant may record a confirmation that the user gives in the conversation, never on its own.*
 
@@ -583,5 +583,4 @@ Technology and implementation topics raised during discovery, for `/architecture
 - Exact field names for the requirement type and the register row kind (D46), and the effect on the ReqViewer format.
 - Sprint file layout; how forecast sprints are computed by the engine (D33).
 - MCP server (D55): whether it runs on its own or inside `planner view`; one tool per operation or grouped; how the edit layer is extended to tasks and the other plan data; how the assistant finds the plan folder.
-- How proposed values stand out in the viewer (italics was suggested), for the UI step (D59).
 - Files in the cloud (D55): where they live, how they are reached, and what replaces a local Git repository.

@@ -134,17 +134,21 @@ The full regression run is done by GitHub Actions on every pull request into `ma
 The agreed direction is spec v2.0 ([`docs/functional-spec.md`](docs/functional-spec.md)); the
 older desktop design (SQLite, CSV, Tkinter; spec v1.4) is superseded, and only its scheduling
 engine is kept ([`docs/engine.md`](docs/engine.md)). Work is tracked as user-level features in
-six epics: [#2 write a plan as files](https://github.com/truffio/project-planner/issues/2),
+seven epics: [#2 write a plan as files](https://github.com/truffio/project-planner/issues/2),
 [#7 shape the work](https://github.com/truffio/project-planner/issues/7),
 [#14 calculate the plan](https://github.com/truffio/project-planner/issues/14),
 [#20 view the plan](https://github.com/truffio/project-planner/issues/20) and
 [#36 plan technical work in sprints](https://github.com/truffio/project-planner/issues/36) and
-[#158 organize project requirements in a register](https://github.com/truffio/project-planner/issues/158), in
+[#158 organize project requirements in a register](https://github.com/truffio/project-planner/issues/158) and
+[#259 talk to the plan through an AI assistant](https://github.com/truffio/project-planner/issues/259), in
 milestones [M1](https://github.com/truffio/project-planner/milestone/1) (files, validation,
 schedule, WBS + Gantt viewer), [M2](https://github.com/truffio/project-planner/milestone/2)
 (staffing, loading, structures, sprints) and [M3](https://github.com/truffio/project-planner/milestone/3)
 (cost, deliverables) and [M4](https://github.com/truffio/project-planner/milestone/4)
 (requirements register, small edits in the viewer, requirements and tasks without links; decisions
-D44–D50 in [`docs/decisions.md`](docs/decisions.md)). All issues:
+D44–D50 in [`docs/decisions.md`](docs/decisions.md)), [M5](https://github.com/truffio/project-planner/milestone/5)
+(talking to the plan: the WBS, the register and questions through an AI assistant; D55–D65) and
+[M6](https://github.com/truffio/project-planner/milestone/6) (talking to the plan: people, sprints,
+calendar, settings, opening plans). All issues:
 <https://github.com/truffio/project-planner/issues>. Deferred: planning skills (D24), resource
 leveling (D25), progress tracking (D26), tablet and remote viewing (D18).

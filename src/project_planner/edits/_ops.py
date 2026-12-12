@@ -63,6 +63,7 @@ from project_planner.edits._yaml import (
 )
 from project_planner.planfiles.ids import new_record_id
 from project_planner.planfiles.model import REGISTER_FILE, REQUIREMENTS_FILE
+from project_planner.planfiles.yamlsource import fold, folded_block
 
 PROVENANCE_KEYS = ("kind", "ref", "quote", "by", "date", "note")
 """Keys of a provenance record (reference section 6), in canonical order."""
@@ -783,6 +784,7 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
     doc, edits = s.req, s.req_edits
     ranges = s.records.key_ranges(record)
     render: Callable[[int], list[str] | None]
+    expected = value
     if sub is not None:
         flow = _provenance_value(doc, record, sub, value)
         if flow is _UNCHANGED:
@@ -793,9 +795,19 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
         render = _line_renderer(key_src(key), None)
     else:
         text, name = value, key_src(key)
+        folded = _folded_value(record, key, text)
+        if folded is not None:
+            expected = folded
 
-        def render(column: int) -> list[str] | None:
-            return value_lines(" " * column, name, text, column)
+            def render(column: int) -> list[str] | None:
+                pad = " " * column
+                body = [pad + line if line else "" for line in folded_block(text)]
+                return [f"{pad}{name}: >-", *body]
+
+        else:
+
+            def render(column: int) -> list[str] | None:
+                return value_lines(" " * column, name, text, column)
 
     if ranges is None:
         _rewrite_whole(s, record, key, render)
@@ -819,8 +831,20 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
             if new_lines is not None:
                 edits.insert_after(_insert_anchor(ranges, key).last, new_lines)
     s.written_records.append(record_id)
-    s.check(_field_check(record_id, key, sub, value))
+    s.check(_field_check(record_id, key, sub, expected))
     return {}
+
+
+def _folded_value(record: Record, key: str, text: str) -> str | None:
+    """The value ``text`` reads as when kept folded, or ``None`` to write it as usual.
+
+    A value written as a folded block (``>``, ``>-``) stays folded when the new text
+    has line breaks: each line of the text is a line of the block (feature #230).
+    """
+    node = get(record.entry.node, key)
+    if not isinstance(node, yaml.ScalarNode) or node.style != ">" or "\n" not in text:
+        return None
+    return fold(text)
 
 
 def _line_renderer(name: str, flow: str | None) -> Callable[[int], list[str] | None]:

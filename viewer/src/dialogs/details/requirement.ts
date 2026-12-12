@@ -4,6 +4,17 @@ import type { Register, Requirement, Requirements } from '@/contract/snapshot'
 import { describeProvenance } from '../shared/format'
 import type { DetailLine } from './details'
 
+/**
+ * A field of a record as its author laid it out: a folded value written over several lines keeps its
+ * lines (`as_written`, #230); any other value is the text as read. `field` is 'statement' or a key of
+ * the record's other fields.
+ */
+export function writtenText(record: Pick<Requirement, 'statement' | 'fields' | 'as_written'>, field: string): string | undefined {
+  const written = record.as_written?.[field]
+  if (written !== undefined) return written
+  return field === 'statement' ? record.statement : record.fields[field]
+}
+
 /** One line of a requirement's panel. */
 export interface RequirementLine extends DetailLine {
   /**
@@ -67,7 +78,7 @@ export function buildRequirementDetails(
     plain('id', 'ID', null, r.id, { locked: true }),
     plain('level', 'Level', 'level', r.level),
     plain('requirement_type', 'Requirement type', 'requirement_type', r.requirement_type),
-    plain('statement', 'Statement', 'statement', r.statement, { multiline: true }),
+    plain('statement', 'Statement', 'statement', writtenText(r, 'statement'), { multiline: true }),
     {
       id: 'source',
       label: 'Source',
@@ -76,9 +87,12 @@ export function buildRequirementDetails(
       entries: [{ text: sourceText(r), source: r.provenance ? describeProvenance(r.provenance) : null }],
     },
   ]
-  for (const key of FIXED_FIELDS) lines.push(plain(key, fieldLabel(key), key, r.fields[key], { multiline: key === 'rationale' }))
-  for (const [key, value] of Object.entries(r.fields)) {
-    if (!FIXED_FIELDS.includes(key)) lines.push(plain(`field-${key}`, fieldLabel(key), key, value))
+  for (const key of FIXED_FIELDS) lines.push(plain(key, fieldLabel(key), key, writtenText(r, key), { multiline: key === 'rationale' || r.as_written?.[key] !== undefined }))
+  for (const key of Object.keys(r.fields)) {
+    if (!FIXED_FIELDS.includes(key)) {
+      const multiline = r.as_written?.[key] !== undefined
+      lines.push(plain(`field-${key}`, fieldLabel(key), key, writtenText(r, key), multiline ? { multiline } : {}))
+    }
   }
   const row = register.rows.find((x) => x.kind === 'req' && x.id === id)
   const tags = register.columns.map((c) => ({ column: c.id, name: c.name, value: row?.tags[c.id] ?? '' }))

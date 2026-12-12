@@ -104,6 +104,69 @@ describe('statement in the row (TO #205, #186)', () => {
   })
 })
 
+describe('a statement written over several lines (#230)', () => {
+  const LINES = 'The reading room shall seat\n80 patrons.'
+
+  /** The renovation example with L1-LIB-010 written as a folded block over two lines. */
+  function folded() {
+    const snap = structuredClone(example('renovation'))
+    const rec = snap.requirements.records.find((r) => r.id === 'L1-LIB-010')!
+    rec.statement = 'The reading room shall seat 80 patrons.'
+    rec.as_written = { statement: LINES }
+    return snap
+  }
+
+  it('shows its lines in the row and starts the editor with them', async () => {
+    const m = await mountRegister({ snapshot: folded() })
+    expect(m.row('L1-LIB-010').get('[data-testid=register-statement]').element.textContent).toBe(LINES)
+    const input = await startStatement(m, 'L1-LIB-010')
+    expect(input.value).toBe(LINES)
+  })
+
+  it('Enter starts a new line; Ctrl+Enter saves the lines', async () => {
+    const m = await mountRegister({ snapshot: folded() })
+    const input = await startStatement(m, 'L1-LIB-010')
+    const enter = await press(input, 'Enter')
+    expect(enter.defaultPrevented).toBe(false) // the text area adds the line break
+    expect(m.sent).toHaveLength(0)
+    await type(input, 'The reading room shall seat\n90 patrons.')
+    await press(input, 'Enter', { ctrlKey: true })
+    expect(m.sent).toHaveLength(1)
+    expect(m.sent[0]).toMatchObject({ op: 'set_field', field: 'statement', value: 'The reading room shall seat\n90 patrons.' })
+    expect(m.row('L1-LIB-010').get('[data-testid=register-statement]').element.textContent).toBe('The reading room shall seat\n90 patrons.')
+  })
+
+  it('leaving the field saves the lines too', async () => {
+    const m = await mountRegister({ snapshot: folded() })
+    const input = await startStatement(m, 'L1-LIB-010')
+    await type(input, 'The reading room\nshall seat 90 patrons.')
+    await blur(input)
+    expect(m.sent[0]).toMatchObject({ field: 'statement', value: 'The reading room\nshall seat 90 patrons.' })
+  })
+
+  it('in a one-line statement, Shift+Enter adds a line instead of saving', async () => {
+    const m = await mountRegister()
+    const input = await startStatement(m, 'L1-LIB-010')
+    const shifted = await press(input, 'Enter', { shiftKey: true })
+    expect(shifted.defaultPrevented).toBe(false)
+    expect(m.sent).toHaveLength(0)
+  })
+
+  it('the panel edits the same lines', async () => {
+    const m = await mountRegister({ snapshot: folded() })
+    await m.row('L1-LIB-010').trigger('click')
+    await flushPromises()
+    const editor = m.panel.get('[data-testid="field-editor-statement"]').element as HTMLTextAreaElement
+    expect(editor.value).toBe(LINES)
+    await press(editor, 'Enter')
+    expect(m.sent).toHaveLength(0) // a new line, not a save
+    editor.dispatchEvent(new FocusEvent('focus'))
+    await type(editor, 'The reading room shall seat\n90 patrons.')
+    await press(editor, 'Enter', { ctrlKey: true })
+    expect(m.sent[0]).toMatchObject({ field: 'statement', value: 'The reading room shall seat\n90 patrons.' })
+  })
+})
+
 describe('tag cells (TO #183, #207)', () => {
   async function startTag(m: Mounted, key: string, column: string): Promise<HTMLInputElement> {
     const cell = m.row(key).get(`[data-testid=register-tag][data-column=${column}] [data-testid=tag-cell]`)

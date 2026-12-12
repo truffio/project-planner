@@ -2,8 +2,11 @@
 // The statement of a requirement or assumption, edited in its row (S8 wireframe alternative A):
 // double-click, type, Enter saves (set_field), Esc cancels. Tab leaves the field to the next one and
 // saves; it never indents the row. Leaving the field any other way also saves.
+// A statement written over several lines is shown and edited over several lines (#230): Enter starts a
+// new line and Ctrl+Enter saves. In a one-line statement, Shift+Enter adds a line break.
 import { computed, nextTick, ref } from 'vue'
 import type { RegisterView } from '../context'
+import { writtenText } from '@/dialogs/details/requirement'
 import type { RegisterLine } from '../model'
 import { submitSetField } from './submit'
 
@@ -17,7 +20,9 @@ const input = ref<HTMLTextAreaElement | null>(null)
 /** The edit ended (saved or cancelled): a blur that follows must not save again. */
 let finished = true
 
-const text = computed(() => props.line.record?.statement ?? '')
+const text = computed(() => (props.line.record ? (writtenText(props.line.record, 'statement') ?? '') : ''))
+/** Enter starts a new line instead of saving: the statement is written over several lines. */
+const multiline = computed(() => draft.value.includes('\n') || original.value.includes('\n'))
 
 function grow(): void {
   const el = input.value
@@ -70,6 +75,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return
   if (event.key === 'Enter') {
     event.stopPropagation()
+    const save = multiline.value ? event.ctrlKey || event.metaKey : !event.shiftKey
+    if (!save) return // the text area adds the line break
     event.preventDefault()
     commit(false)
   } else if (event.key === 'Escape') {
@@ -97,6 +104,7 @@ function onInput(): void {
       rows="1"
       class="input"
       :class="{ invalid: empty }"
+      :title="multiline ? 'Enter starts a new line · Ctrl+Enter saves · Esc cancels' : 'Enter saves · Shift+Enter adds a line · Esc cancels'"
       :aria-label="`Statement of ${line.record?.id}`"
       :aria-invalid="empty"
       data-testid="statement-input"
@@ -111,6 +119,7 @@ function onInput(): void {
 <style scoped>
 .statement {
   min-width: 0;
+  white-space: pre-line;
 }
 .editor {
   flex: 1;

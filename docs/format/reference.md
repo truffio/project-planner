@@ -436,7 +436,7 @@ chose. Comments and blank lines between records are welcome and are kept by ever
 | `kind` | `requirement` \| `assumption` | no | `requirement` | An assumption is a record like any other, marked as an assumption in the register. |
 | `level` | text | no | — | Free text such as `L0`, `L1` (a number is read as its text). Optional: a record without a level is shown with an empty level, not reported. |
 | `requirement_type` | text | no | — | Free text such as `Functional`, `Constraint`, `Feature`; shown as "Requirement type" (D46). |
-| `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines. |
+| `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines: the viewer and `planner edit` keep those lines as written. |
 | `rationale` | text | no | — | Why. |
 | `status` | text | no | — | Free text: `Draft`, `Approved`, `Open`… |
 | `provenance` | provenance record | no | — | **One** [provenance record](#6-provenance) for the record as a whole (not a map of keys): `{kind: source, ref: "brief.md §2"}`, `{kind: proposed, by: requirements-agent}`, `{kind: confirmed, by: owner}`. |

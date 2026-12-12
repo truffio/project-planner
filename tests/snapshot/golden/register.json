@@ -359,6 +359,9 @@
     "file": "requirements.yaml",
     "line": 108,
     "fingerprint": "a2d8f840f209",
+    "as_written": {
+     "statement": "Heating, ventilation and lighting shall be controlled from one building\nmanagement system."
+    },
     "provenance": {
      "kind": "source",
      "ref": "RFT-2026-114 §5.4"

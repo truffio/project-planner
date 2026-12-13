@@ -190,4 +190,8 @@ flowchart LR
 
 ## 9. Decision
 
-Pending.
+**Option B**, chosen by the owner on 2026-12-12 (D66).
+
+- **Why:** one process writes every change, so the assistant's changes are marked exactly (#262), conflicts are refused in both directions (#252) and answers match the viewer (#243); its HTTP endpoint is the road to the cloud; it costs about a week more than A.
+- **Accepted risks:** the assistant depends on the service process (the bridge starts it); one more local endpoint to protect (token and origin check); the planner trusts the assistant's word on who a value comes from (shared by all options).
+- **First steps:** §8.

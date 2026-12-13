@@ -555,9 +555,22 @@ Agreed with the owner in problem discovery on the feature "an AI assistant chang
 - A change never overwrites a change made meanwhile by someone else (in the viewer or another conversation) to the same item.
 - The viewer keeps showing the plan and refreshes on its own while the assistant works.
 
+## D66 — Talking to the plan: the MCP server is part of the planner service
+
+**Status:** Confirmed by the owner, 2026-12-12. **Spec reference:** F-09; [`architecture-options-assistant.md`](architecture-options-assistant.md) option B.
+**Decision:**
+- **Where:** the planner service (the one behind the viewer) offers the MCP tools over local HTTP at `/mcp`, beside `/api/edit`. A small `planner mcp` stdio bridge finds the service for the folder, starts it in the background if none runs, and relays assistants that only speak stdio. The service stops after an idle time when no assistant or viewer is left.
+- **One writer:** every change, from the viewer or the assistant, goes through the service and the same edit layer under the same lock; after each write the service pushes the change with its author to the viewer (#262). Hand edits of the files are still picked up by watching.
+- **Access:** the endpoint accepts local connections presenting the token the service writes to `.planner/service.json` at start, and refuses browser pages (origin check), as `/api/edit` does (D52).
+- **Edit layer:** extended to all plan data in the style of D52 (exact line rewrites, fingerprints, nothing written on refusal), with batches applied all-or-nothing, the origin of each value (D59), and two-step deletion (`NEEDS_CONFIRMATION`, D65).
+- **Tools:** about fifteen, grouped by subject, each taking a list of changes; their descriptions carry the rules. Built with the official MCP Python SDK.
+- **Questions** read the snapshot kept in memory; a new engine function gives the chain that drives a date (#243).
+
+*Settles the parked MCP topics (D55). Accepted: the planner trusts the assistant's word on who a value comes from.*
+
 ## Still open
 
-- Talking to the plan (D55–D65): none blocking. The order of people and sprints (D64) and the behaviour defaults (D65) may be overridden.
+- Talking to the plan (D55–D66): none blocking. Proposed figures for #242 (5 s) and #262 (60 s mark, notice within 10 s) await confirmation. The order of people and sprints (D64) and the behaviour defaults (D65) may be overridden.
 
 - Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it.
 - D24 — scope and initial list of planning skills, when they are brought back.
@@ -582,5 +595,5 @@ Technology and implementation topics raised during discovery, for `/architecture
 - How the ID of a requirement written in the viewer is given (D47), and the name and format of the single requirements file (D50). *Settled: D52.*
 - Exact field names for the requirement type and the register row kind (D46), and the effect on the ReqViewer format.
 - Sprint file layout; how forecast sprints are computed by the engine (D33).
-- MCP server (D55): whether it runs on its own or inside `planner view`; one tool per operation or grouped; how the edit layer is extended to tasks and the other plan data; how the assistant finds the plan folder.
+- MCP server (D55): whether it runs on its own or inside `planner view`; one tool per operation or grouped; how the edit layer is extended to tasks and the other plan data; how the assistant finds the plan folder. *Settled: D66.*
 - Files in the cloud (D55): where they live, how they are reached, and what replaces a local Git repository.

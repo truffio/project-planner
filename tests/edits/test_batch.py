@@ -76,8 +76,13 @@ def test_a_refused_operation_writes_nothing_and_gives_its_index(plan: PlanFiles)
     ops = [
         status_draft(plan, "REQ-001"),
         {"op": "add_person", "name": "Zoe"},
-        {"op": "set_field", "id": "REQ-002", "fingerprint": record_print(plan, "REQ-002"),
-         "field": "statement", "value": "  "},
+        {
+            "op": "set_field",
+            "id": "REQ-002",
+            "fingerprint": record_print(plan, "REQ-002"),
+            "field": "statement",
+            "value": "  ",
+        },
         status_draft(plan, "REQ-005"),
     ]
     result = run(plan, {"op": "batch", "ops": ops})
@@ -88,7 +93,10 @@ def test_a_refused_operation_writes_nothing_and_gives_its_index(plan: PlanFiles)
 
 
 def test_a_conflict_writes_nothing_and_gives_its_index(plan: PlanFiles) -> None:
-    ops = [status_draft(plan, "REQ-001"), {**status_draft(plan, "REQ-002"), "fingerprint": "0" * 12}]
+    ops = [
+        status_draft(plan, "REQ-001"),
+        {**status_draft(plan, "REQ-002"), "fingerprint": "0" * 12},
+    ]
     result = run(plan, {"op": "batch", "ops": ops})
     assert result.status == 409
     assert result.answer["conflict"]["index"] == 1
@@ -108,23 +116,65 @@ def test_needs_confirmation_inside_a_batch_gives_its_index(plan: PlanFiles) -> N
     [
         ({"op": "batch", "ops": []}, None, "non-empty list"),
         ({"op": "batch", "ops": [{"op": "add_person", "name": "A"}], "x": 1}, None, "unknown key"),
-        ({"op": "batch", "ops": [{"op": "add_person", "name": "A"}, {"op": "batch", "ops": []}]},
-         1, "cannot hold another batch"),
+        (
+            {"op": "batch", "ops": [{"op": "add_person", "name": "A"}, {"op": "batch", "ops": []}]},
+            1,
+            "cannot hold another batch",
+        ),
         ({"op": "batch", "ops": [{"op": "add_person", "name": "A"}, {"op": "fly"}]}, 1, "op:"),
-        ({"op": "batch", "ops": [{"op": "set_person", "id": "@z", "field": "role", "value": "x"}]},
-         0, '"@z" names no earlier change'),
-        ({"op": "batch", "ops": [
-            {"op": "add_person", "name": "A", "label": "z"},
-            {"op": "add_person", "name": "B", "label": "z"}]}, 1, "used twice"),
-        ({"op": "batch", "ops": [
-            {"op": "set_person", "id": "@z", "field": "role", "value": "x"},
-            {"op": "add_person", "name": "A", "label": "z"}]}, 0, "names no earlier change"),
-        ({"op": "batch", "ops": [
-            {"op": "add_row", "kind": "title", "after": None, "indent": 0, "text": "T",
-             "label": "t"},
-            {"op": "set_person", "id": "@t", "field": "role", "value": "x"}]}, 1, "is a title"),
-        ({"op": "batch", "ops": [{"op": "add_person", "name": "A", "label": "no spaces"}]},
-         0, "label"),
+        (
+            {
+                "op": "batch",
+                "ops": [{"op": "set_person", "id": "@z", "field": "role", "value": "x"}],
+            },
+            0,
+            '"@z" names no earlier change',
+        ),
+        (
+            {
+                "op": "batch",
+                "ops": [
+                    {"op": "add_person", "name": "A", "label": "z"},
+                    {"op": "add_person", "name": "B", "label": "z"},
+                ],
+            },
+            1,
+            "used twice",
+        ),
+        (
+            {
+                "op": "batch",
+                "ops": [
+                    {"op": "set_person", "id": "@z", "field": "role", "value": "x"},
+                    {"op": "add_person", "name": "A", "label": "z"},
+                ],
+            },
+            0,
+            "names no earlier change",
+        ),
+        (
+            {
+                "op": "batch",
+                "ops": [
+                    {
+                        "op": "add_row",
+                        "kind": "title",
+                        "after": None,
+                        "indent": 0,
+                        "text": "T",
+                        "label": "t",
+                    },
+                    {"op": "set_person", "id": "@t", "field": "role", "value": "x"},
+                ],
+            },
+            1,
+            "is a title",
+        ),
+        (
+            {"op": "batch", "ops": [{"op": "add_person", "name": "A", "label": "no spaces"}]},
+            0,
+            "label",
+        ),
     ],
 )
 def test_bad_batches_are_invalid_requests(
@@ -142,11 +192,23 @@ def test_bad_batches_are_invalid_requests(
 
 def test_labels_name_what_earlier_operations_created(plan: PlanFiles) -> None:
     ops = [
-        {"op": "add_requirement", "kind": "requirement", "after": {"id": "REQ-020"},
-         "indent": 2, "statement": "Protect the floors.", "label": "floors"},
+        {
+            "op": "add_requirement",
+            "kind": "requirement",
+            "after": {"id": "REQ-020"},
+            "indent": 2,
+            "statement": "Protect the floors.",
+            "label": "floors",
+        },
         {"op": "set_field", "id": "@floors", "field": "status", "value": "Draft"},
-        {"op": "add_row", "kind": "note", "after": {"id": "@floors"}, "indent": 2,
-         "text": "From rfp.md 2.3", "label": "n"},
+        {
+            "op": "add_row",
+            "kind": "note",
+            "after": {"id": "@floors"},
+            "indent": 2,
+            "text": "From rfp.md 2.3",
+            "label": "n",
+        },
         {"op": "set_row_text", "row": {"id": "@n"}, "text": "From rfp.md section 2.3"},
         {"op": "add_person", "name": "Zoe", "label": "zoe"},
         {"op": "set_person", "id": "@zoe", "field": "role", "value": "Helper"},
@@ -160,7 +222,10 @@ def test_labels_name_what_earlier_operations_created(plan: PlanFiles) -> None:
     req = after.text("requirements.yaml") or ""
     assert "  - id: REQ-032\n    statement: Protect the floors.\n    status: Draft\n" in req
     lines = [line for line, _ in rows(after)]
-    assert lines[10:12] == ["- {req: REQ-032, indent: 2}", "- {note: From rfp.md section 2.3, indent: 2}"]
+    assert lines[10:12] == [
+        "- {req: REQ-032, indent: 2}",
+        "- {note: From rfp.md section 2.3, indent: 2}",
+    ]
     assert "  - id: P-ZOE\n    name: Zoe\n    role: Helper\n" in (after.text("plan.yaml") or "")
     items = {(i["kind"], i["id"], i["change"]) for i in result.answer["items"]}
     assert {("requirement", "REQ-032", "added"), ("person", "P-ZOE", "added")} <= items
@@ -190,7 +255,10 @@ def test_a_fingerprint_read_before_the_batch_still_matches(plan: PlanFiles) -> N
 
 
 def test_a_stale_fingerprint_is_still_a_conflict_in_a_batch(plan: PlanFiles) -> None:
-    ops = [status_draft(plan, "REQ-001"), {**status_draft(plan, "REQ-001"), "fingerprint": "f" * 12}]
+    ops = [
+        status_draft(plan, "REQ-001"),
+        {**status_draft(plan, "REQ-001"), "fingerprint": "f" * 12},
+    ]
     assert run(plan, {"op": "batch", "ops": ops}).status == 409
 
 
@@ -198,8 +266,7 @@ def test_a_batch_gives_the_same_files_as_its_operations_one_by_one(plan: PlanFil
     ops = [
         status_draft(plan, "REQ-001"),
         {"op": "add_column", "name": "Phase", "label": "phase"},
-        {"op": "set_calendar", "key": "hours_per_day", "value": "7.5",
-         "fingerprint": None},
+        {"op": "set_calendar", "key": "hours_per_day", "value": "7.5", "fingerprint": None},
         {"op": "add_person", "name": "Ugo", "role": "Labourer"},
     ]
     from project_planner.edits.plan_settings import calendar_fingerprint
@@ -213,13 +280,25 @@ def test_a_batch_gives_the_same_files_as_its_operations_one_by_one(plan: PlanFil
         assert one.status == 200, one.answer
         state = one.files
     assert dict(together.files.texts) == dict(state.texts)
-    assert sorted(n for n, _ in together.writes) == ["plan.yaml", "register.yaml", "requirements.yaml"]
+    assert sorted(n for n, _ in together.writes) == [
+        "plan.yaml",
+        "register.yaml",
+        "requirements.yaml",
+    ]
 
 
-def test_a_requirement_added_then_deleted_leaves_nothing_but_its_retired_id(plan: PlanFiles) -> None:
+def test_a_requirement_added_then_deleted_leaves_nothing_but_its_retired_id(
+    plan: PlanFiles,
+) -> None:
     ops = [
-        {"op": "add_requirement", "kind": "assumption", "after": None, "indent": 0,
-         "statement": "Temporary.", "label": "tmp"},
+        {
+            "op": "add_requirement",
+            "kind": "assumption",
+            "after": None,
+            "indent": 0,
+            "statement": "Temporary.",
+            "label": "tmp",
+        },
         {"op": "delete_requirement", "id": "@tmp", "confirmed": True},
     ]
     result = run(plan, {"op": "batch", "ops": ops})
@@ -227,9 +306,7 @@ def test_a_requirement_added_then_deleted_leaves_nothing_but_its_retired_id(plan
     assert result.files.text("requirements.yaml") == plan.text("requirements.yaml")
     assert (result.files.text("register.yaml") or "").endswith("retired_ids: [ASM-002]\n")
     assert [n for n, _ in result.writes] == ["register.yaml"]
-    assert "items" not in result.answer or all(
-        i["id"] != "ASM-002" for i in result.answer["items"]
-    )
+    assert "items" not in result.answer or all(i["id"] != "ASM-002" for i in result.answer["items"])
 
 
 # ------------------------------------------------------------------ single operations
@@ -239,8 +316,13 @@ def test_a_requirement_added_then_deleted_leaves_nothing_but_its_retired_id(plan
     "request_",
     [
         {"op": "add_row", "kind": "title", "after": None, "indent": 0, "text": "New"},
-        {"op": "add_requirement", "kind": "requirement", "after": None, "indent": 0,
-         "statement": "S"},
+        {
+            "op": "add_requirement",
+            "kind": "requirement",
+            "after": None,
+            "indent": 0,
+            "statement": "S",
+        },
         {"op": "add_column", "name": "Phase"},
         {"op": "remove_column", "id": "nope"},
     ],
@@ -315,10 +397,14 @@ def _add_test_item(files: PlanFiles, request: Mapping[str, Any]) -> Step:
 @pytest.fixture
 def test_ops() -> Iterator[None]:
     added = [
-        register_operation(Operation(
-            "delete_test_item", _delete_test_item, validate=lambda r: None,
-            dependents=wbs_item_dependents,
-        )),
+        register_operation(
+            Operation(
+                "delete_test_item",
+                _delete_test_item,
+                validate=lambda r: None,
+                dependents=wbs_item_dependents,
+            )
+        ),
         register_operation(Operation("add_test_item", _add_test_item, validate=lambda r: None)),
     ]
     yield
@@ -340,7 +426,10 @@ def test_a_confirmed_module_deletion_retires_ids_and_removes_its_file(plan: Plan
     assert result.status == 200, result.answer
     # retire first, then the file goes: the IDs are never free while the items exist
     assert result.writes == (
-        ("plan.yaml", (plan.text("plan.yaml") or "") + "\nretired_ids: [G-IT, T-CABLING, T-WIFI]\n"),
+        (
+            "plan.yaml",
+            (plan.text("plan.yaml") or "") + "\nretired_ids: [G-IT, T-CABLING, T-WIFI]\n",
+        ),
         ("wbs/40-it.yaml", None),
     )
     deleted = [i["id"] for i in result.answer["items"] if i["change"] == "deleted"]
@@ -403,10 +492,12 @@ def test_later_operations_see_a_deletion_without_dependents(plan: PlanFiles) -> 
 
 def test_a_new_item_is_written_before_the_file_that_names_it() -> None:
     before = PlanFiles({"plan.yaml": "format: '0.2'\n", "wbs/10-a.yaml": "id: T-A\nname: A\n"})
-    after = before.changed({
-        "plan.yaml": "format: '0.2'\npeople:\n  - {id: P-NEW, name: N}\n",
-        "wbs/10-a.yaml": "id: T-A\nname: A\npeople: [P-NEW]\n",
-    })
+    after = before.changed(
+        {
+            "plan.yaml": "format: '0.2'\npeople:\n  - {id: P-NEW, name: N}\n",
+            "wbs/10-a.yaml": "id: T-A\nname: A\npeople: [P-NEW]\n",
+        }
+    )
     assert safe_order(before, after, ["wbs/10-a.yaml", "plan.yaml"], ["wbs/10-a.yaml"]) == [
         "plan.yaml",
         "wbs/10-a.yaml",
@@ -419,14 +510,18 @@ def test_a_new_item_is_written_before_the_file_that_names_it() -> None:
 
 
 def test_a_moved_item_is_written_in_its_new_file_first() -> None:
-    before = PlanFiles({
-        "wbs/10-a.yaml": "id: G-A\nname: A\nitems:\n  - {id: T-X, name: X}\n",
-        "wbs/20-b.yaml": "id: G-B\nname: B\nitems: []\n",
-    })
-    after = before.changed({
-        "wbs/10-a.yaml": "id: G-A\nname: A\nitems: []\n",
-        "wbs/20-b.yaml": "id: G-B\nname: B\nitems:\n  - {id: T-X, name: X}\n",
-    })
+    before = PlanFiles(
+        {
+            "wbs/10-a.yaml": "id: G-A\nname: A\nitems:\n  - {id: T-X, name: X}\n",
+            "wbs/20-b.yaml": "id: G-B\nname: B\nitems: []\n",
+        }
+    )
+    after = before.changed(
+        {
+            "wbs/10-a.yaml": "id: G-A\nname: A\nitems: []\n",
+            "wbs/20-b.yaml": "id: G-B\nname: B\nitems:\n  - {id: T-X, name: X}\n",
+        }
+    )
     assert safe_order(before, after, ["wbs/10-a.yaml", "wbs/20-b.yaml"]) == [
         "wbs/20-b.yaml",
         "wbs/10-a.yaml",

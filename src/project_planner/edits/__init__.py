@@ -165,7 +165,10 @@ Every operation, and batches (M07)
     files = PlanFiles({name: decode(data) for name, data in every_plan_file}, legacy=...)
     result = apply_change(files, request)    # one operation of any kind, or {op: batch, ops}
     for name, text in result.writes:         # each changed file once, in a safe order
-        remove_file(folder / name) if text is None else write_atomically(folder / name, encode(text))
+        if text is None:
+            remove_file(folder / name)
+        else:
+            write_atomically(folder / name, encode(text))
 
 * :class:`PlanFiles` - the texts of every plan file (``planfiles.loader.plan_file_paths``).
 * :func:`apply_change` - dispatches through the operation registry of

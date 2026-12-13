@@ -50,7 +50,6 @@ from project_planner.edits._yaml import (
     inline,
     is_null,
     last_line,
-    pairs,
     parse_doc,
     scalar,
     text_value,
@@ -123,7 +122,9 @@ def _dependencies(plan: Any) -> list[Any]:
 
     down(None)
     deps = [*plan.project.dependencies, *plan.series_dependencies]
-    return sorted(deps, key=lambda d: (position.get(d.succ_id, len(position)), position.get(d.pred_id, 0)))
+    return sorted(
+        deps, key=lambda d: (position.get(d.succ_id, len(position)), position.get(d.pred_id, 0))
+    )
 
 
 def wbs_item_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Dependents | None:
@@ -161,10 +162,18 @@ def wbs_item_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Depende
     names = {n.id: n.name for n in plan.project.nodes}
     seen: set[tuple[str, str]] = set()
     for dep in _dependencies(plan):
-        if dep.pred_id in gone and dep.succ_id not in gone and (dep.succ_id, dep.pred_id) not in seen:
+        if (
+            dep.pred_id in gone
+            and dep.succ_id not in gone
+            and (dep.succ_id, dep.pred_id) not in seen
+        ):
             seen.add((dep.succ_id, dep.pred_id))
             out.append(
-                {"id": dep.succ_id, "name": names.get(dep.succ_id, dep.succ_id), "how": _dep_how(dep)}
+                {
+                    "id": dep.succ_id,
+                    "name": names.get(dep.succ_id, dep.succ_id),
+                    "how": _dep_how(dep),
+                }
             )
     for deliverable in plan.deliverables:
         for task in deliverable.produced_by:
@@ -206,7 +215,9 @@ def person_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Dependent
     for series in plan.sprint_series:
         for track in series.tracks:
             if any(m.person_id == person_id for m in track.members):
-                out.append({"id": track.id, "name": track.name, "how": f"member of track {track.id}"})
+                out.append(
+                    {"id": track.id, "name": track.name, "how": f"member of track {track.id}"}
+                )
     return Dependents({"id": person_id, "name": person.name}, out)
 
 
@@ -231,7 +242,11 @@ def series_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Dependent
     for dep in _dependencies(plan):
         if dep.pred_id == series_id:
             out.append(
-                {"id": dep.succ_id, "name": names.get(dep.succ_id, dep.succ_id), "how": _dep_how(dep)}
+                {
+                    "id": dep.succ_id,
+                    "name": names.get(dep.succ_id, dep.succ_id),
+                    "how": _dep_how(dep),
+                }
             )
     for placement in series.placements:
         item = backlog.get(placement.item_id)
@@ -245,7 +260,9 @@ def series_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Dependent
     tracks = {t.id for t in series.tracks}
     for item in plan.backlog:
         if item.track_id in tracks and _explicit_track(files, item.id):
-            out.append({"id": item.id, "name": item.name, "how": f"forecast in track {item.track_id}"})
+            out.append(
+                {"id": item.id, "name": item.name, "how": f"forecast in track {item.track_id}"}
+            )
     return Dependents({"id": series_id, "name": series.name}, out)
 
 
@@ -382,7 +399,8 @@ def _plan_file(name: str) -> bool:
 def deleted_ids(before: PlanFiles, after: PlanFiles) -> dict[str, str]:
     """ID -> kind of every plan item written in ``before`` and in no file of ``after``."""
     changed = [
-        n for n in dict.fromkeys([*before.texts, *after.texts])
+        n
+        for n in dict.fromkeys([*before.texts, *after.texts])
         if _plan_file(n) and before.text(n) != after.text(n)
     ]
     gone: dict[str, str] = {}
@@ -452,7 +470,9 @@ def retire(text: str, ids: Iterable[str]) -> str:
         edits.insert_after(count, [*lead, "retired_ids: " + _flow_list(new)])
     elif part.is_block:
         dash = doc.dash_column(part)
-        edits.insert_after(part.entries[-1].last, [" " * dash + "- " + scalar(i, False) for i in new])
+        edits.insert_after(
+            part.entries[-1].last, [" " * dash + "- " + scalar(i, False) for i in new]
+        )
     else:
         assert part.value is not None
         items = [inline(doc, e.node) for e in part.entries] + [scalar(i, True) for i in new]
@@ -489,9 +509,7 @@ class _Plan:
         return False
 
     def sprint_gone(self, sprint: str) -> bool:
-        return any(
-            sprint.startswith(t) and sprint[len(t) :].isdigit() for t in self.tracks
-        )
+        return any(sprint.startswith(t) and sprint[len(t) :].isdigit() for t in self.tracks)
 
     def find(self, node: yaml.Node, top: bool) -> bool:
         """Mark removals under ``node``; True when anything under it changes."""
@@ -499,8 +517,10 @@ class _Plan:
         if isinstance(node, yaml.MappingNode):
             for key_node, value in node.value:
                 key = key_node.value if isinstance(key_node, yaml.ScalarNode) else None
-                if key in _LISTS and not (top and key == "people") and isinstance(
-                    value, yaml.SequenceNode
+                if (
+                    key in _LISTS
+                    and not (top and key == "people")
+                    and isinstance(value, yaml.SequenceNode)
                 ):
                     dropped = [e for e in value.value if self.names_gone(e, _LISTS[key])]
                     if dropped:

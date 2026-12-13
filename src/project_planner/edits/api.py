@@ -35,7 +35,15 @@ from project_planner.edits._ops import (
 from project_planner.edits._records import Records, record_block_lines
 from project_planner.edits._text import LineEdits
 from project_planner.edits._validate import InvalidRequest, validate_request
-from project_planner.edits._yaml import Doc, NotReadable, get, inline, last_line, parse_doc, string_value
+from project_planner.edits._yaml import (
+    Doc,
+    NotReadable,
+    get,
+    inline,
+    last_line,
+    parse_doc,
+    string_value,
+)
 from project_planner.edits.batch import (
     ID_KEYS,
     Label,
@@ -329,7 +337,8 @@ def _refusal(files: PlanFiles, code: str, message: str, **extra: Any) -> ChangeR
 
 
 def _id_keys(op: Any) -> frozenset[str]:
-    found = operation(op.get("op")) if isinstance(op, Mapping) else None
+    name = op.get("op") if isinstance(op, Mapping) else None
+    found = operation(name) if isinstance(name, str) else None
     return ID_KEYS | (found.id_keys if found is not None else frozenset())
 
 
@@ -391,16 +400,22 @@ class _Run:
         state = self.start
         for index, raw in enumerate(self.ops):
             if not isinstance(raw, Mapping):
-                return self._refused(index, raw, Step.refused(
-                    "INVALID_REQUEST", f"ops[{index}]: expected an object"))
+                return self._refused(
+                    index, raw, Step.refused("INVALID_REQUEST", f"ops[{index}]: expected an object")
+                )
             if raw.get("op") == "batch":
-                return self._refused(index, raw, Step.refused(
-                    "INVALID_REQUEST", "A batch cannot hold another batch."))
-            found = operation(raw.get("op")) if isinstance(raw.get("op"), str) else None
+                return self._refused(
+                    index,
+                    raw,
+                    Step.refused("INVALID_REQUEST", "A batch cannot hold another batch."),
+                )
+            name = raw.get("op")
+            found = operation(name) if isinstance(name, str) else None
             if found is None:
                 names = ", ".join([*operation_names(), "batch"])
-                return self._refused(index, raw, Step.refused(
-                    "INVALID_REQUEST", f"op: expected one of {names}"))
+                return self._refused(
+                    index, raw, Step.refused("INVALID_REQUEST", f"op: expected one of {names}")
+                )
             try:
                 request, by_label = resolve_labels(raw, self.labels, state, _id_keys(raw))
             except LabelError as exc:
@@ -435,12 +450,12 @@ class _Run:
                 if label.kind == "row" and label.index is not None:
                     label.index = moves[label.index] if label.index < len(moves) else None
         made = self._made(found, request, step, before, after)
-        label = raw.get("label")
+        name = raw.get("label")
         if made is not None:
             entry: dict[str, Any] = {"index": index, "id": made.value or made.fingerprint}
-            if isinstance(label, str):
-                entry["label"] = label
-                self.labels[label] = made
+            if isinstance(name, str):
+                entry["label"] = name
+                self.labels[name] = made
             self.created.append(entry)
         module_items = [dict(i) for i in step.answer.get("items", ())]
         found_items = written_items(before, after, changed) if changed else []
@@ -491,9 +506,12 @@ class _Run:
                     out["fingerprint"] = current
             elif isinstance(given, str):
                 current = found.fingerprint_of(state, out)
-                if current is not None and current != given:
-                    if found.fingerprint_of(self.start, out) == given:
-                        out["fingerprint"] = current
+                if (
+                    current is not None
+                    and current != given
+                    and found.fingerprint_of(self.start, out) == given
+                ):
+                    out["fingerprint"] = current
         if state.text(REGISTER_FILE) != self.start.text(REGISTER_FILE):
             now = _row_prints(state.text(REGISTER_FILE))
             out = self._rows_now(out, now)
@@ -514,7 +532,10 @@ class _Run:
                     assert moved is not None
                     return {"index": moved, "fingerprint": now[moved]}
                 return value
-            return {k: (v if k in ("origin", "fields") else self._rows_now(v, now)) for k, v in value.items()}
+            return {
+                k: (v if k in ("origin", "fields") else self._rows_now(v, now))
+                for k, v in value.items()
+            }
         if isinstance(value, list):
             return [self._rows_now(v, now) for v in value]
         return value
@@ -538,7 +559,8 @@ class _Run:
 
     def _finish(self, state: PlanFiles) -> ChangeResult:
         names = [
-            n for n in dict.fromkeys([*self.start.texts, *state.texts])
+            n
+            for n in dict.fromkeys([*self.start.texts, *state.texts])
             if self.start.text(n) != state.text(n)
         ]
         order = safe_order(self.start, state, names, self.orders)
@@ -564,7 +586,9 @@ class _Run:
         rows = _rows_written(self.start.text(REGISTER_FILE), state.text(REGISTER_FILE))
         if rows:
             answer["rows"] = rows
-        records = _records_written(self.start.text(REQUIREMENTS_FILE), state.text(REQUIREMENTS_FILE))
+        records = _records_written(
+            self.start.text(REQUIREMENTS_FILE), state.text(REQUIREMENTS_FILE)
+        )
         if records:
             answer["requirements"] = records
         return ChangeResult(200, answer, state if writes else self.start, writes)
@@ -614,9 +638,7 @@ def _rows_written(before: str | None, after: str | None) -> list[dict[str, Any]]
         old_part, new_part = old_doc.list_part("rows"), new_doc.list_part("rows")
     except NotReadable:
         return []
-    old = Counter(
-        "\n".join(old_doc.tf.lines[e.first - 1 : e.last]) for e in old_part.entries
-    )
+    old = Counter("\n".join(old_doc.tf.lines[e.first - 1 : e.last]) for e in old_part.entries)
     out: list[dict[str, Any]] = []
     for entry in new_part.entries:
         line = "\n".join(new_doc.tf.lines[entry.first - 1 : entry.last])
@@ -624,7 +646,11 @@ def _rows_written(before: str | None, after: str | None) -> list[dict[str, Any]]
             old[line] -= 1
             continue
         row: dict[str, Any] = {"index": entry.index, "fingerprint": entry.fingerprint}
-        record_id = string_value(get(entry.node, "req")) if isinstance(entry.node, yaml.MappingNode) else None
+        record_id = (
+            string_value(get(entry.node, "req"))
+            if isinstance(entry.node, yaml.MappingNode)
+            else None
+        )
         if record_id is not None:
             row["id"] = record_id
         out.append(row)
@@ -640,12 +666,12 @@ def _records_written(before: str | None, after: str | None) -> list[dict[str, An
         new = Records(parse_doc(REQUIREMENTS_FILE, after))
     except NotReadable:
         return []
-    out = []
+    out: list[dict[str, Any]] = []
     for record in new.records:
         was = old.by_id.get(record.id)
-        if was is None or was.entry.fingerprint != record.entry.fingerprint:
-            if all(r["id"] != record.id for r in out):
-                out.append({"id": record.id, "fingerprint": record.entry.fingerprint})
+        changed = was is None or was.entry.fingerprint != record.entry.fingerprint
+        if changed and all(r["id"] != record.id for r in out):
+            out.append({"id": record.id, "fingerprint": record.entry.fingerprint})
     return out
 
 
@@ -658,7 +684,9 @@ def _register_step(files: PlanFiles, request: Mapping[str, Any]) -> Step:
     texts = PlanTexts(files.text(REQUIREMENTS_FILE), files.text(REGISTER_FILE), files.legacy, other)
     body = {k: v for k, v in request.items() if k not in ("label", "confirmed")}
     result = apply(texts, body)
-    return Step(result.status, result.answer, dict(result.writes), tuple(n for n, _ in result.writes))
+    return Step(
+        result.status, result.answer, dict(result.writes), tuple(n for n, _ in result.writes)
+    )
 
 
 def _plan_step(files: PlanFiles, request: Mapping[str, Any]) -> Step:
@@ -671,7 +699,9 @@ def _plan_step(files: PlanFiles, request: Mapping[str, Any]) -> Step:
     used = files.used_ids() if op == "add_person" else frozenset()
     body = {k: v for k, v in request.items() if k not in ("label", "confirmed")}
     result = apply_plan_edit({PLAN_FILE: files.text(PLAN_FILE)}, body, used_ids=used, references={})
-    return Step(result.status, result.answer, dict(result.writes), tuple(n for n, _ in result.writes))
+    return Step(
+        result.status, result.answer, dict(result.writes), tuple(n for n, _ in result.writes)
+    )
 
 
 def _record_print(files: PlanFiles, request: Mapping[str, Any]) -> str | None:

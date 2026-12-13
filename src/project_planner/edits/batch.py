@@ -137,7 +137,7 @@ def _rank(name: str) -> tuple[int, str]:
 
 
 def reading_order(names: Iterable[str]) -> list[str]:
-    """Plan file names in the loader's reading order (``plan.yaml``, ``wbs/*``... ``register.yaml``)."""
+    """Plan file names in the loader's reading order (``plan.yaml``, ``wbs/*``, ...)."""
     return sorted(dict.fromkeys(names), key=_rank)
 
 
@@ -219,7 +219,8 @@ class PlanFiles:
 
 def _load(files: PlanFiles) -> LoadedPlan:
     """The loader's reading of in-memory texts (as ``load_folder`` reads the files)."""
-    from project_planner.planfiles.loader import DEFAULT_CONFIG, _Build
+    from project_planner.engine.config import DEFAULT_CONFIG
+    from project_planner.planfiles.loader import _Build
     from project_planner.planfiles.yamlsource import ParsedFile, parse_bytes
 
     parsed: list[ParsedFile] = []
@@ -399,7 +400,7 @@ def label_uses(request: Any, id_keys: frozenset[str] = ID_KEYS) -> list[str]:
 
 
 def check_labels(ops: Sequence[Any], id_keys_of: Callable[[Any], frozenset[str]]) -> None:
-    """The label rules of a batch: unique labels, every ``"@label"`` defined by an earlier operation.
+    """The label rules of a batch: unique labels; each ``"@label"`` defined by an earlier change.
 
     Raises:
         LabelError: with ``index`` set to the operation that breaks a rule.
@@ -837,7 +838,9 @@ def _columns(text: str | None) -> dict[str, str]:
         return {}
     out: dict[str, str] = {}
     for entry in part.entries:
-        column = _text_value(get(entry.node, "id")) if isinstance(entry.node, yaml.MappingNode) else None
+        column = (
+            _text_value(get(entry.node, "id")) if isinstance(entry.node, yaml.MappingNode) else None
+        )
         if column:
             out.setdefault(column, entry.fingerprint)
     return out
@@ -874,8 +877,12 @@ def row_items(before: str | None, after: str | None) -> tuple[list[dict[str, Any
             kj, rj = kind_of(new[j][0])
             if ki == kj == "text":
                 items.append(
-                    {"kind": "register_row", "id": new[j][1], "change": "changed",
-                     "fingerprint": new[j][1]}
+                    {
+                        "kind": "register_row",
+                        "id": new[j][1],
+                        "change": "changed",
+                        "fingerprint": new[j][1],
+                    }
                 )
                 continue
             for k, r, fp, change in ((ki, ri, old[i][1], "deleted"), (kj, rj, new[j][1], "added")):
@@ -896,15 +903,21 @@ def row_items(before: str | None, after: str | None) -> tuple[list[dict[str, Any
             k, r = kind_of(new[j][0])
             if k == "text":
                 items.append(
-                    {"kind": "register_row", "id": new[j][1], "change": "added",
-                     "fingerprint": new[j][1]}
+                    {
+                        "kind": "register_row",
+                        "id": new[j][1],
+                        "change": "added",
+                        "fingerprint": new[j][1],
+                    }
                 )
             elif r:
                 records.add(r)
     return items, records
 
 
-def written_items(before: PlanFiles, after: PlanFiles, changed: Iterable[str]) -> list[dict[str, Any]]:
+def written_items(
+    before: PlanFiles, after: PlanFiles, changed: Iterable[str]
+) -> list[dict[str, Any]]:
     """``ItemWritten`` of every item a change added, changed or deleted, found in the texts.
 
     Records, register titles and notes, columns, people, the calendar, the project settings and
@@ -977,18 +990,17 @@ def written_items(before: PlanFiles, after: PlanFiles, changed: Iterable[str]) -
             add(kind, key, change, ra[key][1] if key in ra else None)
 
         diff(rb, ra, record)
-        for key in sorted(records_touched - listed):
-            if key in ra:
-                add(ra[key][0], key, "changed", ra[key][1])
+        for record_id in sorted(records_touched - listed):
+            if record_id in ra:
+                add(ra[record_id][0], record_id, "changed", ra[record_id][1])
     return items
 
 
-def _defined_elsewhere(files: PlanFiles, name: str, key: tuple[str, str], changed: set[str]) -> bool:
+def _defined_elsewhere(
+    files: PlanFiles, name: str, key: tuple[str, str], changed: set[str]
+) -> bool:
     """A plan item that left ``name`` but is written in another changed file (a move)."""
-    for other in changed:
-        if other != name and key in _plan_items(other, files.text(other)):
-            return True
-    return False
+    return any(other != name and key in _plan_items(other, files.text(other)) for other in changed)
 
 
 def _project_id(text: str | None) -> str | None:
@@ -1024,9 +1036,7 @@ def merge_items(steps: Sequence[Sequence[Mapping[str, Any]]]) -> list[dict[str, 
             if old["change"] == "added" and new["change"] == "deleted":
                 out[key] = {**new, "change": "gone"}
                 continue
-            if old["change"] == "added":
-                new["change"] = "added"
-            elif old["change"] == "gone" and new["change"] != "deleted":
+            if old["change"] == "added" or old["change"] == "gone" and new["change"] != "deleted":
                 new["change"] = "added"
             out[key] = new
     result = []

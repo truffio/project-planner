@@ -200,8 +200,11 @@ def test_confirmed_delete_person_removes_assignments_and_retires_the_id(files: P
     assert "P-BEN" not in after.people and after.retired_ids == ("P-BEN",)
     assert not [p for p in after.problems if p.severity == "error"]
     items = {(i["kind"], i["id"], i["change"]) for i in result.answer["items"]}
-    assert {("person", "P-BEN", "deleted"), ("task", "T-PLUMB", "changed"),
-            ("task", "T-TILES", "changed")} <= items
+    assert {
+        ("person", "P-BEN", "deleted"),
+        ("task", "T-PLUMB", "changed"),
+        ("task", "T-TILES", "changed"),
+    } <= items
 
 
 def test_a_track_member_is_removed_with_the_person(files: PlanFiles) -> None:
@@ -281,7 +284,10 @@ def test_flow_and_block_lists_lose_only_the_entry() -> None:
 
 
 def test_a_list_left_empty_loses_its_key() -> None:
-    text = "id: G\nname: G\nitems:\n  - id: T-A\n    name: A\n    after:\n      - T-GONE\n    duration: 1d\n"
+    text = (
+        "id: G\nname: G\nitems:\n  - id: T-A\n    name: A\n    after:\n      - T-GONE\n"
+        "    duration: 1d\n"
+    )
     out = removed("wbs/10-x.yaml", text, {"T-GONE": "task"})
     assert out == "id: G\nname: G\nitems:\n  - id: T-A\n    name: A\n    duration: 1d\n"
 
@@ -318,16 +324,25 @@ def test_deliverables_placements_and_tracks_are_cleaned() -> None:
 
 def test_a_reference_that_starts_its_entry_cannot_be_removed() -> None:
     with pytest.raises(CannotRemove):
-        removed("wbs/10-x.yaml", "id: G\nname: G\nitems:\n  - after: [T-GONE]\n    id: T\n",
-                {"T-GONE": "task"})
+        removed(
+            "wbs/10-x.yaml",
+            "id: G\nname: G\nitems:\n  - after: [T-GONE]\n    id: T\n",
+            {"T-GONE": "task"},
+        )
 
 
 @pytest.mark.parametrize(
     ("before", "after"),
     [
         ("format: '0.2'\n", "format: '0.2'\n\nretired_ids: [T-A, G-B]\n"),
-        ("format: '0.2'\nretired_ids: [X]  # old\n", "format: '0.2'\nretired_ids: [X, T-A, G-B]  # old\n"),
-        ("retired_ids:\n  - X\nformat: '0.2'\n", "retired_ids:\n  - X\n  - T-A\n  - G-B\nformat: '0.2'\n"),
+        (
+            "format: '0.2'\nretired_ids: [X]  # old\n",
+            "format: '0.2'\nretired_ids: [X, T-A, G-B]  # old\n",
+        ),
+        (
+            "retired_ids:\n  - X\nformat: '0.2'\n",
+            "retired_ids:\n  - X\n  - T-A\n  - G-B\nformat: '0.2'\n",
+        ),
         ("format: '0.2'\nretired_ids: [T-A, G-B]\n", "format: '0.2'\nretired_ids: [T-A, G-B]\n"),
     ],
 )

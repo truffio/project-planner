@@ -120,16 +120,23 @@ def env_for_bridge(**extra: str) -> dict[str, str]:
     return env
 
 
-def bridge_argv(folder: Path, *extra: str) -> list[str]:
-    return [sys.executable, "-m", "project_planner", "mcp", str(folder), "--port", "0", *extra]
+def bridge_argv(folder: Path, *extra: str, python: str = sys.executable) -> list[str]:
+    return [python, "-m", "project_planner", "mcp", str(folder), "--port", "0", *extra]
 
 
 class RawBridge:
     """A ``planner mcp`` process driven with raw JSON lines, as an assistant does."""
 
-    def __init__(self, folder: Path, *extra: str, env: dict[str, str] | None = None, **kw: Any):
+    def __init__(
+        self,
+        folder: Path,
+        *extra: str,
+        env: dict[str, str] | None = None,
+        python: str = sys.executable,
+        **kw: Any,
+    ):
         self.proc = subprocess.Popen(
-            bridge_argv(folder, *extra),
+            bridge_argv(folder, *extra, python=python),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -477,7 +484,7 @@ def test_two_bridges_at_once_start_one_service(procs: Procs) -> None:
 
 async def _sdk_round_trip(folder: Path, mode: str, env: dict[str, str]) -> tuple[Any, ...]:
     params = StdioServerParameters(
-        command=sys.executable, args=bridge_argv(folder), env=env, cwd=str(folder)
+        command=sys.executable, args=bridge_argv(folder)[1:], env=env, cwd=str(folder)
     )
     async with Client(params, mode=mode) as client:
         tools = await client.list_tools()
@@ -493,9 +500,7 @@ def test_relay_round_trip_with_the_sdk_stdio_client(procs: Procs, mode: str) -> 
     from project_planner.mcp.transport import PLAN_OVERVIEW, SERVER_INSTRUCTIONS
 
     folder = procs.folder()
-    tools, result, name, instructions = anyio.run(
-        _sdk_round_trip, folder, mode, env_for_bridge()
-    )
+    tools, result, name, instructions = anyio.run(_sdk_round_trip, folder, mode, env_for_bridge())
     assert [tool.name for tool in tools] == ["plan_overview"]
     assert tools[0].description == PLAN_OVERVIEW["description"]
     assert name == "project-planner" and instructions == SERVER_INSTRUCTIONS
@@ -645,7 +650,9 @@ _BREAKAWAY_OK = 0x0800
 _SILENT_BREAKAWAY_OK = 0x1000
 
 
-def _bridge_in_job(procs: Procs, folder: Path, limit_flags: int) -> tuple[RawBridge, Any]:
+def _bridge_in_job(
+    procs: Procs, folder: Path, limit_flags: int, **kw: Any
+) -> tuple[RawBridge, Any]:
     """A bridge started inside a new Job Object closed with KILL_ON_JOB_CLOSE, as assistants
     start their MCP servers (Claude Code through libuv: silent breakaway; the Python SDK's
     stdio client: no breakaway). Started suspended so it is in the job before it runs."""
@@ -659,7 +666,7 @@ def _bridge_in_job(procs: Procs, folder: Path, limit_flags: int) -> tuple[RawBri
     info = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
     info["BasicLimitInformation"]["LimitFlags"] = limit_flags
     win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, info)
-    raw = procs.bridge(folder, creationflags=0x4)  # CREATE_SUSPENDED
+    raw = procs.bridge(folder, creationflags=0x4, **kw)  # CREATE_SUSPENDED
     handle = win32api.OpenProcess(
         win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE | win32con.PROCESS_SUSPEND_RESUME,
         False,
@@ -701,6 +708,17 @@ def test_windows_service_survives_the_bridge_and_its_job(procs: Procs, limit: in
     assert again.close() == 0
 
 
+def _base_python_env() -> tuple[str, dict[str, str]]:
+    """The base interpreter, to run the bridge itself in a job that forbids breaking away.
+
+    A virtual environment's ``python.exe`` on Windows is a launcher whose real Python ends up
+    outside such a job; the base interpreter stays in it, as an installed Python's
+    ``planner.exe`` would. The bridge needs only the standard library and this package; the
+    service it starts still runs with this environment's Python (the launcher, in the job)."""
+    python = getattr(sys, "_base_executable", sys.executable)
+    return python, env_for_bridge()
+
+
 @pytest.mark.skipif(not WINDOWS, reason="Job Objects are Windows")
 def test_windows_job_without_breakaway_still_relays(procs: Procs) -> None:
     """Inside a job that forbids breaking away (the Python SDK's stdio client), the service
@@ -708,7 +726,8 @@ def test_windows_job_without_breakaway_still_relays(procs: Procs) -> None:
     import win32api
 
     folder = procs.folder()
-    raw, job = _bridge_in_job(procs, folder, _KILL_ON_JOB_CLOSE)
+    python, env = _base_python_env()
+    raw, job = _bridge_in_job(procs, folder, _KILL_ON_JOB_CLOSE, python=python, env=env)
     try:
         raw.handshake()
         pid = standin_pid(raw.overview())

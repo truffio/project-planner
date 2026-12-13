@@ -166,7 +166,8 @@ class ServiceInfo:
             if isinstance(url, str) and url:
                 mcp_url = url.rstrip("/") + "/mcp"
             elif isinstance(port, int) and not isinstance(port, bool) and 0 < port < 65536:
-                host = data.get("host") if isinstance(data.get("host"), str) else "127.0.0.1"
+                given = data.get("host")
+                host = given if isinstance(given, str) and given else "127.0.0.1"
                 host = f"[{host}]" if ":" in host and not host.startswith("[") else host
                 mcp_url = f"http://{host}:{port}/mcp"
             else:
@@ -316,6 +317,27 @@ def _state_dir(folder: Path) -> Path:
     return state
 
 
+if sys.platform == "win32":
+    import msvcrt
+
+    def _try_lock(fd: int) -> None:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+
+    def _unlock(fd: int) -> None:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def _try_lock(fd: int) -> None:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def _unlock(fd: int) -> None:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 @contextlib.contextmanager
 def _start_lock(folder: Path, timeout: float) -> Iterator[None]:
     """Hold ``.planner/bridge.lock``: one bridge at a time looks for or starts the service.
@@ -328,15 +350,7 @@ def _start_lock(folder: Path, timeout: float) -> Iterator[None]:
         deadline = time.monotonic() + timeout
         while True:
             try:
-                if os.name == "nt":
-                    import msvcrt
-
-                    os.lseek(fd, 0, os.SEEK_SET)
-                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
-                else:
-                    import fcntl
-
-                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                _try_lock(fd)
                 break
             except OSError as exc:
                 if time.monotonic() >= deadline:
@@ -348,15 +362,7 @@ def _start_lock(folder: Path, timeout: float) -> Iterator[None]:
             yield
         finally:
             with contextlib.suppress(OSError):
-                if os.name == "nt":
-                    import msvcrt
-
-                    os.lseek(fd, 0, os.SEEK_SET)
-                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
-                else:
-                    import fcntl
-
-                    fcntl.flock(fd, fcntl.LOCK_UN)
+                _unlock(fd)
     finally:
         os.close(fd)
 

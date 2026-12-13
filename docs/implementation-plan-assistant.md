@@ -217,11 +217,11 @@ In short, on models: **Opus** where a mistake spreads or hides (the contract, by
 - **Background start on Windows** (detached process, port file, stale `service.json` after a crash): M10 owns it; fallback is the bridge serving in-process (option A behaviour) when the service cannot start.
 - **Exact rewrites across WBS files** (moving a group from one file to another) are the hardest edit; M03 is Opus at xhigh and has property tests.
 - **Tool descriptions steer behaviour** we cannot unit-test (asking before deleting, origins): the assistant runs in M19 check them, and the planner enforces what it can (`NEEDS_CONFIRMATION`).
-- **Questions for the reviewer:**
-  1. Is `kind: owner` the right name for a value the owner stated (shown as "yours")? The alternative is `confirmed` with `by: owner`, which would make "yours" and "accepted proposal" indistinguishable.
-  2. Deleted WBS IDs in `retired_ids` of `plan.yaml`: acceptable, or a separate `retired_ids` per WBS file?
-  3. Should M6 tasks (M05, M14) start in wave 1 and 3 as planned, or wait until M5 is released?
-  4. The proposed figures from the test objectives (5 s, 60 s, 10 s) are used in the procedures; confirm them.
+- **Questions settled in review** (2026-12-12, the owner accepted the defaults; D67):
+  1. A value the owner states is provenance `kind: owner`, shown as "yours"; `confirmed` stays for accepted proposals.
+  2. Deleted WBS IDs go to `retired_ids` in `plan.yaml`.
+  3. The M6 tasks run as planned: M05 in wave 1, M14 in wave 3.
+  4. The figures are confirmed: within 5 s (#242), the mark goes after 60 s and the notice closes within 10 s (#262).
 
 ## 10. How to run (once built)
 

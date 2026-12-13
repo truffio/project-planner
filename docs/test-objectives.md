@@ -67,7 +67,7 @@ User-level test objectives, one GitHub issue each (label `test-objective`), atta
 | [#171](https://github.com/truffio/project-planner/issues/171) Edit a requirement in its row or in the details panel | M4 | 2 | Concurrency, Main flow |  |
 | [#172](https://github.com/truffio/project-planner/issues/172) Suggest tags already used in a column | M4 | 1 | Main flow |  |
 | **[#259](https://github.com/truffio/project-planner/issues/259) Talk to the plan through an AI assistant** | | | | |
-| [#242](https://github.com/truffio/project-planner/issues/242) Use the planner from my AI assistant | M5 | 4 | Concurrency, Main flow | Visible within 5 s on a 10,000-task plan, as D41 (to be confirmed). |
+| [#242](https://github.com/truffio/project-planner/issues/242) Use the planner from my AI assistant | M5 | 4 | Concurrency, Main flow | Visible within 5 s on a 10,000-task plan, as D41 (confirmed, D67). |
 | [#243](https://github.com/truffio/project-planner/issues/243) Ask the assistant questions about the plan | M5 | 4 | Concurrency, Edge case, Main flow | Objectives involving the assistant are shown with a real assistant (Claude Code as reference). |
 | [#244](https://github.com/truffio/project-planner/issues/244) Build the WBS by talking | M5 | 3 | Edge case, Main flow |  |
 | [#245](https://github.com/truffio/project-planner/issues/245) Size and estimate tasks by talking | M5 | 4 | Edge case, Failure & recovery, Main flow |  |
@@ -85,7 +85,7 @@ User-level test objectives, one GitHub issue each (label `test-objective`), atta
 | [#257](https://github.com/truffio/project-planner/issues/257) Change plan settings by talking | M6 | 2 | Failure & recovery, Main flow |  |
 | [#258](https://github.com/truffio/project-planner/issues/258) Create, list and open plans from the chat | M6 | 2 | Main flow |  |
 | [#261](https://github.com/truffio/project-planner/issues/261) Review the list of proposed values | M5 | 3 | Concurrency, Main flow |  |
-| [#262](https://github.com/truffio/project-planner/issues/262) See what the assistant just changed | M5 | 3 | Edge case, Main flow | AC "about a minute" sharpened to **60 s**; "closes on its own" to **within 10 s** (to be confirmed). |
+| [#262](https://github.com/truffio/project-planner/issues/262) See what the assistant just changed | M5 | 3 | Edge case, Main flow | AC "about a minute" sharpened to **60 s**; "closes on its own" to **within 10 s** (confirmed, D67). |
 | [#263](https://github.com/truffio/project-planner/issues/263) A plan outside Git shows no branch chip | M5 | 1 | Main flow |  |
 Every acceptance criterion of every feature is covered by at least one objective, (the open rules on #12 and #17 were settled later in D42).
 
@@ -432,8 +432,8 @@ Objectives that involve the assistant are demonstrated with a real AI assistant 
 - #22: AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan**, confirmed (D41).
 - #33: AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan**, confirmed (D41).
 
-- #242 (M5): AC "appears without any action" sharpened to **within 5 s of the assistant's change on a 10,000-task plan**, as D41 (to be confirmed).
-- #262 (M5): AC "fades after about a minute" sharpened to **60 s**; "closes on its own" to **within 10 s** (to be confirmed).
+- #242 (M5): AC "appears without any action" sharpened to **within 5 s of the assistant's change on a 10,000-task plan**, as D41 (confirmed, D67).
+- #262 (M5): AC "fades after about a minute" sharpened to **60 s**; "closes on its own" to **within 10 s** (confirmed, D67).
 
 - #170 (M4): AC "large enough to see and grab easily" sharpened to **at least 25% larger than the handle first proposed**, as asked in the UI review of 2026-12-05 (to be confirmed).
 

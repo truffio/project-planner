@@ -75,7 +75,9 @@ def _date(value: str, what: str) -> dt.date:
     try:
         return dt.date.fromisoformat(value)
     except (TypeError, ValueError):
-        raise Refused("INVALID_VALUE", f"{what} must be a date YYYY-MM-DD, not {value!r}.") from None
+        raise Refused(
+            "INVALID_VALUE", f"{what} must be a date YYYY-MM-DD, not {value!r}."
+        ) from None
 
 
 def _period(view: PlanView, from_: str | None, to: str | None) -> tuple[dt.date, dt.date] | None:
@@ -120,9 +122,7 @@ def _fmt(value: Decimal) -> str:
     return "0" if text in ("-0", "") else text
 
 
-def _loading(
-    view: PlanView, person_id: str, period: tuple[dt.date, dt.date] | None
-) -> JSON | None:
+def _loading(view: PlanView, person_id: str, period: tuple[dt.date, dt.date] | None) -> JSON | None:
     entry = view.loading_by_person.get(person_id)
     if entry is None:
         return None
@@ -143,9 +143,11 @@ def _loading(
                 peaks.append(Decimal(str(p)))
     average = _fmt(sum(values, Decimal(0)) / len(values)) if values else "0"
     if period is None:
-        top = str(entry["peak_percent"])
+        top = str(entry["peak_percent"])  # the snapshot's figure for the whole plan
+    elif peaks:
+        top = _fmt(max(peaks))
     else:
-        top = _fmt(max(peaks)) if peaks else "0"
+        top = "0"
     overloads = []
     for o in entry.get("overloads", ()):
         o_first = dt.datetime.fromisoformat(o["start"]).date()

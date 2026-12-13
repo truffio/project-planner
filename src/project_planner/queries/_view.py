@@ -225,10 +225,10 @@ class PlanView:
         """The plan's working calendar as the engine used it (the settings' values)."""
         s = self.settings
         return Calendar(
-            working_weekdays=frozenset(s["working_weekdays"]["value"]),  # type: ignore[arg-type]
+            working_weekdays=frozenset(s["working_weekdays"]["value"]),
             hours_per_day=Decimal(s["hours_per_day"]["value"]),
             working_days_per_year=int(s["working_days_per_year"]["value"]),
-            workday_start=s["workday_start"]["value"],  # type: ignore[arg-type]
+            workday_start=s["workday_start"]["value"],
             holidays=tuple(
                 Holiday(dt.date.fromisoformat(h["date"]), h.get("name") or "")
                 for h in s["holidays"]["value"]

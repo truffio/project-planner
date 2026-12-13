@@ -79,9 +79,12 @@ class _Timings(Mapping[str, Timing]):
             return True
         for link in net_links(self._view, node):
             pred = self.get(link.pred)
-            if link.sets == "start" and pred is not None:
-                if pred.date(link.uses) + link.lag_minutes == start:
-                    return True
+            if (
+                link.sets == "start"
+                and pred is not None
+                and pred.date(link.uses) + link.lag_minutes == start
+            ):
+                return True
         return False
 
     def __getitem__(self, node: str) -> Timing:
@@ -118,7 +121,9 @@ def lag_minutes(view: PlanView, dep: Mapping[str, Any]) -> int:
 
 
 def _link(view: PlanView, dep: Mapping[str, Any]) -> Link:
-    return Link(dep["id"], dep["pred"], dep["succ"], DependencyType(dep["type"]), lag_minutes(view, dep))
+    return Link(
+        dep["id"], dep["pred"], dep["succ"], DependencyType(dep["type"]), lag_minutes(view, dep)
+    )
 
 
 def net_links(view: PlanView, node: str) -> list[Link]:
@@ -263,11 +268,10 @@ def _rollup(
     if not candidates:
         return [], []
     best: tuple[Step, ...] | None = None
-    best_id = candidates[0]
     for rid in candidates[:_MAX_TIED_CHAINS]:
         steps = net.chain(rid, which)
         if best is None or len(steps) > len(best):
-            best, best_id = steps, rid
+            best = steps
     assert best is not None
     on_chain = {s.node for s in best}
     ties = [_ref(view, c) for c in candidates if c not in on_chain]

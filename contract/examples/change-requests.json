@@ -1,0 +1,294 @@
+{
+ "add_item": {
+  "op": "add_item",
+  "kind": "task",
+  "parent": "G-BUILD",
+  "place_after": "T-REWIRE",
+  "name": "Fire alarm wiring",
+  "description": "Wire the new fire alarm panel and detectors.",
+  "label": "alarm",
+  "origin": {
+   "kind": "proposed",
+   "note": "the rewiring needs a fire alarm"
+  }
+ },
+ "set_item": {
+  "op": "set_item",
+  "id": "T-STRIP",
+  "fingerprint": "a14edb4372a5",
+  "name": "Strip-out and asbestos check",
+  "objective": "Leave bare walls with no asbestos.",
+  "origin": {
+   "kind": "owner"
+  }
+ },
+ "move_item": {
+  "op": "move_item",
+  "id": "T-CATALOGUE",
+  "fingerprint": "e39ca681c5b2",
+  "parent": "G-BUILD",
+  "place_after": null
+ },
+ "delete_item": {
+  "op": "delete_item",
+  "id": "G-BUILD",
+  "fingerprint": "2a3763f329a3"
+ },
+ "set_sizing": {
+  "op": "set_sizing",
+  "id": "T-STRIP",
+  "fingerprint": "a14edb4372a5",
+  "duration": "4d",
+  "origin": {
+   "kind": "owner",
+   "note": "said on the phone"
+  }
+ },
+ "clear_sizing": {
+  "op": "clear_sizing",
+  "id": "T-CATALOGUE"
+ },
+ "add_dependency": {
+  "op": "add_dependency",
+  "predecessor": "T-STRIP",
+  "successor": "T-REWIRE",
+  "type": "SS",
+  "lag": "2d",
+  "origin": {
+   "kind": "proposed",
+   "note": "rewiring follows the strip-out room by room"
+  }
+ },
+ "set_dependency": {
+  "op": "set_dependency",
+  "predecessor": "T-FURNITURE",
+  "successor": "T-CATALOGUE",
+  "type": "FS",
+  "lag": null,
+  "fingerprint": "e39ca681c5b2",
+  "origin": {
+   "kind": "owner"
+  }
+ },
+ "remove_dependency": {
+  "op": "remove_dependency",
+  "predecessor": "T-FURNITURE",
+  "successor": "M-REOPEN",
+  "confirmed": true
+ },
+ "set_assignment": {
+  "op": "set_assignment",
+  "task": "T-STRIP",
+  "person": "P-OKAFOR",
+  "percent": 50,
+  "origin": {
+   "kind": "owner"
+  }
+ },
+ "remove_assignment": {
+  "op": "remove_assignment",
+  "task": "T-CATALOGUE",
+  "person": "P-OKAFOR"
+ },
+ "set_need": {
+  "op": "set_need",
+  "task": "T-REWIRE",
+  "role": "Electrician",
+  "count": 2,
+  "percent": "80",
+  "origin": {
+   "kind": "source",
+   "ref": "brief.md §3.2",
+   "quote": "two licensed electricians"
+  }
+ },
+ "remove_need": {
+  "op": "remove_need",
+  "task": "T-CATALOGUE",
+  "role": "IT technician",
+  "confirmed": true
+ },
+ "add_series": {
+  "op": "add_series",
+  "name": "Support sprints",
+  "parent": "G-ALL",
+  "place_after": "S-DEV",
+  "sprint_length": "1w",
+  "start": "2027-09-06",
+  "focus_factor": 0.6,
+  "label": "support",
+  "origin": {
+   "kind": "proposed",
+   "note": "a weekly rhythm for small fixes"
+  }
+ },
+ "set_series": {
+  "op": "set_series",
+  "id": "S-DEV",
+  "field": "focus_factor",
+  "value": "0.75",
+  "origin": {
+   "kind": "owner"
+  }
+ },
+ "remove_series": {
+  "op": "remove_series",
+  "id": "S-DEV",
+  "confirmed": true
+ },
+ "add_track": {
+  "op": "add_track",
+  "series": "S-DEV",
+  "place_after": "TR-B",
+  "name": "Mobile team",
+  "members": [
+   {
+    "person": "P-LEE",
+    "percent": 50
+   },
+   {
+    "person": "P-IYER"
+   }
+  ],
+  "label": "mobile",
+  "origin": {
+   "kind": "owner"
+  }
+ },
+ "set_track": {
+  "op": "set_track",
+  "id": "TR-B",
+  "members": [
+   {
+    "person": "P-BERG",
+    "percent": "100"
+   }
+  ],
+  "origin": {
+   "kind": "owner"
+  }
+ },
+ "remove_track": {
+  "op": "remove_track",
+  "id": "TR-B"
+ },
+ "add_backlog_item": {
+  "op": "add_backlog_item",
+  "parent": "F-13",
+  "place_after": "SF-132",
+  "name": "Remember me",
+  "estimate": "3pd",
+  "origin": {
+   "kind": "proposed",
+   "note": "like sign-in, smaller"
+  }
+ },
+ "set_backlog_item": {
+  "op": "set_backlog_item",
+  "id": "F-12",
+  "field": "estimate",
+  "value": "12pd",
+  "origin": {
+   "kind": "owner"
+  }
+ },
+ "move_backlog_item": {
+  "op": "move_backlog_item",
+  "id": "F-15",
+  "parent": "E-02",
+  "place_after": null
+ },
+ "delete_backlog_item": {
+  "op": "delete_backlog_item",
+  "id": "F-17",
+  "confirmed": true
+ },
+ "place_item": {
+  "op": "place_item",
+  "item": "F-25",
+  "sprint": "B3"
+ },
+ "unplace_item": {
+  "op": "unplace_item",
+  "item": "F-11"
+ },
+ "set_setting": {
+  "op": "set_setting",
+  "key": "currency",
+  "value": "GBP",
+  "fingerprint": "fa771d2b9ca2"
+ },
+ "confirm_values": {
+  "op": "confirm_values",
+  "values": [
+   {
+    "item": "T-SURVEY",
+    "field": "people:P-RUIZ",
+    "fingerprint": "c1c5d60c30a9"
+   },
+   {
+    "item": "T-DESIGN",
+    "field": "people:P-RUIZ",
+    "fingerprint": "2206f5b353c7"
+   }
+  ]
+ },
+ "batch": {
+  "op": "batch",
+  "ops": [
+   {
+    "op": "add_item",
+    "kind": "group",
+    "parent": "G-ALL",
+    "place_after": "G-FITOUT",
+    "name": "Handover",
+    "label": "handover",
+    "origin": {
+     "kind": "source",
+     "ref": "brief.md §5",
+     "quote": "a two-week snagging period"
+    }
+   },
+   {
+    "op": "add_item",
+    "kind": "task",
+    "parent": "@handover",
+    "name": "Snagging",
+    "label": "snag",
+    "origin": {
+     "kind": "source",
+     "ref": "brief.md §5",
+     "quote": "a two-week snagging period"
+    }
+   },
+   {
+    "op": "set_sizing",
+    "id": "@snag",
+    "duration": "10d",
+    "origin": {
+     "kind": "source",
+     "ref": "brief.md §5",
+     "quote": "a two-week snagging period"
+    }
+   },
+   {
+    "op": "add_dependency",
+    "predecessor": "M-REOPEN",
+    "successor": "@snag",
+    "origin": {
+     "kind": "owner"
+    }
+   },
+   {
+    "op": "set_assignment",
+    "task": "@snag",
+    "person": "P-RUIZ",
+    "percent": "20",
+    "origin": {
+     "kind": "proposed",
+     "note": "one day a week of the architect's time"
+    }
+   }
+  ]
+ }
+}

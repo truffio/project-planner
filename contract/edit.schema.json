@@ -1152,7 +1152,7 @@
       }
     },
     "DeleteItem": {
-      "description": "Deletes a group, task or milestone with everything under it. Its dependents are the items under it, the sprint series in it, and every item, series or deliverable that names one of them (a dependency, produced_by, milestone). With dependents and without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting removes the item, the items and series under it and every reference to them; nothing else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/ file left without its item is removed. An ID already gone answers 200.",
+      "description": "Deletes a group, task or milestone with everything under it. Its dependents are the items under it, the sprint series in it, and every other item, series or deliverable (not deleted with it) that names one of them (a dependency, produced_by, milestone). With dependents and without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting removes the item, the items and series under it and every reference to them; nothing else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/ file left without its item is removed. An ID already gone answers 200.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1191,6 +1191,12 @@
         "id",
         "origin"
       ],
+      "not": {
+        "required": [
+          "effort",
+          "duration"
+        ]
+      },
       "properties": {
         "token": {
           "description": "Session token of the viewer page: POST /api/edit refuses a request without the right one (403). Left out by the /mcp tools, which are checked on their own (events.md), and in the operations of a batch.",
@@ -1424,9 +1430,11 @@
           "$ref": "#/$defs/ItemRef"
         },
         "percent": {
-          "description": "A number > 0 as text ('50', '33.5'): the share of the person's working time. Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.",
-          "type": "string",
-          "minLength": 1
+          "description": "The share of the person's working time, > 0. A number, or its text as written; written to the file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.",
+          "type": [
+            "string",
+            "number"
+          ]
         },
         "origin": {
           "description": "Where the value comes from; written as its provenance entry (see Origin).",
@@ -1509,9 +1517,11 @@
           "minimum": 1
         },
         "percent": {
-          "description": "A number > 0 as text ('50', '33.5'): the share of the person's working time. Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.",
-          "type": "string",
-          "minLength": 1
+          "description": "The share of each person's working time, > 0; absent: 100 (the key is left out). A number, or its text as written; written to the file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.",
+          "type": [
+            "string",
+            "number"
+          ]
         },
         "origin": {
           "description": "Where the value comes from; written as its provenance entry (see Origin).",
@@ -1574,9 +1584,11 @@
           "$ref": "#/$defs/ItemRef"
         },
         "percent": {
-          "description": "A number > 0 as text ('50', '33.5'): the share of the person's working time. Absent: 100. Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.",
-          "type": "string",
-          "minLength": 1
+          "description": "The share of the person's working time, > 0; absent: 100. A number, or its text as written; written to the file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.",
+          "type": [
+            "string",
+            "number"
+          ]
         }
       }
     },
@@ -1587,7 +1599,6 @@
       "required": [
         "op",
         "name",
-        "parent",
         "sprint_length"
       ],
       "properties": {
@@ -1604,7 +1615,7 @@
           "minLength": 1
         },
         "parent": {
-          "description": "The group it shows in; null for the top level.",
+          "description": "The group it shows in; null or absent: the top level.",
           "anyOf": [
             {
               "$ref": "#/$defs/ItemRef"
@@ -1640,9 +1651,11 @@
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
         },
         "focus_factor": {
-          "description": "A number > 0 and <= 1 as text ('0.8'); absent: 1.",
-          "type": "string",
-          "minLength": 1
+          "description": "> 0 and <= 1; absent: 1. A number, or its text as written; written to the file as given ('0.8', 0.8).",
+          "type": [
+            "string",
+            "number"
+          ]
         },
         "label": {
           "$ref": "#/$defs/Label"
@@ -1884,12 +1897,11 @@
       }
     },
     "AddBacklogItem": {
-      "description": "Adds a backlog item: an epic (parent null), a feature (parent an epic) or a sub-feature (parent a feature), at place_after. Written into the file that holds the backlog (backlog.yaml, or plan.yaml when the list is there; backlog.yaml is created when there is none). A parent with an estimate, or a sub-feature as parent, is 400 NOT_ALLOWED. Its ID is formed by the new-ID rule for its level (E-, F-, SF-), returned as created_id.",
+      "description": "Adds a backlog item: an epic (parent null or absent), a feature (parent an epic) or a sub-feature (parent a feature), at place_after. Written into the file that holds the backlog (backlog.yaml, or plan.yaml when the list is there; backlog.yaml is created when there is none). A parent with an estimate, or a sub-feature as parent, is 400 NOT_ALLOWED. Its ID is formed by the new-ID rule for its level (E-, F-, SF-), returned as created_id.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "op",
-        "parent",
         "name"
       ],
       "properties": {
@@ -1902,7 +1914,7 @@
           "const": "add_backlog_item"
         },
         "parent": {
-          "description": "The epic or feature it goes under; null: an epic.",
+          "description": "The epic or feature it goes under; null or absent: a new epic.",
           "anyOf": [
             {
               "$ref": "#/$defs/ItemRef"
@@ -2430,7 +2442,7 @@
       }
     },
     "WrittenItemKind": {
-      "description": "Kinds of item a write reports; the same list as ChangedItemKind in snapshot.schema.json. row is a register title or note; calendar and project are the calendar block and the project settings.",
+      "description": "Kinds of item a write reports; the same list as ChangedItemKind in snapshot.schema.json. register_row is a register title or note (a requirement's row is reported as its record); calendar is the calendar block and settings the project block of plan.yaml.",
       "type": "string",
       "enum": [
         "group",
@@ -2443,10 +2455,10 @@
         "deliverable",
         "requirement",
         "assumption",
-        "row",
+        "register_row",
         "column",
         "calendar",
-        "project"
+        "settings"
       ]
     },
     "WrittenChange": {
@@ -2503,6 +2515,23 @@
         },
         "how": {
           "description": "How it depends, in plain words for the owner: 'under G-IT, deleted with it', 'starts after T-TILES', 'assigned 50%', 'member of track A', 'placed in sprint A3'.",
+          "type": "string"
+        }
+      }
+    },
+    "ProblemItem": {
+      "description": "The item a refused deletion or removal would take away.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
           "type": "string"
         }
       }
@@ -2644,12 +2673,23 @@
           "type": "integer",
           "minimum": 0
         },
+        "items": {
+          "description": "The IDs the message names (an unknown ID, the items of a loop, the item refused), in that order; absent when none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "dependents": {
           "description": "NEEDS_CONFIRMATION only: what depends on the item, for the owner to agree to (or not) before the request is sent again with confirmed: true.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/Dependent"
           }
+        },
+        "item": {
+          "description": "NEEDS_CONFIRMATION only: the item the change would delete or remove.",
+          "$ref": "#/$defs/ProblemItem"
         }
       }
     },
@@ -2680,8 +2720,9 @@
         "sprint_series",
         "track",
         "backlog_item",
-        "project"
-      ]
+        "settings"
+      ],
+      "description": "row: a register row; settings: the project block of plan.yaml (set_setting); the others as named."
     },
     "ConflictItem": {
       "description": "The item another author changed, as the request named it.",
@@ -2695,7 +2736,7 @@
           "$ref": "#/$defs/ConflictItemKind"
         },
         "id": {
-          "description": "Requirement ID, column id (or the ID of a requirement row), person ID, or the ID of the WBS item, series, track or backlog item; the project's ID for project.",
+          "description": "Requirement ID, column id (or the ID of a requirement row), person ID, or the ID of the WBS item, series, track or backlog item; the project's ID for settings.",
           "type": "string"
         },
         "index": {

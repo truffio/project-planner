@@ -626,12 +626,12 @@ export interface MoveItem {
 
 /**
  * Deletes a group, task or milestone with everything under it. Its dependents are the items under
- * it, the sprint series in it, and every item, series or deliverable that names one of them (a
- * dependency, produced_by, milestone). With dependents and without confirmed, nothing is written
- * and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting removes the item, the items and
- * series under it and every reference to them; nothing else changes. The IDs deleted go to
- * retired_ids in plan.yaml and are never given out again; a wbs/ file left without its item is
- * removed. An ID already gone answers 200.
+ * it, the sprint series in it, and every other item, series or deliverable (not deleted with it)
+ * that names one of them (a dependency, produced_by, milestone). With dependents and without
+ * confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting
+ * removes the item, the items and series under it and every reference to them; nothing else
+ * changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/
+ * file left without its item is removed. An ID already gone answers 200.
  */
 export interface DeleteItem {
   /**
@@ -821,10 +821,10 @@ export interface SetAssignment {
   /** The person (people[].id). */
   person: ItemRef;
   /**
-   * A number > 0 as text ('50', '33.5'): the share of the person's working time. Above the maximum
-   * (100 unless raised) or <= 0 is 400 INVALID_VALUE.
+   * The share of the person's working time, > 0. A number, or its text as written; written to the
+   * file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.
    */
-  percent: string;
+  percent: string | number;
   /** Where the value comes from; written as its provenance entry (see Origin). */
   origin?: Origin;
   /** The task's fingerprint from the snapshot; see ItemRef. */
@@ -874,10 +874,11 @@ export interface SetNeed {
   /** Number of people. */
   count?: number;
   /**
-   * A number > 0 as text ('50', '33.5'): the share of the person's working time. Above the maximum
-   * (100 unless raised) or <= 0 is 400 INVALID_VALUE.
+   * The share of each person's working time, > 0; absent: 100 (the key is left out). A number, or
+   * its text as written; written to the file as given ('50', 33.5). Above the maximum (100 unless
+   * raised) or <= 0 is 400 INVALID_VALUE.
    */
-  percent?: string;
+  percent?: string | number;
   /** Where the value comes from; written as its provenance entry (see Origin). */
   origin?: Origin;
   /** The task's fingerprint from the snapshot; see ItemRef. */
@@ -910,10 +911,11 @@ export interface TrackMember {
   /** The person. */
   person: ItemRef;
   /**
-   * A number > 0 as text ('50', '33.5'): the share of the person's working time. Absent: 100. Above
-   * the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.
+   * The share of the person's working time, > 0; absent: 100. A number, or its text as written;
+   * written to the file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is 400
+   * INVALID_VALUE.
    */
-  percent?: string;
+  percent?: string | number;
 }
 
 /**
@@ -933,8 +935,8 @@ export interface AddSeries {
   token?: string;
   op: "add_series";
   name: string;
-  /** The group it shows in; null for the top level. */
-  parent: ItemRef | null;
+  /** The group it shows in; null or absent: the top level. */
+  parent?: ItemRef | null;
   /** The series it goes after in the sprint_series list; null puts it first; absent puts it last. */
   place_after?: ItemRef | null;
   description?: string;
@@ -942,8 +944,11 @@ export interface AddSeries {
   sprint_length: string;
   /** Fixed first day, YYYY-MM-DD; absent: after its predecessors, or at the project start. */
   start?: string;
-  /** A number > 0 and <= 1 as text ('0.8'); absent: 1. */
-  focus_factor?: string;
+  /**
+   * > 0 and <= 1; absent: 1. A number, or its text as written; written to the file as given ('0.8',
+   * 0.8).
+   */
+  focus_factor?: string | number;
   label?: Label;
   /**
    * Where the item comes from, with the values given: written as its provenance entry item (see
@@ -1087,11 +1092,11 @@ export interface RemoveTrack {
 }
 
 /**
- * Adds a backlog item: an epic (parent null), a feature (parent an epic) or a sub-feature (parent a
- * feature), at place_after. Written into the file that holds the backlog (backlog.yaml, or
- * plan.yaml when the list is there; backlog.yaml is created when there is none). A parent with an
- * estimate, or a sub-feature as parent, is 400 NOT_ALLOWED. Its ID is formed by the new-ID rule for
- * its level (E-, F-, SF-), returned as created_id.
+ * Adds a backlog item: an epic (parent null or absent), a feature (parent an epic) or a sub-feature
+ * (parent a feature), at place_after. Written into the file that holds the backlog (backlog.yaml,
+ * or plan.yaml when the list is there; backlog.yaml is created when there is none). A parent with
+ * an estimate, or a sub-feature as parent, is 400 NOT_ALLOWED. Its ID is formed by the new-ID rule
+ * for its level (E-, F-, SF-), returned as created_id.
  */
 export interface AddBacklogItem {
   /**
@@ -1101,8 +1106,8 @@ export interface AddBacklogItem {
    */
   token?: string;
   op: "add_backlog_item";
-  /** The epic or feature it goes under; null: an epic. */
-  parent: ItemRef | null;
+  /** The epic or feature it goes under; null or absent: a new epic. */
+  parent?: ItemRef | null;
   /**
    * The position in the outline (not a dependency): the sibling it goes directly after; null puts
    * it first; absent puts it last. A sibling that is not directly under parent is 400 NOT_ALLOWED.
@@ -1342,10 +1347,11 @@ export interface CreatedId {
 }
 
 /**
- * Kinds of item a write reports; the same list as ChangedItemKind in snapshot.schema.json. row is a
- * register title or note; calendar and project are the calendar block and the project settings.
+ * Kinds of item a write reports; the same list as ChangedItemKind in snapshot.schema.json.
+ * register_row is a register title or note (a requirement's row is reported as its record);
+ * calendar is the calendar block and settings the project block of plan.yaml.
  */
-export type WrittenItemKind = "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "person" | "deliverable" | "requirement" | "assumption" | "row" | "column" | "calendar" | "project";
+export type WrittenItemKind = "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "person" | "deliverable" | "requirement" | "assumption" | "register_row" | "column" | "calendar" | "settings";
 
 export type WrittenChange = "added" | "changed" | "deleted";
 
@@ -1378,6 +1384,12 @@ export interface Dependent {
    * T-TILES', 'assigned 50%', 'member of track A', 'placed in sprint A3'.
    */
   how: string;
+}
+
+/** The item a refused deletion or removal would take away. */
+export interface ProblemItem {
+  id: string;
+  name: string;
 }
 
 /** A row whose line the edit wrote or created, at its position after the edit. */
@@ -1460,10 +1472,17 @@ export interface EditProblem {
   /** Batch: the operation refused (0-based); confirm_values: the value refused. */
   index?: number;
   /**
+   * The IDs the message names (an unknown ID, the items of a loop, the item refused), in that
+   * order; absent when none.
+   */
+  items?: string[];
+  /**
    * NEEDS_CONFIRMATION only: what depends on the item, for the owner to agree to (or not) before
    * the request is sent again with confirmed: true.
    */
   dependents?: Dependent[];
+  /** NEEDS_CONFIRMATION only: the item the change would delete or remove. */
+  item?: ProblemItem;
 }
 
 /**
@@ -1474,14 +1493,15 @@ export interface EditProblemAnswer {
   problem: EditProblem;
 }
 
-export type ConflictItemKind = "requirement" | "row" | "column" | "calendar" | "person" | "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "project";
+/** row: a register row; settings: the project block of plan.yaml (set_setting); the others as named. */
+export type ConflictItemKind = "requirement" | "row" | "column" | "calendar" | "person" | "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "settings";
 
 /** The item another author changed, as the request named it. */
 export interface ConflictItem {
   kind: ConflictItemKind;
   /**
    * Requirement ID, column id (or the ID of a requirement row), person ID, or the ID of the WBS
-   * item, series, track or backlog item; the project's ID for project.
+   * item, series, track or backlog item; the project's ID for settings.
    */
   id?: string;
   /** For a row: the index the request named. */

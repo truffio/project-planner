@@ -34,7 +34,12 @@ function sizing(row: Row): Cell {
   return row.kind === 'task' ? { text: DASH } : EMPTY
 }
 
-const SOURCE_TEXT = { source: 'from brief', proposed: 'proposed', confirmed: 'confirmed', owner: 'yours' } as const
+const SOURCE_TEXT = {
+  source: 'from brief',
+  proposed: 'proposed',
+  confirmed: 'confirmed',
+  owner: 'yours',
+} as const
 
 function source(row: Row): Cell {
   const p = row.inputs?.sizing?.provenance

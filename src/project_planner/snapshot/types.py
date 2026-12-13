@@ -106,6 +106,7 @@ __all__ = [
     "PlaceItem",
     "PlanEditOp",
     "Problem",
+    "ProblemItem",
     "Project",
     "ProjectSettings",
     "ProposedItemKind",
@@ -299,7 +300,9 @@ ProposedItemKind: TypeAlias = Literal["row", "person", "deliverable", "backlog_i
 # in the files, made by another program).
 ChangeAuthor: TypeAlias = Literal["assistant", "owner-chat", "owner-viewer", "file"]
 
-# The same list as WrittenItemKind in edit.schema.json.
+# Kinds of item a change reports; the same list as WrittenItemKind in edit.schema.json. register_row
+# is a register title or note (a requirement's row is reported as its record); calendar is the
+# calendar block and settings the project block of plan.yaml.
 ChangedItemKind: TypeAlias = Literal[
     "group",
     "task",
@@ -311,10 +314,10 @@ ChangedItemKind: TypeAlias = Literal[
     "deliverable",
     "requirement",
     "assumption",
-    "row",
+    "register_row",
     "column",
     "calendar",
-    "project",
+    "settings",
 ]
 
 ChangeKind: TypeAlias = Literal["added", "changed", "deleted"]
@@ -1342,8 +1345,9 @@ BacklogField: TypeAlias = Literal["name", "description", "estimate", "track"]
 # A project setting of plan.yaml's project block.
 SettingKey: TypeAlias = Literal["name", "start", "currency", "cost_report_unit"]
 
-# Kinds of item a write reports; the same list as ChangedItemKind in snapshot.schema.json. row is a
-# register title or note; calendar and project are the calendar block and the project settings.
+# Kinds of item a write reports; the same list as ChangedItemKind in snapshot.schema.json.
+# register_row is a register title or note (a requirement's row is reported as its record); calendar
+# is the calendar block and settings the project block of plan.yaml.
 WrittenItemKind: TypeAlias = Literal[
     "group",
     "task",
@@ -1355,10 +1359,10 @@ WrittenItemKind: TypeAlias = Literal[
     "deliverable",
     "requirement",
     "assumption",
-    "row",
+    "register_row",
     "column",
     "calendar",
-    "project",
+    "settings",
 ]
 
 WrittenChange: TypeAlias = Literal["added", "changed", "deleted"]
@@ -1398,6 +1402,7 @@ EditProblemCode: TypeAlias = Literal[
     "NOT_PROPOSED",
 ]
 
+# row: a register row; settings: the project block of plan.yaml (set_setting); the others as named.
 ConflictItemKind: TypeAlias = Literal[
     "requirement",
     "row",
@@ -1410,7 +1415,7 @@ ConflictItemKind: TypeAlias = Literal[
     "sprint_series",
     "track",
     "backlog_item",
-    "project",
+    "settings",
 ]
 
 
@@ -1917,12 +1922,12 @@ class MoveItem(TypedDict):
 
 class DeleteItem(TypedDict):
     """Deletes a group, task or milestone with everything under it. Its dependents are the items
-    under it, the sprint series in it, and every item, series or deliverable that names one of
-    them (a dependency, produced_by, milestone). With dependents and without confirmed, nothing
-    is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting removes the item,
-    the items and series under it and every reference to them; nothing else changes. The IDs
-    deleted go to retired_ids in plan.yaml and are never given out again; a wbs/ file left
-    without its item is removed. An ID already gone answers 200.
+    under it, the sprint series in it, and every other item, series or deliverable (not deleted
+    with it) that names one of them (a dependency, produced_by, milestone). With dependents and
+    without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them.
+    Deleting removes the item, the items and series under it and every reference to them; nothing
+    else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a
+    wbs/ file left without its item is removed. An ID already gone answers 200.
     """
 
     # Session token of the viewer page: POST /api/edit refuses a request without the right one
@@ -2076,9 +2081,10 @@ class SetAssignment(TypedDict):
     task: ItemRef
     # The person (people[].id).
     person: ItemRef
-    # A number > 0 as text ('50', '33.5'): the share of the person's working time. Above the maximum
-    # (100 unless raised) or <= 0 is 400 INVALID_VALUE.
-    percent: str
+    # The share of the person's working time, > 0. A number, or its text as written; written to the
+    # file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is 400
+    # INVALID_VALUE.
+    percent: str | float
     # Where the value comes from; written as its provenance entry (see Origin).
     origin: NotRequired[Origin]
     # The task's fingerprint from the snapshot; see ItemRef.
@@ -2123,9 +2129,10 @@ class SetNeed(TypedDict):
     role: str
     # Number of people.
     count: NotRequired[int]
-    # A number > 0 as text ('50', '33.5'): the share of the person's working time. Above the maximum
-    # (100 unless raised) or <= 0 is 400 INVALID_VALUE.
-    percent: NotRequired[str]
+    # The share of each person's working time, > 0; absent: 100 (the key is left out). A number, or
+    # its text as written; written to the file as given ('50', 33.5). Above the maximum (100 unless
+    # raised) or <= 0 is 400 INVALID_VALUE.
+    percent: NotRequired[str | float]
     # Where the value comes from; written as its provenance entry (see Origin).
     origin: NotRequired[Origin]
     # The task's fingerprint from the snapshot; see ItemRef.
@@ -2155,9 +2162,10 @@ class TrackMember(TypedDict):
 
     # The person.
     person: ItemRef
-    # A number > 0 as text ('50', '33.5'): the share of the person's working time. Absent: 100.
-    # Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.
-    percent: NotRequired[str]
+    # The share of the person's working time, > 0; absent: 100. A number, or its text as written;
+    # written to the file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is
+    # 400 INVALID_VALUE.
+    percent: NotRequired[str | float]
 
 
 class AddSeries(TypedDict):
@@ -2175,8 +2183,8 @@ class AddSeries(TypedDict):
     token: NotRequired[str]
     op: Literal["add_series"]
     name: str
-    # The group it shows in; null for the top level.
-    parent: ItemRef | None
+    # The group it shows in; null or absent: the top level.
+    parent: NotRequired[ItemRef | None]
     # The series it goes after in the sprint_series list; null puts it first; absent puts it last.
     place_after: NotRequired[ItemRef | None]
     description: NotRequired[str]
@@ -2184,8 +2192,9 @@ class AddSeries(TypedDict):
     sprint_length: str
     # Fixed first day, YYYY-MM-DD; absent: after its predecessors, or at the project start.
     start: NotRequired[str]
-    # A number > 0 and <= 1 as text ('0.8'); absent: 1.
-    focus_factor: NotRequired[str]
+    # > 0 and <= 1; absent: 1. A number, or its text as written; written to the file as given
+    # ('0.8', 0.8).
+    focus_factor: NotRequired[str | float]
     label: NotRequired[Label]
     # Where the item comes from, with the values given: written as its provenance entry item (see
     # Origin).
@@ -2305,8 +2314,8 @@ class RemoveTrack(TypedDict):
 
 
 class AddBacklogItem(TypedDict):
-    """Adds a backlog item: an epic (parent null), a feature (parent an epic) or a sub-feature
-    (parent a feature), at place_after. Written into the file that holds the backlog
+    """Adds a backlog item: an epic (parent null or absent), a feature (parent an epic) or a sub-
+    feature (parent a feature), at place_after. Written into the file that holds the backlog
     (backlog.yaml, or plan.yaml when the list is there; backlog.yaml is created when there is
     none). A parent with an estimate, or a sub-feature as parent, is 400 NOT_ALLOWED. Its ID is
     formed by the new-ID rule for its level (E-, F-, SF-), returned as created_id.
@@ -2317,8 +2326,8 @@ class AddBacklogItem(TypedDict):
     # operations of a batch.
     token: NotRequired[str]
     op: Literal["add_backlog_item"]
-    # The epic or feature it goes under; null: an epic.
-    parent: ItemRef | None
+    # The epic or feature it goes under; null or absent: a new epic.
+    parent: NotRequired[ItemRef | None]
     # The position in the outline (not a dependency): the sibling it goes directly after; null puts
     # it first; absent puts it last. A sibling that is not directly under parent is 400 NOT_ALLOWED.
     place_after: NotRequired[ItemRef | None]
@@ -2593,6 +2602,13 @@ class Dependent(TypedDict):
     how: str
 
 
+class ProblemItem(TypedDict):
+    """The item a refused deletion or removal would take away."""
+
+    id: str
+    name: str
+
+
 class RowWritten(TypedDict):
     """A row whose line the edit wrote or created, at its position after the edit."""
 
@@ -2643,9 +2659,14 @@ class EditProblem(TypedDict):
     message: str
     # Batch: the operation refused (0-based); confirm_values: the value refused.
     index: NotRequired[int]
+    # The IDs the message names (an unknown ID, the items of a loop, the item refused), in that
+    # order; absent when none.
+    items: NotRequired[list[str]]
     # NEEDS_CONFIRMATION only: what depends on the item, for the owner to agree to (or not) before
     # the request is sent again with confirmed: true.
     dependents: NotRequired[list[Dependent]]
+    # NEEDS_CONFIRMATION only: the item the change would delete or remove.
+    item: NotRequired[ProblemItem]
 
 
 class EditProblemAnswer(TypedDict):
@@ -2661,7 +2682,7 @@ class ConflictItem(TypedDict):
 
     kind: ConflictItemKind
     # Requirement ID, column id (or the ID of a requirement row), person ID, or the ID of the WBS
-    # item, series, track or backlog item; the project's ID for project.
+    # item, series, track or backlog item; the project's ID for settings.
     id: NotRequired[str]
     # For a row: the index the request named.
     index: NotRequired[int]

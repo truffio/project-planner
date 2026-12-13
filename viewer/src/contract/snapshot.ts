@@ -925,8 +925,12 @@ export interface ErrorEvent {
  */
 export type ChangeAuthor = "assistant" | "owner-chat" | "owner-viewer" | "file";
 
-/** The same list as WrittenItemKind in edit.schema.json. */
-export type ChangedItemKind = "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "person" | "deliverable" | "requirement" | "assumption" | "row" | "column" | "calendar" | "project";
+/**
+ * Kinds of item a change reports; the same list as WrittenItemKind in edit.schema.json.
+ * register_row is a register title or note (a requirement's row is reported as its record);
+ * calendar is the calendar block and settings the project block of plan.yaml.
+ */
+export type ChangedItemKind = "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "person" | "deliverable" | "requirement" | "assumption" | "register_row" | "column" | "calendar" | "settings";
 
 export type ChangeKind = "added" | "changed" | "deleted";
 

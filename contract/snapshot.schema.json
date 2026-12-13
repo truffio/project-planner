@@ -2741,7 +2741,7 @@
       ]
     },
     "ChangedItemKind": {
-      "description": "The same list as WrittenItemKind in edit.schema.json.",
+      "description": "Kinds of item a change reports; the same list as WrittenItemKind in edit.schema.json. register_row is a register title or note (a requirement's row is reported as its record); calendar is the calendar block and settings the project block of plan.yaml.",
       "type": "string",
       "enum": [
         "group",
@@ -2754,10 +2754,10 @@
         "deliverable",
         "requirement",
         "assumption",
-        "row",
+        "register_row",
         "column",
         "calendar",
-        "project"
+        "settings"
       ]
     },
     "ChangeKind": {

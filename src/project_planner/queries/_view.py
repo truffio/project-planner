@@ -90,6 +90,7 @@ class PlanView:
     def __init__(self, snapshot: Mapping[str, Any]) -> None:
         self.snapshot = snapshot
         self._lock = threading.Lock()
+        self._minutes: dict[str, int] = {}
         project = snapshot.get("project")
         if project is None:
             state = snapshot.get("meta", {}).get("state")
@@ -247,8 +248,12 @@ class PlanView:
 
     def minute(self, value: str) -> int:
         """A snapshot datetime (``YYYY-MM-DDTHH:MM``) as an axis minute."""
-        with self._lock:  # the axis extends itself lazily: one thread at a time
-            return self.axis.to_axis(dt.datetime.fromisoformat(value))
+        found = self._minutes.get(value)
+        if found is None:
+            with self._lock:  # the axis extends itself lazily: one thread at a time
+                found = self.axis.to_axis(dt.datetime.fromisoformat(value))
+            self._minutes[value] = found
+        return found
 
 
 def _words(kinds: Sequence[str]) -> str:

@@ -130,24 +130,27 @@ def _loading(view: PlanView, person_id: str, period: tuple[dt.date, dt.date] | N
     axis_start = view.calendar_axis.get("start")
     avg: Sequence[str | None] = entry.get("avg", ())
     peak: Sequence[str | None] = entry.get("peak") or avg
-    values: list[Decimal] = []
-    peaks: list[Decimal] = []
+    days = 0  # working days of the period (non-working days are null: no capacity)
+    total = Decimal(0)
+    top_value = Decimal(0)
     if axis_start is not None:
         origin = dt.date.fromisoformat(axis_start)
         lo = max(0, (first - origin).days)
-        hi = min(len(avg) - 1, (last - origin).days)
-        for i in range(lo, hi + 1):
-            if avg[i] is not None:
-                values.append(Decimal(str(avg[i])))
-                p = peak[i] if i < len(peak) and peak[i] is not None else avg[i]
-                peaks.append(Decimal(str(p)))
-    average = _fmt(sum(values, Decimal(0)) / len(values)) if values else "0"
-    if period is None:
-        top = str(entry["peak_percent"])  # the snapshot's figure for the whole plan
-    elif peaks:
-        top = _fmt(max(peaks))
-    else:
-        top = "0"
+        hi = min(len(avg), (last - origin).days + 1)
+        for i in range(lo, hi):
+            value = avg[i]
+            if value is None:
+                continue
+            days += 1
+            if value != "0":
+                total += Decimal(value)
+            if period is not None:
+                p = peak[i] if i < len(peak) and peak[i] is not None else value
+                if p != "0":
+                    top_value = max(top_value, Decimal(p))
+    average = _fmt(total / days) if days else "0"
+    # Without a period, the snapshot's own figure for the whole plan.
+    top = str(entry["peak_percent"]) if period is None else _fmt(top_value)
     overloads = []
     for o in entry.get("overloads", ()):
         o_first = dt.datetime.fromisoformat(o["start"]).date()

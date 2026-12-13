@@ -16,6 +16,8 @@ from typing import Any
 _FINGERPRINT = re.compile(r"[0-9a-f]{12}")
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
+from project_planner.edits.sprints.schema import SPRINT_OPERATIONS  # M05
+
 Check = Callable[[Any, str], None]
 
 
@@ -227,6 +229,9 @@ def validate_request(request: Any) -> str:
     )
     return op
 
+
+# M05: sprints and backlog (project_planner.edits.sprints)
+_OPERATIONS.update(SPRINT_OPERATIONS)
 
 OPERATION_NAMES = tuple(_OPERATIONS)
 """The operations of the contract, in schema order."""

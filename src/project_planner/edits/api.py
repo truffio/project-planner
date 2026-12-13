@@ -29,6 +29,7 @@ from project_planner.edits._text import LineEdits
 from project_planner.edits._validate import InvalidRequest, validate_request
 from project_planner.edits._yaml import Doc, NotReadable, inline, last_line
 from project_planner.edits.plan_settings import PLAN_OPS
+from project_planner.edits.sprints.schema import SPRINT_OPS  # M05
 from project_planner.planfiles.model import REGISTER_FILE, REQUIREMENTS_FILE
 
 __all__ = ["EditResult", "PlanTexts", "apply", "decode", "encode"]
@@ -122,6 +123,13 @@ def apply(files: PlanTexts, request: Mapping[str, Any]) -> EditResult:
             "INVALID_REQUEST",
             f"{op} edits the calendar or the people: apply it with "
             "project_planner.edits.plan_settings.apply_plan_edit",
+        )
+    if op in SPRINT_OPS:  # M05
+        return _problem(
+            files,
+            "INVALID_REQUEST",
+            f"{op} edits sprints or the backlog: apply it with "
+            "project_planner.edits.sprints.apply_sprint_edit",
         )
     if files.legacy:
         return _problem(

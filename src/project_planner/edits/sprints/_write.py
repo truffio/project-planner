@@ -48,6 +48,8 @@ from project_planner.edits.sprints._lines import (
     value_end,
 )
 from project_planner.edits.sprints._model import Item, ListRef, Model
+from project_planner.planfiles.fingerprint import entry_spans, entry_start
+from project_planner.planfiles.model import PLAN_FILE
 
 __all__ = [
     "BACKLOG_ORDER",
@@ -344,6 +346,10 @@ def _apply_flow(session: Session, pending: _Change) -> None:
     items: list[tuple[str, str]] = []
     seen: set[str] = set()
     prov_done = False
+    if pending.drop_after:
+        after = get(target.node, "after")
+        if after is not None and not _kept_dependencies(doc, after, pending.drop_after):
+            pending.prov.setdefault("after", None)
     for name, knode, value in pairs(target.node):
         seen.add(name)
         if name == "provenance":
@@ -374,8 +380,6 @@ def _apply_flow(session: Session, pending: _Change) -> None:
         merged = _merged_provenance(doc, None, pending.prov)
         if merged:
             items.append(("provenance", merged))
-    if pending.drop_after and "after" in seen and not any(k == "after" for k, _ in items):
-        pass
     prefix = _dash_prefix(doc.tf.line(target.first))
     session.edits(target.file).replace(
         target.first, target.last, [prefix + flow_mapping(items)]
@@ -509,8 +513,6 @@ def _drop_after_block(
         head = line[: line.index(":", int(span[2].end_mark.column)) + 1]
         edits.replace(first, last, [f"{head} [{', '.join(kept)}]"])
         return
-    from project_planner.planfiles.fingerprint import entry_spans, entry_start
-
     starts = [entry_start(tf.lines, line_of(e)) for e in value.value]
     spans = entry_spans(tf.lines, starts, last + 1)
     for (a, b), gone in zip(spans, flags, strict=True):
@@ -657,7 +659,7 @@ def delete_entry(session: Session, item: Item) -> None:
     tf = doc.tf
     if len(entries) == 1:
         edits.replace(ref.key_first, ref.key_first, [_empty_key_line(doc, ref)])
-        edits.delete(first, ref.key_last if ref.key_last > last else last)
+        edits.delete(first, last)
         return
     if position > 0:
         while first - 1 > entries[position - 1][1][1] and tf.is_blank(first - 1):
@@ -671,10 +673,8 @@ def delete_entry(session: Session, item: Item) -> None:
 
 def retire_ids(session: Session, ids: Sequence[str]) -> None:
     """Add IDs to ``retired_ids`` of ``plan.yaml`` (once each), written on one line."""
-    from project_planner.planfiles.model import PLAN_FILE
-
     model = session.model
-    new = [i for i in dict.fromkeys(ids) if i not in model.retired_in_plan()]
+    new = [i for i in dict.fromkeys(ids) if i not in model.retired_plan]
     if not new:
         return
     doc = model.doc(PLAN_FILE)

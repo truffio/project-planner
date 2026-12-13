@@ -276,6 +276,7 @@ class Model:
         self.wbs: dict[str, WbsItem] = {}
         self.people: dict[str, str | None] = {}
         self.retired: set[str] = set()
+        self.retired_plan: set[str] = set()
         self.all_ids: set[str] = set()
         self._broken: dict[str, str] = {}
         for name in self._ordered(SERIES_FILES):
@@ -488,6 +489,8 @@ class Model:
                         text = text_value(node)
                         if text:
                             self.retired.add(text)
+                            if name == PLAN_FILE:
+                                self.retired_plan.add(text)
         self.all_ids |= self.retired
 
     def _collect_ids(self, node: yaml.Node) -> None:

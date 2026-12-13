@@ -533,12 +533,27 @@ def _line_offsets(doc: Doc) -> list[int]:
     return offsets
 
 
+def _content_last_line(node: yaml.Node) -> int:
+    """The last line holding text of ``node``, found from its last descendant.
+
+    A block collection's end mark is the start of the next token, which may be on a later line
+    at any column (``- id: T-NEXT``), so :func:`last_line` alone can overshoot for it.
+    """
+    while isinstance(node, (yaml.MappingNode, yaml.SequenceNode)) and not node.flow_style:
+        if not node.value:
+            break
+        node = node.value[-1][1] if isinstance(node, yaml.MappingNode) else node.value[-1]
+    if isinstance(node, yaml.ScalarNode) and node.style in ("|", ">"):
+        return last_line(node)
+    return int(node.end_mark.line) + 1
+
+
 def _record_replacement(doc: Doc, key: yaml.ScalarNode, record: yaml.Node, flow: str) -> _Replacement:
     """From the record's key to the end of the record: ``<key>: <flow>``."""
     start = int(key.start_mark.index)
     if isinstance(record, (yaml.MappingNode, yaml.SequenceNode)) and not record.flow_style:
         offsets = _line_offsets(doc)
-        last = last_line(record)
+        last = _content_last_line(record)
         while last > _line(record) and (doc.tf.is_blank(last) or doc.tf.is_comment(last)):
             last -= 1
         end = offsets[last - 1] + len(doc.tf.line(last))

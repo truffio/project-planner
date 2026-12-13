@@ -34,10 +34,8 @@ import type {
   ConflictItem,
   EditConflict,
   EditOk,
-  EditOp,
   EditProblem,
   EditRequest,
-  PlanEditOp,
   RowAt,
   RowRef,
 } from '@/contract/edit'
@@ -210,7 +208,7 @@ export type EditResult =
 
 export interface ConflictEvent {
   id: number
-  op: EditOp | PlanEditOp
+  op: EditSpec['op']
   item: ConflictItem
   /** What the request carried (shown with Copy so it is not lost); null for edits without text. */
   yours: string | null

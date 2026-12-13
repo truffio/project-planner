@@ -16,11 +16,13 @@ export interface RowAt {
 }
 
 /**
- * A requirement shown at the bottom of the register (arranged false), addressed by its ID. If the
- * requirement has a row in register.yaml by now, that row is used; if it no longer exists, the
- * answer is 409. An edit that needs the row in register.yaml (move, indent, tag, or adding below
- * it) first appends the unarranged requirements, from the first one down to this one, as plain rows
- * at the end of register.yaml, so that the order shown does not change.
+ * A requirement's row, addressed by the requirement's ID: its row in register.yaml when it has one,
+ * else the requirement as shown at the bottom of the register (arranged false). A requirement that
+ * no longer exists is 409. An edit that needs an unarranged requirement's row in register.yaml
+ * (move, indent, tag, or adding below it) first appends the unarranged requirements, from the first
+ * one down to this one, as plain rows at the end of register.yaml, so that the order shown does not
+ * change. Inside a batch, id may be "@label" for a row added earlier in the batch (a title or a
+ * note included).
  */
 export interface UnarrangedRow {
   id: string;
@@ -43,8 +45,12 @@ export type EditOp = "add_row" | "set_row_text" | "delete_rows" | "move_rows" | 
 
 /** Adds a title or a note below after. One new line in register.yaml. */
 export interface AddRow {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "add_row";
   kind: NewRowKind;
   /**
@@ -59,6 +65,7 @@ export interface AddRow {
    * row writes nothing).
    */
   text: string;
+  label?: Label;
 }
 
 /**
@@ -66,8 +73,12 @@ export interface AddRow {
  * requirement row answers 400 NOT_ALLOWED).
  */
 export interface SetRowText {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "set_row_text";
   row: RowAt;
   text: string;
@@ -79,10 +90,19 @@ export interface SetRowText {
  * and nothing is deleted.
  */
 export interface DeleteRows {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "delete_rows";
   rows: RowAt[];
+  /**
+   * Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
+   * operation removes, so it never asks.
+   */
+  confirmed?: boolean;
 }
 
 /**
@@ -92,8 +112,12 @@ export interface DeleteRows {
  * the row above it. register.yaml only.
  */
 export interface MoveRows {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "move_rows";
   rows: RowRef[];
   /**
@@ -110,8 +134,12 @@ export interface MoveRows {
  * only.
  */
 export interface IndentRows {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "indent_rows";
   rows: RowRef[];
   delta: IndentDelta;
@@ -121,11 +149,16 @@ export interface IndentRows {
  * Writes a new requirement or assumption: a record in requirements.yaml and its row in
  * register.yaml below after. Its ID is formed by the new-ID rule (the prefix of the nearest record
  * of the same kind above, REQ- or ASM- when none; the next number never used with it, retired IDs
- * included) and returned as created_id.
+ * included) and returned as created_id. The record's keys are written in this order: id, kind,
+ * level, requirement_type, statement, the fields, provenance.
  */
 export interface AddRequirement {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "add_requirement";
   kind: NewRequirementKind;
   /**
@@ -136,12 +169,32 @@ export interface AddRequirement {
   /** At most the indent of after plus one (0 at the top). */
   indent: number;
   statement: string;
+  label?: Label;
+  /** e.g. L1; free text. */
+  level?: string;
+  /** e.g. Functional; free text. */
+  requirement_type?: string;
+  /**
+   * Other keys of the record and their values as text, in the order given (status, rationale,
+   * verification...). id, kind, level, requirement_type, statement and provenance are not fields
+   * (400 INVALID_REQUEST).
+   */
+  fields?: Record<string, string>;
+  /**
+   * Where the record comes from: written as its provenance record (one for the whole record).
+   * Absent: none written.
+   */
+  origin?: Origin;
 }
 
 /** Sets one field of a requirement record; only that record's lines in requirements.yaml change. */
 export interface SetField {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "set_field";
   /** The requirement's ID. */
   id: string;
@@ -159,6 +212,11 @@ export interface SetField {
    * INVALID_VALUE).
    */
   value: string | null;
+  /**
+   * With origin, the record's provenance record becomes it, whatever field is set. Absent: the
+   * provenance is kept as it is (provenance.<key> changes one key of it).
+   */
+  origin?: Origin;
 }
 
 /**
@@ -167,18 +225,31 @@ export interface SetField {
  * row move up one level. An ID that no longer exists answers 200 (already done).
  */
 export interface DeleteRequirement {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "delete_requirement";
   id: string;
   /** The record's fingerprint from the snapshot. */
   fingerprint: string;
+  /**
+   * Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
+   * operation removes, so it never asks.
+   */
+  confirmed?: boolean;
 }
 
 /** Sets or clears one tag of a row of any kind. register.yaml only. */
 export interface SetTag {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "set_tag";
   row: RowRef;
   /** Column id. */
@@ -192,18 +263,27 @@ export interface SetTag {
  * created_id. A name already used answers 400 COLUMN_NAME_TAKEN.
  */
 export interface AddColumn {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "add_column";
   name: string;
   /** 0-based position among the columns; absent: last. */
   at?: number;
+  label?: Label;
 }
 
 /** Renames a column; its id and the tags stay. One line of register.yaml. */
 export interface RenameColumn {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "rename_column";
   id: string;
   name: string;
@@ -211,8 +291,12 @@ export interface RenameColumn {
 
 /** Moves a column to a new position. */
 export interface MoveColumn {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "move_column";
   id: string;
   /** 0-based position after the move; past the end means last. */
@@ -224,10 +308,19 @@ export interface MoveColumn {
  * longer exists answers 200 (already done).
  */
 export interface RemoveColumn {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "remove_column";
   id: string;
+  /**
+   * Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
+   * operation removes, so it never asks.
+   */
+  confirmed?: boolean;
 }
 
 /**
@@ -258,8 +351,12 @@ export interface CalendarDay {
  * 400 INVALID_VALUE.
  */
 export interface SetCalendar {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "set_calendar";
   key: CalendarKey;
   /** The new value as text; null removes the key (the default applies). */
@@ -274,8 +371,12 @@ export interface SetCalendar {
  * removes the key.
  */
 export interface SetCalendarDays {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "set_calendar_days";
   key: CalendarDaysKey;
   days: CalendarDay[];
@@ -289,45 +390,1006 @@ export interface SetCalendarDays {
  * returned as created_id.
  */
 export interface AddPerson {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "add_person";
   name: string;
   role?: string;
   /** A number >= 0, as text. */
   hourly_rate?: string;
   description?: string;
+  label?: Label;
+  /**
+   * Where the item comes from, with the values given: written as its provenance entry item (see
+   * Origin).
+   */
+  origin?: Origin;
 }
 
 export type PersonField = "name" | "role" | "hourly_rate" | "description";
 
 /**
  * Sets or clears one field of a person; only that person's lines change. name cannot be removed or
- * empty; hourly_rate is a number >= 0 (a missing rate stays missing: null removes it). Setting or
- * removing hourly_rate also removes its provenance entry, which described the old value.
+ * empty; hourly_rate is a number >= 0 (a missing rate stays missing: null removes it). The field's
+ * provenance entry becomes origin, or is removed when no origin is given (it described the old
+ * value).
  */
 export interface SetPerson {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "set_person";
   id: string;
   /** The person's fingerprint from the snapshot. */
   fingerprint: string;
   field: PersonField;
   value: string | null;
+  /** Where the value comes from; written as its provenance entry (see Origin). */
+  origin?: Origin;
 }
 
 /**
- * Removes a person from the people list. Refused (400 NOT_ALLOWED, the message names the tasks and
- * tracks) while a task or a sprint track names them. A person already gone answers 200.
+ * Removes a person from the people list. While tasks or sprint tracks name them, it is refused with
+ * 400 NEEDS_CONFIRMATION listing them (dependents) unless confirmed is true; with confirmed, their
+ * assignments and track memberships are removed with them. The ID goes to retired_ids in plan.yaml.
+ * A person already gone answers 200.
  */
 export interface DeletePerson {
-  /** Session token from the viewer page (see events.md); else 403. */
-  token: string;
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
   op: "delete_person";
   id: string;
   /** The person's fingerprint from the snapshot. */
   fingerprint: string;
+  /**
+   * true once the owner has agreed to delete what depends on it (D65). Absent or false: refused
+   * with 400 NEEDS_CONFIRMATION, listing the dependents, when anything depends on it.
+   */
+  confirmed?: boolean;
+}
+
+/**
+ * Names of the operations on the WBS, sizing, dependencies, staffing, sprints and project settings,
+ * confirm_values and batch (talking to the plan, D66). Kept apart from EditOp and PlanEditOp.
+ */
+export type ChangeOp = "add_item" | "set_item" | "move_item" | "delete_item" | "set_sizing" | "clear_sizing" | "add_dependency" | "set_dependency" | "remove_dependency" | "set_assignment" | "remove_assignment" | "set_need" | "remove_need" | "add_series" | "set_series" | "remove_series" | "add_track" | "set_track" | "remove_track" | "add_backlog_item" | "set_backlog_item" | "move_backlog_item" | "delete_backlog_item" | "place_item" | "unplace_item" | "set_setting" | "confirm_values" | "batch";
+
+/**
+ * A plan item named by its ID (WBS item, sprint series, track, backlog item, person). Inside a
+ * batch it may instead be "@label": the item created earlier in the batch by the operation with
+ * that label. An ID that is not in the plan is 400 NOT_FOUND, or 409 when the request gave the
+ * item's fingerprint (someone else deleted it).
+ */
+export type ItemRef = string;
+
+/**
+ * A name, local to a batch, for what this operation creates: later operations of the batch write
+ * "@label" wherever they take its ID, and the answer's created gives the ID made for it. A label
+ * used twice in a batch, or an "@label" that names no earlier operation, is 400 INVALID_REQUEST.
+ * Outside a batch it is only echoed in created.
+ */
+export type Label = string;
+
+/**
+ * The owner stated the value, in the chat or in the viewer. Written as {kind: owner, by: owner,
+ * date}, with note when given; shown as "yours" (D67).
+ */
+export interface OriginOwner {
+  kind: "owner";
+  /** Optional: what the owner said, in plain words. */
+  note?: string;
+}
+
+/**
+ * Taken from a document of the project (brief, specification). Written as {kind: source, ref,
+ * quote, by, date}.
+ */
+export interface OriginSource {
+  kind: "source";
+  /** Document and section, e.g. 'brief.md §4'. */
+  ref: string;
+  /** The words of the document that give the value. */
+  quote?: string;
+}
+
+/**
+ * Worked out by the author, stated nowhere: an estimate, a typical value, an assumption. Written as
+ * {kind: proposed, by, date, note}; shown as proposed (in italics) until the owner confirms it with
+ * confirm_values.
+ */
+export interface OriginProposed {
+  kind: "proposed";
+  /** The reasoning, in plain words, shown to the owner. */
+  note: string;
+}
+
+/**
+ * Where a value comes from (D59). The planner writes it as a provenance entry and adds by (owner
+ * for kind owner and for every edit from the viewer; assistant for the /mcp tools) and date
+ * (today). confirmed is never an origin: only confirm_values writes it. An add operation writes it
+ * as the new item's entry item (a requirement's as its record's provenance); a set operation as the
+ * entry of each key or list entry it sets, and a value set without an origin loses its entry, which
+ * described the old value. src/project_planner/edits/_provenance.py turns an origin into the entry.
+ */
+export type Origin = OriginOwner | OriginSource | OriginProposed;
+
+export type NewItemKind = "group" | "task" | "milestone";
+
+/**
+ * Adds a group, task or milestone. Its lines go into the file of its parent; a new top-level item
+ * goes into plan.yaml's wbs list when the item it follows (or, put first, the item it precedes) is
+ * written there, else into a new file wbs/<number>-<name>.yaml named to sort directly after the
+ * file of the item it follows (docs/format/reference.md, New WBS files). Its ID is formed by the
+ * new-ID rule for its kind (T-, G- or M- and the nearest numbered item of the same kind above;
+ * reference.md, New IDs) and returned as created_id. A new group is written with type: group until
+ * it has items.
+ */
+export interface AddItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "add_item";
+  kind: NewItemKind;
+  /** The group it goes in; null for the top level. A task or milestone is 400 NOT_ALLOWED. */
+  parent: ItemRef | null;
+  /**
+   * The position in the outline (not a dependency): the sibling it goes directly after; null puts
+   * it first; absent puts it last. A sibling that is not directly under parent is 400 NOT_ALLOWED.
+   */
+  place_after?: ItemRef | null;
+  name: string;
+  description?: string;
+  objective?: string;
+  label?: Label;
+  /**
+   * Where the item comes from, with the values given: written as its provenance entry item (see
+   * Origin).
+   */
+  origin?: Origin;
+}
+
+/**
+ * Changes the name, description or objective of a group, task or milestone; only its own lines
+ * change, and its ID, items, dependencies and people stay. Give at least one of the three (else 400
+ * INVALID_REQUEST).
+ */
+export interface SetItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_item";
+  id: ItemRef;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+  /** The new name; it cannot be removed. */
+  name?: string;
+  /** The new description; null removes it. */
+  description?: string | null;
+  /** The new objective; null removes it. */
+  objective?: string | null;
+  /**
+   * Where the values set come from: written as the provenance entry of each key set, which is
+   * removed when no origin is given (see Origin).
+   */
+  origin?: Origin;
+}
+
+/**
+ * Moves a group, task or milestone with everything under it to parent, at place_after. Its ID,
+ * dependencies, people and provenance go with it. A move into another file moves its lines and
+ * changes nothing else in either file; a top-level item leaving its own wbs/ file removes that
+ * file, and an item moved to the top level is placed as add_item places it. A move under itself or
+ * under one of its own items is 400 NOT_ALLOWED.
+ */
+export interface MoveItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "move_item";
+  id: ItemRef;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+  /** The group it goes in; null for the top level. */
+  parent: ItemRef | null;
+  /**
+   * The position in the outline (not a dependency): the sibling it goes directly after; null puts
+   * it first; absent puts it last. A sibling that is not directly under parent is 400 NOT_ALLOWED.
+   */
+  place_after?: ItemRef | null;
+}
+
+/**
+ * Deletes a group, task or milestone with everything under it. Its dependents are the items under
+ * it, the sprint series in it, and every other item, series or deliverable (not deleted with it)
+ * that names one of them (a dependency, produced_by, milestone). With dependents and without
+ * confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting
+ * removes the item, the items and series under it and every reference to them; nothing else
+ * changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/
+ * file left without its item is removed. An ID already gone answers 200.
+ */
+export interface DeleteItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "delete_item";
+  id: ItemRef;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+  /**
+   * true once the owner has agreed to delete what depends on it (D65). Absent or false: refused
+   * with 400 NEEDS_CONFIRMATION, listing the dependents, when anything depends on it.
+   */
+  confirmed?: boolean;
+}
+
+/**
+ * Sets the sizing of a task with its origin: effort (person time) or duration (working time). Give
+ * exactly one of the two (else 400 INVALID_REQUEST); setting one removes the other and its
+ * provenance entry, so this also switches a task between effort and duration. Only tasks are sized:
+ * a group or milestone is 400 NOT_ALLOWED.
+ */
+export interface SetSizing {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_sizing";
+  id: ItemRef;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+  /**
+   * A time quantity >= 0 with its unit, written as given: h, hour, hours, d, day, days (40h, 5d,
+   * 2.5 days). A bare number, another unit or a negative value is 400 INVALID_VALUE, whose message
+   * names the units accepted. Weeks (w) are accepted once the format accepts them for sizes
+   * (contract/README.md, M01: weeks).
+   */
+  effort?: string;
+  /**
+   * A time quantity >= 0 with its unit, written as given: h, hour, hours, d, day, days (40h, 5d,
+   * 2.5 days). A bare number, another unit or a negative value is 400 INVALID_VALUE, whose message
+   * names the units accepted. Weeks (w) are accepted once the format accepts them for sizes
+   * (contract/README.md, M01: weeks).
+   */
+  duration?: string;
+  /** Where the value comes from; written as its provenance entry (see Origin). */
+  origin: Origin;
+}
+
+/**
+ * Removes the sizing of a task (duration or effort) and its provenance entry: the task becomes
+ * unsized, a gap. A task without sizing answers 200 (already done).
+ */
+export interface ClearSizing {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "clear_sizing";
+  id: ItemRef;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+}
+
+/**
+ * Which ends a dependency links: FS finish-to-start, SS start-to-start, FF finish-to-finish, SF
+ * start-to-finish.
+ */
+export type LinkType = "FS" | "SS" | "FF" | "SF";
+
+/**
+ * Makes successor depend on predecessor: a new entry in the successor's after list. A group at
+ * either end is 400 NOT_ALLOWED; a dependency of an item on itself, or one that closes a loop, is
+ * 400 DEPENDENCY_LOOP, whose message names the items of the loop; a pair that already has a
+ * dependency is 400 NOT_ALLOWED (use set_dependency).
+ */
+export interface AddDependency {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "add_dependency";
+  /** The predecessor: a task, milestone or sprint series. */
+  predecessor: ItemRef;
+  /** The item that waits (a task, milestone or sprint series); its after list changes. */
+  successor: ItemRef;
+  /** Absent: FS. */
+  type?: LinkType;
+  /**
+   * Signed working time with its unit, written as given: 2d, -1d, +4h, -0.5d (h or d units).
+   * Positive postpones, negative allows earlier. Absent: no lag.
+   */
+  lag?: string;
+  /** Where the value comes from; written as its provenance entry (see Origin). */
+  origin?: Origin;
+  /** The successor's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+}
+
+/**
+ * Changes the type or the lag of the dependency of successor on predecessor; give at least one
+ * (else 400 INVALID_REQUEST). The entry's provenance becomes origin, or is removed when none is
+ * given. A pair without a dependency is 400 NOT_FOUND.
+ */
+export interface SetDependency {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_dependency";
+  /** The predecessor: a task, milestone or sprint series. */
+  predecessor: ItemRef;
+  /** The item that waits (a task, milestone or sprint series); its after list changes. */
+  successor: ItemRef;
+  type?: LinkType;
+  /**
+   * Signed working time with its unit, written as given: 2d, -1d, +4h, -0.5d (h or d units).
+   * Positive postpones, negative allows earlier. null removes the lag.
+   */
+  lag?: string | null;
+  /** Where the value comes from; written as its provenance entry (see Origin). */
+  origin?: Origin;
+  /** The successor's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+}
+
+/**
+ * Removes the dependency of successor on predecessor, with its provenance. A pair without one
+ * answers 200 (already done).
+ */
+export interface RemoveDependency {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "remove_dependency";
+  /** The predecessor: a task, milestone or sprint series. */
+  predecessor: ItemRef;
+  /** The item that waits (a task, milestone or sprint series); its after list changes. */
+  successor: ItemRef;
+  /** The successor's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+  /**
+   * Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
+   * operation removes, so it never asks.
+   */
+  confirmed?: boolean;
+}
+
+/**
+ * Puts a person on a task at percent, or changes their percent: an entry of the task's people list
+ * (a person already on it keeps their place). The entry's provenance becomes origin, or is removed
+ * when none is given. Only tasks take people (400 NOT_ALLOWED).
+ */
+export interface SetAssignment {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_assignment";
+  /** The task. */
+  task: ItemRef;
+  /** The person (people[].id). */
+  person: ItemRef;
+  /**
+   * The share of the person's working time, > 0. A number, or its text as written; written to the
+   * file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is 400 INVALID_VALUE.
+   */
+  percent: string | number;
+  /** Where the value comes from; written as its provenance entry (see Origin). */
+  origin?: Origin;
+  /** The task's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+}
+
+/** Takes a person off a task. A person not on it answers 200 (already done). */
+export interface RemoveAssignment {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "remove_assignment";
+  /** The task. */
+  task: ItemRef;
+  /** The person. */
+  person: ItemRef;
+  /** The task's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+  /**
+   * Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
+   * operation removes, so it never asks.
+   */
+  confirmed?: boolean;
+}
+
+/**
+ * Adds or changes the staffing need for role on a task: count people of that role, each at percent,
+ * before people are named. A need is never an assignment and never capacity (D42). The entry is
+ * written with the values given (count absent: 1; percent absent: 100) and its provenance becomes
+ * origin, or is removed when none is given. Only tasks take needs (400 NOT_ALLOWED).
+ */
+export interface SetNeed {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_need";
+  /** The task. */
+  task: ItemRef;
+  /** e.g. Electrician; compared as written. */
+  role: string;
+  /** Number of people. */
+  count?: number;
+  /**
+   * The share of each person's working time, > 0; absent: 100 (the key is left out). A number, or
+   * its text as written; written to the file as given ('50', 33.5). Above the maximum (100 unless
+   * raised) or <= 0 is 400 INVALID_VALUE.
+   */
+  percent?: string | number;
+  /** Where the value comes from; written as its provenance entry (see Origin). */
+  origin?: Origin;
+  /** The task's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+}
+
+/** Removes the need for role from a task. None answers 200 (already done). */
+export interface RemoveNeed {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "remove_need";
+  /** The task. */
+  task: ItemRef;
+  role: string;
+  /** The task's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+  /**
+   * Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
+   * operation removes, so it never asks.
+   */
+  confirmed?: boolean;
+}
+
+/** A person in a track's team. */
+export interface TrackMember {
+  /** The person. */
+  person: ItemRef;
+  /**
+   * The share of the person's working time, > 0; absent: 100. A number, or its text as written;
+   * written to the file as given ('50', 33.5). Above the maximum (100 unless raised) or <= 0 is 400
+   * INVALID_VALUE.
+   */
+  percent?: string | number;
+}
+
+/**
+ * Adds a sprint series to the sprint_series list (in sprints.yaml, or in plan.yaml when the list is
+ * there; sprints.yaml is created when there is none); it shows under parent after parent's items.
+ * Its ID is formed by the new-ID rule (S- and the nearest numbered series above; reference.md, New
+ * IDs), returned as created_id. Tracks are added with add_track (series "@label" in the same
+ * batch); until a series has one, the plan reports it (no sprints). Its predecessors are set with
+ * add_dependency.
+ */
+export interface AddSeries {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "add_series";
+  name: string;
+  /** The group it shows in; null or absent: the top level. */
+  parent?: ItemRef | null;
+  /** The series it goes after in the sprint_series list; null puts it first; absent puts it last. */
+  place_after?: ItemRef | null;
+  description?: string;
+  /** Whole calendar weeks with their unit: 2w, 3 weeks. */
+  sprint_length: string;
+  /** Fixed first day, YYYY-MM-DD; absent: after its predecessors, or at the project start. */
+  start?: string;
+  /**
+   * > 0 and <= 1; absent: 1. A number, or its text as written; written to the file as given ('0.8',
+   * 0.8).
+   */
+  focus_factor?: string | number;
+  label?: Label;
+  /**
+   * Where the item comes from, with the values given: written as its provenance entry item (see
+   * Origin).
+   */
+  origin?: Origin;
+}
+
+export type SeriesField = "name" | "description" | "parent" | "sprint_length" | "start" | "focus_factor";
+
+/**
+ * Sets or clears one key of a sprint series; only its lines change. name cannot be removed; parent
+ * is a group ID (null: top level); sprint_length whole weeks (2w); start YYYY-MM-DD (a series with
+ * predecessors cannot also have a start: 400 NOT_ALLOWED); focus_factor a number > 0 and <= 1
+ * (null: 1).
+ */
+export interface SetSeries {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_series";
+  id: ItemRef;
+  /** The sprint series' fingerprint from the snapshot (rows[].fingerprint); see ItemRef. */
+  fingerprint?: string;
+  field: SeriesField;
+  /** The new value as text; null removes the key. */
+  value: string | null;
+  /**
+   * Where the values set come from: written as the provenance entry of each key set, which is
+   * removed when no origin is given (see Origin).
+   */
+  origin?: Origin;
+}
+
+/**
+ * Removes a sprint series with its tracks and placements. Its dependents are the items with a
+ * dependency on it, the backlog items placed in its sprints and the backlog items whose track is
+ * one of its tracks; with dependents and without confirmed, nothing is written and the answer is
+ * 400 NEEDS_CONFIRMATION. Removing deletes those references too. The series' and tracks' IDs go to
+ * retired_ids in plan.yaml. A series already gone answers 200.
+ */
+export interface RemoveSeries {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "remove_series";
+  id: ItemRef;
+  /** The sprint series' fingerprint from the snapshot (rows[].fingerprint); see ItemRef. */
+  fingerprint?: string;
+  /**
+   * true once the owner has agreed to delete what depends on it (D65). Absent or false: refused
+   * with 400 NEEDS_CONFIRMATION, listing the dependents, when anything depends on it.
+   */
+  confirmed?: boolean;
+}
+
+/**
+ * Adds a track to a sprint series at place_after among its tracks. Its ID is the first free capital
+ * letter (reference.md, New IDs), returned as created_id.
+ */
+export interface AddTrack {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "add_track";
+  /** The sprint series. */
+  series: ItemRef;
+  /** The sprint series' fingerprint from the snapshot (rows[].fingerprint); see ItemRef. */
+  fingerprint?: string;
+  /** The track it goes after; null puts it first; absent: last. */
+  place_after?: ItemRef | null;
+  name: string;
+  description?: string;
+  members?: TrackMember[];
+  label?: Label;
+  /**
+   * Where the item comes from, with the values given: written as its provenance entry item (see
+   * Origin).
+   */
+  origin?: Origin;
+}
+
+/**
+ * Changes a track's name, description or team; give at least one (else 400 INVALID_REQUEST).
+ * members replaces the whole team.
+ */
+export interface SetTrack {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_track";
+  id: ItemRef;
+  /** The track's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+  name?: string;
+  /** null removes it. */
+  description?: string | null;
+  members?: TrackMember[];
+  /**
+   * Where the values set come from: written as the provenance entry of each key set, which is
+   * removed when no origin is given (see Origin).
+   */
+  origin?: Origin;
+}
+
+/**
+ * Removes a track from its series. Its dependents are the backlog items placed in its sprints and
+ * those whose track it is; with dependents and without confirmed, nothing is written and the answer
+ * is 400 NEEDS_CONFIRMATION. Removing deletes those placements and track keys too, and the ID goes
+ * to retired_ids in plan.yaml. The last track of a series cannot be removed (400 NOT_ALLOWED:
+ * remove the series). A track already gone answers 200.
+ */
+export interface RemoveTrack {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "remove_track";
+  id: ItemRef;
+  /** The track's fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+  /**
+   * true once the owner has agreed to delete what depends on it (D65). Absent or false: refused
+   * with 400 NEEDS_CONFIRMATION, listing the dependents, when anything depends on it.
+   */
+  confirmed?: boolean;
+}
+
+/**
+ * Adds a backlog item: an epic (parent null or absent), a feature (parent an epic) or a sub-feature
+ * (parent a feature), at place_after. Written into the file that holds the backlog (backlog.yaml,
+ * or plan.yaml when the list is there; backlog.yaml is created when there is none). A parent with
+ * an estimate, or a sub-feature as parent, is 400 NOT_ALLOWED. Its ID is formed by the new-ID rule
+ * for its level (E-, F-, SF-), returned as created_id.
+ */
+export interface AddBacklogItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "add_backlog_item";
+  /** The epic or feature it goes under; null or absent: a new epic. */
+  parent?: ItemRef | null;
+  /**
+   * The position in the outline (not a dependency): the sibling it goes directly after; null puts
+   * it first; absent puts it last. A sibling that is not directly under parent is 400 NOT_ALLOWED.
+   */
+  place_after?: ItemRef | null;
+  name: string;
+  description?: string;
+  /**
+   * Person time with its unit, written as given: pd or d (person-days), h (person-hours): 16pd,
+   * 84h. Only on an item without sub-items (else 400 NOT_ALLOWED).
+   */
+  estimate?: string;
+  /** Forecast it only into this track's sprints. */
+  track?: ItemRef;
+  label?: Label;
+  /**
+   * Where the item comes from, with the values given: written as its provenance entry item (see
+   * Origin).
+   */
+  origin?: Origin;
+}
+
+export type BacklogField = "name" | "description" | "estimate" | "track";
+
+/**
+ * Sets or clears one key of a backlog item; only its lines change. name cannot be removed; estimate
+ * as in add_backlog_item; track a track ID.
+ */
+export interface SetBacklogItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_backlog_item";
+  id: ItemRef;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+  field: BacklogField;
+  /** The new value as text; null removes the key. */
+  value: string | null;
+  /**
+   * Where the values set come from: written as the provenance entry of each key set, which is
+   * removed when no origin is given (see Origin).
+   */
+  origin?: Origin;
+}
+
+/**
+ * Moves a backlog item with its sub-items under parent, at place_after. A move that would put an
+ * item deeper than a sub-feature, or under itself, is 400 NOT_ALLOWED. Placements stay.
+ */
+export interface MoveBacklogItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "move_backlog_item";
+  id: ItemRef;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+  /** The epic or feature; null: it becomes an epic. */
+  parent: ItemRef | null;
+  /**
+   * The position in the outline (not a dependency): the sibling it goes directly after; null puts
+   * it first; absent puts it last. A sibling that is not directly under parent is 400 NOT_ALLOWED.
+   */
+  place_after?: ItemRef | null;
+}
+
+/**
+ * Deletes a backlog item with its sub-items. Its dependents are the sub-items and the placements of
+ * it or of them; with dependents and without confirmed, nothing is written and the answer is 400
+ * NEEDS_CONFIRMATION. Deleting removes those placements too; the IDs go to retired_ids in
+ * plan.yaml. An item already gone answers 200.
+ */
+export interface DeleteBacklogItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "delete_backlog_item";
+  id: ItemRef;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+  /**
+   * true once the owner has agreed to delete what depends on it (D65). Absent or false: refused
+   * with 400 NEEDS_CONFIRMATION, listing the dependents, when anything depends on it.
+   */
+  confirmed?: boolean;
+}
+
+/**
+ * Places a backlog item without sub-items in a sprint, named by its ID (the track ID and the sprint
+ * number: A3; the series and the track follow from it), and removes any other placement of it. A
+ * placed item stays there whatever the forecast does (D33). An item with sub-items is 400
+ * NOT_ALLOWED; a sprint ID whose track does not exist is 400 NOT_FOUND.
+ */
+export interface PlaceItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "place_item";
+  /** The backlog item. */
+  item: ItemRef;
+  /** Sprint ID: track ID and number from 1 (A3). */
+  sprint: string;
+  /** The sprint series' fingerprint from the snapshot (rows[].fingerprint); see ItemRef. */
+  fingerprint?: string;
+}
+
+/**
+ * Removes the placement of a backlog item, which is forecast again. An item not placed answers 200
+ * (already done).
+ */
+export interface UnplaceItem {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "unplace_item";
+  /** The backlog item. */
+  item: ItemRef;
+  /** The sprint series' fingerprint from the snapshot (rows[].fingerprint); see ItemRef. */
+  fingerprint?: string;
+}
+
+/** A project setting of plan.yaml's project block. */
+export type SettingKey = "name" | "start" | "currency" | "cost_report_unit";
+
+/**
+ * Sets or clears one project setting; only that key's line in plan.yaml changes. name is text and
+ * start YYYY-MM-DD, and neither can be removed; currency is three upper-case letters (null: USD);
+ * cost_report_unit person_hours, person_days or person_years (null: person_days). A bad value is
+ * 400 INVALID_VALUE. Settings carry no origin.
+ */
+export interface SetSetting {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "set_setting";
+  key: SettingKey;
+  /** The new value as text; null removes the key (the default applies). */
+  value: string | null;
+  /** project.fingerprint from the snapshot; see ItemRef. */
+  fingerprint?: string;
+}
+
+/**
+ * A value by its item and field, exactly as the snapshot's proposed list gives them
+ * (proposed[].item and .field).
+ */
+export interface ValueRef {
+  /** The WBS item, person, deliverable, backlog item or requirement record. */
+  item: ItemRef;
+  /**
+   * The key of the item's provenance map (effort, duration, hourly_rate, estimate, item...), or
+   * <list>:<entry> for one entry of a list (after:<predecessor>, people:<person>, needs:<role>,
+   * members:<person>); item for a requirement or assumption record.
+   */
+  field: string;
+  /**
+   * The item's fingerprint from the snapshot (rows[].fingerprint, backlog[].fingerprint); if the
+   * item's lines have changed since, the answer is 409 and nothing is written. Absent: not checked.
+   */
+  fingerprint?: string;
+}
+
+/**
+ * Confirms proposed values, on the owner's word only (D67): each provenance entry named, of kind
+ * proposed, becomes {kind: confirmed, by: owner, date: today}, keeping its note; the value itself
+ * and every other line stay. An entry already confirmed is left as it is; a value without a
+ * proposed entry (owner, source, none) is 400 NOT_PROPOSED. All are written, or none; a refusal
+ * gives the index of the value in index.
+ */
+export interface ConfirmValues {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "confirm_values";
+  values: ValueRef[];
+}
+
+/**
+ * Several operations as one change: applied in order to the files in memory, each on the result of
+ * the ones before; all are written together, or none. The first refusal (400 or 409) is the answer,
+ * with the index of its operation, and nothing is written. An operation that creates something may
+ * carry a label; later operations write "@label" for its ID (Label). The answer gives created
+ * (every ID made, by index and label) and items; one changed event is sent for the whole batch.
+ */
+export interface Batch {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "batch";
+  ops: BatchOp[];
+}
+
+/** One operation of a batch: any operation but batch. */
+export type BatchOp = AddRow | SetRowText | DeleteRows | MoveRows | IndentRows | AddRequirement | SetField | DeleteRequirement | SetTag | AddColumn | RenameColumn | MoveColumn | RemoveColumn | SetCalendar | SetCalendarDays | AddPerson | SetPerson | DeletePerson | AddItem | SetItem | MoveItem | DeleteItem | SetSizing | ClearSizing | AddDependency | SetDependency | RemoveDependency | SetAssignment | RemoveAssignment | SetNeed | RemoveNeed | AddSeries | SetSeries | RemoveSeries | AddTrack | SetTrack | RemoveTrack | AddBacklogItem | SetBacklogItem | MoveBacklogItem | DeleteBacklogItem | PlaceItem | UnplaceItem | SetSetting | ConfirmValues;
+
+/** An ID the write made. */
+export interface CreatedId {
+  /** The operation (0 outside a batch). */
+  index: number;
+  label?: Label;
+  /** The new ID; for add_row, the new row's fingerprint; for add_column, the column id. */
+  id: string;
+}
+
+/**
+ * Kinds of item a write reports; the same list as ChangedItemKind in snapshot.schema.json.
+ * register_row is a register title or note (a requirement's row is reported as its record);
+ * calendar is the calendar block and settings the project block of plan.yaml.
+ */
+export type WrittenItemKind = "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "person" | "deliverable" | "requirement" | "assumption" | "register_row" | "column" | "calendar" | "settings";
+
+export type WrittenChange = "added" | "changed" | "deleted";
+
+/**
+ * An item the write added, changed or deleted. An item whose dependencies, people, needs or
+ * provenance changed is changed; items deleted with their parent are listed too.
+ */
+export interface ItemWritten {
+  kind: WrittenItemKind;
+  /**
+   * The item's ID; for a row, its fingerprint after the write (before it, when deleted); for
+   * calendar and project, the project's ID.
+   */
+  id: string;
+  change: WrittenChange;
+  /**
+   * The item's fingerprint after the write, for a next change of it; absent when deleted or not
+   * located.
+   */
+  fingerprint?: string;
+}
+
+/** Something that depends on what a delete or removal would take away. */
+export interface Dependent {
+  /** Its ID (a sprint ID such as A3 for a placement). */
+  id: string;
+  name: string;
+  /**
+   * How it depends, in plain words for the owner: 'under G-IT, deleted with it', 'starts after
+   * T-TILES', 'assigned 50%', 'member of track A', 'placed in sprint A3'.
+   */
+  how: string;
+}
+
+/** The item a refused deletion or removal would take away. */
+export interface ProblemItem {
+  id: string;
+  name: string;
 }
 
 /** A row whose line the edit wrote or created, at its position after the edit. */
@@ -345,12 +1407,15 @@ export interface RequirementWritten {
 }
 
 /**
- * 200: the change is in the file. The new fingerprints let the viewer send its next edit before the
- * new snapshot arrives; rows that only moved keep theirs.
+ * 200: the change is in the files. The new fingerprints let the viewer send its next edit before
+ * the new snapshot arrives; rows that only moved keep theirs.
  */
 export interface EditOk {
   ok: true;
-  /** The ID formed for add_requirement or add_person, or the column id formed for add_column. */
+  /**
+   * The ID formed for add_requirement, add_person, add_item, add_series, add_track or
+   * add_backlog_item, or the column id formed for add_column (a single operation).
+   */
   created_id?: string;
   /** Rows of register.yaml whose line was written or created, in file order. Absent when none. */
   rows?: RowWritten[];
@@ -362,43 +1427,82 @@ export interface EditOk {
    * item.
    */
   fingerprint?: string | null;
+  /**
+   * Every ID the write made, with the index and label of the operation that made it (a batch; a
+   * single operation gives index 0). Absent when none.
+   */
+  created?: CreatedId[];
+  /**
+   * Every item the write added, changed or deleted, in the order of the operations (the changed
+   * event carries the same list). Absent when nothing was written.
+   */
+  items?: ItemWritten[];
 }
 
 /**
- * INVALID_REQUEST: the body does not match edit.schema.json. FIELD_LOCKED: set_field on id.
- * INVALID_VALUE: a value the record cannot take (an empty statement, an unknown kind). NOT_ALLOWED:
- * the operation does not apply to this row (set_row_text or delete_rows on a requirement row, a
- * move below one of the moved rows), a person still named by a task or track cannot be deleted, or
- * the calendar or person is written in a form the viewer does not edit (e.g. on one line).
- * INDENT_NOT_ALLOWED: an indent below 0 or more than one level deeper than the row above.
+ * The final list of refusals of the edit layer (the /mcp tools add NO_PROJECT and UNKNOWN_TOOL of
+ * their own, contract/mcp-tools.md). INVALID_REQUEST: the body does not match edit.schema.json, or
+ * a rule stated on the operation (exactly one of effort and duration, a label used twice, an
+ * "@label" that names no earlier operation). FIELD_LOCKED: set_field on id. INVALID_VALUE: a value
+ * the item cannot take (an empty statement, an unknown kind, a size without a unit, a percent above
+ * the maximum, a date that does not exist). NOT_ALLOWED: the operation does not apply to this item
+ * (set_row_text or delete_rows on a requirement row, a move below one of the moved rows or under
+ * itself, sizing on a group, a dependency on a group, a second dependency between the same items),
+ * or the calendar, person or item is written in a form the edit layer does not change (e.g. on one
+ * line). INDENT_NOT_ALLOWED: an indent below 0 or more than one level deeper than the row above.
  * COLUMN_NAME_TAKEN: another column has this name. LEGACY_LAYOUT: the requirements are still in
- * requirements/L*.md files; run planner migrate. FILE_NOT_READABLE: requirements.yaml,
- * register.yaml or the plan file edited cannot be read (e.g. a YAML error); fix the file first.
- * FORBIDDEN (403 only): the request does not come from the viewer's own origin with its session
- * token.
+ * requirements/L*.md files; run planner migrate. FILE_NOT_READABLE: a plan file the change needs
+ * cannot be read (e.g. a YAML error); fix the file first. NEEDS_CONFIRMATION (D65): a delete or
+ * removal that others depend on, sent without confirmed: true; dependents lists them and nothing
+ * was written. NOT_FOUND: an ID the request names is not in the plan (sent without the item's
+ * fingerprint; with it, the answer is 409). DEPENDENCY_LOOP: the dependency would make an item wait
+ * for itself, directly or through others; the message names the items. NOT_PROPOSED: confirm_values
+ * named a value that is not proposed. FORBIDDEN (403 only): the request does not come from the
+ * viewer's own origin with its session token.
  */
-export type EditProblemCode = "INVALID_REQUEST" | "FIELD_LOCKED" | "INVALID_VALUE" | "NOT_ALLOWED" | "INDENT_NOT_ALLOWED" | "COLUMN_NAME_TAKEN" | "LEGACY_LAYOUT" | "FILE_NOT_READABLE" | "FORBIDDEN";
+export type EditProblemCode = "INVALID_REQUEST" | "FIELD_LOCKED" | "INVALID_VALUE" | "NOT_ALLOWED" | "INDENT_NOT_ALLOWED" | "COLUMN_NAME_TAKEN" | "LEGACY_LAYOUT" | "FILE_NOT_READABLE" | "FORBIDDEN" | "NEEDS_CONFIRMATION" | "NOT_FOUND" | "DEPENDENCY_LOOP" | "NOT_PROPOSED";
 
 export interface EditProblem {
   code: EditProblemCode;
-  /** What is wrong, in plain words, for the owner. */
+  /**
+   * What is wrong, in plain words, for the owner: it names the items and the values concerned, and
+   * the assistant passes it on.
+   */
   message: string;
+  /** Batch: the operation refused (0-based); confirm_values: the value refused. */
+  index?: number;
+  /**
+   * The IDs the message names (an unknown ID, the items of a loop, the item refused), in that
+   * order; absent when none.
+   */
+  items?: string[];
+  /**
+   * NEEDS_CONFIRMATION only: what depends on the item, for the owner to agree to (or not) before
+   * the request is sent again with confirmed: true.
+   */
+  dependents?: Dependent[];
+  /** NEEDS_CONFIRMATION only: the item the change would delete or remove. */
+  item?: ProblemItem;
 }
 
 /**
- * 400 (the edit is refused, nothing was written) or 403 (the write guard refused the request, code
- * FORBIDDEN).
+ * 400 (the change is refused, nothing was written) or 403 (the write guard refused the request,
+ * code FORBIDDEN).
  */
 export interface EditProblemAnswer {
   problem: EditProblem;
 }
 
-export type ConflictItemKind = "requirement" | "row" | "column" | "calendar" | "person";
+/** row: a register row; settings: the project block of plan.yaml (set_setting); the others as named. */
+export type ConflictItemKind = "requirement" | "row" | "column" | "calendar" | "person" | "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "settings";
 
 /** The item another author changed, as the request named it. */
 export interface ConflictItem {
   kind: ConflictItemKind;
-  /** Requirement ID, column id (or the ID of a requirement row), or person ID. */
+  /**
+   * Requirement ID, column id (or the ID of a requirement row), person ID, or the ID of the WBS
+   * item, series, track or backlog item; the project's ID for settings.
+   */
   id?: string;
   /** For a row: the index the request named. */
   index?: number;
@@ -408,8 +1512,8 @@ export interface EditConflict {
   item: ConflictItem;
   /**
    * The text the request carried (statement, field value, title or note text, tag value, column
-   * name), shown with Copy so it is not lost; null for an operation without text (move, indent,
-   * delete).
+   * name, a name or a size such as 40h), shown with Copy so it is not lost; null for an operation
+   * without text (move, indent, delete).
    */
   yours: string | null;
   /**
@@ -417,11 +1521,13 @@ export interface EditConflict {
    * the item no longer exists or the operation has no text.
    */
   theirs: string | null;
+  /** Batch: the operation that met the conflict (0-based). */
+  index?: number;
 }
 
 /**
- * 409: the item was changed by someone else since the snapshot the viewer used; nothing was
- * written. The file and the next snapshot hold the other author's version.
+ * 409: the item was changed by someone else since the snapshot the request was based on; nothing
+ * was written. The file and the next snapshot hold the other author's version.
  */
 export interface EditConflictAnswer {
   conflict: EditConflict;
@@ -440,15 +1546,18 @@ export interface EditRetryAnswer {
 }
 
 /**
- * Body of every answer to POST /api/edit; the HTTP status tells which: 200 EditOk, 400 and 403
- * EditProblemAnswer, 409 EditConflictAnswer, 503 EditRetryAnswer.
+ * Body of every answer to an EditRequest; the HTTP status tells which: 200 EditOk, 400 and 403
+ * EditProblemAnswer, 409 EditConflictAnswer, 503 EditRetryAnswer. The /mcp tools build their
+ * answers from these bodies (contract/mcp-tools.md).
  */
 export type EditAnswer = EditOk | EditProblemAnswer | EditConflictAnswer | EditRetryAnswer;
 
 /**
- * Body of POST /api/edit (D44, D52): one operation on requirements.yaml or register.yaml, or
- * (Working calendar and Resources views) on the calendar and the people of the plan, chosen by op.
- * The service applies edits one at a time; the viewer sends its next edit after the answer to the
- * previous one. Answers: EditAnswer.
+ * Body of POST /api/edit, and of the changes the /mcp tools make (D44, D52, D66): one operation,
+ * chosen by op, or a batch of them. EditOp: requirements.yaml and register.yaml. PlanEditOp: the
+ * calendar and the people. ChangeOp: WBS items, sizing, dependencies, staffing, sprints, project
+ * settings, confirming proposed values, and batch. The service applies changes one at a time under
+ * one lock; the viewer sends its next edit after the answer to the previous one. Answers:
+ * EditAnswer.
  */
-export type EditRequest = AddRow | SetRowText | DeleteRows | MoveRows | IndentRows | AddRequirement | SetField | DeleteRequirement | SetTag | AddColumn | RenameColumn | MoveColumn | RemoveColumn | SetCalendar | SetCalendarDays | AddPerson | SetPerson | DeletePerson;
+export type EditRequest = BatchOp | Batch;

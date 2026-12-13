@@ -1,0 +1,324 @@
+{
+ "batch_ok": {
+  "status": 200,
+  "request": {
+   "op": "batch",
+   "ops": [
+    {
+     "op": "add_item",
+     "kind": "group",
+     "parent": "G-ALL",
+     "place_after": "G-FITOUT",
+     "name": "Handover",
+     "label": "handover",
+     "origin": {
+      "kind": "source",
+      "ref": "brief.md §5",
+      "quote": "a two-week snagging period"
+     }
+    },
+    {
+     "op": "add_item",
+     "kind": "task",
+     "parent": "@handover",
+     "name": "Snagging",
+     "label": "snag",
+     "origin": {
+      "kind": "source",
+      "ref": "brief.md §5",
+      "quote": "a two-week snagging period"
+     }
+    },
+    {
+     "op": "set_sizing",
+     "id": "@snag",
+     "duration": "10d",
+     "origin": {
+      "kind": "source",
+      "ref": "brief.md §5",
+      "quote": "a two-week snagging period"
+     }
+    },
+    {
+     "op": "add_dependency",
+     "predecessor": "M-REOPEN",
+     "successor": "@snag",
+     "origin": {
+      "kind": "owner"
+     }
+    },
+    {
+     "op": "set_assignment",
+     "task": "@snag",
+     "person": "P-RUIZ",
+     "percent": "20",
+     "origin": {
+      "kind": "proposed",
+      "note": "one day a week of the architect's time"
+     }
+    }
+   ]
+  },
+  "body": {
+   "ok": true,
+   "created": [
+    {
+     "index": 0,
+     "label": "handover",
+     "id": "G-001"
+    },
+    {
+     "index": 1,
+     "label": "snag",
+     "id": "T-001"
+    }
+   ],
+   "items": [
+    {
+     "kind": "group",
+     "id": "G-001",
+     "change": "added",
+     "fingerprint": "2606e9e931f0"
+    },
+    {
+     "kind": "task",
+     "id": "T-001",
+     "change": "added",
+     "fingerprint": "d866bd23ad34"
+    }
+   ]
+  }
+ },
+ "created": {
+  "status": 200,
+  "request": {
+   "op": "add_item",
+   "kind": "task",
+   "parent": "G-BUILD",
+   "place_after": "T-REWIRE",
+   "name": "Fire alarm wiring",
+   "description": "Wire the new fire alarm panel and detectors.",
+   "label": "alarm",
+   "origin": {
+    "kind": "proposed",
+    "note": "the rewiring needs a fire alarm"
+   }
+  },
+  "body": {
+   "ok": true,
+   "created_id": "T-001",
+   "created": [
+    {
+     "index": 0,
+     "label": "alarm",
+     "id": "T-001"
+    }
+   ],
+   "items": [
+    {
+     "kind": "task",
+     "id": "T-001",
+     "change": "added",
+     "fingerprint": "f04122ce81d9"
+    }
+   ]
+  }
+ },
+ "confirmed": {
+  "status": 200,
+  "request": {
+   "op": "confirm_values",
+   "values": [
+    {
+     "item": "T-SURVEY",
+     "field": "people:P-RUIZ",
+     "fingerprint": "c1c5d60c30a9"
+    },
+    {
+     "item": "T-DESIGN",
+     "field": "people:P-RUIZ",
+     "fingerprint": "2206f5b353c7"
+    }
+   ]
+  },
+  "body": {
+   "ok": true,
+   "items": [
+    {
+     "kind": "task",
+     "id": "T-SURVEY",
+     "change": "changed",
+     "fingerprint": "cb8b2537f336"
+    },
+    {
+     "kind": "task",
+     "id": "T-DESIGN",
+     "change": "changed",
+     "fingerprint": "037badd3fd77"
+    }
+   ]
+  }
+ },
+ "needs_confirmation": {
+  "status": 400,
+  "request": {
+   "op": "delete_item",
+   "id": "G-BUILD",
+   "fingerprint": "2a3763f329a3"
+  },
+  "body": {
+   "problem": {
+    "code": "NEEDS_CONFIRMATION",
+    "message": "Deleting Construction (G-BUILD) also deletes its 3 tasks, and Furniture installation (T-FURNITURE) starts after one of them. Ask the owner, then send it again with confirmed: true.",
+    "item": {
+     "id": "G-BUILD",
+     "name": "Construction"
+    },
+    "dependents": [
+     {
+      "id": "T-STRIP",
+      "name": "Strip-out",
+      "how": "under G-BUILD, deleted with it"
+     },
+     {
+      "id": "T-REWIRE",
+      "name": "Electrical rewiring",
+      "how": "under G-BUILD, deleted with it"
+     },
+     {
+      "id": "T-CARPENTRY",
+      "name": "Carpentry and shelving",
+      "how": "under G-BUILD, deleted with it"
+     },
+     {
+      "id": "T-FURNITURE",
+      "name": "Furniture installation",
+      "how": "starts after T-CARPENTRY"
+     }
+    ]
+   }
+  }
+ },
+ "batch_refused": {
+  "status": 400,
+  "request": {
+   "op": "batch",
+   "ops": [
+    {
+     "op": "set_sizing",
+     "id": "T-STRIP",
+     "fingerprint": "a14edb4372a5",
+     "duration": "4d",
+     "origin": {
+      "kind": "owner",
+      "note": "said on the phone"
+     }
+    },
+    {
+     "op": "add_dependency",
+     "predecessor": "M-REOPEN",
+     "successor": "T-SURVEY",
+     "origin": {
+      "kind": "owner"
+     }
+    }
+   ]
+  },
+  "body": {
+   "problem": {
+    "code": "DEPENDENCY_LOOP",
+    "message": "Change 2 (index 1) would make a loop: Site survey (T-SURVEY) would start after Public reopening (M-REOPEN), which already comes after it. Nothing was saved.",
+    "index": 1,
+    "items": [
+     "T-SURVEY",
+     "T-DESIGN",
+     "M-PERMIT-SUB",
+     "T-PERMIT-WAIT",
+     "T-CARPENTRY",
+     "T-FURNITURE",
+     "M-REOPEN"
+    ]
+   }
+  }
+ },
+ "not_found": {
+  "status": 400,
+  "request": {
+   "op": "set_sizing",
+   "id": "T-NOPE",
+   "duration": "4d",
+   "origin": {
+    "kind": "owner",
+    "note": "said on the phone"
+   }
+  },
+  "body": {
+   "problem": {
+    "code": "NOT_FOUND",
+    "message": "There is no item T-NOPE in the plan.",
+    "items": [
+     "T-NOPE"
+    ]
+   }
+  }
+ },
+ "not_proposed": {
+  "status": 400,
+  "request": {
+   "op": "confirm_values",
+   "values": [
+    {
+     "item": "T-SURVEY",
+     "field": "people:P-RUIZ"
+    },
+    {
+     "item": "T-SURVEY",
+     "field": "duration"
+    }
+   ]
+  },
+  "body": {
+   "problem": {
+    "code": "NOT_PROPOSED",
+    "message": "The duration of Site survey (T-SURVEY) is not proposed (it is from the brief), so there is nothing to confirm. Nothing was confirmed.",
+    "index": 1,
+    "items": [
+     "T-SURVEY"
+    ]
+   }
+  }
+ },
+ "batch_conflict": {
+  "status": 409,
+  "request": {
+   "op": "batch",
+   "ops": [
+    {
+     "op": "clear_sizing",
+     "id": "T-CATALOGUE"
+    },
+    {
+     "op": "set_sizing",
+     "id": "T-STRIP",
+     "fingerprint": "0123456789ab",
+     "duration": "4d",
+     "origin": {
+      "kind": "owner",
+      "note": "said on the phone"
+     }
+    }
+   ]
+  },
+  "body": {
+   "conflict": {
+    "item": {
+     "kind": "task",
+     "id": "T-STRIP"
+    },
+    "yours": "4d",
+    "theirs": "3d",
+    "index": 1
+   }
+  }
+ }
+}

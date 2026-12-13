@@ -41,12 +41,12 @@
       "exclusiveMinimum": 0
     },
     "provenance": {
-      "description": "Where a value comes from. source needs ref; proposed and confirmed need by.",
+      "description": "Where a value comes from. owner: stated by the owner (shown as yours); source needs ref; proposed and confirmed need by.",
       "type": "object",
       "required": ["kind"],
       "additionalProperties": false,
       "properties": {
-        "kind": {"enum": ["source", "proposed", "confirmed"]},
+        "kind": {"enum": ["source", "proposed", "confirmed", "owner"]},
         "ref": {"type": "string", "minLength": 1},
         "quote": {"type": "string"},
         "by": {"type": "string", "minLength": 1},
@@ -378,7 +378,11 @@
         "deliverables": {"type": "array", "items": {"$ref": "#/$defs/deliverable"}},
         "wbs": {"type": "array", "items": {"$ref": "#/$defs/wbsItem"}},
         "backlog": {"type": "array", "items": {"$ref": "#/$defs/epic"}},
-        "sprint_series": {"type": "array", "items": {"$ref": "#/$defs/sprintSeries"}}
+        "sprint_series": {"type": "array", "items": {"$ref": "#/$defs/sprintSeries"}},
+        "retired_ids": {
+          "description": "IDs of deleted plan items (WBS items, sprint series, tracks, backlog items, people), never given again (D52).",
+          "$ref": "#/$defs/idList"
+        }
       }
     },
     "wbsFile": {

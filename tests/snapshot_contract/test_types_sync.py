@@ -18,6 +18,7 @@ from project_planner.snapshot import types as contract_types
 from .conftest import (
     CONTRACT,
     EDIT_EXAMPLE_NAMES,
+    EVENT_EXAMPLE_NAMES,
     EXAMPLE_NAMES,
     EXAMPLES_DIR,
     load_json,
@@ -145,14 +146,33 @@ def test_example_snapshots_round_trip_through_the_python_types(name: str) -> Non
 
 
 def test_edit_examples_round_trip_through_the_python_types() -> None:
-    assert EDIT_EXAMPLE_NAMES == ("edit-requests", "edit-answers", "plan-edit-requests")
+    assert EDIT_EXAMPLE_NAMES == (
+        "edit-requests",
+        "edit-answers",
+        "plan-edit-requests",
+        "change-requests",
+        "change-answers",
+    )
     requests = load_json(EXAMPLES_DIR / "edit-requests.json")
     requests.update(load_json(EXAMPLES_DIR / "plan-edit-requests.json"))
+    requests.update(load_json(EXAMPLES_DIR / "change-requests.json"))
+    assert len(requests) == 13 + 5 + 28
     for op, body in requests.items():
         _check(body, contract_types.EditRequest, op)
-    for name, example in load_json(EXAMPLES_DIR / "edit-answers.json").items():
-        _check(example["request"], contract_types.EditRequest, f"{name}.request")
-        _check(example["body"], contract_types.EditAnswer, f"{name}.body")
+    for name in ("edit-answers", "change-answers"):
+        for key, example in load_json(EXAMPLES_DIR / f"{name}.json").items():
+            _check(example["request"], contract_types.EditRequest, f"{key}.request")
+            _check(example["body"], contract_types.EditAnswer, f"{key}.body")
+
+
+def test_event_examples_round_trip_through_the_python_types() -> None:
+    assert EVENT_EXAMPLE_NAMES == ("changed-events",)
+    events = load_json(EXAMPLES_DIR / "changed-events.json")
+    for name, event in events.items():
+        _check(event, contract_types.ChangedEvent, name)
+    assert {e["author"] for e in events.values()} == set(
+        typing.get_args(contract_types.ChangeAuthor)
+    )
 
 
 def test_the_checker_refuses_a_wrong_example() -> None:

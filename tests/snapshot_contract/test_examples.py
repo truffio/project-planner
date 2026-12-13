@@ -12,7 +12,14 @@ from typing import Any
 
 import pytest
 
-from .conftest import CONTRACT, EDIT_EXAMPLE_NAMES, EXAMPLE_NAMES, EXAMPLES_DIR, load_script
+from .conftest import (
+    CONTRACT,
+    EDIT_EXAMPLE_NAMES,
+    EVENT_EXAMPLE_NAMES,
+    EXAMPLE_NAMES,
+    EXAMPLES_DIR,
+    load_script,
+)
 
 jsonschema = pytest.importorskip("jsonschema", reason="dev dependency jsonschema not installed")
 
@@ -26,7 +33,7 @@ def test_schema_is_valid_draft_2020_12(schema: dict[str, Any]) -> None:
 
 def test_every_example_file_is_listed() -> None:
     found = {p.stem for p in EXAMPLES_DIR.glob("*.json")}
-    assert found == set(EXAMPLE_NAMES) | set(EDIT_EXAMPLE_NAMES)
+    assert found == set(EXAMPLE_NAMES) | set(EDIT_EXAMPLE_NAMES) | set(EVENT_EXAMPLE_NAMES)
 
 
 @pytest.mark.parametrize("name", EXAMPLE_NAMES)
@@ -49,7 +56,8 @@ def test_examples_are_up_to_date() -> None:
     """The checked-in examples (and their typed TS copy) are what make_examples.py produces."""
     script = load_script(CONTRACT / "examples" / "make_examples.py", "_pp_make_examples")
     outputs = script.outputs()
-    names = {f"{n}.json" for n in (*EXAMPLE_NAMES, *EDIT_EXAMPLE_NAMES)} | {"examples.ts"}
+    names = {f"{n}.json" for n in (*EXAMPLE_NAMES, *EDIT_EXAMPLE_NAMES, *EVENT_EXAMPLE_NAMES)}
+    names |= {"examples.ts"}
     assert {path.name for path in outputs} == names
     for path, text in outputs.items():
         current = path.read_text(encoding="utf-8").replace("\r\n", "\n")  # Git may use CRLF

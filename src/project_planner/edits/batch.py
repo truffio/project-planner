@@ -58,6 +58,7 @@ The operations of requirements, register, calendar and people are registered by
 from __future__ import annotations
 
 import difflib
+import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -145,6 +146,12 @@ def _is_level_file(name: str) -> bool:
     return name.startswith(REQUIREMENTS_DIR + "/") and name.endswith(".md")
 
 
+_ID_WRITTEN = re.compile(
+    r"""(?:^|[\s{,])id:[ \t]*["']?([A-Za-z0-9][A-Za-z0-9_.-]*)""", re.MULTILINE
+)
+"""Any ``id: X`` written in a file (a cheap, generous reading: an ID counts as used)."""
+
+
 @dataclass(frozen=True, eq=False)
 class PlanFiles:
     """The texts of every plan file of a folder, in memory: what a change works on.
@@ -201,8 +208,8 @@ class PlanFiles:
             ids = set(other_ids_of(plan)) | set(plan.retired_ids)
             ids.update(r.id for r in plan.requirement_records)
             ids.update(plan.register.retired_ids)
-            for name in self.names:
-                ids.update(defined_ids(name, self.text(name) or ""))
+            for name in self.names:  # entries the loader left out count too
+                ids.update(_ID_WRITTEN.findall(self.text(name) or ""))
             self._cache["used"] = frozenset(ids)
         used: frozenset[str] = self._cache["used"]
         return used

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// The status bar (S1 element 14): counts, plan format version, last change (file, time, author).
+// The status bar (S1 element 14): counts, plan format version, last change (file, time, author); at the
+// right end the "n proposed" chip (S10), present only while values are proposed.
 import { computed } from 'vue'
 import { useAppContext } from '@/app/context'
+import ProposedChip from '@/components/provenance/ProposedChip.vue'
 import { statusBarSegments } from './status'
 
 const { snapshot } = useAppContext()
@@ -14,6 +16,7 @@ const segments = computed(() => statusBarSegments(snapshot.snapshot.value))
       <span v-if="i > 0" class="sep" aria-hidden="true">|</span>
       <span class="segment" :data-testid="`statusbar-segment-${i}`">{{ segment }}</span>
     </template>
+    <ProposedChip />
   </footer>
 </template>
 

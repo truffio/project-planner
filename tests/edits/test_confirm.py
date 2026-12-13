@@ -70,10 +70,10 @@ def test_proposed_values_of_four_kinds_are_confirmed(tmp_path: Path) -> None:
         'local rate for a carpenter"}',
     ]
     assert diff("backlog.yaml", writes["backlog.yaml"]) == [
-        '-      - {id: F-SHELVES, name: Build the shelves, estimate: 2pd, provenance: {estimate: '
+        "-      - {id: F-SHELVES, name: Build the shelves, estimate: 2pd, provenance: {estimate: "
         '{kind: proposed, by: assistant, date: 2026-12-02, note: "two walls of shelves, a day '
         'each"}}}',
-        '+      - {id: F-SHELVES, name: Build the shelves, estimate: 2pd, provenance: {estimate: '
+        "+      - {id: F-SHELVES, name: Build the shelves, estimate: 2pd, provenance: {estimate: "
         '{kind: confirmed, by: owner, date: 2026-12-13, note: "two walls of shelves, a day '
         'each"}}}',
     ]
@@ -479,9 +479,7 @@ def test_people_and_records_fingerprints_match_the_existing_ones() -> None:
 
 
 def test_a_requirement_fingerprint_given_is_checked() -> None:
-    status, answer, _ = run(
-        [{"item": "REQ-008", "field": "item", "fingerprint": "0123456789ab"}]
-    )
+    status, answer, _ = run([{"item": "REQ-008", "field": "item", "fingerprint": "0123456789ab"}])
     assert status == 409
     assert answer["conflict"]["item"] == {"kind": "requirement", "id": "REQ-008"}
 

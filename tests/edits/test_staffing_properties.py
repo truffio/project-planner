@@ -39,7 +39,7 @@ ORIGINS = st.one_of(
     st.none(),
     st.just({"kind": "owner"}),
     st.just({"kind": "source", "ref": "brief.md §5", "quote": "two people"}),
-    st.just({"kind": "proposed", "note": "my guess, \"roughly\""}),
+    st.just({"kind": "proposed", "note": 'my guess, "roughly"'}),
 )
 PERCENTS = st.one_of(
     st.integers(-5, 130),
@@ -108,8 +108,11 @@ def test_staffing_changes_only_the_task(request: dict[str, Any], author: str) ->
         _outside_unchanged(TEXTS[name] or "", text, item.first, item.last)
 
 
-@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow,
-          HealthCheck.function_scoped_fixture])
+@settings(
+    max_examples=40,
+    deadline=None,
+    suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
+)
 @given(request=staffing_requests())
 def test_staffing_then_load_gives_the_change(
     tmp_path_factory: pytest.TempPathFactory, request: dict[str, Any]
@@ -122,7 +125,8 @@ def test_staffing_then_load_gives_the_change(
     task, op = request["task"], request["op"]
     if op.endswith("assignment"):
         found = [
-            a for a in plan.project.assignments
+            a
+            for a in plan.project.assignments
             if a.task_id == task and a.resource_id == request["person"]
         ]
         if op == "remove_assignment":
@@ -210,8 +214,9 @@ def test_confirm_changes_only_the_records_named(named: list[tuple[str, str]]) ->
         expected = {i for i, _ in named if FILES.items[i].file == name}
         assert len(changed) == len(expected)
         for n in changed:
-            assert old[n].replace("kind: proposed", "kind: confirmed").split("by:")[0] == (
-                new[n].split("by:")[0]
+            assert (
+                old[n].replace("kind: proposed", "kind: confirmed").split("by:")[0]
+                == (new[n].split("by:")[0])
             )
             assert "by: owner, date: 2026-12-13" in new[n]
 

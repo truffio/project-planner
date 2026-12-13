@@ -113,7 +113,9 @@ def test_a_person_is_put_on_a_task_with_the_origin(tmp_path: Path) -> None:
     new_print = item_fingerprints({**TEXTS, **writes})["T-DESIGN"]
     assert answer == {
         "ok": True,
-        "items": [{"kind": "task", "id": "T-DESIGN", "change": "changed", "fingerprint": new_print}],
+        "items": [
+            {"kind": "task", "id": "T-DESIGN", "change": "changed", "fingerprint": new_print}
+        ],
     }
     plan = load(tmp_path, writes)
     assert not plan.problems
@@ -166,7 +168,7 @@ def test_a_proposed_assignment_records_the_assistant_and_the_note() -> None:
     assert diff("wbs/30-finishing.yaml", writes["wbs/30-finishing.yaml"]) == [
         "-      - {person: P-CARA, percent: 50}",
         "+      - {person: P-CARA, percent: 33.5, provenance: {kind: proposed, by: assistant, "
-        'date: 2026-12-13, note: a third of her week}}',
+        "date: 2026-12-13, note: a third of her week}}",
     ]
 
 
@@ -181,8 +183,9 @@ def test_the_viewer_writes_by_owner_for_a_source() -> None:
         },
         author="owner-viewer",
     )
-    assert "provenance: {kind: source, ref: brief.md §8, by: owner, date: 2026-12-13}" in (
-        writes["wbs/30-finishing.yaml"]
+    assert (
+        "provenance: {kind: source, ref: brief.md §8, by: owner, date: 2026-12-13}"
+        in (writes["wbs/30-finishing.yaml"])
     )
 
 
@@ -232,7 +235,9 @@ def test_the_maximum_can_be_raised() -> None:
 # ----------------------------------------------------------------------------- refusals
 
 
-@pytest.mark.parametrize("percent", [0, "0", -10, 150, "150", 100.5, "50%", "", "abc", "1e2", "050"])
+@pytest.mark.parametrize(
+    "percent", [0, "0", -10, 150, "150", 100.5, "50%", "", "abc", "1e2", "050"]
+)
 def test_a_percent_out_of_range_or_not_a_number_is_refused(percent: Any) -> None:
     status, answer, _ = run(
         {"op": "set_assignment", "task": "T-DESIGN", "person": "P-ANA", "percent": percent}
@@ -287,7 +292,8 @@ def test_an_unknown_task_is_not_found() -> None:
 
 
 @pytest.mark.parametrize(
-    ("task", "kind"), [("G-DESIGN", "group"), ("M-PERMIT", "milestone"), ("S-JOBS", "sprint series")]
+    ("task", "kind"),
+    [("G-DESIGN", "group"), ("M-PERMIT", "milestone"), ("S-JOBS", "sprint series")],
 )
 def test_only_tasks_take_people_and_needs(task: str, kind: str) -> None:
     for request in (
@@ -587,6 +593,7 @@ def test_crlf_and_a_bom_are_kept() -> None:
     new = writes["wbs/30-finishing.yaml"]
     assert new.startswith("﻿")
     assert "\n" not in new.replace("\r\n", "")
-    assert new.replace("      - {person: P-ANA, percent: 25}\r\n", "", 1) == texts[
-        "wbs/30-finishing.yaml"
-    ]
+    assert (
+        new.replace("      - {person: P-ANA, percent: 25}\r\n", "", 1)
+        == texts["wbs/30-finishing.yaml"]
+    )

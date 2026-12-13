@@ -76,8 +76,12 @@ def test_snapshot_fingerprints_are_accepted_by_staffing_and_settings(tmp_path: P
         ANSWER_SCHEMA.validate(result.answer)
     result = apply_setting_edit(
         texts,
-        {"op": "set_setting", "key": "currency", "value": "GBP",
-         "fingerprint": snapshot["project"]["fingerprint"]},
+        {
+            "op": "set_setting",
+            "key": "currency",
+            "value": "GBP",
+            "fingerprint": snapshot["project"]["fingerprint"],
+        },
     )
     assert result.status == 200, result.answer
 
@@ -107,7 +111,7 @@ def test_the_snapshot_s_proposed_list_is_confirmed_with_its_fingerprints(tmp_pat
 
 
 def test_list_records_of_the_snapshot_are_confirmed(tmp_path: Path) -> None:
-    """``people`` (a record for the whole list) and ``<list>:<entry>`` as the snapshot names them."""
+    """``people`` (a record for the whole list) and ``<list>:<entry>``, as the snapshot says."""
     folder = _copy(tmp_path)
     works = folder / "wbs" / "30-finishing.yaml"
     text = works.read_bytes().decode("utf-8").replace("\r\n", "\n")

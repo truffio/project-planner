@@ -19,9 +19,7 @@ pytestmark = pytest.mark.unit
 PLAN = TEXTS["plan.yaml"] or ""
 
 
-def run(
-    request: dict[str, Any], plan: str = PLAN
-) -> tuple[int, dict[str, Any], str]:
+def run(request: dict[str, Any], plan: str = PLAN) -> tuple[int, dict[str, Any], str]:
     result = apply_setting_edit({"plan.yaml": plan}, {"op": "set_setting", **request})
     ANSWER_SCHEMA.validate(result.answer)
     if result.status != 200:
@@ -197,15 +195,17 @@ def test_to_311_each_setting_then_a_reset(tmp_path: Path) -> None:
         status, _, plan = run({"key": key, "value": value}, plan)
         assert status == 200
     changed = sorted(diff("plan.yaml", plan))
-    assert changed == sorted([
-        "-  name: House renovation",
-        "-  start: 2027-03-01",
-        "-  currency: EUR",
-        "-  cost_report_unit: person_days",
-        "+  name: Flat renovation",
-        "+  start: 2027-04-06",
-        "+  cost_report_unit: person_hours",
-    ])
+    assert changed == sorted(
+        [
+            "-  name: House renovation",
+            "-  start: 2027-03-01",
+            "-  currency: EUR",
+            "-  cost_report_unit: person_days",
+            "+  name: Flat renovation",
+            "+  start: 2027-04-06",
+            "+  cost_report_unit: person_hours",
+        ]
+    )
     loaded = load(tmp_path, {"plan.yaml": plan})
     assert loaded.project.start == dt.date(2027, 4, 6)
     assert loaded.project.currency == "USD"

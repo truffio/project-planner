@@ -417,7 +417,9 @@ def _yours(op: str, request: Mapping[str, Any]) -> str | None:
     if op == "set_assignment":
         return str(request["percent"])
     if op == "set_need":
-        return _need_text(str(request["role"]).strip(), request.get("count"), request.get("percent"))
+        return _need_text(
+            str(request["role"]).strip(), request.get("count"), request.get("percent")
+        )
     return None
 
 

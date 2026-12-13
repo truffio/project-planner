@@ -213,7 +213,7 @@ _M04_ITEM_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*|@[A-Za-z0-9_-]{1,40}")
 
 def _m04_item_ref(value: Any, path: str) -> None:
     if not isinstance(value, str) or _M04_ITEM_REF.fullmatch(value) is None:
-        _fail(path, "an item ID (or \"@label\" in a batch)")
+        _fail(path, 'an item ID (or "@label" in a batch)')
 
 
 def _m04_percent(value: Any, path: str) -> None:

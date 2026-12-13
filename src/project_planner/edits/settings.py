@@ -304,15 +304,14 @@ def apply_setting_edit(
             doc = parse_doc(PLAN_FILE, text)
         except NotReadable as exc:
             raise _Refused("FILE_NOT_READABLE", f"{exc}. Fix the file first.") from None
-        if "fingerprint" in request:
-            if project_fingerprint(text) != request["fingerprint"]:
-                raise _Conflict(
-                    {
-                        "item": {"kind": "settings", "id": _project_id(doc)},
-                        "yours": value,
-                        "theirs": _current(doc, key),
-                    }
-                )
+        if "fingerprint" in request and project_fingerprint(text) != request["fingerprint"]:
+            raise _Conflict(
+                {
+                    "item": {"kind": "settings", "id": _project_id(doc)},
+                    "yours": value,
+                    "theirs": _current(doc, key),
+                }
+            )
         if value is None and key in ("name", "start"):
             raise _Refused(
                 "INVALID_VALUE",

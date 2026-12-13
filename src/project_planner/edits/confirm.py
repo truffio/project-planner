@@ -188,15 +188,11 @@ class PlanItem:
         skipped: set[int] = set()
         for first, last in self.children:
             skipped.update(range(first, last + 1))
-        kept = [
-            lines[n - 1] for n in range(self.first, self.last + 1) if n not in skipped
-        ]
+        kept = [lines[n - 1] for n in range(self.first, self.last + 1) if n not in skipped]
         return fingerprint("".join(f"{line}\n" for line in kept))
 
 
-def _seq_entries(
-    doc: Doc, seq: yaml.SequenceNode, stop: int
-) -> list[tuple[yaml.Node, int, int]]:
+def _seq_entries(doc: Doc, seq: yaml.SequenceNode, stop: int) -> list[tuple[yaml.Node, int, int]]:
     """``(node, first, last)`` of each entry of a sequence that ends before line ``stop``."""
     if not seq.value:
         return []
@@ -356,8 +352,7 @@ class PlanFiles:
             file, reason = next(iter(self.unreadable.items()))
             return Refused(
                 "FILE_NOT_READABLE",
-                f"{item_id} is not in the files that can be read, and {reason}. "
-                f"Fix {file} first.",
+                f"{item_id} is not in the files that can be read, and {reason}. Fix {file} first.",
                 items=[item_id],
             )
         return Refused("NOT_FOUND", f"There is no item {item_id} in the plan.", items=[item_id])
@@ -479,9 +474,7 @@ def _gone_kind(field_name: str) -> str:
     return "task"
 
 
-def _key_and_value(
-    node: yaml.Node, key: str
-) -> tuple[yaml.ScalarNode | None, yaml.Node | None]:
+def _key_and_value(node: yaml.Node, key: str) -> tuple[yaml.ScalarNode | None, yaml.Node | None]:
     for name, key_node, value in pairs(node):
         if name == key:
             return key_node, value
@@ -562,7 +555,9 @@ def _content_last_line(node: yaml.Node) -> int:
     return int(node.end_mark.line) + 1
 
 
-def _record_replacement(doc: Doc, key: yaml.ScalarNode, record: yaml.Node, flow: str) -> _Replacement:
+def _record_replacement(
+    doc: Doc, key: yaml.ScalarNode, record: yaml.Node, flow: str
+) -> _Replacement:
     """From the record's key to the end of the record: ``<key>: <flow>``."""
     start = int(key.start_mark.index)
     if isinstance(record, (yaml.MappingNode, yaml.SequenceNode)) and not record.flow_style:
@@ -648,9 +643,7 @@ def apply_confirm_values(
     try:
         _validated(request, CONFIRM_OPS)
     except InvalidRequest as exc:
-        return PlanEditResult(
-            400, {"problem": {"code": "INVALID_REQUEST", "message": str(exc)}}
-        )
+        return PlanEditResult(400, {"problem": {"code": "INVALID_REQUEST", "message": str(exc)}})
     files = PlanFiles(texts)
     try:
         targets: list[_Target] = []

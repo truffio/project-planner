@@ -2,7 +2,7 @@
 
 User-level test objectives, one GitHub issue each (label `test-objective`), attached as sub-issues of their feature. They state *what* must be demonstrated; procedures are added by `/implementation-plan` once the architecture is chosen.
 
-**119 objectives** for **51 features**. By kind: Main flow 66, Failure & recovery 20, Edge case 19, Context (device/language/accessibility) 5, Concurrency 5, Permission 4. *M4 (requirements register, 2026-12-05): 34 objectives for 14 features.*
+**177 objectives** for **71 features**. By kind: Main flow 102, Edge case 29, Failure & recovery 26, Concurrency 9, Context (device/language/accessibility) 6, Permission 5. *M4 (requirements register, 2026-12-05): 34 objectives for 14 features.* *M5–M6 (talking to the plan, 2026-12-12): 58 objectives for 20 features (Main flow 36, Edge case 10, Failure & recovery 6, Concurrency 4, Permission 1, Context (device/language/accessibility) 1).*
 
 ## Coverage
 
@@ -66,6 +66,27 @@ User-level test objectives, one GitHub issue each (label `test-objective`), atta
 | [#170](https://github.com/truffio/project-planner/issues/170) Arrange rows with the keyboard and by dragging | M4 | 2 | Context (device/language/accessibility), Main flow | AC "large enough to see and grab easily" sharpened to **at least 25% larger than first proposed** (UI review). |
 | [#171](https://github.com/truffio/project-planner/issues/171) Edit a requirement in its row or in the details panel | M4 | 2 | Concurrency, Main flow |  |
 | [#172](https://github.com/truffio/project-planner/issues/172) Suggest tags already used in a column | M4 | 1 | Main flow |  |
+| **[#259](https://github.com/truffio/project-planner/issues/259) Talk to the plan through an AI assistant** | | | | |
+| [#242](https://github.com/truffio/project-planner/issues/242) Use the planner from my AI assistant | M5 | 4 | Concurrency, Main flow | Visible within 5 s on a 10,000-task plan, as D41 (to be confirmed). |
+| [#243](https://github.com/truffio/project-planner/issues/243) Ask the assistant questions about the plan | M5 | 4 | Concurrency, Edge case, Main flow | Objectives involving the assistant are shown with a real assistant (Claude Code as reference). |
+| [#244](https://github.com/truffio/project-planner/issues/244) Build the WBS by talking | M5 | 3 | Edge case, Main flow |  |
+| [#245](https://github.com/truffio/project-planner/issues/245) Size and estimate tasks by talking | M5 | 4 | Edge case, Failure & recovery, Main flow |  |
+| [#246](https://github.com/truffio/project-planner/issues/246) Set dependencies by talking | M5 | 2 | Failure & recovery, Main flow |  |
+| [#247](https://github.com/truffio/project-planner/issues/247) Put people and staffing needs on tasks by talking | M5 | 3 | Edge case, Failure & recovery, Main flow |  |
+| [#248](https://github.com/truffio/project-planner/issues/248) Write, change and delete requirements by talking | M5 | 3 | Edge case, Main flow |  |
+| [#249](https://github.com/truffio/project-planner/issues/249) Organize and tag the register by talking | M5 | 3 | Edge case, Main flow |  |
+| [#250](https://github.com/truffio/project-planner/issues/250) Know who each value comes from, and accept proposals in the chat | M5 | 5 | Edge case, Main flow, Permission |  |
+| [#251](https://github.com/truffio/project-planner/issues/251) See proposed values stand out in the viewer | M5 | 4 | Context (device/language/accessibility), Main flow |  |
+| [#252](https://github.com/truffio/project-planner/issues/252) The assistant can't damage my plan | M5 | 4 | Concurrency, Failure & recovery, Main flow |  |
+| [#253](https://github.com/truffio/project-planner/issues/253) Learn how to work with the assistant | M5 | 2 | Main flow | Closes the AGENTS.md / Work with AI gap noted in PR #260. |
+| [#254](https://github.com/truffio/project-planner/issues/254) Manage people and rates by talking | M6 | 2 | Edge case, Main flow |  |
+| [#255](https://github.com/truffio/project-planner/issues/255) Plan sprints by talking | M6 | 2 | Edge case, Main flow |  |
+| [#256](https://github.com/truffio/project-planner/issues/256) Change the working calendar by talking | M6 | 2 | Failure & recovery, Main flow |  |
+| [#257](https://github.com/truffio/project-planner/issues/257) Change plan settings by talking | M6 | 2 | Failure & recovery, Main flow |  |
+| [#258](https://github.com/truffio/project-planner/issues/258) Create, list and open plans from the chat | M6 | 2 | Main flow |  |
+| [#261](https://github.com/truffio/project-planner/issues/261) Review the list of proposed values | M5 | 3 | Concurrency, Main flow |  |
+| [#262](https://github.com/truffio/project-planner/issues/262) See what the assistant just changed | M5 | 3 | Edge case, Main flow | AC "about a minute" sharpened to **60 s**; "closes on its own" to **within 10 s** (to be confirmed). |
+| [#263](https://github.com/truffio/project-planner/issues/263) A plan outside Git shows no branch chip | M5 | 1 | Main flow |  |
 Every acceptance criterion of every feature is covered by at least one objective, (the open rules on #12 and #17 were settled later in D42).
 
 ## [#2](https://github.com/truffio/project-planner/issues/2) Write a plan as files
@@ -303,11 +324,116 @@ Every acceptance criterion of every feature is covered by at least one objective
 
 #173 (choose or edit a new requirement's ID) is planned for later, outside M4; it gets objectives when it is scheduled.
 
+## [#259](https://github.com/truffio/project-planner/issues/259) Talk to the plan through an AI assistant
+
+Objectives that involve the assistant are demonstrated with a real AI assistant using the planner (Claude Code as the reference assistant); what they check is what the owner sees in the chat and in the viewer, and what is in the plan afterwards.
+
+### [#242](https://github.com/truffio/project-planner/issues/242) Use the planner from my AI assistant
+- [#264](https://github.com/truffio/project-planner/issues/264) An assistant with only the planner changes a plan without knowing the file format — *Main flow*
+- [#265](https://github.com/truffio/project-planner/issues/265) A change made by the assistant appears in the open viewer by itself — *Main flow*
+- [#266](https://github.com/truffio/project-planner/issues/266) The owner can keep editing in the viewer while the assistant works — *Concurrency*
+- [#267](https://github.com/truffio/project-planner/issues/267) Every kind of plan data in this epic can be changed through the assistant — *Main flow*
+
+### [#243](https://github.com/truffio/project-planner/issues/243) Ask the assistant questions about the plan
+- [#268](https://github.com/truffio/project-planner/issues/268) The assistant's figures match what the viewer shows — *Main flow*
+- [#269](https://github.com/truffio/project-planner/issues/269) Asked why a date is what it is, the assistant names what drives it — *Main flow*
+- [#270](https://github.com/truffio/project-planner/issues/270) Answers reflect a change made a moment ago — *Concurrency*
+- [#271](https://github.com/truffio/project-planner/issues/271) Incomplete results are reported as incomplete, never guessed — *Edge case*
+
+### [#244](https://github.com/truffio/project-planner/issues/244) Build the WBS by talking
+- [#272](https://github.com/truffio/project-planner/issues/272) A first WBS is built from a brief, and each item records where it came from — *Main flow*
+- [#273](https://github.com/truffio/project-planner/issues/273) Items are renamed, moved and deleted on request, and IDs stay permanent — *Main flow*
+- [#274](https://github.com/truffio/project-planner/issues/274) Nothing the brief does not give is presented as a fact — *Edge case*
+
+### [#245](https://github.com/truffio/project-planner/issues/245) Size and estimate tasks by talking
+- [#275](https://github.com/truffio/project-planner/issues/275) A size the owner states is kept in its unit and recorded as the owner's — *Main flow*
+- [#276](https://github.com/truffio/project-planner/issues/276) Estimates the assistant works out are proposed, with its reasoning — *Main flow*
+- [#277](https://github.com/truffio/project-planner/issues/277) Sizing can be switched between effort and duration, and cleared — *Edge case*
+- [#278](https://github.com/truffio/project-planner/issues/278) A size without a unit is refused — *Failure & recovery*
+
+### [#246](https://github.com/truffio/project-planner/issues/246) Set dependencies by talking
+- [#279](https://github.com/truffio/project-planner/issues/279) Dependencies of every type, with lag or lead, are set, changed and removed — *Main flow*
+- [#280](https://github.com/truffio/project-planner/issues/280) Impossible dependencies are refused with the items named — *Failure & recovery*
+
+### [#247](https://github.com/truffio/project-planner/issues/247) Put people and staffing needs on tasks by talking
+- [#281](https://github.com/truffio/project-planner/issues/281) People and staffing needs are put on tasks, changed and removed — *Main flow*
+- [#282](https://github.com/truffio/project-planner/issues/282) Unknown people and out-of-range percentages are refused — *Failure & recovery*
+- [#283](https://github.com/truffio/project-planner/issues/283) A staffing need never counts as anyone's loading — *Edge case*
+
+### [#248](https://github.com/truffio/project-planner/issues/248) Write, change and delete requirements by talking
+- [#284](https://github.com/truffio/project-planner/issues/284) Requirements are extracted from a document with their source, and formulated ones are proposed — *Main flow*
+- [#285](https://github.com/truffio/project-planner/issues/285) Requirement fields are changed, and multi-line statements stay multi-line — *Main flow*
+- [#286](https://github.com/truffio/project-planner/issues/286) A deleted requirement's ID is never given again — *Edge case*
+
+### [#249](https://github.com/truffio/project-planner/issues/249) Organize and tag the register by talking
+- [#287](https://github.com/truffio/project-planner/issues/287) The register is arranged by request with the same result as by hand — *Main flow*
+- [#288](https://github.com/truffio/project-planner/issues/288) Columns and tags are managed by request, many rows at a time — *Main flow*
+- [#289](https://github.com/truffio/project-planner/issues/289) A requirement appears at most once after any rearrangement — *Edge case*
+
+### [#250](https://github.com/truffio/project-planner/issues/250) Know who each value comes from, and accept proposals in the chat
+- [#290](https://github.com/truffio/project-planner/issues/290) Every value the assistant writes says who it comes from — *Main flow*
+- [#291](https://github.com/truffio/project-planner/issues/291) "Keep those" confirms exactly the values the owner names — *Main flow*
+- [#292](https://github.com/truffio/project-planner/issues/292) No value becomes confirmed unless the owner said so — *Permission*
+- [#293](https://github.com/truffio/project-planner/issues/293) Correcting a proposal makes the value the owner's — *Edge case*
+- [#294](https://github.com/truffio/project-planner/issues/294) The owner can ask which values are still proposed — *Main flow*
+
+### [#251](https://github.com/truffio/project-planner/issues/251) See proposed values stand out in the viewer
+- [#295](https://github.com/truffio/project-planner/issues/295) Proposed values are in italics in every view that shows them — *Main flow*
+- [#296](https://github.com/truffio/project-planner/issues/296) Proposed values stand out without relying on colour — *Context (device/language/accessibility)*
+- [#297](https://github.com/truffio/project-planner/issues/297) A confirmed value stops standing out at once — *Main flow*
+- [#298](https://github.com/truffio/project-planner/issues/298) The details say where each value came from — *Main flow*
+
+### [#252](https://github.com/truffio/project-planner/issues/252) The assistant can't damage my plan
+- [#299](https://github.com/truffio/project-planner/issues/299) An invalid change is refused, nothing is saved, and the reason can be passed on — *Failure & recovery*
+- [#300](https://github.com/truffio/project-planner/issues/300) Before something others depend on is deleted, the owner is told and asked — *Main flow*
+- [#301](https://github.com/truffio/project-planner/issues/301) Simultaneous changes to the same item never silently overwrite each other — *Concurrency*
+- [#302](https://github.com/truffio/project-planner/issues/302) A change touches only the item it concerns — *Main flow*
+
+### [#253](https://github.com/truffio/project-planner/issues/253) Learn how to work with the assistant
+- [#303](https://github.com/truffio/project-planner/issues/303) A new user connects an assistant and makes a first change from the page alone — *Main flow*
+- [#304](https://github.com/truffio/project-planner/issues/304) The page and the agent instructions describe the agreed way of working, without Git — *Main flow*
+
+### [#254](https://github.com/truffio/project-planner/issues/254) Manage people and rates by talking
+- [#305](https://github.com/truffio/project-planner/issues/305) People are added, changed and removed by request — *Main flow*
+- [#306](https://github.com/truffio/project-planner/issues/306) A person still on tasks is not removed without the owner's say-so — *Edge case*
+
+### [#255](https://github.com/truffio/project-planner/issues/255) Plan sprints by talking
+- [#307](https://github.com/truffio/project-planner/issues/307) Sprint series, tracks, backlog and placements are set up by request — *Main flow*
+- [#308](https://github.com/truffio/project-planner/issues/308) Overfilling a sprint by request shows it as over capacity — *Edge case*
+
+### [#256](https://github.com/truffio/project-planner/issues/256) Change the working calendar by talking
+- [#309](https://github.com/truffio/project-planner/issues/309) The working calendar is changed by request, and settings reset to their defaults — *Main flow*
+- [#310](https://github.com/truffio/project-planner/issues/310) Calendar changes get the same checks as in the Working calendar view — *Failure & recovery*
+
+### [#257](https://github.com/truffio/project-planner/issues/257) Change plan settings by talking
+- [#311](https://github.com/truffio/project-planner/issues/311) Plan settings are read and changed by request, and reset to their defaults — *Main flow*
+- [#312](https://github.com/truffio/project-planner/issues/312) An invalid plan setting is refused with the reason — *Failure & recovery*
+
+### [#258](https://github.com/truffio/project-planner/issues/258) Create, list and open plans from the chat
+- [#313](https://github.com/truffio/project-planner/issues/313) Plans are created, listed and opened from the chat — *Main flow*
+- [#314](https://github.com/truffio/project-planner/issues/314) When the assistant opens another plan, the viewer follows — *Main flow*
+
+### [#261](https://github.com/truffio/project-planner/issues/261) Review the list of proposed values
+- [#315](https://github.com/truffio/project-planner/issues/315) The "n proposed" count and list match the plan's proposed values — *Main flow*
+- [#316](https://github.com/truffio/project-planner/issues/316) Clicking a proposed value selects it and opens its details — *Main flow*
+- [#317](https://github.com/truffio/project-planner/issues/317) The list follows confirmations and changes as they happen — *Concurrency*
+
+### [#262](https://github.com/truffio/project-planner/issues/262) See what the assistant just changed
+- [#318](https://github.com/truffio/project-planner/issues/318) Rows the assistant changed are marked, and the mark goes away — *Main flow*
+- [#319](https://github.com/truffio/project-planner/issues/319) Each change by the assistant is summed up in a short notice — *Main flow*
+- [#320](https://github.com/truffio/project-planner/issues/320) The owner's own edits raise no mark and no notice — *Edge case*
+
+### [#263](https://github.com/truffio/project-planner/issues/263) A plan outside Git shows no branch chip
+- [#321](https://github.com/truffio/project-planner/issues/321) The header mentions Git only for a plan that is in Git — *Main flow*
+
 ## Criteria sharpened (confirmed, D41)
 
 - #16: AC "results reflect it" had no time bound — objective proposes **within 5 s of saving on a 10,000-task plan**, confirmed (D41).
 - #22: AC "stays responsive" sharpened to **expand/collapse/scroll respond within 0.5 s on a 10,000-task plan**, confirmed (D41).
 - #33: AC "without noticeable delay" sharpened to **match list updates within 0.5 s per keystroke on a 10,000-task plan**, confirmed (D41).
+
+- #242 (M5): AC "appears without any action" sharpened to **within 5 s of the assistant's change on a 10,000-task plan**, as D41 (to be confirmed).
+- #262 (M5): AC "fades after about a minute" sharpened to **60 s**; "closes on its own" to **within 10 s** (to be confirmed).
 
 - #170 (M4): AC "large enough to see and grab easily" sharpened to **at least 25% larger than the handle first proposed**, as asked in the UI review of 2026-12-05 (to be confirmed).
 
@@ -326,3 +452,4 @@ These closed objectives describe behaviour that no longer applies; their replace
 - Open rules on #12 and #17 are now settled (D42); objectives #70 and #78 cover them.
 - #173 Choose or edit a new requirement's ID: later, outside M4.
 - Undo in the viewer (D47) and filtering or sorting by tag (D45): later, not in the backlog yet.
+- Talking to the plan: version control of plans, undo of AI changes, "what if" questions (D60, D63), files in the cloud and invited users (D55, D58): future features, not in the backlog.

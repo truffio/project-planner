@@ -79,7 +79,9 @@
   },
   "schedule_start": "2027-03-01T09:00",
   "start_note": null,
-  "calendar_fingerprint": "89d39ee9c93e"
+  "calendar_fingerprint": "89d39ee9c93e",
+  "fingerprint": "93da45253164",
+  "in_git": false
  },
  "people": [
   {
@@ -171,7 +173,8 @@
     "effort_days": "5",
     "cost": "3600",
     "cost_complete": true
-   }
+   },
+   "fingerprint": "ad73ab859ae7"
   },
   {
    "id": "T-WORKSHOP",
@@ -198,6 +201,7 @@
      }
     ]
    },
+   "fingerprint": "3c5cfadb3c0a",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -232,6 +236,7 @@
     "cost": "0",
     "cost_complete": true
    },
+   "fingerprint": "9e10fbb04def",
    "inputs": {
     "sizing": null
    }
@@ -253,7 +258,8 @@
     "effort_days": "345",
     "cost": "212520",
     "cost_complete": true
-   }
+   },
+   "fingerprint": "2042a7c2d060"
   },
   {
    "id": "DEV",
@@ -272,6 +278,18 @@
     "effort_days": "345",
     "cost": "212520",
     "cost_complete": true
+   },
+   "fingerprint": "ef69807afb93",
+   "provenance": {
+    "sprint_length": {
+     "kind": "confirmed",
+     "by": "owner"
+    },
+    "focus_factor": {
+     "kind": "proposed",
+     "by": "planner-agent",
+     "note": "meetings and support take a fifth"
+    }
    },
    "flags": [
     {
@@ -317,6 +335,7 @@
      }
     ]
    },
+   "fingerprint": "944b82c86923",
    "flags": [
     {
      "code": "over_capacity",
@@ -355,7 +374,8 @@
       "cost": "38640"
      }
     ]
-   }
+   },
+   "fingerprint": "8412b4a5390f"
   },
   {
    "id": "G-RELEASE",
@@ -374,7 +394,8 @@
     "effort_days": "15",
     "cost": "8800",
     "cost_complete": true
-   }
+   },
+   "fingerprint": "7b9cca2fb176"
   },
   {
    "id": "T-INTEGRATION",
@@ -401,6 +422,7 @@
      }
     ]
    },
+   "fingerprint": "40c7ba286583",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -442,6 +464,7 @@
      }
     ]
    },
+   "fingerprint": "2c4d70d5f96a",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -486,6 +509,7 @@
     "cost": "0",
     "cost_complete": true
    },
+   "fingerprint": "55d8e3c70352",
    "inputs": {
     "sizing": null
    }
@@ -2520,7 +2544,8 @@
     "total_days": "164.5",
     "placement": "none",
     "sprint": null,
-    "file": "backlog.yaml"
+    "file": "backlog.yaml",
+    "fingerprint": "2996f389da82"
    },
    {
     "id": "F-ACCOUNT",
@@ -2534,7 +2559,8 @@
     "total_days": "72.5",
     "placement": "none",
     "sprint": null,
-    "file": "backlog.yaml"
+    "file": "backlog.yaml",
+    "fingerprint": "d827cac7529b"
    },
    {
     "id": "SF-A01",
@@ -2555,7 +2581,8 @@
     "provenance": {
      "kind": "source",
      "ref": "rfp.md §4"
-    }
+    },
+    "fingerprint": "1676c222d514"
    },
    {
     "id": "SF-A02",
@@ -2576,7 +2603,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "f8bc38468a1b"
    },
    {
     "id": "SF-A03",
@@ -2597,7 +2625,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "39aa482e57a9"
    },
    {
     "id": "SF-A04",
@@ -2618,7 +2647,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "8de99c800a95"
    },
    {
     "id": "SF-A05",
@@ -2639,7 +2669,8 @@
     "provenance": {
      "kind": "source",
      "ref": "rfp.md §4"
-    }
+    },
+    "fingerprint": "c817c762b130"
    },
    {
     "id": "SF-A06",
@@ -2660,7 +2691,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "b3c567de7eaf"
    },
    {
     "id": "F-BOOKING",
@@ -2674,7 +2706,8 @@
     "total_days": "44",
     "placement": "none",
     "sprint": null,
-    "file": "backlog.yaml"
+    "file": "backlog.yaml",
+    "fingerprint": "ecb74ed750a8"
    },
    {
     "id": "SF-A07",
@@ -2695,7 +2728,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "8763647b2dc4"
    },
    {
     "id": "SF-A08",
@@ -2716,7 +2750,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "726885dc82fd"
    },
    {
     "id": "SF-A09",
@@ -2737,7 +2772,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "06fd21a2c5ba"
    },
    {
     "id": "SF-A10",
@@ -2758,7 +2794,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "3a2f378c39df"
    },
    {
     "id": "SF-A11",
@@ -2779,7 +2816,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "e1ae400a0c3a"
    },
    {
     "id": "SF-A12",
@@ -2800,7 +2838,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "3a3176c97423"
    },
    {
     "id": "F-PAYMENT",
@@ -2814,7 +2853,8 @@
     "total_days": "48",
     "placement": "none",
     "sprint": null,
-    "file": "backlog.yaml"
+    "file": "backlog.yaml",
+    "fingerprint": "4d07d01b3064"
    },
    {
     "id": "SF-A13",
@@ -2835,7 +2875,8 @@
     "provenance": {
      "kind": "source",
      "ref": "rfp.md §4"
-    }
+    },
+    "fingerprint": "f82713d97577"
    },
    {
     "id": "SF-A14",
@@ -2856,7 +2897,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "7fad1a69aecb"
    },
    {
     "id": "SF-A15",
@@ -2877,7 +2919,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "8dbb7279af0e"
    },
    {
     "id": "SF-A16",
@@ -2898,7 +2941,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "1f4daa7040aa"
    },
    {
     "id": "SF-A17",
@@ -2919,7 +2963,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "438dbe0e85a2"
    },
    {
     "id": "SF-A18",
@@ -2940,7 +2985,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "ade8762fdf0a"
    },
    {
     "id": "E-OPS",
@@ -2954,7 +3000,8 @@
     "total_days": "109.5",
     "placement": "none",
     "sprint": null,
-    "file": "backlog.yaml"
+    "file": "backlog.yaml",
+    "fingerprint": "ec14f184015c"
    },
    {
     "id": "F-SCHED",
@@ -2968,7 +3015,8 @@
     "total_days": "40",
     "placement": "none",
     "sprint": null,
-    "file": "backlog.yaml"
+    "file": "backlog.yaml",
+    "fingerprint": "67302449385c"
    },
    {
     "id": "SF-B01",
@@ -2989,7 +3037,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "6d4dafc7a56a"
    },
    {
     "id": "SF-B02",
@@ -3010,7 +3059,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "c9e84c804b0a"
    },
    {
     "id": "SF-B03",
@@ -3031,7 +3081,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "44c3efd3bfff"
    },
    {
     "id": "SF-B04",
@@ -3052,7 +3103,8 @@
     "provenance": {
      "kind": "source",
      "ref": "rfp.md §4"
-    }
+    },
+    "fingerprint": "2b4eb3fb7410"
    },
    {
     "id": "SF-B05",
@@ -3073,7 +3125,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "a1168827ca10"
    },
    {
     "id": "F-REPORTS",
@@ -3087,7 +3140,8 @@
     "total_days": "37.5",
     "placement": "none",
     "sprint": null,
-    "file": "backlog.yaml"
+    "file": "backlog.yaml",
+    "fingerprint": "4ba5aefe1295"
    },
    {
     "id": "SF-B06",
@@ -3108,7 +3162,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "87355b3877af"
    },
    {
     "id": "SF-B07",
@@ -3129,7 +3184,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "6106b57e59b3"
    },
    {
     "id": "SF-B08",
@@ -3150,7 +3206,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "bcbfdc5bd46b"
    },
    {
     "id": "SF-B09",
@@ -3171,7 +3228,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "997d729fa3a9"
    },
    {
     "id": "SF-B10",
@@ -3192,7 +3250,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "3fe2edc3d3c8"
    },
    {
     "id": "F-ADMIN",
@@ -3206,7 +3265,8 @@
     "total_days": "32",
     "placement": "none",
     "sprint": null,
-    "file": "backlog.yaml"
+    "file": "backlog.yaml",
+    "fingerprint": "4d2e6b81284c"
    },
    {
     "id": "SF-B11",
@@ -3227,7 +3287,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "83970634b951"
    },
    {
     "id": "SF-B12",
@@ -3248,7 +3309,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "7b6b23ee09af"
    },
    {
     "id": "SF-B13",
@@ -3269,7 +3331,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "3d5cb1748d14"
    },
    {
     "id": "SF-B14",
@@ -3290,7 +3353,8 @@
     "provenance": {
      "kind": "proposed",
      "by": "tech-lead-agent"
-    }
+    },
+    "fingerprint": "29c9d6fe0a23"
    }
   ]
  },
@@ -3318,5 +3382,317 @@
    "sprints": 14,
    "deliverables": 0
   }
- }
+ },
+ "proposed": [
+  {
+   "item": "DEV",
+   "item_kind": "row",
+   "name": "Development sprints",
+   "field": "focus_factor",
+   "value": "0.8",
+   "note": "meetings and support take a fifth",
+   "by": "planner-agent",
+   "on": null
+  },
+  {
+   "item": "T-ACCEPT",
+   "item_kind": "row",
+   "name": "Acceptance",
+   "field": "needs:Business user",
+   "value": "Business user × 2",
+   "note": null,
+   "by": "staffing-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A02",
+   "item_kind": "backlog_item",
+   "name": "Sign-in and sessions",
+   "field": "estimate",
+   "value": "16pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A03",
+   "item_kind": "backlog_item",
+   "name": "Password reset",
+   "field": "estimate",
+   "value": "16pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A04",
+   "item_kind": "backlog_item",
+   "name": "Profile page",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A06",
+   "item_kind": "backlog_item",
+   "name": "Account deletion",
+   "field": "estimate",
+   "value": "84h",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A07",
+   "item_kind": "backlog_item",
+   "name": "Search availability",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A08",
+   "item_kind": "backlog_item",
+   "name": "Choose a slot",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A09",
+   "item_kind": "backlog_item",
+   "name": "Confirm a booking",
+   "field": "estimate",
+   "value": "64h",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A10",
+   "item_kind": "backlog_item",
+   "name": "Change a booking",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A11",
+   "item_kind": "backlog_item",
+   "name": "Cancel a booking",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A12",
+   "item_kind": "backlog_item",
+   "name": "Booking reminders",
+   "field": "estimate",
+   "value": "4pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A14",
+   "item_kind": "backlog_item",
+   "name": "Refunds",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A15",
+   "item_kind": "backlog_item",
+   "name": "Invoices",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A16",
+   "item_kind": "backlog_item",
+   "name": "Vouchers",
+   "field": "estimate",
+   "value": "64h",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A17",
+   "item_kind": "backlog_item",
+   "name": "Payment history",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-A18",
+   "item_kind": "backlog_item",
+   "name": "Failed payment retries",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B01",
+   "item_kind": "backlog_item",
+   "name": "Opening hours",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B02",
+   "item_kind": "backlog_item",
+   "name": "Staff rota",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B03",
+   "item_kind": "backlog_item",
+   "name": "Closures",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B05",
+   "item_kind": "backlog_item",
+   "name": "Waiting list",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B06",
+   "item_kind": "backlog_item",
+   "name": "Daily bookings",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B07",
+   "item_kind": "backlog_item",
+   "name": "Revenue",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B08",
+   "item_kind": "backlog_item",
+   "name": "No-shows",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B09",
+   "item_kind": "backlog_item",
+   "name": "CSV export",
+   "field": "estimate",
+   "value": "44h",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B10",
+   "item_kind": "backlog_item",
+   "name": "Monthly summary",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B11",
+   "item_kind": "backlog_item",
+   "name": "User roles",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B12",
+   "item_kind": "backlog_item",
+   "name": "Audit log",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B13",
+   "item_kind": "backlog_item",
+   "name": "Settings",
+   "field": "estimate",
+   "value": "8pd",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "SF-B14",
+   "item_kind": "backlog_item",
+   "name": "Data retention",
+   "field": "estimate",
+   "value": "64h",
+   "note": null,
+   "by": "tech-lead-agent",
+   "on": null
+  },
+  {
+   "item": "L0-BOOK-002",
+   "item_kind": "requirement",
+   "name": "L0-BOOK-002",
+   "field": "item",
+   "value": "The platform shall be accepted by the business before go-live.",
+   "note": null,
+   "by": "requirements-agent",
+   "on": null
+  }
+ ]
 }

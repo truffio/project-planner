@@ -103,9 +103,10 @@ def answer(tool: str, snapshot: _Snap, arguments: Mapping[str, Any] | None = Non
     accepted, call = entry
     args = dict(arguments or {})
     try:
+        view = view_of(snapshot)  # no plan open: say so before anything else
         unknown = sorted(set(args) - accepted)
         if unknown:
             raise Refused("INVALID_REQUEST", f"{tool} does not take {', '.join(unknown)}.", ())
-        return call(snapshot, args)
+        return call(view, args)
     except Refused as refused:
         return refused.answer()

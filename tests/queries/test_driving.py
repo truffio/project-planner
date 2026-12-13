@@ -397,9 +397,7 @@ def _net(timings: list[Timing], links: list[Link]) -> Network:
 def test_network_drivers_directly() -> None:
     fs = Link("A->C", "A", "C", DependencyType.FS, 60)
     ff = Link("B->C", "B", "C", DependencyType.FF, 0)
-    net = _net(
-        [Timing("A", 0, 100), Timing("B", 0, 260), Timing("C", 160, 260)], [fs, ff]
-    )
+    net = _net([Timing("A", 0, 100), Timing("B", 0, 260), Timing("C", 160, 260)], [fs, ff])
     # FS: 100 + 60 = 160 = C's start; FF: 260 = C's finish. Both drive (a tie).
     assert net.drivers("C") == (
         Driver("dependency", "start", 160, fs),
@@ -414,8 +412,11 @@ def test_network_drivers_directly() -> None:
 def test_network_elastic_node_and_unexplained_date() -> None:
     link = Link("A->S", "A", "S", DependencyType.FS, 0)
     net = _net(
-        [Timing("A", 0, 100), Timing("S", 100, 500, elastic=True, own_finish=500),
-         Timing("L", 300, 400)],  # fmt: skip
+        [
+            Timing("A", 0, 100),
+            Timing("S", 100, 500, elastic=True, own_finish=500),
+            Timing("L", 300, 400),
+        ],  # fmt: skip
         [link],
     )
     steps = net.chain("S", "finish")

@@ -778,8 +778,16 @@ def _flat(doc: Doc, node: yaml.Node, skip: tuple[str, ...]) -> str:
     for key, key_node, value in pairs(node):
         if key in skip:
             continue
-        parts.append(doc.slice(key_node) + ": " + doc.slice(value))
+        parts.append(doc.slice(key_node) + ": " + _trimmed(doc.slice(value)))
     return "\n".join(parts)
+
+
+def _trimmed(source: str) -> str:
+    """A node's source without the blank and comment lines a block node ends with."""
+    lines = source.split("\n")
+    while len(lines) > 1 and (not lines[-1].strip() or lines[-1].strip().startswith("#")):
+        lines.pop()
+    return "\n".join(line.rstrip() for line in lines)
 
 
 _CHILD_KEYS = {
@@ -835,7 +843,7 @@ def _columns(text: str | None) -> dict[str, str]:
     return out
 
 
-def _row_items(before: str | None, after: str | None) -> tuple[list[dict[str, Any]], set[str]]:
+def row_items(before: str | None, after: str | None) -> tuple[list[dict[str, Any]], set[str]]:
     """Title and note rows added, changed or deleted; and the records whose row changed."""
     old = _row_entries(before)
     new = _row_entries(after)
@@ -954,7 +962,7 @@ def written_items(before: PlanFiles, after: PlanFiles, changed: Iterable[str]) -
                 add(key[0], key[1], "deleted")
     records_touched: set[str] = set()
     if REGISTER_FILE in changed:
-        rows, records_touched = _row_items(before.text(REGISTER_FILE), after.text(REGISTER_FILE))
+        rows, records_touched = row_items(before.text(REGISTER_FILE), after.text(REGISTER_FILE))
         cb, ca = _columns(before.text(REGISTER_FILE)), _columns(after.text(REGISTER_FILE))
         diff(cb, ca, lambda key, change: add("column", key, change, ca.get(key)))
         items.extend(rows)

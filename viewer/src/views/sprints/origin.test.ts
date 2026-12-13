@@ -41,16 +41,16 @@ describe('sprint board: origin of an estimate', () => {
     const { snap, unplaced, bare } = plan()
     const { wrapper: w } = await board(snap)
     unplaced.slice(0, 4).forEach((id, k) => {
-      expect(w.get(`[data-testid="backlog-item-${id}"] [data-testid="backlog-days"]`).attributes('data-origin')).toBe(KINDS[k])
+      expect(w.get(`[data-testid="backlog-item-${id}"] [data-testid="estimate-days"]`).attributes('data-origin')).toBe(KINDS[k])
     })
-    expect(w.get(`[data-testid="backlog-item-${bare}"] [data-testid="backlog-days"]`).attributes('data-origin')).toBeUndefined()
+    expect(w.get(`[data-testid="backlog-item-${bare}"] [data-testid="estimate-days"]`).attributes('data-origin')).toBeUndefined()
   })
 
   it('marks the estimate on a sprint card', async () => {
     const { snap, placed } = plan()
     const { wrapper: w } = await board(snap)
     placed.slice(0, 4).forEach((id, k) => {
-      const days = w.get(`[data-testid^="card-"][data-testid$="-${id}"] [data-testid="card-days"]`)
+      const days = w.get(`[data-testid^="card-"][data-testid$="-${id}"] [data-testid="estimate-days"]`)
       expect(days.attributes('data-origin')).toBe(KINDS[k])
     })
   })

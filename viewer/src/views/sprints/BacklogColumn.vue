@@ -79,7 +79,7 @@ const unestimatedItems = computed(() => rows.value.filter((r) => r.unestimated))
             title="No estimate: flagged, not counted"
             >—</span
           >
-          <span v-else class="days" v-bind="row.hasChildren || row.item.estimate === null ? {} : originAttrs(row.item.provenance, true)" data-testid="backlog-days">{{ row.days }} pd</span>
+          <span v-else class="days" v-bind="row.hasChildren || row.item.estimate === null ? {} : originAttrs(row.item.provenance, true)" data-testid="estimate-days">{{ row.days }} pd</span>
         </div>
       </li>
     </ul>

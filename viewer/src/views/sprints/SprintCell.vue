@@ -72,7 +72,7 @@ const cards = computed(() =>
         @dragstart.prevent
       >
         <span class="name">{{ card.id }} {{ card.name }}</span>
-        <span class="days" v-bind="originAttrs(card.origin, true)" data-testid="card-days">{{ card.days ? `${card.days} pd` : '' }}</span>
+        <span class="days" v-bind="originAttrs(card.origin, true)" data-testid="estimate-days">{{ card.days ? `${card.days} pd` : '' }}</span>
       </li>
     </ul>
     <p v-if="cards.length === 0" class="empty">No items</p>

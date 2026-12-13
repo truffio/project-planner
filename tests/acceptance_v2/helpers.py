@@ -250,10 +250,11 @@ def calculated(snap: Mapping[str, Any], *, ignore_files: bool = False) -> dict[s
 
     ``ignore_files`` also drops every ``file`` / ``files`` key (for plans laid out in other
     files). Edit fingerprints (``fingerprint``, ``calendar_fingerprint``) identify the text
-    as written, not a result, and are always left out.
+    as written, not a result, and are always left out, as is ``in_git`` (a fact about
+    where the folder sits, not a calculated result).
     """
     data = copy.deepcopy({k: v for k, v in snap.items() if k != "meta"})
-    data = strip_keys(data, {"fingerprint", "calendar_fingerprint"})
+    data = strip_keys(data, {"fingerprint", "calendar_fingerprint", "in_git"})
     if ignore_files:
         data = strip_keys(data, {"file", "files", "line"})
     return data  # type: ignore[no-any-return]

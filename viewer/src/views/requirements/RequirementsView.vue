@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import type { ViewId } from '@/app/views'
+import { originAttrs } from '@/components/provenance/origin'
 import type { Register, Requirements } from '@/contract/snapshot'
 import { REGISTER_VIEW, type RegisterView } from './context'
 import { buildLines, collapsibleKeys, countLines, summaryText, type RegisterLine } from './model'
@@ -77,6 +78,18 @@ function onRowClick(line: RegisterLine, event: MouseEvent): void {
 }
 
 watch(lines, (l) => selection.reconcile((key) => l.byKey.has(key)))
+
+// Something revealed it elsewhere (the "n proposed" list, S10): a requirement or assumption chosen in the
+// app's shared selection is selected here too, on mount and on each request (not on every snapshot, so
+// the owner's own selection here is not taken back). The caller opens the details; nothing is sent back.
+function followShared(id: string | null): void {
+  const line = id === null ? undefined : lines.value.byKey.get(id)
+  if (!line?.record) return
+  selection.select(line.key)
+  void scrollTo(line.key)
+}
+watch(app.selection.revealRequest, (request) => request && followShared(request.id))
+followShared(app.selection.selectedId.value)
 
 // --- keyboard ----------------------------------------------------------------------------------------
 
@@ -271,7 +284,7 @@ function conflictLabel(item: { kind: string; id?: string | undefined; index?: nu
                   data-testid="register-assumption-marker"
                 ><span class="sr-only">Assumption: </span>A</span>
                 <slot v-if="editable && $slots.statement" name="statement" :line="line" :view="view" />
-                <span v-else class="statement" data-testid="register-statement">{{ line.record?.statement ?? '' }}</span>
+                <span v-else class="statement" v-bind="originAttrs(line.record?.provenance)" data-testid="register-statement">{{ line.record?.statement ?? '' }}</span>
               </template>
             </span>
 

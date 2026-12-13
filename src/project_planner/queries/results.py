@@ -145,7 +145,8 @@ def _loading(view: PlanView, person_id: str, period: tuple[dt.date, dt.date] | N
             if value != "0":
                 total += Decimal(value)
             if period is not None:
-                p = peak[i] if i < len(peak) and peak[i] is not None else value
+                p = peak[i] if i < len(peak) else None
+                p = value if p is None else p
                 if p != "0":
                     top_value = max(top_value, Decimal(p))
     average = _fmt(total / days) if days else "0"

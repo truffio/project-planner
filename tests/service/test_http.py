@@ -59,7 +59,11 @@ def test_only_the_edit_route_writes(plan_repo: Path, tmp_path: Path, built: bool
         write(static / "index.html", "<!DOCTYPE html><title>viewer</title>")
     app = create_app(plan_repo, static_dir=static)
     for route in app.routes:
-        if isinstance(route, Route):
+        if isinstance(route, Route) and route.path == "/mcp":
+            # The assistant's endpoint (M09): a raw ASGI app that checks its own access
+            # (tests/service/test_mcp.py); stateless, it answers POST only.
+            assert route.methods is None
+        elif isinstance(route, Route):
             assert route.methods is not None
             if route.path in POST_PATHS:  # /api/edit and the File menu's /api/project/*
                 assert route.methods == {"POST"}

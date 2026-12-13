@@ -1,0 +1,46 @@
+id: G-PREP
+name: Preparation
+structure: {management: Permits}
+items:
+  - id: T-SURVEY
+    name: Site survey
+    objective: Know the state of the walls, wiring and pipes before any work.
+    duration: 2d
+    people: [P-DAN]
+    provenance:
+      duration: {kind: source, ref: "brief.md §3", quote: "a two-day survey"}
+
+  - id: G-DESIGN
+    name: Design
+    items:
+      - id: T-DESIGN
+        name: Wiring and bathroom design
+        description: Draw the new circuits and the bathroom layout from the survey.
+        duration: 3d
+        people: [P-DAN]
+        after: [T-SURVEY]
+        provenance:
+          duration: {kind: source, ref: "brief.md §3", quote: "the design takes three days"}
+
+  - id: T-PERMIT-APP
+    name: Permit application
+    description: Fill in and file the building permit application with the design.
+    effort: 1d
+    people:
+      - {person: P-DAN, percent: 50}
+    after: [T-DESIGN]
+    provenance:
+      effort: {kind: confirmed, by: owner, date: 2026-12-03, note: "one day of forms"}
+
+  - id: T-PERMIT-WAIT
+    name: Permit approval wait
+    description: The council reviews the application. Nobody works on it.
+    duration: 15d
+    after: [T-PERMIT-APP]
+    provenance:
+      duration: {kind: source, ref: "brief.md §4", quote: "approval takes about three weeks"}
+
+  - id: M-PERMIT
+    name: Permit granted
+    type: milestone
+    after: [T-PERMIT-WAIT]

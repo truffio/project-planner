@@ -1,0 +1,45 @@
+id: G-WORKS
+name: Building works
+structure: {management: Site works}
+items:
+  - id: T-DEMO
+    name: Strip-out and demolition
+    duration: 3d
+    people: [P-CARA]
+    after: [M-PERMIT]
+    structure: {technical: Building}
+    provenance:
+      duration: {kind: proposed, by: assistant, date: 2026-12-02, note: "one day per floor and one for the bathroom"}
+
+  - id: T-REWIRE
+    name: Electrical rewiring
+    objective: Replace all wiring, sockets and the distribution board.
+    effort: 12d
+    people:
+      - {person: P-ANA, percent: 100, provenance: {kind: confirmed, by: owner, date: 2026-12-03}}
+    after:
+      - {item: T-DEMO, provenance: {kind: source, ref: "brief.md §5", quote: "the rewiring starts once the strip-out is done"}}
+    structure: {technical: Electrical}
+    provenance:
+      effort: {kind: proposed, by: assistant, date: 2026-12-02, note: "about 1.5 days per room, 8 rooms"}
+      objective: {kind: owner, by: owner, date: 2026-12-01}
+
+  - id: T-PLUMB
+    name: Bathroom plumbing
+    effort: 6d
+    people: [P-BEN]
+    after:
+      - {item: T-DEMO, type: SS, lag: 1d, provenance: {kind: owner, by: owner, date: 2026-12-01, note: "the bathroom is stripped first"}}
+    structure: {technical: Plumbing}
+    provenance:
+      effort: {kind: confirmed, by: owner, date: 2026-12-03, note: "proposed by the assistant"}
+
+  - id: T-PLASTER
+    name: Plastering
+    duration: 4d
+    needs:
+      - {role: Plasterer, count: 2}
+    after: [T-REWIRE, T-PLUMB]
+    structure: {technical: Building}
+    provenance:
+      duration: {kind: proposed, by: assistant, date: 2026-12-02, note: "half a day per room with two plasterers"}

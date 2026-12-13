@@ -1,0 +1,14 @@
+# The register: how the records of requirements.yaml are shown in View > Requirements.
+# One row per line, in display order. Indentation is layout only: it links nothing.
+rows:
+  - {title: From the brief}
+  - {req: REQ-001, indent: 1}
+  - {req: REQ-012, indent: 2}
+  - {req: REQ-005, indent: 2}
+  - {req: REQ-002, indent: 1}
+  - {req: REQ-031, indent: 2}
+  - {req: REQ-008, indent: 1}
+  - {req: ASM-001, indent: 1}
+  - {title: From the request for tender}
+  - {req: REQ-020, indent: 1}
+  - {note: "Ask the contractor how the inspection is booked.", indent: 1}

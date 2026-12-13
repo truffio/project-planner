@@ -8,10 +8,12 @@ rewrite exactly those lines. Nothing here writes.
 Fingerprints
 ------------
 The fingerprint of a series, track or backlog item is that of its list entry **without**
-the lines of the entries of its children (a series' ``tracks``, a backlog item's
-``items``), so a change to a child does not change its parent's fingerprint
-(``docs/format/reference.md`` section 10, Fingerprints). :func:`fingerprints` gives them
-for a set of texts; the snapshot builder (M08) uses the same function.
+the lines of its children (a series' ``tracks``, a backlog item's ``items``), so a change to a
+child does not change its parent's fingerprint (``docs/format/reference.md`` section 10,
+Fingerprints). The value is taken from the snapshot's own module,
+``project_planner.snapshot._fingerprints``, so the one the snapshot sends is the one the
+operations accept, whatever that module's exact rule for the children's block.
+:func:`fingerprints` gives them for a set of texts.
 
 Layouts the edit layer changes
 ------------------------------
@@ -48,6 +50,7 @@ from project_planner.planfiles.fingerprint import (
     span_text,
 )
 from project_planner.planfiles.model import BACKLOG_FILE, PLAN_FILE, SPRINTS_FILE
+from project_planner.snapshot._fingerprints import _file_prints
 
 __all__ = [
     "DependencyEntry",
@@ -186,28 +189,33 @@ class Item:
 
     @property
     def own_spans(self) -> list[tuple[int, int]]:
-        """The lines of the entry without those of its children's entries."""
-        gaps = sorted(
-            span
-            for ref in self.children.values()
-            if ref.is_block
-            for item in ref.items
-            for span in [(item.first, item.last)]
-        )
-        spans: list[tuple[int, int]] = []
-        cursor = self.first
-        for first, last in gaps:
-            if first > cursor:
-                spans.append((cursor, first - 1))
-            cursor = max(cursor, last + 1)
-        if cursor <= self.last:
-            spans.append((cursor, self.last))
+        """The lines of the entry without its children's block.
+
+        The block runs from the first child's first line to the last child's last line, the
+        blank and comment lines between children included (the rule of the snapshot,
+        ``snapshot/_fingerprints.py``); the key line (``items:``) and the keys after stay.
+        """
+        children = [
+            item for ref in self.children.values() if ref.is_block for item in ref.items
+        ]
+        if not children:
+            return [(self.first, self.last)]
+        block_first = max(min(c.first for c in children), self.first)
+        block_last = min(max(c.last for c in children), self.last)
+        spans = []
+        if block_first > self.first:
+            spans.append((self.first, block_first - 1))
+        if block_last < self.last:
+            spans.append((block_last + 1, self.last))
         return spans
 
     @property
     def fingerprint(self) -> str:
-        """Fingerprint of the entry's lines without its children's entries."""
-        lines = self.doc.tf.lines
+        """The fingerprint the snapshot sends for this item (``snapshot/_fingerprints.py``)."""
+        found = _file_prints(self.file, self.doc.tf.text).get(self.id)
+        if found is not None:
+            return found
+        lines = self.doc.tf.lines  # not located by the snapshot (a flow-style list)
         return fingerprint("".join(span_text(lines, s) for s in self.own_spans))
 
     @property

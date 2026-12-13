@@ -127,9 +127,7 @@ def _remove(path: Path, attempts: int = 20) -> None:
 class ServiceFile:
     """Keeps ``.planner/service.json`` of the folder shown, for one running service."""
 
-    def __init__(
-        self, address: ServiceAddress, token: str, idle_stop: float | None = None
-    ) -> None:
+    def __init__(self, address: ServiceAddress, token: str, idle_stop: float | None = None) -> None:
         self.address = address
         self.token = token
         self.idle_stop = idle_stop

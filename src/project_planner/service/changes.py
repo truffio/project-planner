@@ -252,7 +252,8 @@ class _NewItems:
                 parent_wbs = None
             else:
                 parent_wbs, parent_name = found
-                where = f"under {parent_wbs} {parent_name}" if parent_wbs else f"under {parent_name}"
+                shown = f"{parent_wbs} {parent_name}" if parent_wbs else parent_name
+                where = f"under {shown}"
         wbs = self._number(parent, parent_wbs, op)
         name = str(op.get("name") or "")
         entry = (wbs or "", name or self.created.get(index, ""))
@@ -339,7 +340,9 @@ def _summary(ops: Sequence[Mapping[str, Any]], answer: Mapping[str, Any], plan: 
 # ------------------------------------------------------------------------------------ items
 
 
-def _row_items(op: Mapping[str, Any], answer: Mapping[str, Any], plan: _Plan) -> list[dict[str, Any]]:
+def _row_items(
+    op: Mapping[str, Any], answer: Mapping[str, Any], plan: _Plan
+) -> list[dict[str, Any]]:
     name = op.get("op")
     out: list[dict[str, Any]] = []
     if name == "delete_rows":

@@ -88,9 +88,7 @@ class ActivityMiddleware:
             activity.last_seen = activity.clock()
 
 
-async def watch_idle(
-    activity: Activity, idle_stop: float, on_idle: Callable[[], None]
-) -> None:
+async def watch_idle(activity: Activity, idle_stop: float, on_idle: Callable[[], None]) -> None:
     """Call ``on_idle`` once the service has been idle for ``idle_stop`` seconds, then end."""
     step = min(1.0, max(0.05, idle_stop / 4))
     while True:

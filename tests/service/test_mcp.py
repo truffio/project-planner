@@ -204,9 +204,7 @@ async def mcp_client(url: str, token: str | None = TOKEN) -> AsyncIterator[Clien
         yield client
 
 
-async def _call(
-    url: str, name: str, args: dict[str, Any], token: str = TOKEN
-) -> dict[str, Any]:
+async def _call(url: str, name: str, args: dict[str, Any], token: str = TOKEN) -> dict[str, Any]:
     async with mcp_client(url, token) as client:
         result = await client.call_tool(name, args)
         answer: dict[str, Any] = result.structured_content
@@ -222,8 +220,13 @@ def mcp_write(url: str, request: dict[str, Any], author: str = "assistant") -> d
 
 
 def set_status(rid: str, fingerprint: str, value: str) -> dict[str, Any]:
-    return {"op": "set_field", "id": rid, "fingerprint": fingerprint, "field": "status",
-            "value": value}
+    return {
+        "op": "set_field",
+        "id": rid,
+        "fingerprint": fingerprint,
+        "field": "status",
+        "value": value,
+    }
 
 
 def changed_events(events: list[Event]) -> list[dict[str, Any]]:
@@ -324,8 +327,9 @@ def test_viewer_and_mcp_writes_to_the_same_item_give_one_409(tmp_path: Path) -> 
         async def both() -> tuple[httpx.Response, dict[str, Any]]:
             viewer = asyncio.to_thread(svc.viewer_edit, set_status("REQ-001", fp, "Viewer"))
             assistant = _call(
-                svc.url, "write", {"request": set_status("REQ-001", fp, "Assistant"),
-                                   "author": "assistant"}
+                svc.url,
+                "write",
+                {"request": set_status("REQ-001", fp, "Assistant"), "author": "assistant"},
             )
             v, a = await asyncio.gather(viewer, assistant)
             return v, a
@@ -362,20 +366,28 @@ def test_viewer_and_mcp_writes_to_different_items_are_both_kept(tmp_path: Path) 
             jobs = [
                 asyncio.to_thread(
                     svc.viewer_edit,
-                    {"op": "set_calendar", "key": "hours_per_day", "value": "7.5",
-                     "fingerprint": calendar_fp},
+                    {
+                        "op": "set_calendar",
+                        "key": "hours_per_day",
+                        "value": "7.5",
+                        "fingerprint": calendar_fp,
+                    },
                 ),
                 asyncio.to_thread(
                     svc.viewer_edit,
-                    {"op": "set_row_text", "row": {"index": title["index"],
-                                                   "fingerprint": title["fingerprint"]},
-                     "text": "From the owner's brief"},
+                    {
+                        "op": "set_row_text",
+                        "row": {"index": title["index"], "fingerprint": title["fingerprint"]},
+                        "text": "From the owner's brief",
+                    },
                 ),
             ]
             jobs += [
-                _call(svc.url, "write",
-                      {"request": set_status(rid, fp, f"Set by MCP {rid}"),
-                       "author": "assistant"})
+                _call(
+                    svc.url,
+                    "write",
+                    {"request": set_status(rid, fp, f"Set by MCP {rid}"), "author": "assistant"},
+                )
                 for rid, fp in fps.items()
             ]
             return list(await asyncio.gather(*jobs))

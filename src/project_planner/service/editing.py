@@ -379,9 +379,7 @@ class EditQueue:
             self._lock, self._loop = asyncio.Lock(), loop
         return self._lock
 
-    async def submit(
-        self, request: Mapping[str, Any], author: str = AUTHOR_VIEWER
-    ) -> EditOutcome:
+    async def submit(self, request: Mapping[str, Any], author: str = AUTHOR_VIEWER) -> EditOutcome:
         """Apply ``request`` after the ones before it; ``author`` goes on its ``changed`` event."""
         if author not in AUTHORS:
             raise ValueError(f"unknown author {author!r}")

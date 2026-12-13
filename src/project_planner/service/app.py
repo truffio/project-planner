@@ -46,6 +46,7 @@ from .guard import (
     new_token,
     token_matches,
 )
+from .idle import Activity, ActivityMiddleware, watch_idle
 from .projects import (
     NewPlan,
     PlanCreationError,
@@ -60,7 +61,6 @@ from .projects import (
     picker_available,
     project_id_from_name,
 )
-from .idle import Activity, ActivityMiddleware, watch_idle
 from .servicefile import ServiceAddress, ServiceFile
 from .workspace import Project, Workspace
 
@@ -191,9 +191,7 @@ def create_app(
     timeout = lock_timeout if lock_timeout is not None else lock_timeout_from_env()
     recent_projects = recent if recent is not None else RecentProjects()
     assistant_token = mcp_token if mcp_token is not None else new_token()
-    service_file = (
-        ServiceFile(address, assistant_token, idle_stop) if address is not None else None
-    )
+    service_file = ServiceFile(address, assistant_token, idle_stop) if address is not None else None
     activity = Activity()
     idle_stopped = threading.Event()
 

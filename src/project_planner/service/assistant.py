@@ -164,7 +164,9 @@ def default_mcp_server(access: PlanAccess) -> Server[Any]:
 def _unavailable(message: str) -> Response:
     body = {"jsonrpc": "2.0", "id": None, "error": {"code": -32603, "message": message}}
     return Response(
-        json.dumps(body), status_code=503, media_type="application/json",
+        json.dumps(body),
+        status_code=503,
+        media_type="application/json",
         headers={"Cache-Control": "no-store", "Retry-After": "1"},
     )
 

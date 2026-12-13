@@ -54,8 +54,7 @@ def batch(*ops: dict[str, Any]) -> dict[str, Any]:
 
 def test_first_wbs_in_one_batch_names_parents_with_their_numbers() -> None:
     request = batch(
-        {"op": "add_item", "kind": "group", "parent": "G-WORKS", "name": "Handover",
-         "label": "h"},
+        {"op": "add_item", "kind": "group", "parent": "G-WORKS", "name": "Handover", "label": "h"},
         {"op": "add_item", "kind": "task", "parent": "@h", "name": "Clean"},
         {"op": "add_item", "kind": "task", "parent": "@h", "name": "Keys"},
         {"op": "set_sizing", "id": "@h", "duration": "1d"},
@@ -72,19 +71,27 @@ def test_first_wbs_in_one_batch_names_parents_with_their_numbers() -> None:
 @pytest.mark.parametrize(
     ("op", "expected"),
     [
-        ({"op": "add_item", "kind": "milestone", "parent": None, "name": "M"},
-         "1 milestone added at the top level"),
-        ({"op": "add_item", "kind": "task", "parent": "G-PREP", "place_after": None, "name": "x"},
-         "1 task added under 1 Preparation"),
+        (
+            {"op": "add_item", "kind": "milestone", "parent": None, "name": "M"},
+            "1 milestone added at the top level",
+        ),
+        (
+            {
+                "op": "add_item",
+                "kind": "task",
+                "parent": "G-PREP",
+                "place_after": None,
+                "name": "x",
+            },
+            "1 task added under 1 Preparation",
+        ),
         ({"op": "set_item", "id": "T-DEMO", "name": "Demolition"}, "1 item renamed"),
         ({"op": "set_item", "id": "T-DEMO", "description": "d"}, "1 item changed"),
         ({"op": "move_item", "id": "T-DEMO", "parent": "G-PREP"}, "1 item moved"),
         ({"op": "delete_item", "id": "G-WORKS", "confirmed": True}, "1 item deleted"),
         ({"op": "clear_sizing", "id": "T-DEMO"}, "1 sizing cleared"),
-        ({"op": "remove_dependency", "predecessor": "a", "successor": "b"},
-         "1 dependency removed"),
-        ({"op": "set_need", "task": "T-DEMO", "role": "r", "count": 1},
-         "1 staffing need changed"),
+        ({"op": "remove_dependency", "predecessor": "a", "successor": "b"}, "1 dependency removed"),
+        ({"op": "set_need", "task": "T-DEMO", "role": "r", "count": 1}, "1 staffing need changed"),
         ({"op": "remove_assignment", "task": "T", "person": "P"}, "1 assignment removed"),
         ({"op": "add_series", "name": "S"}, "1 sprint series added"),
         ({"op": "remove_track", "id": "C"}, "1 track removed"),
@@ -95,14 +102,34 @@ def test_first_wbs_in_one_batch_names_parents_with_their_numbers() -> None:
         ({"op": "set_calendar", "key": "hours_per_day", "value": "7"}, "calendar changed"),
         ({"op": "add_person", "name": "Fay"}, "1 person added"),
         ({"op": "delete_person", "id": "P-ANA", "fingerprint": "f"}, "1 person removed"),
-        ({"op": "confirm_values", "values": [{"item": "a", "field": "b"}] * 3},
-         "3 values confirmed"),
-        ({"op": "add_requirement", "kind": "assumption", "after": None, "indent": 0,
-          "statement": "s"}, "1 assumption added"),
-        ({"op": "set_field", "id": "ASM-001", "fingerprint": "f", "field": "status",
-          "value": "x"}, "1 assumption changed"),
-        ({"op": "delete_requirement", "id": "REQ-001", "fingerprint": "f"},
-         "1 requirement deleted"),
+        (
+            {"op": "confirm_values", "values": [{"item": "a", "field": "b"}] * 3},
+            "3 values confirmed",
+        ),
+        (
+            {
+                "op": "add_requirement",
+                "kind": "assumption",
+                "after": None,
+                "indent": 0,
+                "statement": "s",
+            },
+            "1 assumption added",
+        ),
+        (
+            {
+                "op": "set_field",
+                "id": "ASM-001",
+                "fingerprint": "f",
+                "field": "status",
+                "value": "x",
+            },
+            "1 assumption changed",
+        ),
+        (
+            {"op": "delete_requirement", "id": "REQ-001", "fingerprint": "f"},
+            "1 requirement deleted",
+        ),
         ({"op": "move_rows", "rows": [], "after": None}, "register rearranged"),
         ({"op": "rename_column", "id": "c", "name": "n"}, "1 column changed"),
     ],
@@ -131,8 +158,9 @@ def test_items_come_from_the_answer_when_given() -> None:
             {"kind": "group", "id": "G-WORKS", "change": "changed"},
         ],
     }
-    items, _ = describe_write({"op": "add_item", "kind": "task", "parent": "G-WORKS",
-                               "name": "x"}, answer, SNAPSHOT)
+    items, _ = describe_write(
+        {"op": "add_item", "kind": "task", "parent": "G-WORKS", "name": "x"}, answer, SNAPSHOT
+    )
     assert items == [
         {"kind": "task", "id": "T-001", "change": "added"},
         {"kind": "group", "id": "G-WORKS", "change": "changed"},
@@ -144,25 +172,31 @@ def test_items_are_derived_for_the_register_calendar_and_people_operations() -> 
         return describe_write(request, {"ok": True, **answer}, SNAPSHOT)[0]
 
     assert items(
-        {"op": "add_requirement", "kind": "requirement", "after": None, "indent": 0,
-         "statement": "s"},
+        {
+            "op": "add_requirement",
+            "kind": "requirement",
+            "after": None,
+            "indent": 0,
+            "statement": "s",
+        },
         {"created_id": "REQ-040", "rows": [{"index": 0, "fingerprint": "f1", "id": "REQ-040"}]},
     ) == [{"kind": "requirement", "id": "REQ-040", "change": "added"}]
     assert items(
         {"op": "set_row_text", "row": {"index": 0, "fingerprint": "old"}, "text": "t"},
         {"rows": [{"index": 0, "fingerprint": "new"}]},
     ) == [{"kind": "register_row", "id": "new", "change": "changed"}]
-    assert items(
-        {"op": "delete_rows", "rows": [{"index": 3, "fingerprint": "gone"}]}, {}
-    ) == [{"kind": "register_row", "id": "gone", "change": "deleted"}]
+    assert items({"op": "delete_rows", "rows": [{"index": 3, "fingerprint": "gone"}]}, {}) == [
+        {"kind": "register_row", "id": "gone", "change": "deleted"}
+    ]
     assert items({"op": "add_column", "name": "Due"}, {"created_id": "due"}) == [
         {"kind": "column", "id": "due", "change": "added"}
     ]
     assert items({"op": "set_calendar", "key": "hours_per_day", "value": "7"}, {}) == [
         {"kind": "calendar", "id": "RENO", "change": "changed"}
     ]
-    assert items({"op": "set_person", "id": "P-ANA", "fingerprint": "f", "field": "name",
-                  "value": "A"}, {}) == [{"kind": "person", "id": "P-ANA", "change": "changed"}]
+    assert items(
+        {"op": "set_person", "id": "P-ANA", "fingerprint": "f", "field": "name", "value": "A"}, {}
+    ) == [{"kind": "person", "id": "P-ANA", "change": "changed"}]
     assert items({"op": "unknown_op"}, {}) == []
 
 
@@ -176,10 +210,22 @@ def test_without_a_snapshot_the_summary_still_reads() -> None:
 def test_file_summaries_and_plan_files() -> None:
     assert describe_files(["wbs/30-fitout.yaml"]) == "wbs/30-fitout.yaml changed"
     assert describe_files(["plan.yaml", "register.yaml"]) == "2 files changed"
-    for rel in ("plan.yaml", "wbs/10-a.yaml", "requirements.yaml", "register.yaml",
-                "backlog.yaml", "sprints.yaml", "requirements/L1.md"):
+    for rel in (
+        "plan.yaml",
+        "wbs/10-a.yaml",
+        "requirements.yaml",
+        "register.yaml",
+        "backlog.yaml",
+        "sprints.yaml",
+        "requirements/L1.md",
+    ):
         assert is_plan_file(rel), rel
-    for rel in ("brief.md", "wbs/notes.txt", "wbs/sub/x.yaml", ".planner/service.json",
-                "AGENTS.md"):
+    for rel in (
+        "brief.md",
+        "wbs/notes.txt",
+        "wbs/sub/x.yaml",
+        ".planner/service.json",
+        "AGENTS.md",
+    ):
         assert not is_plan_file(rel), rel
     assert operations_of({"op": "batch", "ops": [{"op": "a"}, 3]}) == [{"op": "a"}]

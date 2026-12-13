@@ -957,7 +957,7 @@ def written_items(before: PlanFiles, after: PlanFiles, changed: Iterable[str]) -
         for key in oa:
             if key in ob and ob[key] != oa[key]:
                 add(key[0], key[1], "changed")
-        for key in moved_out:
+        for key in sorted(moved_out, key=list(ob).index):
             if not _defined_elsewhere(after, name, key, changed):
                 add(key[0], key[1], "deleted")
     records_touched: set[str] = set()

@@ -451,7 +451,8 @@ def test_a_confirmed_value_leaves_the_proposed_list(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     snapshot = snapshot_of(folder)
-    assert [p["item"] for p in snapshot["proposed"]][:2] == ["T-REWIRE", "T-PLASTER"]
+    # both phase 2 durations (T-DEMO, T-PLASTER) were confirmed; the effort is still proposed
+    assert [p["item"] for p in snapshot["proposed"]][:2] == ["T-REWIRE", "P-CARA"]
 
 
 # ================================================================================ fingerprints

@@ -44,6 +44,8 @@ from project_planner.engine.model import NodeKind, SizingMode, TimeQty, WbsNode
 from project_planner.engine.results import NodeResult
 from project_planner.planfiles.model import Fallback, WbsItemKind
 from project_planner.snapshot._context import Context, flag, provenance_dict
+from project_planner.snapshot._fingerprints import PlanPrints
+from project_planner.snapshot._origins import own_provenance
 from project_planner.snapshot._problems import fallback_text
 from project_planner.snapshot.types import (
     AssignmentInput,
@@ -487,9 +489,16 @@ def _assignment_order(ctx: Context) -> dict[str, list[str]]:
 
 
 def row_dicts(
-    ctx: Context, slots: list[RowSlot], overload_flags: Mapping[str, list[Flag]]
+    ctx: Context,
+    slots: list[RowSlot],
+    overload_flags: Mapping[str, list[Flag]],
+    prints: PlanPrints | None = None,
 ) -> list[Row]:
-    """Contract rows, in display order."""
+    """Contract rows, in display order.
+
+    ``prints`` gives each row its ``fingerprint`` (the plan files' lines of the item); without
+    it the rows have none.
+    """
     order = _assignment_order(ctx)
     rows: list[Row] = []
     # Tasks without dates or with an incomplete cost, for the rollups' flags.
@@ -520,6 +529,14 @@ def row_dicts(
             row["description"] = description
         if info is not None and info.objective:
             row["objective"] = info.objective
+        if prints is not None:
+            fingerprint = prints.item(slot.file, nid)
+            if fingerprint is not None:
+                row["fingerprint"] = fingerprint
+        if info is not None:
+            own = own_provenance(info.provenance)
+            if own:
+                row["provenance"] = own
         flags: list[Flag] = []
         if slot.kind in ("task", "milestone"):
             row["inputs"] = _inputs(ctx, slot.node, people)

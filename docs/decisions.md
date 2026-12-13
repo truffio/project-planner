@@ -568,9 +568,18 @@ Agreed with the owner in problem discovery on the feature "an AI assistant chang
 
 *Settles the parked MCP topics (D55). Accepted: the planner trusts the assistant's word on who a value comes from.*
 
+## D67 — Implementation plan review: owner provenance, retired WBS IDs, M6 timing, figures
+
+**Status:** Confirmed by the owner, 2026-12-12 (defaults of the plan accepted). **Spec reference:** D59, D66; [`implementation-plan-assistant.md`](implementation-plan-assistant.md) §9.
+**Decision:**
+- A value the owner states is recorded with provenance **`kind: owner`** (shown as "yours"); `confirmed` stays for proposals the owner accepted.
+- Deleted WBS item IDs go to **`retired_ids` in `plan.yaml`** and are never given again.
+- The M6 tasks run as planned (M05 in wave 1, M14 in wave 3).
+- Figures: an assistant's change shows in the viewer **within 5 s** on a 10,000-task plan (#242); the change mark goes after **60 s**, the notice closes **within 10 s** (#262).
+
 ## Still open
 
-- Talking to the plan (D55–D66): none blocking. Proposed figures for #242 (5 s) and #262 (60 s mark, notice within 10 s) await confirmation. The order of people and sprints (D64) and the behaviour defaults (D65) may be overridden.
+- Talking to the plan (D55–D67): none blocking. The order of people and sprints (D64) and the behaviour defaults (D65) may be overridden.
 
 - Traceability: the separate link file of D49 (its format, and what can be linked to what) is designed when the owner takes traceability up; it may follow the register layout but is not enforced by it.
 - D24 — scope and initial list of planning skills, when they are brought back.

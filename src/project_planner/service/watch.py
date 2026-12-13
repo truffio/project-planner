@@ -43,6 +43,7 @@ IGNORED_DIRS = frozenset(
         ".pytest_cache",
         ".ruff_cache",
         ".hypothesis",
+        ".planner",  # the service's own files (service.json), never plan files
     }
 )
 

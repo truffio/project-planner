@@ -24,6 +24,14 @@ and the other plan files that hold a ``people`` list.
 :class:`EditQueue` is the HTTP side: it applies the requests in arrival order, one at a time
 (an :class:`asyncio.Lock` wakes its waiters first come, first served), running each in a
 worker thread so the event loop keeps serving snapshots and events meanwhile.
+
+**One lock for every writer** (M09, D66): ``POST /api/edit`` (author ``owner-viewer``) and the
+``/mcp`` tools (author ``assistant`` or ``owner-chat``) submit to the same queue of the open
+project, so their writes never interleave: each re-reads the files under the lock, and a change
+made from an older snapshot meets the item's new fingerprint (409). After a write, still under
+the lock, the queue's ``announce`` callback sends the ``changed`` event with the author, so the
+events come in the order of the writes. Before each file is written, the editor's ``on_write``
+hook tells the service what it writes (:meth:`~.core.PlanService.expect_write`).
 """
 
 from __future__ import annotations
@@ -55,7 +63,10 @@ from project_planner.planfiles.legacy_requirements import level_file_paths
 from project_planner.planfiles.loader import load_folder, plan_file_paths
 from project_planner.planfiles.model import PLAN_FILE, REGISTER_FILE, REQUIREMENTS_FILE
 
+from .changes import AUTHOR_VIEWER, AUTHORS
+
 __all__ = [
+    "Announce",
     "LOCK_TIMEOUT",
     "LOCK_TIMEOUT_ENV",
     "RETRY_AFTER",
@@ -82,6 +93,9 @@ _FILES = (REQUIREMENTS_FILE, REGISTER_FILE)
 _PEOPLE_KEY = re.compile(rb"^people[ 	]*:", re.MULTILINE)
 
 Sleep = Callable[[float], None]
+
+#: Called with ``(relative path, bytes)`` just before the editor writes a file.
+OnWrite = Callable[[str, bytes], None]
 
 
 def lock_timeout_from_env(default: float = LOCK_TIMEOUT) -> float:
@@ -129,10 +143,13 @@ class PlanEditor:
         *,
         lock_timeout: float = LOCK_TIMEOUT,
         sleep: Sleep = time.sleep,
+        on_write: OnWrite | None = None,
     ) -> None:
         self.folder = Path(folder).resolve()
         self.lock_timeout = lock_timeout
         self._sleep = sleep
+        #: Told each file's new content before it is written (the service's own writes).
+        self.on_write = on_write
         self._lock = threading.Lock()
         self._ids: frozenset[str] = frozenset()
         self._ids_stamp: tuple[tuple[str, int, int], ...] | None = None
@@ -296,6 +313,7 @@ class PlanEditor:
         done: list[tuple[str, bytes]] = []
         for name, text in writes:
             data = edits.encode(text)
+            self._expect(name, data)
             try:
                 write_atomically(
                     self.folder / name,
@@ -308,6 +326,13 @@ class PlanEditor:
                 raise
             done.append((name, data))
 
+    def _expect(self, name: str, data: bytes) -> None:
+        if self.on_write is not None:
+            try:
+                self.on_write(name, data)
+            except Exception:  # pragma: no cover - never let the hook stop a write
+                log.exception("on_write hook failed for %s", name)
+
     def _put_back(
         self, done: list[tuple[str, bytes]], originals: Mapping[str, bytes | None]
     ) -> None:
@@ -319,6 +344,8 @@ class PlanEditor:
                     log.warning("not putting %s back: it changed again meanwhile", name)
                     continue
                 original = originals.get(name)
+                if original is not None:
+                    self._expect(name, original)
                 if original is None:
                     remove_file(path, retry_for=self.lock_timeout, sleep=self._sleep)
                 else:
@@ -328,11 +355,19 @@ class PlanEditor:
                 raise
 
 
-class EditQueue:
-    """Runs edits in arrival order, one at a time, each in a worker thread."""
+#: Called after a successful write, under the queue's lock: ``(author, request, outcome)``.
+Announce = Callable[[str, Mapping[str, Any], EditOutcome], None]
 
-    def __init__(self, editor: PlanEditor) -> None:
+
+class EditQueue:
+    """Runs edits in arrival order, one at a time, each in a worker thread.
+
+    The one queue of a project: ``POST /api/edit`` and ``/mcp`` both :meth:`submit` here.
+    """
+
+    def __init__(self, editor: PlanEditor, announce: Announce | None = None) -> None:
         self.editor = editor
+        self.announce = announce
         self._lock: asyncio.Lock | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         #: Requests received and not yet answered (tests watch it to order their requests).
@@ -344,11 +379,23 @@ class EditQueue:
             self._lock, self._loop = asyncio.Lock(), loop
         return self._lock
 
-    async def submit(self, request: Mapping[str, Any]) -> EditOutcome:
+    async def submit(self, request: Mapping[str, Any], author: str = AUTHOR_VIEWER) -> EditOutcome:
+        """Apply ``request`` after the ones before it; ``author`` goes on its ``changed`` event."""
+        if author not in AUTHORS:
+            raise ValueError(f"unknown author {author!r}")
         lock = self._lock_for_loop()
         self.waiting += 1
         try:
             async with lock:
-                return await run_in_threadpool(self.editor.apply, request)
+                return await run_in_threadpool(self._apply, request, author)
         finally:
             self.waiting -= 1
+
+    def _apply(self, request: Mapping[str, Any], author: str) -> EditOutcome:
+        outcome = self.editor.apply(request)
+        if outcome.status == 200 and outcome.written and self.announce is not None:
+            try:
+                self.announce(author, request, outcome)
+            except Exception:  # the write is done; a failed announcement must not hide it
+                log.exception("could not announce the change")
+        return outcome

@@ -109,6 +109,23 @@ def _dep_how(dep: Any) -> str:
     return _HOW.get(str(dep.type), "starts after {p}").format(p=dep.pred_id)
 
 
+def _dependencies(plan: Any) -> list[Any]:
+    """Every dependency (sprint series' too), by the WBS order of the successor."""
+    children: dict[str | None, list[Any]] = {}
+    for node in plan.project.nodes:
+        children.setdefault(node.parent_id, []).append(node)
+    position: dict[str, int] = {}
+
+    def down(parent: str | None) -> None:
+        for node in sorted(children.get(parent, ()), key=lambda n: n.order):
+            position[node.id] = len(position)
+            down(node.id)
+
+    down(None)
+    deps = [*plan.project.dependencies, *plan.series_dependencies]
+    return sorted(deps, key=lambda d: (position.get(d.succ_id, len(position)), position.get(d.pred_id, 0)))
+
+
 def wbs_item_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Dependents | None:
     """``delete_item``: what is deleted with a group, task or milestone, and what names it."""
     item_id = str(request.get("id", ""))
@@ -143,7 +160,7 @@ def wbs_item_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Depende
         )
     names = {n.id: n.name for n in plan.project.nodes}
     seen: set[tuple[str, str]] = set()
-    for dep in (*plan.project.dependencies, *plan.series_dependencies):
+    for dep in _dependencies(plan):
         if dep.pred_id in gone and dep.succ_id not in gone and (dep.succ_id, dep.pred_id) not in seen:
             seen.add((dep.succ_id, dep.pred_id))
             out.append(
@@ -175,13 +192,15 @@ def person_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Dependent
     names = {n.id: n.name for n in plan.project.nodes}
     person = next(r for r in plan.project.resources if r.id == person_id)
     out: list[dict[str, str]] = []
-    for assignment in plan.project.assignments:
-        if assignment.resource_id == person_id:
+    percents = {(a.task_id, a.resource_id): a.percent for a in plan.project.assignments}
+    for key in plan.assignments:  # in file order
+        task_id, _, who = key.rpartition("/")
+        if who == person_id:
             out.append(
                 {
-                    "id": assignment.task_id,
-                    "name": names.get(assignment.task_id, assignment.task_id),
-                    "how": f"assigned {_number(assignment.percent)}%",
+                    "id": task_id,
+                    "name": names.get(task_id, task_id),
+                    "how": f"assigned {_number(percents[(task_id, who)])}%",
                 }
             )
     for series in plan.sprint_series:
@@ -209,7 +228,7 @@ def series_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Dependent
     names = {n.id: n.name for n in plan.project.nodes}
     backlog = {b.id: b for b in plan.backlog}
     out: list[dict[str, str]] = []
-    for dep in (*plan.project.dependencies, *plan.series_dependencies):
+    for dep in _dependencies(plan):
         if dep.pred_id == series_id:
             out.append(
                 {"id": dep.succ_id, "name": names.get(dep.succ_id, dep.succ_id), "how": _dep_how(dep)}
@@ -572,7 +591,7 @@ class _Plan:
         elif isinstance(node, yaml.SequenceNode):
             lines = self.doc.tf.lines
             starts = [entry_start(lines, _line(e)) for e in node.value]
-            spans = entry_spans(lines, starts, _end(node) + 1)
+            spans = entry_spans(lines, starts, _end(node, self.doc.tf) + 1)
             for entry, (first, last) in zip(node.value, spans, strict=True):
                 if id(entry) in self.drop_entries:
                     edits.delete(first, last)
@@ -589,7 +608,7 @@ class _Plan:
     ) -> None:
         tf = self.doc.tf
         first = _line(key_node)
-        last = _end(value) if not is_null(value) else first
+        last = _end(value, tf) if not is_null(value) else first
         if stop is not None:
             last = min(last, stop - 1)
         last = _content_end(tf, first, max(first, last), int(key_node.start_mark.column))
@@ -606,7 +625,21 @@ def _line(node: yaml.Node) -> int:
     return int(node.start_mark.line) + 1
 
 
-def _end(node: yaml.Node) -> int:
+def _end(node: yaml.Node, tf: TextFile | None = None) -> int:
+    """Last line of ``node``. A nested block collection ends where the next token starts,
+    which may be further right than column 0: the line of that token is not part of it."""
+    end = node.end_mark
+    line, column = int(end.line), int(end.column)
+    block = isinstance(node, (yaml.SequenceNode, yaml.MappingNode)) and not node.flow_style
+    if (
+        block
+        and tf is not None
+        and column > 0
+        and line > int(node.start_mark.line)
+        and line < len(tf.lines)
+        and not tf.lines[line][:column].strip()
+    ):
+        return line
     return last_line(node)
 
 

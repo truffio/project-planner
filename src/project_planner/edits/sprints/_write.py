@@ -177,9 +177,7 @@ def block_lines(key: str, value: Value, column: int) -> list[str]:
     if isinstance(value, Members):
         if not value.people:
             return [f"{pad}{key}: []"]
-        return [f"{pad}{key}:"] + [
-            f"{pad}  - {_member_text(p, pc)}" for p, pc in value.people
-        ]
+        return [f"{pad}{key}:"] + [f"{pad}  - {_member_text(p, pc)}" for p, pc in value.people]
     if isinstance(value, Lines):
         return [pad + line for line in value.lines]
     raise TypeError(type(value).__name__)  # pragma: no cover
@@ -370,7 +368,9 @@ def _apply_flow(session: Session, pending: _Change) -> None:
             continue
         items.append((inline(doc, knode), inline(doc, value)))
     # new keys, in the order of the format
-    for key in sorted((k for k in pending.keys if k not in seen), key=lambda k: _rank(pending.target.order, k)):
+    for key in sorted(
+        (k for k in pending.keys if k not in seen), key=lambda k: _rank(pending.target.order, k)
+    ):
         value = pending.keys[key]
         if value is None:
             continue
@@ -381,9 +381,7 @@ def _apply_flow(session: Session, pending: _Change) -> None:
         if merged:
             items.append(("provenance", merged))
     prefix = _dash_prefix(doc.tf.line(target.first))
-    session.edits(target.file).replace(
-        target.first, target.last, [prefix + flow_mapping(items)]
-    )
+    session.edits(target.file).replace(target.first, target.last, [prefix + flow_mapping(items)])
 
 
 def _flow_position(items: list[tuple[str, str]], order: tuple[str, ...], key: str) -> int:
@@ -468,9 +466,7 @@ def _apply_block(session: Session, pending: _Change) -> None:
         _apply_provenance_block(session, pending, spans, column)
 
 
-def _anchor_line(
-    target: Target, spans: Mapping[str, tuple[int, int, Any, Any]], key: str
-) -> int:
+def _anchor_line(target: Target, spans: Mapping[str, tuple[int, int, Any, Any]], key: str) -> int:
     rank = _rank(target.order, key)
     best: tuple[int, int] | None = None
     for name, (_, last, _, _) in spans.items():
@@ -559,7 +555,9 @@ def _apply_provenance_block(
             if entry is None:
                 edits.delete(a, b)
             else:
-                edits.replace(a, b, [f"{' ' * inner_column}{key_text(name, flow=False)}: {flow_text(entry)}"])
+                edits.replace(
+                    a, b, [f"{' ' * inner_column}{key_text(name, flow=False)}: {flow_text(entry)}"]
+                )
     if adding:
         end = max(b for _, b, _, _ in inner.values())
         edits.insert_after(
@@ -708,7 +706,11 @@ def retire_ids(session: Session, ids: Sequence[str]) -> None:
         lines = [" " * column + "- " + scalar(i, flow=False) for i in new]
         edits.insert_after(last, lines)
         return
-    last = value_end(doc.tf, first, value, doc.next_key_line("retired_ids")) if not is_null(value) else first
+    last = (
+        value_end(doc.tf, first, value, doc.next_key_line("retired_ids"))
+        if not is_null(value)
+        else first
+    )
     text = f"retired_ids: [{', '.join(scalar(i, flow=True) for i in new)}]"
     edits.replace(first, last, [text])
 

@@ -69,7 +69,7 @@ def _pattern(regex: re.Pattern[str], what: str) -> Check:
     return check
 
 
-_item_ref = _pattern(_ITEM_REF, "an item ID (or an \"@label\")")
+_item_ref = _pattern(_ITEM_REF, 'an item ID (or an "@label")')
 _label = _pattern(_LABEL, "a label (letters, digits, _ and -, at most 40)")
 _sprint = _pattern(_SPRINT, "a sprint ID (track ID and number, A3)")
 _fingerprint = _pattern(_FINGERPRINT, "a fingerprint (12 lower-case hex characters)")
@@ -148,7 +148,9 @@ SPRINT_OPERATIONS: dict[str, tuple[dict[str, Check], dict[str, Check]]] = {
     "set_series": (
         {
             "id": _item_ref,
-            "field": _enum("name", "description", "parent", "sprint_length", "start", "focus_factor"),
+            "field": _enum(
+                "name", "description", "parent", "sprint_length", "start", "focus_factor"
+            ),
             "value": _text_or_null,
         },
         {"fingerprint": _fingerprint, "origin": _origin},

@@ -523,10 +523,10 @@ class Model:
         best: tuple[Item, int] | None = None
         for track in self.tracks:
             rest = sprint[len(track.id) :] if sprint.startswith(track.id) else ""
-            if rest.isdigit() and rest == str(int(rest)) and int(rest) >= 1:
-                # prefer the longest track ID (A1 and A: "A12" is sprint 2 of track A1)
-                if best is None or len(track.id) > len(best[0].id):
-                    best = (track, int(rest))
+            valid = rest.isdigit() and rest == str(int(rest)) and int(rest) >= 1
+            # prefer the longest track ID (A1 and A: "A12" is sprint 2 of track A1)
+            if valid and (best is None or len(track.id) > len(best[0].id)):
+                best = (track, int(rest))
         return best
 
     def placements(self, series: Item) -> dict[str, list[str]]:

@@ -57,7 +57,11 @@ def sprint_dependents(model: Model, item: Item) -> list[dict[str, str]]:
     if item.kind == SERIES:
         for dep in model.dependencies():
             if dep.pred == item.id:
-                add(dep.succ, dep.succ_name or dep.succ, _HOW.get(dep.type, _HOW["FS"]).format(pred=item.id))
+                add(
+                    dep.succ,
+                    dep.succ_name or dep.succ,
+                    _HOW.get(dep.type, _HOW["FS"]).format(pred=item.id),
+                )
         for sprint, ident in _placed_in(model, item):
             add(ident, _backlog_name(model, ident), f"placed in {sprint_label(model, sprint)}")
         tracks = {t.id: t for t in item.children["tracks"].items}
@@ -77,10 +81,14 @@ def sprint_dependents(model: Model, item: Item) -> list[dict[str, str]]:
         below = list(item.descendants())
         for sub in below:
             parent = sub.parent
-            add(sub.id, sub.name or sub.id, f"under {parent.id if parent else item.id}, deleted with it")
+            add(
+                sub.id,
+                sub.name or sub.id,
+                f"under {parent.id if parent else item.id}, deleted with it",
+            )
         ids = {item.id, *(s.id for s in below)}
         for series in model.series:
             for sprint, ident in _placed_in(model, series):
                 if ident in ids:
-                    add(sprint, sprint_label(model, sprint), f"holds {ident} (placed)")
+                    add(sprint, sprint_label(model, sprint), f"{ident} is placed in it")
     return out

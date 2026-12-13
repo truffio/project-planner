@@ -50,7 +50,6 @@ from project_planner.edits.sprints._write import (
     entries_flow,
     render_entry,
     retire_ids,
-    target_of,
 )
 from project_planner.edits.sprints.dependents import sprint_dependents
 from project_planner.planfiles.model import BACKLOG_FILE, SPRINTS_FILE
@@ -144,13 +143,9 @@ def _locate(
     item = model.by_id.get(item_id)
     if item is not None and item.kind != kind:
         found = {SERIES: "a sprint series", TRACK: "a track", BACKLOG: "a backlog item"}[item.kind]
-        raise Refused(
-            "NOT_FOUND", f"{item_id} is {found}, not a {_NOUN[kind]}.", [item_id]
-        )
+        raise Refused("NOT_FOUND", f"{item_id} is {found}, not a {_NOUN[kind]}.", [item_id])
     if item is None and item_id in model.wbs:
-        raise Refused(
-            "NOT_FOUND", f"{item_id} is a plan item, not a {_NOUN[kind]}.", [item_id]
-        )
+        raise Refused("NOT_FOUND", f"{item_id} is a plan item, not a {_NOUN[kind]}.", [item_id])
     if item is None:
         if gone_ok:
             return None
@@ -183,7 +178,9 @@ def _group(ctx: Ctx, ident: str) -> str:
         raise Refused("NOT_FOUND", f"There is no group {ident} in the plan.", [ident])
     if wbs.kind != "group":
         raise Refused(
-            "NOT_ALLOWED", f"{ident} is a {wbs.kind}, not a group: a series sits in a group.", [ident]
+            "NOT_ALLOWED",
+            f"{ident} is a {wbs.kind}, not a group: a series sits in a group.",
+            [ident],
         )
     return ident
 
@@ -288,9 +285,7 @@ def op_add_series(ctx: Ctx) -> None:
 def op_set_series(ctx: Ctx) -> None:
     req = ctx.request
     key, value = req["field"], req["value"]
-    item = _locate(
-        ctx, SERIES, req["id"], req.get("fingerprint"), yours=value, field_name=key
-    )
+    item = _locate(ctx, SERIES, req["id"], req.get("fingerprint"), yours=value, field_name=key)
     assert item is not None
     _writable(item)
     new: Value | None
@@ -337,8 +332,10 @@ def op_remove_series(ctx: Ctx) -> None:
         if target.node is item.node:
             continue
         ctx.session.drop_dependencies(target, ids)
-        kind = "sprint_series" if owner in model.by_id and model.by_id[owner].kind == SERIES else (
-            model.wbs[owner].kind if owner in model.wbs else "task"
+        kind = (
+            "sprint_series"
+            if owner in model.by_id and model.by_id[owner].kind == SERIES
+            else (model.wbs[owner].kind if owner in model.wbs else "task")
         )
         ctx.written.append((kind, owner, "changed"))
     track_ids = {t.id for t in tracks}
@@ -393,7 +390,9 @@ def op_add_track(ctx: Ctx) -> None:
     prov = {"item": entry} if entry is not None else {}
     if ref.key_node is None:
         if series.node.flow_style:
-            raise Unwritable(f"{series.id} is written on one line; write one key per line to add tracks")
+            raise Unwritable(
+                f"{series.id} is written on one line; write one key per line to add tracks"
+            )
         lines = ["tracks:", *render_entry(fields, prov, 2, flow=False)]
         ctx.session.set_key(series, "tracks", Lines(tuple(lines)))
     else:
@@ -447,9 +446,8 @@ def op_remove_track(ctx: Ctx) -> None:
         for sprint in model.placements(series)
         if (owner := model.sprint_owner(sprint)) is not None and owner[0] is item
     }
-    if placed:
-        if apply_placements(ctx.session, series, placed):
-            ctx.touch(SERIES, series.id)
+    if placed and apply_placements(ctx.session, series, placed):
+        ctx.touch(SERIES, series.id)
     for entry in model.backlog:
         if entry.value("track") == item.id:
             _drop_track_key(ctx, entry)
@@ -514,7 +512,11 @@ def _backlog_position(
         return ref, None, flat.index(parent) + 1
     sibling = ctx.model.find(BACKLOG, req["place_after"])
     if sibling is None:
-        raise Refused("NOT_FOUND", f"There is no backlog item {req['place_after']} to go after.", [req["place_after"]])
+        raise Refused(
+            "NOT_FOUND",
+            f"There is no backlog item {req['place_after']} to go after.",
+            [req["place_after"]],
+        )
     wanted = parent.id if parent is not None else None
     actual = sibling.parent.id if sibling.parent is not None else None
     if actual != wanted:
@@ -549,10 +551,7 @@ def _put_under(
         if ref is None:
             append_block(session, BACKLOG_FILE, ["backlog:", *render(2, False)])
             return
-        flow = entries_flow(ref)
-        if not ref.has_entries and ref.is_flow is False and ref.key_node is None:  # pragma: no cover
-            raise AssertionError
-        insert_entry_lines(session, ref, render(ref.dash, flow), after)
+        insert_entry_lines(session, ref, render(ref.dash, entries_flow(ref)), after)
         return
     assert ref is not None
     _writable(parent)
@@ -596,7 +595,9 @@ def op_add_backlog_item(ctx: Ctx) -> None:
         fields.append(("track", Ref(_track(ctx, req["track"]).id)))
     entry = ctx.entry()
     prov = {"item": entry} if entry is not None else {}
-    _put_under(ctx, parent, ref, after, lambda dash, flow: render_entry(fields, prov, dash, flow=flow))
+    _put_under(
+        ctx, parent, ref, after, lambda dash, flow: render_entry(fields, prov, dash, flow=flow)
+    )
     ctx.created.append(new_id)
     ctx.add(BACKLOG, new_id, "added")
     if parent is not None:
@@ -639,14 +640,15 @@ def _height(item: Item) -> int:
 
 def op_move_backlog_item(ctx: Ctx) -> None:
     req = ctx.request
-    model = ctx.model
     item = _locate(ctx, BACKLOG, req["id"], req.get("fingerprint"))
     assert item is not None
     _writable(item)
     parent = _backlog_parent(ctx, req["parent"])
     if parent is not None and (parent is item or parent in set(item.descendants())):
         raise Refused(
-            "NOT_ALLOWED", f"{item.id} cannot go under itself or under one of its own sub-items.", [item.id]
+            "NOT_ALLOWED",
+            f"{item.id} cannot go under itself or under one of its own sub-items.",
+            [item.id],
         )
     new_level = 0 if parent is None else parent.level + 1
     if new_level + _height(item) > 2:
@@ -658,29 +660,26 @@ def op_move_backlog_item(ctx: Ctx) -> None:
         )
     ref, after, _ = _backlog_position(ctx, parent, skip=item)
     # an item already at the place it is sent to stays where it is
-    if ref is item.container or (ref is None and False):
+    if ref is item.container:
+        assert ref is not None
         siblings = [s for s in ref.items if s is not item]
-        index = 0 if after is None else len(siblings) if after == "last" else siblings.index(after) + 1  # type: ignore[arg-type]
+        index = (
+            0 if after is None else len(siblings) if after == "last" else siblings.index(after) + 1
+        )  # type: ignore[arg-type]
         if siblings[:index] + [item] + siblings[index:] == ref.items:
             return
     tf = item.doc.tf
-    old_dash = len(tf.line(item.first)) - len(tf.line(item.first).lstrip(" "))
+    first_line = tf.line(item.first)
+    old_dash = len(first_line) - len(first_line.lstrip(" "))
     text = tf.lines[item.first - 1 : item.last]
-    if parent is None and ref is None:
-        new_dash = 2
-    elif parent is None:
-        assert ref is not None
-        new_dash = ref.dash
-    elif parent.children["items"].key_node is not None:
-        new_dash = parent.children["items"].dash
-    else:
-        new_dash = 2 if not parent.node.flow_style else _child_dash(parent)
-    def render(dash: int, flow: bool) -> list[str]:
-        return reindent(text, dash - old_dash)
-
-    if parent is not None and parent.children["items"].key_node is None and not parent.node.flow_style:
-        lines = reindent(text, 2 - old_dash)
-        ctx.session.set_key(parent, "items", Lines(("items:", *lines)))
+    items_ref = parent.children["items"] if parent is not None else None
+    if (
+        parent is not None
+        and items_ref is not None
+        and items_ref.key_node is None
+        and not parent.node.flow_style
+    ):
+        ctx.session.set_key(parent, "items", Lines(("items:", *reindent(text, 2 - old_dash))))
     else:
         _put_under(ctx, parent, ref, after, lambda dash, flow: reindent(text, dash - old_dash))
     old_parent = item.parent
@@ -690,7 +689,6 @@ def op_move_backlog_item(ctx: Ctx) -> None:
         ctx.touch(BACKLOG, old_parent.id)
     if parent is not None:
         ctx.touch(BACKLOG, parent.id)
-    _ = (model, new_dash, render)
 
 
 def op_delete_backlog_item(ctx: Ctx) -> None:
@@ -812,5 +810,3 @@ HANDLERS: dict[str, Callable[[Ctx], None]] = {
     "place_item": op_place_item,
     "unplace_item": op_unplace_item,
 }
-
-_ = (target_of,)

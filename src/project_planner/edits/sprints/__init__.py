@@ -118,7 +118,10 @@ def apply_sprint_edit(
         )
     if texts.get(PLAN_FILE) is None:
         return SprintEditResult(
-            400, _problem("FILE_NOT_READABLE", "plan.yaml cannot be read. Fix the file first."), (), unchanged
+            400,
+            _problem("FILE_NOT_READABLE", "plan.yaml cannot be read. Fix the file first."),
+            (),
+            unchanged,
         )
     model = Model(texts)
     try:
@@ -154,7 +157,9 @@ def apply_sprint_edit(
         return SprintEditResult(400, _problem("INVALID_REQUEST", str(exc)), (), unchanged)
     except Unwritable as exc:
         return SprintEditResult(400, _problem("NOT_ALLOWED", str(exc)), (), unchanged)
-    order = [name for name in texts if name in changed] + sorted(n for n in changed if n not in texts)
+    order = [name for name in texts if name in changed] + sorted(
+        n for n in changed if n not in texts
+    )
     writes = tuple((name, changed[name]) for name in order)
     new_texts: dict[str, str | None] = {**unchanged, **changed}
     return SprintEditResult(200, _ok(ctx, new_texts), writes, new_texts)

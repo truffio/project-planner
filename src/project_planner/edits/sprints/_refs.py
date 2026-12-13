@@ -14,7 +14,16 @@ from collections.abc import Iterator, Mapping, Sequence
 
 import yaml
 
-from project_planner.edits._yaml import Doc, get, inline, is_null, key_text, pairs, scalar, text_value
+from project_planner.edits._yaml import (
+    Doc,
+    get,
+    inline,
+    is_null,
+    key_text,
+    pairs,
+    scalar,
+    text_value,
+)
 from project_planner.edits.sprints._lines import content_end, indent_of, key_spans, line_of
 from project_planner.edits.sprints._model import Item, ListRef, Model
 from project_planner.edits.sprints._write import (
@@ -78,14 +87,30 @@ def apply_placements(
     keep_order = [s for s in existing_order if s in merged]
     for sprint in order:
         if sprint not in keep_order:
-            later = [k for k in keep_order if _sprint_sort_key(model, series, k) > _sprint_sort_key(model, series, sprint)]
+            later = [
+                k
+                for k in keep_order
+                if _sprint_sort_key(model, series, k) > _sprint_sort_key(model, series, sprint)
+            ]
             keep_order.insert(keep_order.index(later[0]) if later else len(keep_order), sprint)
+    if node is None and not series.node.flow_style:
+        lines = ["placements:"] + [
+            f"  {key_text(s, flow=False)}: {_list_text(merged[s])}" for s in keep_order
+        ]
+        session.set_key(series, "placements", Lines(tuple(lines)))
+        return True
     flow_all = series.node.flow_style or not isinstance(node, yaml.MappingNode) or node.flow_style
     if flow_all:
         if not merged:
             session.set_key(series, "placements", None)
         else:
-            text = "{" + ", ".join(f"{key_text(s, flow=True)}: {_list_text(merged[s])}" for s in keep_order) + "}"
+            text = (
+                "{"
+                + ", ".join(
+                    f"{key_text(s, flow=True)}: {_list_text(merged[s])}" for s in keep_order
+                )
+                + "}"
+            )
             session.set_key(series, "placements", Raw(text))
         return True
     spans = key_spans(tf, series.node, series.last + 1)
@@ -109,10 +134,18 @@ def apply_placements(
                 ]
                 edits.replace(first, last, new)
             else:
-                edits.replace(first, last, [f"{pad}{key_text(sprint, flow=False)}: {_list_text(merged[sprint])}"])
+                edits.replace(
+                    first,
+                    last,
+                    [f"{pad}{key_text(sprint, flow=False)}: {_list_text(merged[sprint])}"],
+                )
         elif sprint in merged:
             line = f"{pad}{key_text(sprint, flow=False)}: {_list_text(merged[sprint])}"
-            following = [k for k in inner if k in keep_order and keep_order.index(k) > keep_order.index(sprint)]
+            following = [
+                k
+                for k in inner
+                if k in keep_order and keep_order.index(k) > keep_order.index(sprint)
+            ]
             if following:
                 anchor = min(inner[k][0] for k in following) - 1
             else:
@@ -137,7 +170,7 @@ def _walk_mapping(
     if node.flow_style:
         return
     entries = list(pairs(node))
-    for i, (_, knode, value) in enumerate(entries):
+    for i, (_, _knode, value) in enumerate(entries):
         stop = line_of(entries[i + 1][1]) if i + 1 < len(entries) else last + 1
         if isinstance(value, yaml.SequenceNode) and not value.flow_style:
             lines = doc.tf.lines

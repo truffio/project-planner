@@ -5,6 +5,7 @@
 // A statement written over several lines is shown and edited over several lines (#230): Enter starts a
 // new line and Ctrl+Enter saves. In a one-line statement, Shift+Enter adds a line break.
 import { computed, nextTick, ref } from 'vue'
+import { originAttrs } from '@/components/provenance/origin'
 import type { RegisterView } from '../context'
 import { writtenText } from '@/dialogs/details/requirement'
 import type { RegisterLine } from '../model'
@@ -96,7 +97,14 @@ function onInput(): void {
 </script>
 
 <template>
-  <span v-if="!editing" class="statement" title="Double-click to edit" data-testid="register-statement" @dblclick="start">{{ text }}</span>
+  <span
+    v-if="!editing"
+    class="statement"
+    v-bind="originAttrs(line.record?.provenance, true)"
+    title="Double-click to edit"
+    data-testid="register-statement"
+    @dblclick="start"
+  >{{ text }}</span>
   <span v-else class="editor" @click.stop @dblclick.stop>
     <textarea
       ref="input"

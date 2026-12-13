@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { originAttrs } from '@/components/provenance/origin'
 import type { BacklogItem, Sprint } from '@/contract/snapshot'
 import { fmtDays, fmtRange, loadView } from './board'
 
@@ -21,6 +22,8 @@ const cards = computed(() =>
       forecast: c.forecast,
       name: item?.name ?? '',
       days: item?.estimate_days != null ? fmtDays(item.estimate_days) : item?.total_days ? fmtDays(item.total_days) : '',
+      // The origin of the estimate: only a leaf item with an estimate has one.
+      origin: item?.estimate != null ? item.provenance : undefined,
     }
   }),
 )
@@ -69,7 +72,7 @@ const cards = computed(() =>
         @dragstart.prevent
       >
         <span class="name">{{ card.id }} {{ card.name }}</span>
-        <span class="days">{{ card.days ? `${card.days} pd` : '' }}</span>
+        <span class="days" v-bind="originAttrs(card.origin, true)" data-testid="card-days">{{ card.days ? `${card.days} pd` : '' }}</span>
       </li>
     </ul>
     <p v-if="cards.length === 0" class="empty">No items</p>

@@ -2,8 +2,9 @@
 // One WBS line: the chosen columns, with the hierarchy (indent, expand / collapse) in the Name column.
 // A click selects; a double-click opens the details (S3); the triangle expands or collapses.
 import { computed } from 'vue'
+import { originAttrs } from '@/components/provenance/origin'
 import type { Row } from '@/contract/snapshot'
-import type { ColumnDef } from './columns'
+import type { Cell, ColumnDef } from './columns'
 import type { PlanModel } from './model'
 
 const props = defineProps<{
@@ -21,6 +22,13 @@ const INDENT = 16
 const MARKER: Partial<Record<Row['kind'], string>> = { milestone: '◆', track: '↻' }
 
 const cells = computed(() => props.columns.map((c) => c.cell(props.row, props.model)))
+/** A cell's tooltip and `data-origin` (its value's origin; a cell of several values marks each one). */
+function cellAttrs(cell: Cell): Record<string, string> {
+  if (cell.segments) return cell.title ? { title: cell.title } : {}
+  const attrs: Record<string, string> = { ...originAttrs(cell.provenance, cell.title !== undefined) }
+  if (cell.title !== undefined) attrs.title = cell.title
+  return attrs
+}
 const strong = computed(() => props.row.kind === 'group' || props.row.kind === 'sprint_series')
 const band = computed(() => props.row.kind === 'sprint_series' || props.row.kind === 'track')
 </script>
@@ -60,17 +68,22 @@ const band = computed(() => props.row.kind === 'sprint_series' || props.row.kind
           {{ collapsed ? '▸' : '▾' }}
         </button>
         <span v-if="MARKER[row.kind]" class="marker">{{ MARKER[row.kind] }}</span>
-        <span class="text">{{ cells[i]!.text }}</span>
+        <span class="text" v-bind="originAttrs(cells[i]!.provenance, true)">{{ cells[i]!.text }}</span>
       </div>
       <div
         v-else
         class="cell"
         :class="cells[i]!.className"
         :style="{ width: `${widths[i]}px` }"
-        :title="cells[i]!.title"
         :data-column="col.id"
+        v-bind="cellAttrs(cells[i]!)"
       >
-        {{ cells[i]!.text }}
+        <template v-if="cells[i]!.segments">
+          <template v-for="(seg, k) in cells[i]!.segments" :key="k"
+            ><template v-if="k > 0">, </template><span v-bind="originAttrs(seg.provenance)" data-testid="wbs-segment">{{ seg.text }}</span></template
+          >
+        </template>
+        <template v-else>{{ cells[i]!.text }}</template>
       </div>
     </template>
   </div>

@@ -49,7 +49,6 @@ from project_planner.edits._yaml import (
     text_value,
 )
 from project_planner.edits.plan_settings import PlanEditResult
-from project_planner.planfiles.fingerprint import fingerprint_lines
 from project_planner.planfiles.model import PLAN_FILE
 
 __all__ = [
@@ -115,13 +114,14 @@ def _project_span(doc: Doc) -> tuple[int, int] | None:
 
 
 def project_fingerprint(text: str) -> str | None:
-    """Fingerprint of the ``project`` block of ``plan.yaml``, or ``None`` when it has none."""
-    try:
-        doc = parse_doc(PLAN_FILE, text)
-    except NotReadable:
-        return None
-    span = _project_span(doc)
-    return None if span is None else fingerprint_lines(doc.tf.lines, span)
+    """Fingerprint of the ``project`` block of ``plan.yaml``, or ``None`` when it has none.
+
+    The snapshot's own (``project.fingerprint``,
+    :func:`project_planner.snapshot._fingerprints.project_fingerprint`).
+    """
+    from project_planner.snapshot._fingerprints import project_fingerprint as shared
+
+    return shared(text)
 
 
 # ----------------------------------------------------------------------------- values
@@ -305,9 +305,7 @@ def apply_setting_edit(
         except NotReadable as exc:
             raise _Refused("FILE_NOT_READABLE", f"{exc}. Fix the file first.") from None
         if "fingerprint" in request:
-            span = _project_span(doc)
-            current = None if span is None else fingerprint_lines(doc.tf.lines, span)
-            if current != request["fingerprint"]:
+            if project_fingerprint(text) != request["fingerprint"]:
                 raise _Conflict(
                     {
                         "item": {"kind": "settings", "id": _project_id(doc)},

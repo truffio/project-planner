@@ -81,6 +81,8 @@ CONFIRM_OPS = frozenset({"confirm_values"})
 """The operation of this module (``ChangeOp`` in ``contract/edit.schema.json``)."""
 
 WBS_KINDS = ("group", "task", "milestone")
+_SNAPSHOT_KINDS = (*WBS_KINDS, "sprint_series", "track", "backlog_item")
+"""Kinds whose fingerprint the snapshot computes (``Row.fingerprint``, ``BacklogItem``)."""
 LIST_FIELDS = ("after", "people", "needs", "members")
 """Lists whose entries carry their own provenance record (``<list>:<entry>``)."""
 
@@ -169,7 +171,19 @@ class PlanItem:
 
     @property
     def fingerprint(self) -> str:
-        """The fingerprint of reference.md "Fingerprints": its lines without its children's."""
+        """The fingerprint of reference.md "Fingerprints", as the snapshot sends it.
+
+        WBS items, sprint series, tracks and backlog items take the snapshot's own
+        (:mod:`project_planner.snapshot._fingerprints`: the entry without the block of its
+        children's lines); people and records their entry's lines, as
+        :func:`~project_planner.edits.plan_settings.person_fingerprints` and the loader do.
+        """
+        if self.kind in _SNAPSHOT_KINDS:
+            from project_planner.snapshot._fingerprints import _file_prints
+
+            shared = _file_prints(self.file, self.doc.tf.text).get(self.id)
+            if shared is not None:
+                return shared
         lines = self.doc.tf.lines
         skipped: set[int] = set()
         for first, last in self.children:

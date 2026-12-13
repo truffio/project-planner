@@ -162,25 +162,25 @@ flowchart TB
 
 | Task | Title | WS | Wave | Depends on | Model | Effort | Features | Test objectives |
 |---|---|---|---|---|---|---|---|---|
-| M01 | Plan-change contract: operations, origins, confirmation, batch, events, snapshot, fixture | WS0 | 0 | — | Opus 5.5 | xhigh | #242–#252, #254–#258, #261–#263 | — |
-| M02 | MCP tool catalogue and transport spike | WS0 | 0 | — | Opus 5.5 | high | #242, #243, #253 | — |
-| M03 | Edit layer: WBS items, sizing, dependencies | WS1 | 1 | M01 | Opus 5.5 | xhigh | #244, #245, #246 | #273, #275–#280 |
-| M04 | Edit layer: staffing, plan settings, confirming values | WS1 | 1 | M01 | Opus 5.5 | high | #247, #250, #257 | #281–#283, #291, #293, #311, #312 |
-| M05 | Edit layer: sprints and backlog (M6) | WS1 | 1 | M01 | Sonnet 5.5 | high | #255 | #307, #308 |
-| M06 | Questions: read layer and the driving chain | WS2 | 1 | M01 | Opus 5.5 | high | #243, #250 | #268–#271, #294 |
-| M07 | Batches and two-step deletion | WS1 | 1 | M01 | Opus 5.5 | high | #244, #252, #254 | #299, #300, #302 |
-| M08 | Snapshot: origins everywhere, proposed list, in_git | WS3 | 1 | M01 | Sonnet 5.5 | high | #250, #251, #261, #263 | #290, #315 |
-| M09 | Service: /mcp endpoint, token, one lock, author events, idle stop | WS4 | 1 | M01, M02 | Opus 5.5 | high | #242, #252, #258, #262 | #265, #266, #301 |
-| M10 | `planner mcp` stdio bridge with background start | WS4 | 1 | M02 | Opus 5.5 | high | #242, #253 | #264 (connection part) |
-| M11 | Viewer: proposed values in italics, origins, "n proposed" list | WS5 | 1 | M01 | Sonnet 5.5 | high | #251, #261, #227 | #295–#298, #315–#317 |
-| M12 | Viewer: change marks, notice, last change, conflicts, no branch chip | WS5 | 2 | M01, M11 | Sonnet 5.5 | high | #262, #263, #252, #258 | #318–#321, #314 |
-| M13 | MCP tools, M5 set | WS4 | 2 | M03, M04, M06, M07, M09 | Opus 5.5 | high | #242–#252 | #264, #267, #272, #274, #284–#289, #292 |
-| M14 | MCP tools, M6 set | WS4 | 3 | M05, M13 | Sonnet 5.5 | high | #254–#258 | #305, #306, #309, #310, #313 |
-| M15 | Work with AI page, agent instructions, format guide | WS6 | 3 | M10, M13 | Sonnet 5.5 | medium | #253 | #303, #304 |
-| M16 | Integration and hands-on check with Claude Code | Coord. | 3 | M03–M13 | Opus 5.5 | high | all | — |
-| M17 | Python acceptance suite through an MCP client | WS7 | 4 | M16, M14 | Sonnet 5.5 | high | #242–#258 | 44 objectives (see procedures) |
-| M18 | Browser user-story tests | WS7 | 4 | M16 | Sonnet 5.5 | high | #242, #251–#253, #258, #261–#263 | #265, #266, #295–#298, #301, #304, #314–#321 |
-| M19 | Assistant scenario runs, owner review and release | Coord. | 5 | M15, M17, M18 | Opus 5.5 | high | all | 13 objectives with an assistant part, and the eye check of #296 |
+| M01 ([#323](https://github.com/truffio/project-planner/issues/323)) | Plan-change contract: operations, origins, confirmation, batch, events, snapshot, fixture | WS0 | 0 | — | Opus 5.5 | xhigh | #242–#252, #254–#258, #261–#263 | — |
+| M02 ([#324](https://github.com/truffio/project-planner/issues/324)) | MCP tool catalogue and transport spike | WS0 | 0 | — | Opus 5.5 | high | #242, #243, #253 | — |
+| M03 ([#325](https://github.com/truffio/project-planner/issues/325)) | Edit layer: WBS items, sizing, dependencies | WS1 | 1 | M01 | Opus 5.5 | xhigh | #244, #245, #246 | #273, #275–#280 |
+| M04 ([#326](https://github.com/truffio/project-planner/issues/326)) | Edit layer: staffing, plan settings, confirming values | WS1 | 1 | M01 | Opus 5.5 | high | #247, #250, #257 | #281–#283, #291, #293, #311, #312 |
+| M05 ([#327](https://github.com/truffio/project-planner/issues/327)) | Edit layer: sprints and backlog (M6) | WS1 | 1 | M01 | Sonnet 5.5 | high | #255 | #307, #308 |
+| M06 ([#328](https://github.com/truffio/project-planner/issues/328)) | Questions: read layer and the driving chain | WS2 | 1 | M01 | Opus 5.5 | high | #243, #250 | #268–#271, #294 |
+| M07 ([#329](https://github.com/truffio/project-planner/issues/329)) | Batches and two-step deletion | WS1 | 1 | M01 | Opus 5.5 | high | #244, #252, #254 | #299, #300, #302 |
+| M08 ([#330](https://github.com/truffio/project-planner/issues/330)) | Snapshot: origins everywhere, proposed list, in_git | WS3 | 1 | M01 | Sonnet 5.5 | high | #250, #251, #261, #263 | #290, #315 |
+| M09 ([#331](https://github.com/truffio/project-planner/issues/331)) | Service: /mcp endpoint, token, one lock, author events, idle stop | WS4 | 1 | M01, M02 | Opus 5.5 | high | #242, #252, #258, #262 | #265, #266, #301 |
+| M10 ([#332](https://github.com/truffio/project-planner/issues/332)) | `planner mcp` stdio bridge with background start | WS4 | 1 | M02 | Opus 5.5 | high | #242, #253 | #264 (connection part) |
+| M11 ([#333](https://github.com/truffio/project-planner/issues/333)) | Viewer: proposed values in italics, origins, "n proposed" list | WS5 | 1 | M01 | Sonnet 5.5 | high | #251, #261, #227 | #295–#298, #315–#317 |
+| M12 ([#334](https://github.com/truffio/project-planner/issues/334)) | Viewer: change marks, notice, last change, conflicts, no branch chip | WS5 | 2 | M01, M11 | Sonnet 5.5 | high | #262, #263, #252, #258 | #318–#321, #314 |
+| M13 ([#335](https://github.com/truffio/project-planner/issues/335)) | MCP tools, M5 set | WS4 | 2 | M03, M04, M06, M07, M09 | Opus 5.5 | high | #242–#252 | #264, #267, #272, #274, #284–#289, #292 |
+| M14 ([#336](https://github.com/truffio/project-planner/issues/336)) | MCP tools, M6 set | WS4 | 3 | M05, M13 | Sonnet 5.5 | high | #254–#258 | #305, #306, #309, #310, #313 |
+| M15 ([#337](https://github.com/truffio/project-planner/issues/337)) | Work with AI page, agent instructions, format guide | WS6 | 3 | M10, M13 | Sonnet 5.5 | medium | #253 | #303, #304 |
+| M16 ([#338](https://github.com/truffio/project-planner/issues/338)) | Integration and hands-on check with Claude Code | Coord. | 3 | M03–M13 | Opus 5.5 | high | all | — |
+| M17 ([#339](https://github.com/truffio/project-planner/issues/339)) | Python acceptance suite through an MCP client | WS7 | 4 | M16, M14 | Sonnet 5.5 | high | #242–#258 | 44 objectives (see procedures) |
+| M18 ([#340](https://github.com/truffio/project-planner/issues/340)) | Browser user-story tests | WS7 | 4 | M16 | Sonnet 5.5 | high | #242, #251–#253, #258, #261–#263 | #265, #266, #295–#298, #301, #304, #314–#321 |
+| M19 ([#341](https://github.com/truffio/project-planner/issues/341)) | Assistant scenario runs, owner review and release | Coord. | 5 | M15, M17, M18 | Opus 5.5 | high | all | 13 objectives with an assistant part, and the eye check of #296 |
 
 In short, on models: **Opus** where a mistake spreads or hides (the contract, byte-exact rewrites across files, the driving chain, the security and single lock of the service, process start on Windows, tool descriptions that steer the assistant, integration); **Sonnet** for well-specified operations, screens, docs and test suites; **Haiku** none: no mechanical task is big enough for its own branch.
 

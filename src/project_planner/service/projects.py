@@ -112,24 +112,37 @@ owner watches it in the planner viewer, which recalculates on every saved file.
 
 ## Before you start
 
-- Read the plan format guide: {FORMAT_GUIDE_URL}
-- Run `planner check .` to know the starting state.
+1. Read the plan format guide: {FORMAT_GUIDE_URL}
+2. Connect to the planner: run `claude mcp add planner -- planner mcp` in this folder (other
+   assistants: see the planner's `docs/assistant.md`). Then call `plan_overview`.
+3. Read what you will touch with `find`, `get_item`, `get_register`, `results`,
+   `explain_date` and `list_proposed`. Answer questions about dates, costs and loading from
+   `results` and `explain_date`; do not work them out yourself.
 
-## Rules
+## Changing the plan
 
-- **Write the files directly**, as plain YAML. Keep each phase in its own file under `wbs/`.
-- **Never invent a value.** An estimate, rate, person or date that the source does not give is
-  left out, or proposed with provenance: `{{kind: proposed, by: <your name>, note: "<why>"}}`.
-  Taken from a document: `{{kind: source, ref: "brief.md §4", quote: "..."}}`. Never write
-  `confirmed`; only the owner confirms.
-- **IDs are permanent.** Never rename, reuse or renumber an ID.
-- **Units always:** `5d`, `40h`; times quoted (`"08:00"`).
-- **Requirements:** change them with `planner edit . OPERATION ...` (see `planner edit --help`).
+- **Use the planner's change tools** (`change_wbs`, `set_sizing`, `set_dependencies`,
+  `set_staffing`, `change_requirements`, `arrange_register`, `change_people`, `change_sprints`,
+  `change_calendar`, `change_settings`). They check each change and save it at once. Do not
+  edit the files by hand, unless the owner asks for it or no planner tools are connected.
+- **Never invent a value.** An estimate, rate, person, date or dependency that nobody gave you
+  is left out (the planner shows a gap, which is correct) or proposed with your reasoning.
+- **Say where each value comes from:** origin `owner` for what the owner told you in this
+  conversation; `source` with `ref` and `quote` for what a document states; `proposed` with a
+  `note` for what you worked out. Never turn `proposed` into `source` or `owner`.
+- **Confirming:** only when the owner accepts values in the conversation, with
+  `confirm_values` for exactly those values.
+- **Removing:** when the planner answers `NEEDS_CONFIRMATION`, tell the owner what depends on
+  it and ask; repeat with `confirmed: true` only if they agree.
+- **There is no undo.** A change is reversed only by the opposite change.
+- **IDs are permanent.** Never rename, reuse or renumber an ID. **Units always:** `5d`, `40h`.
+- Change only what you were asked to change.
 
 ## Before you finish
 
-Run `planner check .` until it prints `No problems found.` Then say what you changed, which
-values you proposed and why, and which gaps remain. Do not commit unless the owner asks.
+Call `plan_overview` or `results` and look at the problems listed; `planner check .` must print
+`No problems found.` Then tell the owner what you changed (by ID), which values you proposed and
+why, which gaps remain, and what you need from them. Do not commit unless the owner asks.
 """
 
 

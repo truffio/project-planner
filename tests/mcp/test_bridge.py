@@ -774,3 +774,16 @@ def test_with_the_real_planner_service(procs: Procs) -> None:
     finally:
         for p in procs.service_pids():
             kill_pid(p)
+
+
+def test_the_background_service_gets_the_idle_stop(monkeypatch: pytest.MonkeyPatch) -> None:
+    """M16: a service the bridge starts stops by itself when idle (service.idle)."""
+    from project_planner.mcp import bridge
+    from project_planner.service.idle import DEFAULT_IDLE_STOP, IDLE_STOP_ENV
+
+    assert bridge._IDLE_STOP_ENV == IDLE_STOP_ENV
+    assert bridge._IDLE_STOP_S == DEFAULT_IDLE_STOP
+    monkeypatch.delenv(IDLE_STOP_ENV, raising=False)
+    assert bridge._child_env()[IDLE_STOP_ENV] == "1800"
+    monkeypatch.setenv(IDLE_STOP_ENV, "5")
+    assert bridge._child_env()[IDLE_STOP_ENV] == "5"

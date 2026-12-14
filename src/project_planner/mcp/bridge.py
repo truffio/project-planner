@@ -382,8 +382,15 @@ def service_command(folder: Path, port: int | None = None) -> list[str]:
     return command
 
 
+#: ``service.idle.IDLE_STOP_ENV`` and ``DEFAULT_IDLE_STOP``, kept here so the bridge does not
+#: import the service package (slow); tests/mcp/test_bridge.py checks that they agree.
+_IDLE_STOP_ENV = "PLANNER_IDLE_STOP_S"
+_IDLE_STOP_S = 1800
+
+
 def _child_env() -> dict[str, str]:
-    """The bridge's environment, with this ``project_planner`` first on the path.
+    """The bridge's environment, with this ``project_planner`` first on the path and the idle
+    stop of :mod:`project_planner.service.idle` (``PLANNER_IDLE_STOP_S``) set.
 
     The service is started from another working folder, so a relative ``PYTHONPATH`` (or a
     checkout run with ``PYTHONPATH=src``) would not find the package any more.
@@ -396,6 +403,9 @@ def _child_env() -> dict[str, str]:
     )
     env.setdefault("PYTHONIOENCODING", "utf-8")
     env["PYTHONUNBUFFERED"] = "1"
+    # A service started in the background stops by itself once no viewer or assistant uses it
+    # (M09 idle stop); an environment that already says otherwise is kept.
+    env.setdefault(_IDLE_STOP_ENV, str(_IDLE_STOP_S))
     return env
 
 

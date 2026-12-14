@@ -1,14 +1,16 @@
 # Project Planner
 
 An AI-first, domain-agnostic project planning toolkit. AI agents (Claude and others) and the
-owner write a project's plan as human-readable files in a folder under Git: features and
+owner write a project's plan as human-readable files in a folder (under Git if you like): features and
 requirements, a work breakdown structure (WBS), estimates, people, dependencies, where every
 value came from. The toolkit checks those files, calculates the schedule, resource loading and
-labour cost, and shows the plan of the checked-out branch in a local browser viewer that updates
-as the files change. The viewer changes only the requirements register (see below).
+labour cost, and shows the plan in a local browser viewer that updates as the files change (in a
+Git repository, the plan of the checked-out branch). In the viewer the owner edits the
+requirements register, the calendar and the people; an AI assistant changes the rest through the
+planner.
 
-- **The files are the truth.** Nothing is stored anywhere else. The viewer writes only
-  `requirements.yaml` and `register.yaml`, through the same checked edits as `planner edit`.
+- **The files are the truth.** Nothing is stored anywhere else. The viewer and the assistant's
+  tools write the files through the same checked edits as `planner edit`.
 - **Talk to the plan.** Any AI assistant that can use MCP servers can read and change the plan
   through the planner (`planner mcp`), and the viewer shows each change as it is saved. Setup:
   [`docs/assistant.md`](docs/assistant.md).

@@ -372,9 +372,12 @@ def _ok(body: Mapping[str, Any], request: Mapping[str, Any], call: Call) -> Answ
     return answer
 
 
-def _what(call: Call, item: Mapping[str, Any]) -> tuple[str, str]:
+#: The edit layer's ``ConflictItemKind`` as the answers name kinds (``ItemChanged.kind``).
+_KINDS = {"row": "register_row"}
+
+
+def _what(call: Call, kind: str, item: Mapping[str, Any]) -> tuple[str, str]:
     """``(id, words)`` naming the item of a conflict."""
-    kind = str(item.get("kind") or "item")
     item_id = item.get("id")
     if kind == "register_row" or (item_id is None and item.get("index") is not None):
         index = item.get("index")
@@ -392,11 +395,13 @@ def _conflict(body: Mapping[str, Any], call: Call) -> Answer:
     conflict = body["conflict"]
     item = conflict.get("item") or {}
     index = int(conflict.get("index") or 0)
-    item_id, words = _what(call, item)
-    reread = "get_register" if item.get("kind") in ("register_row", "column") else "get_item"
+    kind = str(item.get("kind") or "item")
+    kind = _KINDS.get(kind, kind)
+    item_id, words = _what(call, kind, item)
+    reread = "get_register" if kind in ("register_row", "column") else "get_item"
     out: dict[str, Any] = {
         "index": index,
-        "item": {"id": item_id, "kind": str(item.get("kind") or "item")},
+        "item": {"id": item_id, "kind": kind},
         "reason": (
             f"{words} was changed by someone else (the owner in the viewer, or another program) "
             f"after you read it, so nothing was saved. Read it again with {reread}, tell the "

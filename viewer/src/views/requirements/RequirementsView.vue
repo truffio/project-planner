@@ -9,6 +9,8 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import type { ViewId } from '@/app/views'
 import { originAttrs } from '@/components/provenance/origin'
+import { useChangeAttrs } from '@/components/shell/changeMarks'
+import ConflictBanner from '@/components/shell/ConflictBanner.vue'
 import type { Register, Requirements } from '@/contract/snapshot'
 import { REGISTER_VIEW, type RegisterView } from './context'
 import { buildLines, collapsibleKeys, countLines, summaryText, type RegisterLine } from './model'
@@ -18,6 +20,7 @@ defineProps<{ viewId?: ViewId }>()
 
 const app = useAppContext()
 const { snapshot, commands, edits } = app
+const changeAttrs = useChangeAttrs()
 
 const emptyRegister: Register = { columns: [], rows: [], counts: { requirements: 0, assumptions: 0, titles: 0, notes: 0 } }
 const emptyRequirements: Requirements = { layout: 'none', files: [], records: [] }
@@ -164,20 +167,6 @@ const minWidth = computed(() => HANDLE + ID_COL + TEXT_MIN + columns.value.lengt
 function textPad(line: RegisterLine): string {
   return `${line.indent * 24}px`
 }
-
-// --- conflicts (409) -----------------------------------------------------------------------------------
-
-async function copy(text: string): Promise<void> {
-  try {
-    await navigator.clipboard?.writeText(text)
-  } catch {
-    // no clipboard permission: the text stays selectable on screen
-  }
-}
-function conflictLabel(item: { kind: string; id?: string | undefined; index?: number | undefined }): string {
-  if (item.id) return item.id
-  return item.index !== undefined ? `row ${item.index + 1}` : item.kind
-}
 </script>
 
 <template>
@@ -193,16 +182,7 @@ function conflictLabel(item: { kind: string; id?: string | undefined; index?: nu
         <slot name="toolbar" :view="view" />
       </div>
 
-      <div v-for="c in edits.conflicts.value" :key="c.id" class="conflict" role="alert" data-testid="register-conflict">
-        <span class="msg">
-          <strong>{{ conflictLabel(c.item) }}</strong> was changed by someone else while you were editing it.
-          <template v-if="c.yours !== null">
-            Your text was not saved: <q class="yours" data-testid="register-conflict-yours">{{ c.yours }}</q>
-          </template>
-        </span>
-        <button v-if="c.yours !== null" type="button" data-testid="register-conflict-copy" @click="copy(c.yours)">Copy</button>
-        <button type="button" aria-label="Dismiss" data-testid="register-conflict-dismiss" @click="edits.dismissConflict(c.id)">✕</button>
-      </div>
+      <ConflictBanner :edits="edits" prefix="register" />
 
       <div class="scroll">
         <div
@@ -245,6 +225,7 @@ function conflictLabel(item: { kind: string; id?: string | undefined; index?: nu
             :data-id="line.record?.id"
             :data-index="line.row.index ?? undefined"
             :data-indent="line.indent"
+            v-bind="changeAttrs(line.record?.id)"
             @click="onRowClick(line, $event)"
           >
             <span class="cell handle" role="gridcell">
@@ -338,18 +319,6 @@ function conflictLabel(item: { kind: string; id?: string | undefined; index?: nu
   padding: 0 12px;
   background: var(--pp-chrome);
   border-bottom: 1px solid var(--pp-border);
-}
-.conflict {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--pp-border);
-  background: var(--pp-hover);
-}
-.conflict .msg {
-  flex: 1;
 }
 .scroll {
   flex: 1;

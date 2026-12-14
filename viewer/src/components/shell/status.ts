@@ -1,6 +1,7 @@
 // What the status chip and the status bar say (UI proposal S1, S4; wireframe states-pc.svg), as pure
 // functions of the snapshot store, so they are easy to test.
 import type { ErrorEvent, Snapshot } from '@/contract/snapshot'
+import { authorWords } from '@/stores/changes'
 import type { Connection } from '@/stores/snapshot'
 
 export type ChipKind =
@@ -107,7 +108,7 @@ export function chipModel(input: ChipInput): ChipModel {
 }
 
 /** The status bar: counts, plan format, last change. Segments are shown separated by " | ". */
-export function statusBarSegments(snapshot: Snapshot | null): string[] {
+export function statusBarSegments(snapshot: Snapshot | null, lastChangeText: string | null = null): string[] {
   if (!snapshot) return []
   const { meta, totals } = snapshot
   if (meta.state === 'empty') return ['No plan found in this folder']
@@ -116,9 +117,14 @@ export function statusBarSegments(snapshot: Snapshot | null): string[] {
     [plural(c.nodes, 'node'), plural(c.tasks, 'task'), plural(c.milestones, 'milestone'), plural(c.gaps, 'gap')].join(' · '),
   ]
   if (meta.plan_format) segments.push(`Plan format v${meta.plan_format}`)
-  if (meta.last_change) {
-    const { file, time, author } = meta.last_change
-    segments.push(`Last change: ${file} at ${clock(time)}${author ? ` by ${author}` : ''}`)
+  if (lastChangeText) {
+    // A change announced by the service while the page was open (S11): the items and who changed them.
+    segments.push(`Last change: ${lastChangeText}`)
+  } else if (meta.last_change) {
+    const { file, time, author, by, summary } = meta.last_change
+    // After a restart `by` is not known: the file and the Git author are all there is.
+    if (by && summary) segments.push(`Last change: ${summary}, by ${authorWords(by)}, ${clock(time)}`)
+    else segments.push(`Last change: ${file} at ${clock(time)}${author ? ` by ${author}` : ''}`)
   }
   return segments
 }

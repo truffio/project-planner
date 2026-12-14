@@ -10,10 +10,12 @@ import type { ViewId } from '@/app/views'
 import type { PersonField } from '@/contract/edit'
 import PlanConflicts from '@/components/plan/PlanConflicts.vue'
 import { originAttrs } from '@/components/provenance/origin'
+import { useChangeAttrs } from '@/components/shell/changeMarks'
 import { REPORT_UNIT_LABEL, formatMoney, reportUnitSingular } from '@/dialogs/shared/format'
 import { fieldProblem, fieldText, needLines, resourceLines, summary, type ResourceLine } from './model'
 
 defineProps<{ viewId?: ViewId }>()
+const changeAttrs = useChangeAttrs()
 
 const { snapshot, edits, selection } = useAppContext()
 const snap = computed(() => snapshot.snapshot.value)
@@ -158,6 +160,7 @@ function tasksTitle(line: ResourceLine): string {
               :class="{ selected: selection.selectedId.value === line.person.id }"
               data-testid="resources-row"
               :data-id="line.person.id"
+              v-bind="changeAttrs(line.person.id)"
               @click="selection.select(line.person.id)"
             >
               <td class="id mono">{{ line.person.id }}</td>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { originAttrs } from '@/components/provenance/origin'
+import { useChangeAttrs } from '@/components/shell/changeMarks'
 import type { BacklogItem, SprintSeries } from '@/contract/snapshot'
 import { backlogRows, fmtDays } from './board'
 
@@ -12,6 +13,7 @@ const props = defineProps<{
   collapsed: ReadonlySet<string>
 }>()
 const emit = defineEmits<{ select: [id: string]; open: [id: string]; toggle: [id: string] }>()
+const changeAttrs = useChangeAttrs()
 
 const rows = computed(() => backlogRows(props.backlog, props.series, props.onlySeries, props.collapsed))
 const baseDepth = computed(() => Math.min(...rows.value.map((r) => r.item.depth), 0))
@@ -35,6 +37,7 @@ const unestimatedItems = computed(() => rows.value.filter((r) => r.unestimated))
         v-for="row in rows"
         :key="row.item.id"
         :class="{ parent: row.hasChildren }"
+        v-bind="changeAttrs(row.item.id)"
         :style="{ paddingLeft: `${(row.item.depth - baseDepth) * 20}px` }"
       >
         <div v-if="row.item.kind === 'epic' && row.hasChildren" class="epic" :data-testid="`backlog-epic-${row.item.id}`">

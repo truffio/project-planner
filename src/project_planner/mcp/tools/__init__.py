@@ -152,6 +152,9 @@ def change_shapes(definition: Mapping[str, Any]) -> dict[str | None, ChangeShape
     return shapes
 
 
+_NOTHING = "Nothing was saved."
+
+
 def _names(keys: Sequence[str] | frozenset[str]) -> str:
     return ", ".join(sorted(keys))
 
@@ -163,7 +166,7 @@ def _check_change(
     if not isinstance(change, Mapping):
         raise Refusal(
             "INVALID_REQUEST",
-            f"Change {index} is not an object: each change is an object with its fields.",
+            f"Change {index} is not an object: each change is an object. {_NOTHING}",
             index=index,
         )
     if None in shapes:
@@ -176,7 +179,7 @@ def _check_change(
             given = f"op {op!r}" if op is not None else "no op"
             raise Refusal(
                 "INVALID_REQUEST",
-                f"Change {index} has {given}: {tool} takes the ops {ops}.",
+                f"Change {index} has {given}: {tool} takes the ops {ops}. {_NOTHING}",
                 index=index,
             )
         what = f"Change {index} ({op})"
@@ -186,12 +189,12 @@ def _check_change(
         fields = _names(shape.allowed - {"op"})
         raise Refusal(
             "INVALID_REQUEST",
-            f"{what} does not take {_names(unknown)}; its fields are {fields}.",
+            f"{what} does not take {_names(unknown)}; its fields are {fields}. {_NOTHING}",
             index=index,
         )
     missing = [k for k in shape.required if k not in change]
     if missing:
-        raise Refusal("INVALID_REQUEST", f"{what} needs {_names(missing)}.", index=index)
+        raise Refusal("INVALID_REQUEST", f"{what} needs {_names(missing)}. {_NOTHING}", index=index)
 
 
 # ============================================================================ one call
@@ -312,7 +315,9 @@ def _batch(ops: list[dict[str, Any]]) -> dict[str, Any]:
 def _changes_of(tool: str, arguments: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     unknown = [k for k in arguments if k != "changes"]
     if unknown:
-        raise Refusal("INVALID_REQUEST", f"{tool} takes only changes, not {_names(unknown)}.")
+        raise Refusal(
+            "INVALID_REQUEST", f"{tool} takes only changes, not {_names(unknown)}. {_NOTHING}"
+        )
     changes = arguments.get("changes")
     if not isinstance(changes, list) or not changes:
         raise Refusal(
@@ -339,8 +344,8 @@ def plain(message: str) -> str:
     answer gives the index) and without its ``request.`` paths."""
     text = _CHANGE_PREFIX.sub("", message.strip())
     text = _REQUEST_PREFIX.sub("", text)
-    if "saved" not in text and "written" not in text and "confirmed" not in text.lower():
-        text = f"{text.rstrip()} Nothing was saved."
+    if "nothing was" not in text.lower():
+        text = f"{text.rstrip()} {_NOTHING}"
     return text
 
 

@@ -9,8 +9,11 @@ as the files change. The viewer changes only the requirements register (see belo
 
 - **The files are the truth.** Nothing is stored anywhere else. The viewer writes only
   `requirements.yaml` and `register.yaml`, through the same checked edits as `planner edit`.
+- **Talk to the plan.** Any AI assistant that can use MCP servers can read and change the plan
+  through the planner (`planner mcp`), and the viewer shows each change as it is saved. Setup:
+  [`docs/assistant.md`](docs/assistant.md).
 - **Nothing is invented.** A missing estimate, person or rate is a visible gap, not a guess.
-  Every value can carry its provenance: `source`, `proposed` by someone, or `confirmed`.
+  Every value can carry its provenance: `owner`, `source`, `proposed` by someone, or `confirmed`.
 - **Any domain.** Software, construction, events: the format has no domain words.
 
 ## Install
@@ -33,6 +36,7 @@ planner check path/to/plan     # agents and people: list every problem in the fi
 planner view  path/to/plan     # the owner: open the live viewer in the browser
 planner edit  path/to/plan OPERATION ...   # change the requirements register from the command line
 planner migrate path/to/plan   # convert a plan of format 0.1 to format 0.2
+planner mcp   # started by an AI assistant: connects it to the plan in the current folder
 ```
 
 `planner check` lists all problems in one pass, with file, line, item and field, what is
@@ -100,6 +104,7 @@ complete worked example (`tests/fixtures/plans/renovation`).
 | [`docs/format/guide.md`](docs/format/guide.md) | How to write a plan, step by step, with a complete example |
 | [`docs/format/reference.md`](docs/format/reference.md) | Every key, rule and problem code of format v0.2 |
 | [`AGENTS.md`](AGENTS.md) | Instructions for AI agents working on plans |
+| [`docs/assistant.md`](docs/assistant.md) | Connect an AI assistant to a plan (setup, what to say) |
 | [`docs/functional-spec.md`](docs/functional-spec.md) | What the product must do (v2.0) |
 | [`docs/decisions.md`](docs/decisions.md) | Every design decision (D1 and on) |
 | [`docs/ui/ui-proposal.md`](docs/ui/ui-proposal.md) | The agreed screens and wireframes |

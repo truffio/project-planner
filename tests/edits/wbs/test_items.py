@@ -259,3 +259,13 @@ def test_delete_refusals() -> None:
     # an item already gone with the fingerprint the caller had: done already
     gone = plan.apply({"op": "delete_item", "id": "T-GONE", "fingerprint": "000000000000"})
     assert gone.status == 200 and gone.writes == ()
+
+
+def test_a_series_whose_parent_is_deleted_loses_its_parent() -> None:
+    texts = Plan().texts
+    texts["sprints.yaml"] = str(texts["sprints.yaml"]).replace("parent: G-WORKS", "parent: T-DEMO")
+    plan = Plan(texts)
+    plan.edit({"op": "delete_item", "id": "T-DEMO", "confirmed": True})
+    sprints = plan.text("sprints.yaml")
+    assert "parent:" not in sprints and "  - id: S-JOBS\r\n" in sprints
+    assert "S-JOBS" not in plan.model().retired_ids

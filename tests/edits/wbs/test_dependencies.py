@@ -205,3 +205,21 @@ def test_remove_dependency_and_the_list_it_empties() -> None:
     plan.refused(
         {"op": "remove_dependency", "predecessor": "T-NOPE", "successor": "T-WIFI"}, "NOT_FOUND"
     )
+
+
+@pytest.mark.parametrize(
+    "request_",
+    [
+        {"op": "set_dependency", "predecessor": "T-DEMO", "successor": "T-PLUMB", "lag": "3d"},
+        {"op": "remove_dependency", "predecessor": "T-DEMO", "successor": "T-PLUMB"},
+        {"op": "clear_sizing", "id": "T-PLUMB"},
+    ],
+)
+def test_a_stale_fingerprint_of_the_successor_is_a_conflict(request_: dict[str, str]) -> None:
+    plan = Plan()
+    conflict = plan.conflict({**request_, "fingerprint": "000000000000"})
+    assert conflict["item"] == {"kind": "task", "id": "T-PLUMB"}
+    if request_["op"] == "set_dependency":
+        assert (conflict["yours"], conflict["theirs"]) == ("3d", "1d")
+    current = plan.prints()["T-PLUMB"]
+    assert plan.apply({**request_, "fingerprint": current}).status == 200

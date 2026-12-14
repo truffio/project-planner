@@ -2720,6 +2720,7 @@
         "sprint_series",
         "track",
         "backlog_item",
+        "deliverable",
         "settings"
       ],
       "description": "row: a register row; settings: the project block of plan.yaml (set_setting); the others as named."

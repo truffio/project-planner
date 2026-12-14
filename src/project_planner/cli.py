@@ -1,7 +1,12 @@
-"""The ``planner`` command line: ``check``, ``view``, ``edit`` and ``migrate``.
+"""The ``planner`` command line: ``check``, ``view``, ``mcp``, ``edit`` and ``migrate``.
 
 ``planner check [FOLDER]`` lists every problem in a plan folder in one pass (for agents and
 people); ``planner view [FOLDER]`` serves the live viewer on localhost.
+
+``planner mcp [FOLDER]`` is the stdio MCP server an AI assistant starts: it relays to the
+folder's planner service, starting it in the background if needed
+(:mod:`project_planner.mcp.bridge`). Exit codes: 0 the assistant closed stdin, 1 no service
+could be found or started, 2 usage error.
 
 ``planner edit FOLDER OPERATION [options]`` runs one of the edit layer's 13 operations on
 ``requirements.yaml`` and ``register.yaml`` (the same checks as the viewer), writing atomically.
@@ -111,6 +116,17 @@ def _view(args: argparse.Namespace) -> int:
         print(f"planner: cannot start the viewer: {exc}", file=sys.stderr)
         return 1
     return 0
+
+
+def _mcp(args: argparse.Namespace) -> int:
+    from project_planner.mcp.bridge import run
+
+    return run(
+        Path(args.folder),
+        start=not args.no_start,
+        port=args.port,
+        start_timeout=args.start_timeout,
+    )
 
 
 # ----------------------------------------------------------------------------
@@ -658,6 +674,37 @@ def _parser() -> argparse.ArgumentParser:
     view.add_argument("--port", type=int, default=8765, help="port (default: 8765)")
     view.add_argument("--no-browser", action="store_true", help="do not open the browser")
     view.set_defaults(func=_view)
+
+    mcp = sub.add_parser(
+        "mcp",
+        help="connect an AI assistant to a plan (MCP server on stdin/stdout)",
+        description="Connect an AI assistant to the plan in FOLDER: an MCP server on stdin and "
+        "stdout, started by the assistant, e.g. 'claude mcp add planner -- planner mcp' in "
+        "the plan folder. It uses the folder's running planner service (the one 'planner "
+        "view' runs), or starts it in the background, and relays the assistant's messages to "
+        "it. It stops when the assistant closes stdin; the service keeps running and stops "
+        "by itself once idle.",
+    )
+    mcp.add_argument("folder", nargs="?", default=".", help="plan folder (default: current)")
+    mcp.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="port for a service it starts (default: as 'planner view', 8765 or a free one)",
+    )
+    mcp.add_argument(
+        "--no-start",
+        action="store_true",
+        help="only connect to a running service; never start one",
+    )
+    mcp.add_argument(
+        "--start-timeout",
+        type=float,
+        default=30.0,
+        metavar="SECONDS",
+        help="how long to wait for a service it starts (default: 30)",
+    )
+    mcp.set_defaults(func=_mcp)
 
     edit = sub.add_parser(
         "edit",

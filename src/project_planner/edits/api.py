@@ -1,16 +1,25 @@
-"""The edit layer's entry point: :func:`apply`.
+"""The edit layer's entry points: :func:`apply_change` (every operation, and batches) and
+:func:`apply` (the requirements and register operations on their two files).
 
-``apply(files, request)`` takes the current texts of ``requirements.yaml`` and
-``register.yaml`` (:class:`PlanTexts`) and one request of
-``contract/edit.schema.json``, and returns an :class:`EditResult`: the HTTP status
-and answer body of the contract, the new texts, and the files to write in order.
-It reads and writes nothing; see the package docstring for the rules.
+``apply_change(files, request)`` takes the texts of every plan file (:class:`~project_planner.
+edits.batch.PlanFiles`) and one request of ``contract/edit.schema.json``: any registered
+operation, or a ``batch`` of them. It returns a :class:`ChangeResult`: the HTTP status and
+answer body of the contract, the new texts, and the files to write in a safe order
+(``None``: remove the file). Every operation is dispatched through the registry of
+:mod:`project_planner.edits.batch` (see there how a module plugs in); this module registers the
+requirements, register, calendar and people operations.
+
+``apply(files, request)`` is the older entry point of the viewer's register edits: the texts of
+``requirements.yaml`` and ``register.yaml`` (:class:`PlanTexts`) and one request; unchanged.
+Both read and write nothing; see the package docstring for the rules.
 """
 
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
+import datetime as dt
+from collections import Counter
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,14 +33,63 @@ from project_planner.edits._ops import (
     Refused,
     Session,
 )
-from project_planner.edits._records import record_block_lines
+from project_planner.edits._records import Records, record_block_lines
 from project_planner.edits._text import LineEdits
 from project_planner.edits._validate import InvalidRequest, validate_request
-from project_planner.edits._yaml import Doc, NotReadable, inline, last_line
-from project_planner.edits.plan_settings import PLAN_OPS
-from project_planner.planfiles.model import REGISTER_FILE, REQUIREMENTS_FILE
+from project_planner.edits._yaml import (
+    Doc,
+    NotReadable,
+    get,
+    inline,
+    last_line,
+    parse_doc,
+    string_value,
+)
+from project_planner.edits.batch import (
+    ID_KEYS,
+    Context,
+    Label,
+    LabelError,
+    Operation,
+    PlanFiles,
+    Step,
+    check_labels,
+    follow_rows,
+    merge_items,
+    new_row_index,
+    operation,
+    operation_names,
+    plan_edit_operation,
+    register_operation,
+    resolve_labels,
+    row_items,
+    safe_order,
+    written_items,
+)
+from project_planner.edits.dependents import (
+    DEPENDENTS,
+    CannotRemove,
+    after_delete,
+    needs_confirmation,
+)
+from project_planner.edits.plan_settings import (
+    PLAN_OPS,
+    apply_plan_edit,
+    calendar_fingerprint,
+    person_fingerprints,
+)
+from project_planner.planfiles.model import PLAN_FILE, REGISTER_FILE, REQUIREMENTS_FILE
 
-__all__ = ["EditResult", "PlanTexts", "apply", "decode", "encode"]
+__all__ = [
+    "ChangeResult",
+    "EditResult",
+    "PlanFiles",
+    "PlanTexts",
+    "apply",
+    "apply_change",
+    "decode",
+    "encode",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,3 +304,490 @@ def _carry_fingerprints(old: Session, new: Session, request: Mapping[str, Any]) 
 
 REQUIREMENTS = REQUIREMENTS_FILE
 REGISTER = REGISTER_FILE
+
+
+# ============================================================================================
+# apply_change: every operation, and batches
+# ============================================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeResult:
+    """The outcome of :func:`apply_change`.
+
+    Attributes:
+        status: 200 (done, or already done), 400 (refused) or 409 (conflict).
+        answer: ``EditOk``, ``EditProblemAnswer`` or ``EditConflictAnswer``.
+        files: The texts after the change (the input when nothing changes).
+        writes: ``(file, new text)`` of each changed file, each once, in the order to write
+            them (:func:`project_planner.edits.batch.safe_order`); a text of ``None`` means
+            remove the file. Empty unless 200 and something changed.
+    """
+
+    status: int
+    answer: dict[str, Any]
+    files: PlanFiles
+    writes: tuple[tuple[str, str | None], ...] = ()
+
+    @property
+    def ok(self) -> bool:
+        """True for a 200 answer."""
+        return self.status == 200
+
+
+def _refusal(files: PlanFiles, code: str, message: str, **extra: Any) -> ChangeResult:
+    return ChangeResult(400, {"problem": {"code": code, "message": message, **extra}}, files)
+
+
+def _id_keys(op: Any) -> frozenset[str]:
+    name = op.get("op") if isinstance(op, Mapping) else None
+    found = operation(name) if isinstance(name, str) else None
+    return ID_KEYS | (found.id_keys if found is not None else frozenset())
+
+
+def apply_change(
+    files: PlanFiles,
+    request: Mapping[str, Any],
+    *,
+    author: str = "owner-viewer",
+    today: dt.date | None = None,
+) -> ChangeResult:
+    """Apply one request of ``contract/edit.schema.json`` (an operation or a ``batch``).
+
+    A batch applies its operations in order, each on the texts the previous one left; the
+    first refusal or conflict is the answer, with ``index`` (0-based) of its operation, and
+    nothing is written. ``"@label"`` resolves to what an earlier operation labelled ``label``
+    created. A delete or removal that others depend on, without ``confirmed: true``, is
+    ``400 NEEDS_CONFIRMATION`` with ``dependents`` and ``item``.
+
+    Args:
+        files: Every plan file's text (read just before, under the service's lock).
+        request: The request (``token`` is not checked here and may be left out).
+        author: Who sends it: ``assistant`` (``/mcp``), ``owner-chat`` or ``owner-viewer``
+            (``/api/edit``); gives the ``by`` of the origins written.
+        today: The date written with an origin (default: today).
+
+    Returns:
+        The status, the answer, the new texts and the writes. Never raises for a bad request
+        or file (those are 400 answers); an exception means a bug and nothing is written.
+    """
+    context = Context(author, today)
+    if not isinstance(request, Mapping):
+        return _refusal(files, "INVALID_REQUEST", "the request must be a JSON object")
+    if request.get("op") != "batch":
+        return _Run(files, [request], context, batch=False).run()
+    unknown = [k for k in request if k not in ("op", "ops", "token")]
+    if unknown:
+        return _refusal(files, "INVALID_REQUEST", f"request: unknown key {unknown[0]!r}")
+    token = request.get("token")
+    if token is not None and (not isinstance(token, str) or not token):
+        return _refusal(files, "INVALID_REQUEST", "request.token: expected non-empty text")
+    ops = request.get("ops")
+    if not isinstance(ops, list) or not ops:
+        return _refusal(files, "INVALID_REQUEST", "request.ops: expected a non-empty list")
+    try:
+        check_labels(ops, _id_keys)
+    except LabelError as exc:
+        return _refusal(files, "INVALID_REQUEST", str(exc), index=getattr(exc, "index", 0))
+    return _Run(files, ops, context, batch=True).run()
+
+
+class _Run:
+    """One call of :func:`apply_change`: the operations applied in turn on the texts."""
+
+    def __init__(self, files: PlanFiles, ops: list[Any], context: Context, *, batch: bool) -> None:
+        self.start = files
+        self.context = context
+        self.ops = ops
+        self.batch = batch
+        self.labels: dict[str, Label] = {}
+        self.created: list[dict[str, Any]] = []
+        self.items: list[list[dict[str, Any]]] = []
+        self.orders: list[str] = []
+        self.answers: list[dict[str, Any]] = []
+        self.start_rows = _row_prints(files.text(REGISTER_FILE))
+        self.row_map: list[int | None] = list(range(len(self.start_rows)))
+
+    # ------------------------------------------------------------------ the loop
+
+    def run(self) -> ChangeResult:
+        state = self.start
+        for index, raw in enumerate(self.ops):
+            if not isinstance(raw, Mapping):
+                return self._refused(
+                    index, raw, Step.refused("INVALID_REQUEST", f"ops[{index}]: expected an object")
+                )
+            if raw.get("op") == "batch":
+                return self._refused(
+                    index,
+                    raw,
+                    Step.refused("INVALID_REQUEST", "A batch cannot hold another batch."),
+                )
+            name = raw.get("op")
+            found = operation(name) if isinstance(name, str) else None
+            if found is None:
+                names = ", ".join([*operation_names(), "batch"])
+                return self._refused(
+                    index, raw, Step.refused("INVALID_REQUEST", f"op: expected one of {names}")
+                )
+            try:
+                request, by_label = resolve_labels(raw, self.labels, state, _id_keys(raw))
+            except LabelError as exc:
+                return self._refused(index, raw, Step.refused("INVALID_REQUEST", str(exc)))
+            request = self._fingerprints(found, state, request, by_label)
+            step = _apply_one(found, state, request, self.context)
+            if not step.ok:
+                return self._refused(index, raw, step)
+            after = state.changed(step.changes)
+            self._note(index, found, raw, request, step, state, after)
+            state = after
+        return self._finish(state)
+
+    def _note(
+        self,
+        index: int,
+        found: Operation,
+        raw: Mapping[str, Any],
+        request: Mapping[str, Any],
+        step: Step,
+        before: PlanFiles,
+        after: PlanFiles,
+    ) -> None:
+        changed = [n for n in step.changes if before.text(n) != after.text(n)]
+        self.orders.extend(n for n in step.order if n in changed)
+        self.answers.append(step.answer)
+        reg_before, reg_after = before.text(REGISTER_FILE), after.text(REGISTER_FILE)
+        if reg_before != reg_after:
+            moves = follow_rows(reg_before, reg_after)
+            self.row_map = [None if i is None else moves[i] for i in self.row_map]
+            for label in self.labels.values():
+                if label.kind == "row" and label.index is not None:
+                    label.index = moves[label.index] if label.index < len(moves) else None
+        made = self._made(found, request, step, before, after)
+        name = raw.get("label")
+        if made is not None:
+            entry: dict[str, Any] = {"index": index, "id": made.value or made.fingerprint}
+            if isinstance(name, str):
+                entry["label"] = name
+                self.labels[name] = made
+            self.created.append(entry)
+        module_items = [dict(i) for i in step.answer.get("items", ())]
+        found_items = written_items(before, after, changed) if changed else []
+        known = {(i["kind"], i["id"]) for i in module_items}
+        # register rows are named by fingerprint: they are listed once for the whole run
+        self.items.append(
+            [i for i in module_items if i["kind"] != "register_row"]
+            + [
+                i
+                for i in found_items
+                if (i["kind"], i["id"]) not in known and i["kind"] != "register_row"
+            ]
+        )
+
+    @staticmethod
+    def _made(
+        found: Operation,
+        request: Mapping[str, Any],
+        step: Step,
+        before: PlanFiles,
+        after: PlanFiles,
+    ) -> Label | None:
+        if found.name == "add_row":
+            reg = after.text(REGISTER_FILE)
+            at = new_row_index(
+                before.text(REGISTER_FILE), reg, str(request["kind"]), str(request["text"])
+            )
+            if at is None:
+                return None
+            return Label("row", index=at, fingerprint=_row_prints(reg)[at])
+        made = step.answer.get("created_id")
+        if made is None and step.answer.get("created"):
+            made = step.answer["created"][0].get("id")
+        return Label("id", str(made)) if made is not None else None
+
+    def _fingerprints(
+        self, found: Operation, state: PlanFiles, request: dict[str, Any], by_label: bool
+    ) -> dict[str, Any]:
+        """Fingerprints read before the batch still match an item the batch changed already."""
+        if state is self.start:
+            return request
+        out = dict(request)
+        if found.fingerprint_of is not None:
+            given = out.get("fingerprint")
+            if given is None and by_label:
+                current = found.fingerprint_of(state, out)
+                if current is not None:
+                    out["fingerprint"] = current
+            elif isinstance(given, str):
+                current = found.fingerprint_of(state, out)
+                if (
+                    current is not None
+                    and current != given
+                    and found.fingerprint_of(self.start, out) == given
+                ):
+                    out["fingerprint"] = current
+        if state.text(REGISTER_FILE) != self.start.text(REGISTER_FILE):
+            now = _row_prints(state.text(REGISTER_FILE))
+            out = self._rows_now(out, now)
+        return out
+
+    def _rows_now(self, value: Any, now: list[str]) -> Any:
+        if isinstance(value, Mapping):
+            if set(value) == {"index", "fingerprint"} and isinstance(value["index"], int):
+                index, given = value["index"], value["fingerprint"]
+                if 0 <= index < len(now) and now[index] == given:
+                    return value
+                if (
+                    0 <= index < len(self.start_rows)
+                    and self.start_rows[index] == given
+                    and self.row_map[index] is not None
+                ):
+                    moved = self.row_map[index]
+                    assert moved is not None
+                    return {"index": moved, "fingerprint": now[moved]}
+                return value
+            return {
+                k: (v if k in ("origin", "fields") else self._rows_now(v, now))
+                for k, v in value.items()
+            }
+        if isinstance(value, list):
+            return [self._rows_now(v, now) for v in value]
+        return value
+
+    # ------------------------------------------------------------------ answers
+
+    def _refused(self, index: int, raw: Any, step: Step) -> ChangeResult:
+        answer = copy.deepcopy(step.answer)
+        if self.batch:
+            body = answer.get("problem") or answer.get("conflict")
+            if body is not None:
+                body["index"] = index
+            problem = answer.get("problem")
+            if problem is not None:
+                op = raw.get("op") if isinstance(raw, Mapping) else None
+                message = str(problem.get("message", ""))
+                if "Nothing was saved" not in message and "nothing was written" not in message:
+                    message = f"{message.rstrip()} Nothing was saved."
+                problem["message"] = f"Change {index + 1} of {len(self.ops)} ({op}): {message}"
+        return ChangeResult(step.status, answer, self.start)
+
+    def _finish(self, state: PlanFiles) -> ChangeResult:
+        names = [
+            n
+            for n in dict.fromkeys([*self.start.texts, *state.texts])
+            if self.start.text(n) != state.text(n)
+        ]
+        order = safe_order(self.start, state, names, self.orders)
+        writes = tuple((n, state.text(n)) for n in order)
+        items = merge_items(self.items)
+        reg_before, reg_after = self.start.text(REGISTER_FILE), state.text(REGISTER_FILE)
+        if reg_before != reg_after:
+            items += row_items(reg_before, reg_after)[0]
+        if not self.batch:
+            answer = dict(self.answers[0])
+            if self.created and "created" not in answer:
+                answer["created"] = self.created
+            if items:
+                answer["items"] = items
+            elif not writes:
+                answer.pop("items", None)
+            return ChangeResult(200, answer, state if writes else self.start, writes)
+        answer = {"ok": True}
+        if self.created:
+            answer["created"] = self.created
+        if items:
+            answer["items"] = items
+        rows = _rows_written(self.start.text(REGISTER_FILE), state.text(REGISTER_FILE))
+        if rows:
+            answer["rows"] = rows
+        records = _records_written(
+            self.start.text(REQUIREMENTS_FILE), state.text(REQUIREMENTS_FILE)
+        )
+        if records:
+            answer["requirements"] = records
+        return ChangeResult(200, answer, state if writes else self.start, writes)
+
+
+def _apply_one(
+    found: Operation, state: PlanFiles, request: Mapping[str, Any], context: Context
+) -> Step:
+    """One operation: checked, asked about when others depend on it, applied, completed."""
+    validate = found.validate or validate_request
+    try:
+        validate(request)
+    except InvalidRequest as exc:
+        return Step.refused("INVALID_REQUEST", str(exc))
+    if found.is_delete and request.get("confirmed") is not True:
+        lookup = found.dependents or DEPENDENTS.get(found.name)
+        if lookup is not None:
+            dependents = lookup(state, request)
+            if dependents is not None and dependents.dependents:
+                return needs_confirmation(dependents)
+    step = found.apply(state, request, context)
+    if not step.ok or not found.is_delete or not step.changes:
+        return step
+    try:
+        extra = after_delete(state, state.changed(step.changes))
+    except CannotRemove as exc:
+        return Step.refused("NOT_ALLOWED", f"{exc}. Nothing was saved.")
+    if not extra:
+        return step
+    return Step(step.status, step.answer, {**step.changes, **extra}, step.order)
+
+
+def _row_prints(text: str | None) -> list[str]:
+    if not text:
+        return []
+    try:
+        return [e.fingerprint for e in parse_doc(REGISTER_FILE, text).list_part("rows").entries]
+    except NotReadable:
+        return []
+
+
+def _rows_written(before: str | None, after: str | None) -> list[dict[str, Any]]:
+    """Rows of the final register.yaml whose line was not in the first one."""
+    if before == after or not after:
+        return []
+    try:
+        old_doc = parse_doc(REGISTER_FILE, before or "")
+        new_doc = parse_doc(REGISTER_FILE, after)
+        old_part, new_part = old_doc.list_part("rows"), new_doc.list_part("rows")
+    except NotReadable:
+        return []
+    old = Counter("\n".join(old_doc.tf.lines[e.first - 1 : e.last]) for e in old_part.entries)
+    out: list[dict[str, Any]] = []
+    for entry in new_part.entries:
+        line = "\n".join(new_doc.tf.lines[entry.first - 1 : entry.last])
+        if old[line] > 0:
+            old[line] -= 1
+            continue
+        row: dict[str, Any] = {"index": entry.index, "fingerprint": entry.fingerprint}
+        record_id = (
+            string_value(get(entry.node, "req"))
+            if isinstance(entry.node, yaml.MappingNode)
+            else None
+        )
+        if record_id is not None:
+            row["id"] = record_id
+        out.append(row)
+    return out
+
+
+def _records_written(before: str | None, after: str | None) -> list[dict[str, Any]]:
+    """Records of the final requirements.yaml that are new or changed."""
+    if before == after or not after:
+        return []
+    try:
+        old = Records(parse_doc(REQUIREMENTS_FILE, before or ""))
+        new = Records(parse_doc(REQUIREMENTS_FILE, after))
+    except NotReadable:
+        return []
+    out: list[dict[str, Any]] = []
+    for record in new.records:
+        was = old.by_id.get(record.id)
+        changed = was is None or was.entry.fingerprint != record.entry.fingerprint
+        if changed and all(r["id"] != record.id for r in out):
+            out.append({"id": record.id, "fingerprint": record.entry.fingerprint})
+    return out
+
+
+# ----------------------------------------------------------------------------- built-in operations
+
+
+def _register_step(files: PlanFiles, request: Mapping[str, Any], context: Context) -> Step:
+    """A requirements or register operation, through :func:`apply` on its two files."""
+    other = files.other_ids() if request.get("op") == "add_requirement" else frozenset()
+    texts = PlanTexts(files.text(REQUIREMENTS_FILE), files.text(REGISTER_FILE), files.legacy, other)
+    body = {k: v for k, v in request.items() if k not in ("label", "confirmed")}
+    result = apply(texts, body)
+    return Step(
+        result.status, result.answer, dict(result.writes), tuple(n for n, _ in result.writes)
+    )
+
+
+def _plan_step(files: PlanFiles, request: Mapping[str, Any], context: Context) -> Step:
+    """A calendar or people operation, through ``apply_plan_edit`` on ``plan.yaml``.
+
+    ``delete_person`` gets here after the two-step check: the person's assignments and track
+    memberships are removed afterwards with every other reference (``after_delete``).
+    """
+    op = request.get("op")
+    used = files.used_ids() if op == "add_person" else frozenset()
+    body = {k: v for k, v in request.items() if k not in ("label", "confirmed")}
+    result = apply_plan_edit({PLAN_FILE: files.text(PLAN_FILE)}, body, used_ids=used, references={})
+    return Step(
+        result.status, result.answer, dict(result.writes), tuple(n for n, _ in result.writes)
+    )
+
+
+def _record_print(files: PlanFiles, request: Mapping[str, Any]) -> str | None:
+    text = files.text(REQUIREMENTS_FILE)
+    if not text:
+        return None
+    try:
+        record = Records(parse_doc(REQUIREMENTS_FILE, text)).by_id.get(str(request.get("id")))
+    except NotReadable:
+        return None
+    return None if record is None else record.entry.fingerprint
+
+
+def _person_print(files: PlanFiles, request: Mapping[str, Any]) -> str | None:
+    text = files.text(PLAN_FILE)
+    return person_fingerprints(text).get(str(request.get("id"))) if text else None
+
+
+def _calendar_print(files: PlanFiles, request: Mapping[str, Any]) -> str | None:
+    text = files.text(PLAN_FILE)
+    return calendar_fingerprint(text) if text else None
+
+
+def _item_print(files: PlanFiles, request: Mapping[str, Any]) -> str | None:
+    """The fingerprint of the plan item a change names (``id``, else ``task``), as the
+    snapshot sends it (``edits.confirm.PlanFiles``)."""
+    from project_planner.edits.confirm import PlanFiles as ItemFiles
+
+    ref = request.get("id", request.get("task"))
+    if not isinstance(ref, str):
+        return None
+    if "items" not in files._cache:
+        files._cache["items"] = ItemFiles(dict(files.texts)).items
+    found = files._cache["items"].get(ref)
+    return None if found is None else str(found.fingerprint)
+
+
+def _register_builtins() -> None:
+    from project_planner.edits.confirm import CONFIRM_OPERATIONS
+    from project_planner.edits.settings import SETTING_OPERATIONS
+    from project_planner.edits.staffing import STAFFING_OPERATIONS
+
+    prints = {
+        "set_field": _record_print,
+        "delete_requirement": _record_print,
+        "set_person": _person_print,
+        "delete_person": _person_print,
+        "set_calendar": _calendar_print,
+        "set_calendar_days": _calendar_print,
+    }
+    for name in OPERATIONS:
+        register_operation(
+            Operation(name, _register_step, fingerprint_of=prints.get(name)), replace=True
+        )
+    for name in sorted(PLAN_OPS):
+        register_operation(
+            Operation(name, _plan_step, fingerprint_of=prints.get(name)), replace=True
+        )
+    # M04: staffing (the task's fingerprint), plan settings and confirm_values
+    for name, staffing in STAFFING_OPERATIONS.items():
+        register_operation(
+            plan_edit_operation(name, staffing, fingerprint_of=_item_print), replace=True
+        )
+    others: dict[str, Callable[..., Any]] = {**SETTING_OPERATIONS, **CONFIRM_OPERATIONS}
+    for name, function in others.items():
+        register_operation(plan_edit_operation(name, function), replace=True)
+
+
+_register_builtins()
+
+# Operation modules register themselves when imported (edits.batch, "Plug-in point"); the
+# coordinator adds one import line per module here, e.g.:
+#     from project_planner.edits import wbs as _wbs  # noqa: F401  (M03)

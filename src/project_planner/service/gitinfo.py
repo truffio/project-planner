@@ -30,9 +30,18 @@ class LastChangeInfo:
     file: str
     time: str  # ISO 8601 with offset
     author: str | None
+    #: Who made it through the service (``changed`` event author), when known.
+    by: str | None = None
+    #: The ``changed`` event's summary, when known.
+    summary: str | None = None
 
     def as_dict(self) -> dict[str, str | None]:
-        return {"file": self.file, "time": self.time, "author": self.author}
+        out: dict[str, str | None] = {"file": self.file, "time": self.time, "author": self.author}
+        if self.by is not None:
+            out["by"] = self.by
+        if self.summary is not None:
+            out["summary"] = self.summary
+        return out
 
 
 def find_git(folder: Path) -> GitLocation | None:

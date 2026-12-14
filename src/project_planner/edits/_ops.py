@@ -68,7 +68,8 @@ from project_planner.planfiles.yamlsource import fold, folded_block
 PROVENANCE_KEYS = ("kind", "ref", "quote", "by", "date", "note")
 """Keys of a provenance record (reference section 6), in canonical order."""
 
-PROVENANCE_KINDS = ("source", "proposed", "confirmed")
+# M04: owner, a value the owner stated (D67), written {kind: owner, by: owner, date}.
+PROVENANCE_KINDS = ("source", "proposed", "confirmed", "owner")
 
 SOURCE_KEYS = ("ref", "quote")
 """Provenance keys that create ``{kind: source, ...}`` on a record without provenance."""
@@ -726,7 +727,9 @@ def check_field(field_name: str, value: str | None) -> tuple[str, str | None]:
                 f"A provenance record has the keys {', '.join(PROVENANCE_KEYS)}; not {sub!r}.",
             )
         if sub == "kind" and value not in PROVENANCE_KINDS:
-            raise Refused("INVALID_VALUE", "The provenance kind is source, proposed or confirmed.")
+            raise Refused(
+                "INVALID_VALUE", "The provenance kind is owner, source, proposed or confirmed."
+            )
         if sub == "date" and value is not None:
             try:
                 _dt.date.fromisoformat(value)

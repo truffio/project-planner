@@ -15,6 +15,8 @@ from starlette.applications import Starlette
 from .app import create_app
 from .builder import default_build_snapshot
 from .core import BuildSnapshot
+from .idle import idle_stop_from_env
+from .servicefile import ServiceAddress
 from .workspace import Workspace
 
 __all__ = ["DEFAULT_PORT", "PlannerServer", "bind_socket", "serve"]
@@ -88,11 +90,18 @@ def serve(
     *,
     build_snapshot: BuildSnapshot = default_build_snapshot,
     log_level: str = "warning",
+    idle_stop: float | None = None,
 ) -> None:
     """Serve the viewer for ``folder`` until Ctrl+C (``None``: the start screen, no project).
 
-    Listens on ``host`` (loopback only). If the default port is busy, a free port is used.
-    Opens the browser on the page once the server is up when ``open_browser`` is true.
+    Listens on ``host`` (loopback only). If the default port is busy, a free port is used
+    (``port=0``: a free port at once). Opens the browser on the page once the server is up when
+    ``open_browser`` is true. While it runs, ``.planner/service.json`` of the open project names
+    it (port, token for ``/mcp``).
+
+    ``idle_stop``: seconds without a viewer page or an ``/mcp`` request after which the service
+    stops by itself (the background service started by ``planner mcp``); default
+    ``PLANNER_IDLE_STOP_S``, else never.
     """
     try:
         sock = bind_socket(host, port)
@@ -103,11 +112,27 @@ def serve(
     actual_port = sock.getsockname()[1]
     url_host = f"[{host}]" if ":" in host else host
     url = f"http://{url_host}:{actual_port}/"
+    idle = idle_stop if idle_stop is not None else idle_stop_from_env()
+    if idle is not None and idle <= 0:
+        idle = None
+    server: PlannerServer | None = None
 
-    app = create_app(folder, build_snapshot)
+    def stop_when_idle() -> None:
+        if server is not None:
+            print("Project planner viewer: stopping, no viewer or assistant in use.", flush=True)
+            server.should_exit = True
+
+    app = create_app(
+        folder,
+        build_snapshot,
+        address=ServiceAddress(host, actual_port),
+        idle_stop=idle,
+        on_idle=stop_when_idle,
+    )
     server = make_server(app, log_level=log_level)
 
     def announce() -> None:
+        assert server is not None
         while not server.started and not server.should_exit:
             threading.Event().wait(0.05)
         if server.started:
@@ -123,4 +148,6 @@ def serve(
         server.should_exit = True
         sock.close()
         app.state.workspace.stop()
+        if app.state.service_file is not None:
+            app.state.service_file.withdraw()  # also when the lifespan did not end normally
         announcer.join(1.0)

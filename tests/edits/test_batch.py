@@ -3,6 +3,7 @@ per file in a safe order, and the registry other operation modules plug into."""
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Iterator, Mapping
 from typing import Any
 
@@ -309,6 +310,54 @@ def test_a_requirement_added_then_deleted_leaves_nothing_but_its_retired_id(
     assert "items" not in result.answer or all(i["id"] != "ASM-002" for i in result.answer["items"])
 
 
+def test_staffing_joins_a_batch_and_sees_a_person_added_before(plan: PlanFiles) -> None:
+    from project_planner.edits.confirm import PlanFiles as ItemFiles
+
+    task_print = ItemFiles(dict(plan.texts)).items["T-WIFI"].fingerprint
+    ops = [
+        {"op": "add_person", "name": "Zoe", "label": "zoe"},
+        {
+            "op": "set_assignment",
+            "task": "T-WIFI",
+            "person": "@zoe",
+            "percent": "50",
+            "fingerprint": task_print,
+            "origin": {"kind": "proposed", "note": "a half day"},
+        },
+        # the same fingerprint, read before the batch, still names the task
+        {
+            "op": "set_need",
+            "task": "T-WIFI",
+            "role": "Network installer",
+            "fingerprint": task_print,
+        },
+    ]
+    result = apply_change(
+        plan, {"op": "batch", "ops": ops}, author="assistant", today=dt.date(2026, 12, 13)
+    )
+    ANSWER_SCHEMA.validate(result.answer)
+    assert result.status == 200, result.answer
+    # the person is written before the task that names them
+    assert [n for n, _ in result.writes] == ["plan.yaml", "wbs/40-it.yaml"]
+    it = result.files.text("wbs/40-it.yaml") or ""
+    assert "P-ZOE" in it and "by: assistant" in it and "2026-12-13" in it
+    assert "Network installer" in it
+    loaded = result.files.plan()
+    assert "T-WIFI/P-ZOE" in loaded.assignments
+    items = {(i["kind"], i["id"], i["change"]) for i in result.answer["items"]}
+    assert {("person", "P-ZOE", "added"), ("task", "T-WIFI", "changed")} <= items
+
+
+def test_a_staffing_refusal_in_a_batch_writes_nothing(plan: PlanFiles) -> None:
+    ops = [
+        {"op": "add_person", "name": "Zoe"},
+        {"op": "set_assignment", "task": "T-NOPE", "person": "P-ANA", "percent": "50"},
+    ]
+    result = run(plan, {"op": "batch", "ops": ops})
+    assert result.answer["problem"]["index"] == 1
+    assert result.answer["problem"]["code"] == "NOT_FOUND"
+
+
 # ------------------------------------------------------------------ single operations
 
 
@@ -363,7 +412,7 @@ def _find(files: PlanFiles, item_id: str) -> tuple[str, int] | None:
     return None
 
 
-def _delete_test_item(files: PlanFiles, request: Mapping[str, Any]) -> Step:
+def _delete_test_item(files: PlanFiles, request: Mapping[str, Any], context: Any) -> Step:
     """A stand-in for M03's delete_item: the item's lines, or its wbs/ file, go."""
     found = _find(files, str(request["id"]))
     if found is None:
@@ -382,7 +431,7 @@ def _delete_test_item(files: PlanFiles, request: Mapping[str, Any]) -> Step:
     return Step.done(changes={name: "\n".join(lines)}, order=(name,))
 
 
-def _add_test_item(files: PlanFiles, request: Mapping[str, Any]) -> Step:
+def _add_test_item(files: PlanFiles, request: Mapping[str, Any], context: Any) -> Step:
     """A stand-in for M03's add_item: a task at the end of a wbs/ file's items."""
     used = files.used_ids()
     number = 1

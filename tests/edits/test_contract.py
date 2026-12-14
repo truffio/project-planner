@@ -44,9 +44,16 @@ def test_every_operation_of_the_contract_is_implemented() -> None:
     # ChangeOp stays one family (contract/README.md); the edit layer implements it
     # task by task, so only what is implemented is validated. All of it by M16.
     change_names = SCHEMA["$defs"]["ChangeOp"]["enum"]
-    implemented_changes = STAFFING_OPS | SETTING_OPS | set(CONFIRM_OPERATIONS)
+    implemented_changes = STAFFING_OPS | SETTING_OPS | set(CONFIRM_OPERATIONS) | {"batch"}
     assert implemented_changes <= set(change_names)
-    assert sorted(OPERATION_NAMES) == sorted(names + plan_names + sorted(implemented_changes))
+    # batch is checked by edits.api.apply_change, its operations by the table (M07)
+    validated = sorted(implemented_changes - {"batch"})
+    assert sorted(OPERATION_NAMES) == sorted(names + plan_names + validated)
+    # every operation goes through the dispatcher of apply_change (M07)
+    from project_planner.edits.batch import operation_names
+
+    dispatched = [*operation_names(), "batch"]
+    assert sorted(dispatched) == sorted(names + plan_names + sorted(implemented_changes))
 
 
 @pytest.mark.unit

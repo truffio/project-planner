@@ -13,7 +13,7 @@ registers each of them once, at import time::
 
     from project_planner.edits.batch import Operation, PlanFiles, Step, register_operation
 
-    def _add_item(files: PlanFiles, request: Mapping[str, Any]) -> Step:
+    def _add_item(files: PlanFiles, request: Mapping[str, Any], context: Context) -> Step:
         text = files.text("wbs/20-works.yaml")      # any plan file, None when absent
         plan = files.plan()                        # the plan loaded from these texts (cached)
         used = files.used_ids()                    # every ID of the folder, both retired lists
@@ -25,6 +25,13 @@ registers each of them once, at import time::
         # or Step.conflict({"kind": "task", "id": "T-X"}, yours="4d", theirs="3d")
 
     register_operation(Operation("add_item", _add_item, fingerprint_of=_item_fingerprint))
+
+``context.author`` and ``context.today`` give an origin's ``by`` and date. A module written to the
+plan-edit convention, ``function(texts, request, *, author, today) -> PlanEditResult``, registers
+with :func:`plan_edit_operation` instead (``edits.api`` does so for staffing, settings and
+``confirm_values``)::
+
+    register_operation(plan_edit_operation("add_item", apply_wbs_edit, fingerprint_of=...))
 
 and the module is imported by :mod:`project_planner.edits.api` (one import line there), so that it
 is registered before the first change. What the registry then gives every operation:
@@ -57,6 +64,7 @@ The operations of requirements, register, calendar and people are registered by
 
 from __future__ import annotations
 
+import datetime as dt
 import difflib
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -83,12 +91,14 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ID_KEYS",
+    "Context",
     "Dependents",
     "Operation",
     "PlanFiles",
     "Step",
     "operation",
     "operation_names",
+    "plan_edit_operation",
     "reading_order",
     "register_operation",
     "safe_order",
@@ -264,6 +274,12 @@ class Step:
     order: tuple[str, ...] = ()
 
     @classmethod
+    def of(cls, result: Any) -> Step:
+        """A step from a ``PlanEditResult`` (``status``, ``answer``, ``writes`` in order)."""
+        writes = tuple(result.writes)
+        return cls(result.status, result.answer, dict(writes), tuple(n for n, _ in writes))
+
+    @classmethod
     def done(
         cls,
         answer: dict[str, Any] | None = None,
@@ -302,7 +318,20 @@ class Dependents:
     dependents: list[dict[str, str]]
 
 
-Applier = Callable[[PlanFiles, Mapping[str, Any]], Step]
+@dataclass(frozen=True)
+class Context:
+    """Who sends a change, and the date an origin is written with.
+
+    Attributes:
+        author: ``assistant``, ``owner-chat`` or ``owner-viewer`` (the ``by`` of an origin).
+        today: The date written with an origin (``None``: today).
+    """
+
+    author: str = "owner-viewer"
+    today: dt.date | None = None
+
+
+Applier = Callable[[PlanFiles, Mapping[str, Any], Context], Step]
 DependentsLookup = Callable[[PlanFiles, Mapping[str, Any]], "Dependents | None"]
 FingerprintOf = Callable[[PlanFiles, Mapping[str, Any]], "str | None"]
 Validator = Callable[[Mapping[str, Any]], Any]
@@ -314,9 +343,9 @@ class Operation:
 
     Attributes:
         name: The ``op``.
-        apply: ``(files, request) -> Step``. Called with a request already checked and with every
-            ``"@label"`` resolved. It must not raise for a bad request or file (those are 400
-            answers); an exception is a bug and nothing is written.
+        apply: ``(files, request, context) -> Step``. Called with a request already checked
+            and with every ``"@label"`` resolved. It must not raise for a bad request or
+            file (those are 400 answers); an exception is a bug and nothing is written.
         validate: Checks the request; raises
             :class:`project_planner.edits._validate.InvalidRequest` (``INVALID_REQUEST``).
             ``None`` uses ``validate_request`` (the ``_OPERATIONS`` table of ``_validate.py``).
@@ -345,6 +374,24 @@ class Operation:
         if self.deletes is not None:
             return self.deletes
         return self.name.startswith(("delete_", "remove_"))
+
+
+def plan_edit_operation(name: str, function: Callable[..., Any], **options: Any) -> Operation:
+    """An :class:`Operation` from a function of the plan-edit convention (M03, M04, M05)::
+
+        function(texts, request, *, author, today) -> PlanEditResult
+
+    ``texts`` is every plan file by path (``None``: no such file); the result's ``writes`` are
+    ``(file, new text)`` in the order to write them. ``options`` are the other fields of
+    :class:`Operation` (``fingerprint_of``, ``dependents``...). The function checks the request
+    itself, so ``validate`` defaults to the ``_OPERATIONS`` table as for every operation.
+    """
+
+    def apply(files: PlanFiles, request: Mapping[str, Any], context: Context) -> Step:
+        result = function(dict(files.texts), request, author=context.author, today=context.today)
+        return Step.of(result)
+
+    return Operation(name, apply, **options)
 
 
 _REGISTRY: dict[str, Operation] = {}

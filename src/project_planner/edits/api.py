@@ -17,6 +17,7 @@ Both read and write nothing; see the package docstring for the rules.
 from __future__ import annotations
 
 import copy
+import datetime as dt
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -46,6 +47,7 @@ from project_planner.edits._yaml import (
 )
 from project_planner.edits.batch import (
     ID_KEYS,
+    Context,
     Label,
     LabelError,
     Operation,
@@ -57,6 +59,7 @@ from project_planner.edits.batch import (
     new_row_index,
     operation,
     operation_names,
+    plan_edit_operation,
     register_operation,
     resolve_labels,
     row_items,
@@ -342,7 +345,13 @@ def _id_keys(op: Any) -> frozenset[str]:
     return ID_KEYS | (found.id_keys if found is not None else frozenset())
 
 
-def apply_change(files: PlanFiles, request: Mapping[str, Any]) -> ChangeResult:
+def apply_change(
+    files: PlanFiles,
+    request: Mapping[str, Any],
+    *,
+    author: str = "owner-viewer",
+    today: dt.date | None = None,
+) -> ChangeResult:
     """Apply one request of ``contract/edit.schema.json`` (an operation or a ``batch``).
 
     A batch applies its operations in order, each on the texts the previous one left; the
@@ -354,15 +363,19 @@ def apply_change(files: PlanFiles, request: Mapping[str, Any]) -> ChangeResult:
     Args:
         files: Every plan file's text (read just before, under the service's lock).
         request: The request (``token`` is not checked here and may be left out).
+        author: Who sends it: ``assistant`` (``/mcp``), ``owner-chat`` or ``owner-viewer``
+            (``/api/edit``); gives the ``by`` of the origins written.
+        today: The date written with an origin (default: today).
 
     Returns:
         The status, the answer, the new texts and the writes. Never raises for a bad request
         or file (those are 400 answers); an exception means a bug and nothing is written.
     """
+    context = Context(author, today)
     if not isinstance(request, Mapping):
         return _refusal(files, "INVALID_REQUEST", "the request must be a JSON object")
     if request.get("op") != "batch":
-        return _Run(files, [request], batch=False).run()
+        return _Run(files, [request], context, batch=False).run()
     unknown = [k for k in request if k not in ("op", "ops", "token")]
     if unknown:
         return _refusal(files, "INVALID_REQUEST", f"request: unknown key {unknown[0]!r}")
@@ -376,14 +389,15 @@ def apply_change(files: PlanFiles, request: Mapping[str, Any]) -> ChangeResult:
         check_labels(ops, _id_keys)
     except LabelError as exc:
         return _refusal(files, "INVALID_REQUEST", str(exc), index=getattr(exc, "index", 0))
-    return _Run(files, ops, batch=True).run()
+    return _Run(files, ops, context, batch=True).run()
 
 
 class _Run:
     """One call of :func:`apply_change`: the operations applied in turn on the texts."""
 
-    def __init__(self, files: PlanFiles, ops: list[Any], *, batch: bool) -> None:
+    def __init__(self, files: PlanFiles, ops: list[Any], context: Context, *, batch: bool) -> None:
         self.start = files
+        self.context = context
         self.ops = ops
         self.batch = batch
         self.labels: dict[str, Label] = {}
@@ -421,7 +435,7 @@ class _Run:
             except LabelError as exc:
                 return self._refused(index, raw, Step.refused("INVALID_REQUEST", str(exc)))
             request = self._fingerprints(found, state, request, by_label)
-            step = _apply_one(found, state, request)
+            step = _apply_one(found, state, request, self.context)
             if not step.ok:
                 return self._refused(index, raw, step)
             after = state.changed(step.changes)
@@ -594,7 +608,9 @@ class _Run:
         return ChangeResult(200, answer, state if writes else self.start, writes)
 
 
-def _apply_one(found: Operation, state: PlanFiles, request: Mapping[str, Any]) -> Step:
+def _apply_one(
+    found: Operation, state: PlanFiles, request: Mapping[str, Any], context: Context
+) -> Step:
     """One operation: checked, asked about when others depend on it, applied, completed."""
     validate = found.validate or validate_request
     try:
@@ -607,7 +623,7 @@ def _apply_one(found: Operation, state: PlanFiles, request: Mapping[str, Any]) -
             dependents = lookup(state, request)
             if dependents is not None and dependents.dependents:
                 return needs_confirmation(dependents)
-    step = found.apply(state, request)
+    step = found.apply(state, request, context)
     if not step.ok or not found.is_delete or not step.changes:
         return step
     try:
@@ -678,7 +694,7 @@ def _records_written(before: str | None, after: str | None) -> list[dict[str, An
 # ----------------------------------------------------------------------------- built-in operations
 
 
-def _register_step(files: PlanFiles, request: Mapping[str, Any]) -> Step:
+def _register_step(files: PlanFiles, request: Mapping[str, Any], context: Context) -> Step:
     """A requirements or register operation, through :func:`apply` on its two files."""
     other = files.other_ids() if request.get("op") == "add_requirement" else frozenset()
     texts = PlanTexts(files.text(REQUIREMENTS_FILE), files.text(REGISTER_FILE), files.legacy, other)
@@ -689,7 +705,7 @@ def _register_step(files: PlanFiles, request: Mapping[str, Any]) -> Step:
     )
 
 
-def _plan_step(files: PlanFiles, request: Mapping[str, Any]) -> Step:
+def _plan_step(files: PlanFiles, request: Mapping[str, Any], context: Context) -> Step:
     """A calendar or people operation, through ``apply_plan_edit`` on ``plan.yaml``.
 
     ``delete_person`` gets here after the two-step check: the person's assignments and track
@@ -725,7 +741,25 @@ def _calendar_print(files: PlanFiles, request: Mapping[str, Any]) -> str | None:
     return calendar_fingerprint(text) if text else None
 
 
+def _item_print(files: PlanFiles, request: Mapping[str, Any]) -> str | None:
+    """The fingerprint of the plan item a change names (``id``, else ``task``), as the
+    snapshot sends it (``edits.confirm.PlanFiles``)."""
+    from project_planner.edits.confirm import PlanFiles as ItemFiles
+
+    ref = request.get("id", request.get("task"))
+    if not isinstance(ref, str):
+        return None
+    if "items" not in files._cache:
+        files._cache["items"] = ItemFiles(dict(files.texts)).items
+    found = files._cache["items"].get(ref)
+    return None if found is None else str(found.fingerprint)
+
+
 def _register_builtins() -> None:
+    from project_planner.edits.confirm import CONFIRM_OPERATIONS
+    from project_planner.edits.settings import SETTING_OPERATIONS
+    from project_planner.edits.staffing import STAFFING_OPERATIONS
+
     prints = {
         "set_field": _record_print,
         "delete_requirement": _record_print,
@@ -742,6 +776,14 @@ def _register_builtins() -> None:
         register_operation(
             Operation(name, _plan_step, fingerprint_of=prints.get(name)), replace=True
         )
+    # M04: staffing (the task's fingerprint), plan settings and confirm_values
+    for name, function in STAFFING_OPERATIONS.items():
+        register_operation(
+            plan_edit_operation(name, function, fingerprint_of=_item_print), replace=True
+        )
+    for table in (SETTING_OPERATIONS, CONFIRM_OPERATIONS):
+        for name, function in table.items():
+            register_operation(plan_edit_operation(name, function), replace=True)
 
 
 _register_builtins()

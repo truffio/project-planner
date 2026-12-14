@@ -27,6 +27,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
 
 import yaml
@@ -108,12 +109,14 @@ def plan_paths(paths: Iterator[str] | list[str] | Mapping[str, Any]) -> list[str
 # ----------------------------------------------------------------------------- parsing
 
 
+@lru_cache(maxsize=1024)
 def parse(path: str, text: str, default_newline: str = "\n") -> Doc:
     """One file's text as a :class:`~project_planner.edits._yaml.Doc`.
 
-    Unlike :func:`project_planner.edits._yaml.parse_doc`, a root written as a flow
-    mapping is accepted (the loader reads ``{id: X, name: Y}`` as the item of a
-    ``wbs/`` file); a root that is not a mapping gives a document without root (the
+    Cached by path and text (a read-back after an edit parses the changed files only); the
+    documents are only read. Unlike :func:`project_planner.edits._yaml.parse_doc`, a root
+    written as a flow mapping is accepted (the loader reads ``{id: X, name: Y}`` as the item
+    of a ``wbs/`` file); a root that is not a mapping gives a document without root (the
     loader leaves such a file out).
 
     Raises:

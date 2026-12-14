@@ -189,6 +189,14 @@ def wbs_item_dependents(files: PlanFiles, request: Mapping[str, Any]) -> Depende
                     "how": f"delivered at {deliverable.milestone_id}",
                 }
             )
+    # M03: a series deleted with the group takes its sprints and tracks: the backlog items
+    # placed in them or forecast in its tracks depend on it too.
+    for series in plan.sprint_series:
+        if series.id in gone:
+            found = series_dependents(files, {"id": series.id})
+            for dependent in found.dependents if found is not None else ():
+                if dependent["how"].startswith(("placed in", "forecast in")):
+                    out.append(dependent)  # dependencies on the series are listed above
     return Dependents({"id": item_id, "name": nodes[item_id].name}, out)
 
 

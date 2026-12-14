@@ -414,6 +414,79 @@ def test_access_write_refuses_other_authors_and_strips_a_token(tmp_path: Path) -
         assert mcp_write(svc.url, sent)["status"] == 200
 
 
+def task_print(svc: Live, task: str) -> str:
+    row = next(r for r in svc.snapshot()["rows"] if r["id"] == task)
+    fp: str = row["fingerprint"]
+    return fp
+
+
+def test_batches_and_staffing_go_through_the_one_queue_with_every_plan_file(
+    tmp_path: Path,
+) -> None:
+    with live(tmp_path) as svc:
+        sub: SyncSubscriber = svc.service.subscribe()
+        drain(sub, 0.3)
+        # The assistant: a person and their assignment in one batch (M07 dispatcher, M04 op)
+        batch = {
+            "op": "batch",
+            "ops": [
+                {"op": "add_person", "name": "Zoe", "label": "zoe"},
+                {
+                    "op": "set_assignment",
+                    "task": "T-WIFI",
+                    "person": "@zoe",
+                    "percent": "50",
+                    "fingerprint": task_print(svc, "T-WIFI"),
+                    "origin": {"kind": "proposed", "note": "half a day each day"},
+                },
+            ],
+        }
+        answer = mcp_write(svc.url, batch)
+        assert answer["status"] == 200, answer
+        assert answer["answer"]["created"] == [{"index": 0, "label": "zoe", "id": "P-ZOE"}]
+        svc.wait_built()
+        (event,) = changed_events(drain(sub, SETTLE))
+        assert event["author"] == "assistant"
+        assert event["files"] == ["plan.yaml", "wbs/40-it.yaml"]
+        assert {(i["kind"], i["id"]) for i in event["items"]} >= {
+            ("person", "P-ZOE"),
+            ("task", "T-WIFI"),
+        }
+        it = (svc.folder / "wbs" / "40-it.yaml").read_text(encoding="utf-8")
+        assert "P-ZOE" in it and "by: assistant" in it
+
+        # The viewer: one staffing change through POST /api/edit
+        body = {
+            "op": "set_assignment",
+            "task": "T-WIFI",
+            "person": "P-ZOE",
+            "percent": "25",
+            "fingerprint": task_print(svc, "T-WIFI"),
+        }
+        response = svc.viewer_edit(body)
+        assert response.status_code == 200, response.json()
+        assert response.json()["items"][0]["id"] == "T-WIFI"
+        svc.wait_built()
+        (event,) = changed_events(drain(sub, SETTLE))
+        assert event["author"] == "owner-viewer" and event["files"] == ["wbs/40-it.yaml"]
+        it = (svc.folder / "wbs" / "40-it.yaml").read_text(encoding="utf-8")
+        assert "percent: 25" in it and "percent: 50" not in it
+
+        # Two-step deletion through the service: asked first, then done with confirmed
+        person = next(p for p in svc.snapshot()["people"] if p["id"] == "P-ZOE")
+        ask = {"op": "delete_person", "id": "P-ZOE", "fingerprint": person["fingerprint"]}
+        response = svc.viewer_edit(ask)
+        assert response.status_code == 400
+        assert response.json()["problem"]["code"] == "NEEDS_CONFIRMATION"
+        assert changed_events(drain(sub, SETTLE)) == []
+        response = svc.viewer_edit({**ask, "confirmed": True})
+        assert response.status_code == 200, response.json()
+        assert "P-ZOE" not in (svc.folder / "wbs" / "40-it.yaml").read_text(encoding="utf-8")
+        assert "P-ZOE" in (svc.folder / "plan.yaml").read_text(encoding="utf-8")  # retired
+        assert svc.app.state.editor.max_concurrent == 1
+        svc.service.unsubscribe(sub)
+
+
 # ============================================================================ events
 
 
@@ -467,7 +540,8 @@ def test_events_carry_author_items_and_summary_for_viewer_mcp_and_hand_edits(
         else:
             assert changed_events(drain(sub, SETTLE)) == []  # refused: nothing announced
         fp2 = svc.record("ASM-001")["fingerprint"]
-        assert mcp_write(svc.url, set_status("ASM-001", fp2, "B"))["status"] == 200
+        # (a value of its own: after the batch, "B" again would change nothing and announce nothing)
+        assert mcp_write(svc.url, set_status("ASM-001", fp2, "B2"))["status"] == 200
         svc.wait_built()
         events = drain(sub, SETTLE)
         assert changed_events(events) == [

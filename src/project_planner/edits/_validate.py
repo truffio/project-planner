@@ -206,6 +206,25 @@ _OPERATIONS: dict[str, tuple[dict[str, Check], dict[str, Check]]] = {
     "delete_person": ({"id": _text, "fingerprint": _fingerprint}, {}),
 }
 
+# M07: labels on the operations that create, confirmed on deletes and removals (D65).
+_LABEL = re.compile(r"[A-Za-z0-9_-]{1,40}")
+
+
+def _label(value: Any, path: str) -> None:
+    if not isinstance(value, str) or _LABEL.fullmatch(value) is None:
+        _fail(path, "a label (1 to 40 letters, digits, _ or -)")
+
+
+def _bool(value: Any, path: str) -> None:
+    if not isinstance(value, bool):
+        _fail(path, "true or false")
+
+
+for _name in ("add_row", "add_requirement", "add_column", "add_person"):
+    _OPERATIONS[_name][1]["label"] = _label
+for _name in ("delete_rows", "delete_requirement", "remove_column", "delete_person"):
+    _OPERATIONS[_name][1]["confirmed"] = _bool
+
 
 # M04: staffing, plan settings and confirm_values (edits/staffing.py, settings.py, confirm.py).
 _M04_ITEM_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*|@[A-Za-z0-9_-]{1,40}")

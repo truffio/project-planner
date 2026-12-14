@@ -24,6 +24,7 @@ Pure functions only: no file access.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -46,6 +47,7 @@ from project_planner.planfiles.yamlsource import YScalar
 from project_planner.snapshot._fingerprints import _file_prints
 
 _LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_ID_WRITTEN = re.compile(r"""(?:^|[\s{,])id:[ \t]*["']?([A-Za-z0-9][A-Za-z0-9_.-]*)""", re.MULTILINE)
 
 GROUP = "group"
 TASK = "task"
@@ -448,6 +450,9 @@ class Index:
             self.newline = first_ending
         for doc in self.docs.values():
             self._collect_ids(doc.root)
+        for text in self.texts.values():  # unreadable files too: a generous reading
+            if text is not None:
+                self.used.update(_ID_WRITTEN.findall(text))
         self._read()
         self._resolve()
 
@@ -727,11 +732,14 @@ class Index:
     def lines(self, path: str) -> list[str]:
         return self.docs[path].tf.lines
 
-    def fingerprint(self, node: Node) -> str | None:
-        """The item's fingerprint as the snapshot sends it, or ``None`` (it has none)."""
-        if node.inline:
-            return None
-        return file_prints(node.file, self.texts.get(node.file)).get(node.id)
+    def fingerprint(self, node: Node) -> str:
+        """The item's fingerprint as the snapshot sends it (``rows[].fingerprint``); for an
+        item the snapshot gives none (written inside a flow list, a flow-mapping file), the
+        fingerprint of its own lines, as ``edits.confirm`` computes it."""
+        shared = file_prints(node.file, self.texts.get(node.file)).get(node.id)
+        if shared is not None and not node.inline:
+            return shared
+        return own_fingerprint(self.lines(node.file), node)
 
     def dependency_nodes(self) -> list[Node]:
         """Items that may hold ``after``: tasks, milestones and usable series."""

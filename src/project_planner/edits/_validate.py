@@ -304,6 +304,65 @@ _OPERATIONS.update(
 )
 
 
+# M03: WBS items, sizing and dependencies (edits/wbs/). The rules across keys (at least one of
+# name/description/objective, exactly one of effort/duration, type or lag) are checked there.
+def _m03_ref_or_null(value: Any, path: str) -> None:
+    if value is not None:
+        _m04_item_ref(value, path)
+
+
+_M03_FP = {"fingerprint": _fingerprint}
+_M03_PAIR = {"predecessor": _m04_item_ref, "successor": _m04_item_ref}
+_M03_LINK = _enum("FS", "SS", "FF", "SF")
+_OPERATIONS.update(
+    {
+        "add_item": (
+            {
+                "kind": _enum("group", "task", "milestone"),
+                "parent": _m03_ref_or_null,
+                "name": _text,
+            },
+            {
+                "place_after": _m03_ref_or_null,
+                "description": _text,
+                "objective": _text,
+                "label": _label,
+                "origin": _m04_origin,
+            },
+        ),
+        "set_item": (
+            {"id": _m04_item_ref},
+            {
+                **_M03_FP,
+                "name": _text,
+                "description": _nonempty_text_or_null,
+                "objective": _nonempty_text_or_null,
+                "origin": _m04_origin,
+            },
+        ),
+        "move_item": (
+            {"id": _m04_item_ref, "parent": _m03_ref_or_null},
+            {**_M03_FP, "place_after": _m03_ref_or_null},
+        ),
+        "delete_item": ({"id": _m04_item_ref}, {**_M03_FP, "confirmed": _bool}),
+        "set_sizing": (
+            {"id": _m04_item_ref, "origin": _m04_origin},
+            {**_M03_FP, "effort": _text, "duration": _text},
+        ),
+        "clear_sizing": ({"id": _m04_item_ref}, {**_M03_FP}),
+        "add_dependency": (
+            {**_M03_PAIR},
+            {"type": _M03_LINK, "lag": _text, "origin": _m04_origin, **_M03_FP},
+        ),
+        "set_dependency": (
+            {**_M03_PAIR},
+            {"type": _M03_LINK, "lag": _nonempty_text_or_null, "origin": _m04_origin, **_M03_FP},
+        ),
+        "remove_dependency": ({**_M03_PAIR}, {**_M03_FP, "confirmed": _bool}),
+    }
+)
+
+
 def validate_request(request: Any) -> str:
     """Check a request; return its operation name.
 

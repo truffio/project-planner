@@ -791,3 +791,6 @@ _register_builtins()
 # Operation modules register themselves when imported (edits.batch, "Plug-in point"); the
 # coordinator adds one import line per module here, e.g.:
 #     from project_planner.edits import wbs as _wbs  # noqa: F401  (M03)
+
+# M03: WBS items, sizing and dependencies (edits/wbs/) register themselves on import.
+from project_planner.edits import wbs as _wbs  # noqa: E402, F401

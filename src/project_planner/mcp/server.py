@@ -1,9 +1,9 @@
-"""The planner's MCP server with the tools of the catalogue, M5 set (M13, #335).
+"""The planner's MCP server with the tools of the catalogue, M5 and M6 sets (M13, #335; M14, #336).
 
 :func:`build_server` is the factory the service uses for its ``/mcp`` endpoint
 (:func:`project_planner.service.assistant.default_mcp_server`): the SDK's low-level
 :class:`mcp.server.Server` with the name and instructions of ``contract/mcp-tools.json``
-(``serverInfo.name`` "project-planner", as the M02 spike), listing the M5 tools from their
+(``serverInfo.name`` "project-planner", as the M02 spike), listing the tools from their
 catalogue entries word for word (:mod:`project_planner.mcp.tools`), and answering each call
 through :class:`~project_planner.service.assistant.PlanAccess` only: reads from the snapshot the
 viewer shows, writes as one batch in the service's queue.
@@ -24,13 +24,18 @@ from mcp.server import Server, ServerRequestContext
 from .. import __version__
 from .tools import (
     Tool,
+    calendar,
     confirm,
     dependencies,
+    people,
+    plans,
     read,
     refused,
     register,
     requirements,
+    settings,
     sizing,
+    sprints,
     staffing,
     wbs,
 )
@@ -39,7 +44,7 @@ from .transport import SERVER_INSTRUCTIONS, SERVER_NAME, tool_result
 if TYPE_CHECKING:
     from project_planner.service.assistant import PlanAccess
 
-__all__ = ["M5_TOOLS", "build_server", "listed_tool"]
+__all__ = ["ALL_TOOLS", "M5_TOOLS", "M6_TOOLS", "build_server", "listed_tool"]
 
 #: The M5 tools in catalogue order.
 M5_TOOLS: Final[tuple[Tool, ...]] = (
@@ -52,6 +57,18 @@ M5_TOOLS: Final[tuple[Tool, ...]] = (
     *register.TOOLS,
     *confirm.TOOLS,
 )
+
+#: The M6 tools in catalogue order (M14).
+M6_TOOLS: Final[tuple[Tool, ...]] = (
+    *people.TOOLS,
+    *sprints.TOOLS,
+    *calendar.TOOLS,
+    *settings.TOOLS,
+    *plans.TOOLS,
+)
+
+#: The full catalogue, served by default.
+ALL_TOOLS: Final[tuple[Tool, ...]] = (*M5_TOOLS, *M6_TOOLS)
 
 
 def listed_tool(definition: Mapping[str, Any]) -> types.Tool:
@@ -72,7 +89,7 @@ def listed_tool(definition: Mapping[str, Any]) -> types.Tool:
     )
 
 
-def build_server(access: PlanAccess, tools: tuple[Tool, ...] = M5_TOOLS) -> Server[Any]:
+def build_server(access: PlanAccess, tools: tuple[Tool, ...] = ALL_TOOLS) -> Server[Any]:
     """The MCP server whose tools read and change the plan through ``access``."""
     by_name = {tool.name: tool for tool in tools}
     listed = [listed_tool(tool.definition) for tool in tools]

@@ -162,6 +162,7 @@ class PlanEditor:
         self._lock = threading.Lock()
         self._ids: frozenset[str] = frozenset()
         self._ids_stamp: tuple[tuple[str, int, int], ...] | None = None
+        self._author = AUTHOR_VIEWER
         # statistics (tests)
         self.applied = 0
         self.plan_loads = 0
@@ -181,7 +182,8 @@ class PlanEditor:
             self._active += 1
             self.max_concurrent = max(self.max_concurrent, self._active)
             try:
-                return self._apply(request, author)
+                self._author = author  # read by _apply_change, under the lock
+                return self._apply(request)
             finally:
                 self._active -= 1
                 self.applied += 1
@@ -214,11 +216,11 @@ class PlanEditor:
     def _remaining(self, deadline: float) -> float:
         return max(0.0, deadline - time.monotonic())
 
-    def _apply(self, request: Mapping[str, Any], author: str = AUTHOR_VIEWER) -> EditOutcome:
+    def _apply(self, request: Mapping[str, Any]) -> EditOutcome:
         deadline = time.monotonic() + self.lock_timeout
         op = request.get("op") if isinstance(request, Mapping) else None
         if isinstance(op, str) and _whole_plan(op):
-            return self._apply_change(request, author, deadline)
+            return self._apply_change(request, self._author, deadline)
         if op in PLAN_OPS:
             return self._apply_plan(request, deadline)
         try:

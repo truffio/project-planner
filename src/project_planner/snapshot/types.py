@@ -1415,6 +1415,7 @@ ConflictItemKind: TypeAlias = Literal[
     "sprint_series",
     "track",
     "backlog_item",
+    "deliverable",
     "settings",
 ]
 

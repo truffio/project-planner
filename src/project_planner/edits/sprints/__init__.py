@@ -32,7 +32,7 @@ Rules
   of something others use are ``NEEDS_CONFIRMATION`` (with ``dependents``) unless
   ``confirmed: true``; with it, the references go too (dependencies on the series in ``after``
   lists of any file, ``track`` keys, placements) and the IDs go to ``retired_ids`` of ``plan.yaml``.
-  The lookup is :func:`~project_planner.edits.sprints.dependents.sprint_dependents`.
+  The lookup is M07's ``edits.dependents.DEPENDENTS`` (the one the batch engine uses).
 * **Over capacity is allowed**: ``place_item`` never refuses a full sprint; the snapshot flags it.
 """
 
@@ -58,7 +58,9 @@ __all__ = [
     "SPRINT_OPS",
     "SprintEditResult",
     "apply_sprint_edit",
+    "fingerprint_of",
     "fingerprints",
+    "register",
 ]
 
 
@@ -198,3 +200,43 @@ def _ok(ctx: Ctx, new_texts: Mapping[str, str | None]) -> dict[str, Any]:
     if items:
         answer["items"] = items
     return answer
+
+
+# ----------------------------------------------------------------------------- the registry
+
+
+def fingerprint_of(files: Any, request: Mapping[str, Any]) -> str | None:
+    """The current fingerprint of the item a request is checked against (``None``: none).
+
+    The item the request names (``id``), the series of ``add_track``, the series that holds the
+    sprint of ``place_item`` or the item of ``unplace_item``. A batch uses it to carry a
+    fingerprint read before the batch through the operations before.
+    """
+    model = Model(files.texts)
+    op = request.get("op")
+    ref: str | None = None
+    if op == "add_track":
+        ref = request.get("series")
+    elif op == "place_item":
+        owner = model.sprint_owner(str(request.get("sprint")))
+        ref = None if owner is None else model.series_of(owner[0]).id
+    elif op == "unplace_item":
+        for series in model.series:
+            if any(request.get("item") in held for held in model.placements(series).values()):
+                ref = series.id
+                break
+    else:
+        ref = request.get("id")
+    item = model.by_id.get(ref) if isinstance(ref, str) else None
+    return None if item is None or item.frozen else item.fingerprint
+
+
+def register() -> None:
+    """Register the operations in the registry of ``edits.batch`` (done once, on import)."""
+    from project_planner.edits.batch import plan_edit_operation, register_operation
+
+    for name in sorted(SPRINT_OPS):
+        register_operation(
+            plan_edit_operation(name, apply_sprint_edit, fingerprint_of=fingerprint_of),
+            replace=True,
+        )

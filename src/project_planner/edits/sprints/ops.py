@@ -51,7 +51,6 @@ from project_planner.edits.sprints._write import (
     render_entry,
     retire_ids,
 )
-from project_planner.edits.sprints.dependents import sprint_dependents
 from project_planner.planfiles.model import BACKLOG_FILE, SPRINTS_FILE
 
 __all__ = ["Conflict", "Ctx", "HANDLERS", "Refused"]
@@ -208,8 +207,20 @@ def _members(ctx: Ctx, members: Sequence[Mapping[str, Any]]) -> Members:
 
 
 def _needs_confirmation(ctx: Ctx, item: Item, what: str) -> None:
-    deps = sprint_dependents(ctx.model, item)
-    if not deps or ctx.request.get("confirmed") is True:
+    """Refuse with ``NEEDS_CONFIRMATION`` when something depends on ``item`` (D65).
+
+    The lookup is M07's (``edits.dependents.DEPENDENTS``), the one the batch engine uses, so a
+    direct call and a call through ``apply_change`` give the same dependents.
+    """
+    # imported here: edits.dependents imports edits.batch, which imports edits._validate
+    from project_planner.edits.batch import PlanFiles
+    from project_planner.edits.dependents import DEPENDENTS
+
+    if ctx.request.get("confirmed") is True:
+        return
+    found = DEPENDENTS[str(ctx.request["op"])](PlanFiles(ctx.model.texts), ctx.request)
+    deps = found.dependents if found else []
+    if not deps:
         return
     shown = "; ".join(f"{d['id']} ({d['how']})" for d in deps[:6])
     more = f" and {len(deps) - 6} more" if len(deps) > 6 else ""

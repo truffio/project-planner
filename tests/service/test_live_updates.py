@@ -57,8 +57,17 @@ def test_save_pushes_recalculating_then_ready_with_new_snapshot(
     service, sub = start_service(plan_repo, ContentBuilder())
     before = service.current.snapshot_id
     write(plan_repo / "wbs" / "20-construction.yaml", "tasks:\n  - id: C1\n    duration: 8d\n")
+    changed = next_event(sub)  # M09: a change seen in the files, announced first
+    assert changed.name == "changed"
+    assert changed.data == {
+        "author": "file",
+        "items": [],
+        "summary": "wbs/20-construction.yaml changed",
+        "files": ["wbs/20-construction.yaml"],
+    }
     recalc = next_event(sub)
     assert recalc.name == "recalculating"
+    assert recalc.id > changed.id
     assert recalc.data == {"reason": "files_changed", "files": ["wbs/20-construction.yaml"]}
     ready = next_event(sub)
     assert ready.name == "ready"
@@ -69,6 +78,8 @@ def test_save_pushes_recalculating_then_ready_with_new_snapshot(
     # last change: the uncommitted save (author unknown until committed)
     assert snap["meta"]["last_change"]["file"] == "wbs/20-construction.yaml"
     assert snap["meta"]["last_change"]["author"] is None
+    assert snap["meta"]["last_change"]["by"] == "file"
+    assert snap["meta"]["last_change"]["summary"] == "wbs/20-construction.yaml changed"
     assert drain(sub, 0.8) == []  # exactly one build for one save
 
 
@@ -88,6 +99,12 @@ def test_burst_of_ten_saves_gives_one_or_two_builds(plan_repo: Path, start_servi
         write(plan_repo / "wbs" / f"3{i}-extra.yaml", f"tasks:\n  - id: X{i}\n    duration: 1d\n")
         time.sleep(0.05)
     events = drain(sub, 2.0)
+    announced = [e for e in events if e.name == "changed"]
+    assert all(e.data["author"] == "file" for e in announced)
+    assert {f for e in announced for f in e.data["files"]} == {
+        f"wbs/3{i}-extra.yaml" for i in range(10)
+    }
+    events = [e for e in events if e.name != "changed"]
     names = [e.name for e in events]
     builds = builder.calls - calls_before
     assert 1 <= builds <= 2, names
@@ -113,7 +130,7 @@ def test_changes_during_a_build_cause_exactly_one_more_build(
         time.sleep(0.35)
     time.sleep(0.8)  # let the watcher report the last write before the build is released
     builder.gate.set()
-    events = drain(sub, 2.0)
+    events = [e for e in drain(sub, 2.0) if e.name != "changed"]
     assert [e.name for e in events] == ["ready", "recalculating", "ready"], events
     assert builder.max_active == 1
     assert "duration: 4d" in files_of(service.current.json())["wbs/10-design.yaml"]
@@ -129,7 +146,7 @@ def test_branch_switch_pushes_branch_event(plan_repo: Path, start_service) -> No
 
     git(plan_repo, "checkout", "-q", "feature/x")
     branch, seen = wait_for(sub, "branch")
-    assert [e.name for e in seen] == ["branch"]
+    assert [e.name for e in seen if e.name != "changed"] == ["branch"]  # files changed too
     assert branch.data == {"branch": "feature/x", "previous": "main"}
     recalc = next_event(sub)
     assert recalc.name == "recalculating"
@@ -158,7 +175,7 @@ def test_half_written_file_gives_error_and_keeps_previous_snapshot(
     good = service.current
     write(plan_repo / "wbs" / "20-construction.yaml", "tasks:\n  - id: C1\n    duration: [5d\n")
     error, seen = wait_for(sub, "error")
-    assert [e.name for e in seen] == ["recalculating", "error"]
+    assert [e.name for e in seen] == ["changed", "recalculating", "error"]
     assert "could not be calculated" in error.data["message"]
     assert "Traceback" in error.data["detail"]
     assert service.current is good  # previous snapshot still served
@@ -171,7 +188,7 @@ def test_half_written_file_gives_error_and_keeps_previous_snapshot(
 
     write(plan_repo / "wbs" / "20-construction.yaml", "tasks:\n  - id: C1\n    duration: 6d\n")
     ready, seen = wait_for(sub, "ready")
-    assert [e.name for e in seen] == ["recalculating", "ready"]
+    assert [e.name for e in seen] == ["changed", "recalculating", "ready"]
     assert service.last_error is None
     assert "6d" in files_of(service.current.json())["wbs/20-construction.yaml"]
     assert service.threads_alive

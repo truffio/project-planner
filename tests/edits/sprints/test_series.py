@@ -313,7 +313,7 @@ def test_remove_track_two_steps(sprints: Texts, tmp_path: Path) -> None:
     problem = refused(sprints, {"op": "remove_track", "id": "A"}, "NEEDS_CONFIRMATION")
     assert problem["item"] == {"id": "A", "name": "Portal team"}
     assert {d["id"] for d in problem["dependents"]} >= {"SF-A01", "SF-A06", "E-PORTAL"}
-    assert problem["dependents"][0]["how"] == "placed in sprint 1 of Portal team"
+    assert problem["dependents"][0]["how"] == "placed in sprint A1"
     result = ok(sprints, {"op": "remove_track", "id": "A", "confirmed": True})
     texts = result.texts or {}
     sprints_text = texts["sprints.yaml"] or ""
@@ -345,7 +345,7 @@ def test_remove_series_two_steps(sprints: Texts, tmp_path: Path) -> None:
     problem = refused(sprints, {"op": "remove_series", "id": "DEV"}, "NEEDS_CONFIRMATION")
     hows = {d["id"]: d["how"] for d in problem["dependents"]}
     assert hows["T-INTEGRATION"] == "starts after DEV"
-    assert hows["SF-A01"] == "placed in sprint 1 of Portal team"
+    assert hows["SF-A01"] == "placed in sprint A1"
     assert hows["E-OPS"] == "forecast into track B"
     result = ok(sprints, {"op": "remove_series", "id": "DEV", "confirmed": True})
     texts = result.texts or {}

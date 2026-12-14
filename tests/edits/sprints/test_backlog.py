@@ -239,7 +239,7 @@ def test_delete_backlog_item_two_steps(sprints: Texts, tmp_path: Path) -> None:
     problem = refused(sprints, {"op": "delete_backlog_item", "id": "F-ACCOUNT"}, "NEEDS_CONFIRMATION")
     hows = {d["id"]: d["how"] for d in problem["dependents"]}
     assert hows["SF-A01"] == "under F-ACCOUNT, deleted with it"
-    assert hows["A1"] == "SF-A01 is placed in it"
+    assert "SF-A01 placed in sprint A1" in [d["how"] for d in problem["dependents"]]
     assert problem["item"] == {"id": "F-ACCOUNT", "name": "Accounts"}
     result = ok(sprints, {"op": "delete_backlog_item", "id": "F-ACCOUNT", "confirmed": True})
     texts = result.texts or {}

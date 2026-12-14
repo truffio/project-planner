@@ -69,6 +69,8 @@ def main(argv: list[str]) -> int:
     threading.Thread(target=announce, daemon=True).start()
     try:
         server.run(sockets=[sock])
+    except KeyboardInterrupt:  # the test stops it with Ctrl-C (SIGINT on Linux): a clean stop
+        pass
     finally:
         sock.close()
         app.state.workspace.stop()

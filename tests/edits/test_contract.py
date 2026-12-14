@@ -17,8 +17,8 @@ from project_planner.edits._validate import OPERATION_NAMES, InvalidRequest, val
 from project_planner.edits.confirm import CONFIRM_OPERATIONS
 from project_planner.edits.plan_settings import PLAN_OPS
 from project_planner.edits.settings import SETTING_OPS
-from project_planner.edits.staffing import STAFFING_OPS
 from project_planner.edits.sprints import SPRINT_OPS  # M05
+from project_planner.edits.staffing import STAFFING_OPS
 from project_planner.edits.wbs import WBS_OPS  # M03
 
 from .conftest import ANSWER_SCHEMA, CONTRACT, Plan, fixture_files

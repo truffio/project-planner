@@ -19,7 +19,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -777,13 +777,13 @@ def _register_builtins() -> None:
             Operation(name, _plan_step, fingerprint_of=prints.get(name)), replace=True
         )
     # M04: staffing (the task's fingerprint), plan settings and confirm_values
-    for name, function in STAFFING_OPERATIONS.items():
+    for name, staffing in STAFFING_OPERATIONS.items():
         register_operation(
-            plan_edit_operation(name, function, fingerprint_of=_item_print), replace=True
+            plan_edit_operation(name, staffing, fingerprint_of=_item_print), replace=True
         )
-    for table in (SETTING_OPERATIONS, CONFIRM_OPERATIONS):
-        for name, function in table.items():
-            register_operation(plan_edit_operation(name, function), replace=True)
+    others: dict[str, Callable[..., Any]] = {**SETTING_OPERATIONS, **CONFIRM_OPERATIONS}
+    for name, function in others.items():
+        register_operation(plan_edit_operation(name, function), replace=True)
 
 
 _register_builtins()

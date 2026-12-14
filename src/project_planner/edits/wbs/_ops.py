@@ -20,7 +20,6 @@ from project_planner.edits._text import LineEdits
 from project_planner.edits._yaml import block_value_lines, flow_mapping, inline, scalar
 from project_planner.edits.wbs._index import (
     GROUP,
-    PLAN_FILE,
     SERIES,
     TASK,
     Dep,
@@ -38,12 +37,13 @@ from project_planner.edits.wbs._lines import (
     CannotWrite,
     ItemWrite,
     entry_lines,
-    key_spans,
     entry_to_root,
     flow_root_lines,
+    key_spans,
     reindent,
 )
 from project_planner.edits.wbs._naming import new_file_name, new_item_id
+from project_planner.planfiles.model import PLAN_FILE
 from project_planner.planfiles.values import Bad, lag_of, sizing_of
 
 MISSING: Any = object()
@@ -452,7 +452,9 @@ def write_after(
     iw = ItemWrite(succ, doc)
     entries = ix.after_nodes(succ)
     value = present(succ.node, "after")
-    new_list = [inline(doc, e) if e is not (change.node if change else None) else entry for e in entries]
+    new_list = [
+        inline(doc, e) if e is not (change.node if change else None) else entry for e in entries
+    ]
     if change is None:
         new_list.append(entry)
     kept = [e for e in new_list if e is not None]
@@ -694,9 +696,13 @@ def find_place(
             )
         return list_place(ix, sub, parent.file, after, sibs)
     # top level
-    nxt = sibs[0] if after is None else next(
-        (s for s in sibs[sibs.index(after) + 1 :]), None
-    ) if after in sibs else None
+    nxt = (
+        sibs[0]
+        if after is None
+        else next((s for s in sibs[sibs.index(after) + 1 :]), None)
+        if after in sibs
+        else None
+    )
     if (after is not None and after.file == PLAN_FILE) or (
         after is None and nxt is not None and nxt.file == PLAN_FILE
     ):
@@ -745,8 +751,7 @@ def key_place(ix: Index, parent: Node) -> Place:
         if isinstance(value, yaml.SequenceNode) and value.value:
             raise Refused(
                 "NOT_ALLOWED",
-                f"The items of {label(parent)} are written in a form that cannot be changed "
-                "here.",
+                f"The items of {label(parent)} are written in a form that cannot be changed here.",
                 items=[parent.id],
             )
     else:
@@ -775,7 +780,8 @@ def key_place(ix: Index, parent: Node) -> Place:
 
 def CannotWriteRefusal(node: Node) -> Refused:  # noqa: N802
     return Refused(
-        "NOT_ALLOWED", f"{label(node)} is written in a form that cannot be changed here.",
+        "NOT_ALLOWED",
+        f"{label(node)} is written in a form that cannot be changed here.",
         items=[node.id],
     )
 
@@ -845,7 +851,9 @@ def remove_entries(
         if empty == "group" and has_type:
             edits.delete(line_of(part.key), line_of(part.key))
         elif empty == "group":
-            edits.replace(line_of(part.key), line_of(part.key), [f"{line[:column]}type: group{tail}"])
+            edits.replace(
+                line_of(part.key), line_of(part.key), [f"{line[:column]}type: group{tail}"]
+            )
         else:
             edits.replace(
                 line_of(part.key), line_of(part.key), [f"{line[:column]}{part.key.value}: []{tail}"]
@@ -938,12 +946,16 @@ def parent_of(ctx: Ctx, ref: Any) -> Node | None:
         raise Refused("NOT_FOUND", f"There is no item {ref} in the plan.", items=[str(ref)])
     if node.kind != GROUP:
         raise Refused(
-            "NOT_ALLOWED", f"{label(node)} is a {node.kind}: only a group has items.", items=[node.id]
+            "NOT_ALLOWED",
+            f"{label(node)} is a {node.kind}: only a group has items.",
+            items=[node.id],
         )
     return node
 
 
-def after_of(ctx: Ctx, parent: Node | None, ref: Any, moving: Node | None) -> tuple[Node | None, bool]:
+def after_of(
+    ctx: Ctx, parent: Node | None, ref: Any, moving: Node | None
+) -> tuple[Node | None, bool]:
     """``(sibling to go after, first)`` from ``place_after``."""
     if ref is MISSING:
         return None, False
@@ -965,7 +977,9 @@ def after_of(ctx: Ctx, parent: Node | None, ref: Any, moving: Node | None) -> tu
     return node, False
 
 
-def above_point(ix: Index, parent: Node | None, after: Node | None, first: bool) -> list[tuple[str, str]]:
+def above_point(
+    ix: Index, parent: Node | None, after: Node | None, first: bool
+) -> list[tuple[str, str]]:
     """``(id, kind)`` of the WBS items before the insertion point, in WBS order."""
     order = ix.order
     if after is not None:
@@ -1090,7 +1104,9 @@ def finish(
     try:
         changes = w.texts()
     except ValueError as exc:  # overlapping edits: a form this module does not handle
-        raise Refused("NOT_ALLOWED", f"The change cannot be written line by line ({exc}).") from None
+        raise Refused(
+            "NOT_ALLOWED", f"The change cannot be written line by line ({exc})."
+        ) from None
     if references and deleted:
         changes = complete_delete(ix, changes)
     new_texts = {**ix.texts, **changes}
@@ -1259,7 +1275,12 @@ def run(
     except Refused as exc:
         return 400, problem(exc.code, exc.message, **exc.extra), {}, []
     except Conflict as exc:
-        return 409, {"conflict": {"item": exc.item, "yours": exc.yours, "theirs": exc.theirs}}, {}, []
+        return (
+            409,
+            {"conflict": {"item": exc.item, "yours": exc.yours, "theirs": exc.theirs}},
+            {},
+            [],
+        )
     return 200, done.answer, done.changes, done.order
 
 

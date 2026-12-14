@@ -47,7 +47,9 @@ from project_planner.planfiles.yamlsource import YScalar
 from project_planner.snapshot._fingerprints import _file_prints
 
 _LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-_ID_WRITTEN = re.compile(r"""(?:^|[\s{,])id:[ \t]*["']?([A-Za-z0-9][A-Za-z0-9_.-]*)""", re.MULTILINE)
+_ID_WRITTEN = re.compile(
+    r"""(?:^|[\s{,])id:[ \t]*["']?([A-Za-z0-9][A-Za-z0-9_.-]*)""", re.MULTILINE
+)
 
 GROUP = "group"
 TASK = "task"
@@ -488,13 +490,13 @@ class Index:
     def _read(self) -> None:
         plan = self.docs.get(PLAN_FILE)
         if plan is not None and plan.root is not None:
-            for name, key_node, value in plan.keys:
+            for name, _, value in plan.keys:
                 if name == "retired_ids" and isinstance(value, yaml.SequenceNode):
                     for entry in value.value:
                         text = scalar_text(entry)
-                        if text is not None and ID_PATTERN.fullmatch(text):
-                            if text not in self.retired:
-                                self.retired.append(text)
+                        valid = text is not None and ID_PATTERN.fullmatch(text) is not None
+                        if valid and text not in self.retired:
+                            self.retired.append(str(text))
                 if name not in PLAN_SECTIONS:
                     continue
                 lines = plan.tf.lines
@@ -523,7 +525,9 @@ class Index:
             elif path == REQUIREMENTS_FILE and doc.root is not None:
                 lines = doc.tf.lines
                 for node in list_at(path, lines, doc.root, "requirements", len(lines), False).items:
-                    record_id = scalar_text(get(node, "id")) if isinstance(node, yaml.MappingNode) else None
+                    record_id = (
+                        scalar_text(get(node, "id")) if isinstance(node, yaml.MappingNode) else None
+                    )
                     if record_id is not None and ID_PATTERN.fullmatch(record_id):
                         self.claim(record_id, RECORD, path)
         for item in self.top:
@@ -554,7 +558,18 @@ class Index:
                 ids = id_name(node)
                 if ids is not None and self.claim(ids[0], DELIVERABLE, doc.name):
                     self.deliverables.append(
-                        Node(ids[0], ids[1], DELIVERABLE, doc.name, node, first, last, dash, inline, part)
+                        Node(
+                            ids[0],
+                            ids[1],
+                            DELIVERABLE,
+                            doc.name,
+                            node,
+                            first,
+                            last,
+                            dash,
+                            inline,
+                            part,
+                        )
                     )
             else:
                 ids = id_name(node)
@@ -634,10 +649,20 @@ class Index:
             t_ids = id_name(track_node)
             if t_ids is None or not self.claim(t_ids[0], TRACK, doc.name):
                 continue
+            assert isinstance(track_node, yaml.MappingNode)  # id_name checked it
             t_first, t_last, t_dash, t_inline = self._located(sub, track_node)
             track = Node(
-                t_ids[0], t_ids[1], TRACK, doc.name, track_node, t_first, t_last, t_dash,
-                t_inline or inline, sub, series,
+                t_ids[0],
+                t_ids[1],
+                TRACK,
+                doc.name,
+                track_node,
+                t_first,
+                t_last,
+                t_dash,
+                t_inline or inline,
+                sub,
+                series,
             )
             series.children.append(track)
             self.tracks[track.id] = track
@@ -657,7 +682,9 @@ class Index:
         ids = id_name(node)
         if ids is None or not self.claim(ids[0], BACKLOG, doc.name):
             return
-        item = Node(ids[0], ids[1], BACKLOG, doc.name, node, first, last, dash, inline, part, parent)
+        item = Node(
+            ids[0], ids[1], BACKLOG, doc.name, node, first, last, dash, inline, part, parent
+        )
         item.depth = depth
         self.backlog.append(item)
         if get(node, "items") is None or depth >= 2:
@@ -671,7 +698,9 @@ class Index:
             if not isinstance(child, yaml.MappingNode):
                 continue
             c_first, c_last, c_dash, c_inline = self._located(sub, child)
-            self._backlog(doc, child, c_first, c_last, c_dash, sub, item, depth + 1, c_inline or inline)
+            self._backlog(
+                doc, child, c_first, c_last, c_dash, sub, item, depth + 1, c_inline or inline
+            )
 
     # ------------------------------------------------------------------ references
 
@@ -760,9 +789,9 @@ class Index:
         yield from self.deliverables
         yield from self.backlog
 
-    def fingerprints(self) -> dict[tuple[str, str], str | None]:
-        """``(kind, id)`` -> fingerprint of every located item (``None``: it has none)."""
-        out: dict[tuple[str, str], str | None] = {}
+    def fingerprints(self) -> dict[tuple[str, str], str]:
+        """``(kind, id)`` -> fingerprint of every located item."""
+        out: dict[tuple[str, str], str] = {}
         for node in self.all_nodes():
             out[(node.kind, node.id)] = self.fingerprint(node)
         return out
@@ -772,7 +801,10 @@ class Index:
         out: dict[tuple[str, str], tuple[str, str]] = {}
         for node in self.all_nodes():
             lines = self.lines(node.file)
-            out[(node.kind, node.id)] = (node.file, "\n".join(lines[n - 1] for n in node.own_lines()))
+            out[(node.kind, node.id)] = (
+                node.file,
+                "\n".join(lines[n - 1] for n in node.own_lines()),
+            )
         return out
 
     def successors(self) -> dict[str, list[str]]:

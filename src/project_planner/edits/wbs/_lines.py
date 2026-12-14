@@ -226,7 +226,9 @@ class ItemWrite:
                 return None
             prefix = tf.line(span.first)[: span.column]
             tail = tail_after(tf, value)
-            edits.replace(span.first, span.last, [f"{prefix}provenance: {flow_mapping(pairs)}{tail}"])
+            edits.replace(
+                span.first, span.last, [f"{prefix}provenance: {flow_mapping(pairs)}{tail}"]
+            )
             return None
         subs = key_spans(tf, value, span.last)
         names = {s.name for s in subs}
@@ -243,7 +245,9 @@ class ItemWrite:
             if text is None:
                 edits.delete(s.first, s.last)
             else:
-                edits.replace(s.first, s.last, [f"{' ' * s.column}{key_text(s.name, False)}: {text}"])
+                edits.replace(
+                    s.first, s.last, [f"{' ' * s.column}{key_text(s.name, False)}: {text}"]
+                )
         if added:
             last = subs[-1].last if subs else span.first
             edits.insert_after(
@@ -373,7 +377,11 @@ def entry_to_root(lines: list[str]) -> list[str]:
         while body and not body[0].strip():
             body.pop(0)
         column = min(
-            (len(b) - len(b.lstrip(" ")) for b in body if b.strip() and not b.lstrip().startswith("#")),
+            (
+                len(b) - len(b.lstrip(" "))
+                for b in body
+                if b.strip() and not b.lstrip().startswith("#")
+            ),
             default=2,
         )
         return reindent(body, -column)

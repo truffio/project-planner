@@ -15,21 +15,33 @@ def test_set_effort_rewrites_the_value_and_its_entry() -> None:
     plan = Plan()
     old = plan.text("wbs/30-finishing.yaml")
     fp = plan.prints()["T-PAINT"]
-    plan.edit({"op": "set_sizing", "id": "T-PAINT", "fingerprint": fp, "effort": "8d",
-               "origin": OWNER})
+    plan.edit(
+        {"op": "set_sizing", "id": "T-PAINT", "fingerprint": fp, "effort": "8d", "origin": OWNER}
+    )
     removed, added = changed_lines(old, plan.text("wbs/30-finishing.yaml"))
-    assert removed == ["    effort: 6d\r\n",
-                       "      effort: {kind: owner, by: owner, date: 2026-12-04}\r\n"]
-    assert added == ["    effort: 8d\r\n",
-                     "      effort: {kind: owner, by: owner, date: 2026-12-13}\r\n"]
+    assert removed == [
+        "    effort: 6d\r\n",
+        "      effort: {kind: owner, by: owner, date: 2026-12-04}\r\n",
+    ]
+    assert added == [
+        "    effort: 8d\r\n",
+        "      effort: {kind: owner, by: owner, date: 2026-12-13}\r\n",
+    ]
     assert plan.model().wbs["T-PAINT"].sizing_text == "8d"
 
 
 def test_switching_to_duration_takes_the_line_of_the_effort() -> None:
     plan = Plan()
     old = plan.text("wbs/20-works.yaml")
-    plan.edit({"op": "set_sizing", "id": "T-REWIRE", "duration": "2.5 days",
-               "origin": {"kind": "proposed", "note": "two crews"}}, author="assistant")
+    plan.edit(
+        {
+            "op": "set_sizing",
+            "id": "T-REWIRE",
+            "duration": "2.5 days",
+            "origin": {"kind": "proposed", "note": "two crews"},
+        },
+        author="assistant",
+    )
     removed, added = changed_lines(old, plan.text("wbs/20-works.yaml"))
     assert "    effort: 12d\r\n" in removed
     assert added[0] == "    duration: 2.5 days\r\n"
@@ -65,18 +77,26 @@ def test_a_size_without_a_unit_is_refused_naming_the_units(value: str) -> None:
 def test_sizing_refusals_and_conflicts() -> None:
     plan = Plan()
     plan.refused({"op": "set_sizing", "id": "T-PAINT", "origin": OWNER}, "INVALID_REQUEST")
-    plan.refused({"op": "set_sizing", "id": "T-PAINT", "effort": "1d", "duration": "1d",
-                  "origin": OWNER}, "INVALID_REQUEST")
+    plan.refused(
+        {"op": "set_sizing", "id": "T-PAINT", "effort": "1d", "duration": "1d", "origin": OWNER},
+        "INVALID_REQUEST",
+    )
     plan.refused({"op": "set_sizing", "id": "T-PAINT", "effort": "1d"}, "INVALID_REQUEST")
-    plan.refused({"op": "set_sizing", "id": "G-IT", "effort": "1d", "origin": OWNER},
-                 "NOT_ALLOWED")
-    plan.refused({"op": "set_sizing", "id": "M-PERMIT", "effort": "1d", "origin": OWNER},
-                 "NOT_ALLOWED")
+    plan.refused({"op": "set_sizing", "id": "G-IT", "effort": "1d", "origin": OWNER}, "NOT_ALLOWED")
+    plan.refused(
+        {"op": "set_sizing", "id": "M-PERMIT", "effort": "1d", "origin": OWNER}, "NOT_ALLOWED"
+    )
     plan.refused({"op": "clear_sizing", "id": "M-PERMIT"}, "NOT_ALLOWED")
-    plan.refused({"op": "set_sizing", "id": "T-NOPE", "effort": "1d", "origin": OWNER},
-                 "NOT_FOUND")
-    conflict = plan.conflict({"op": "set_sizing", "id": "T-PAINT", "effort": "4d",
-                              "fingerprint": "000000000000", "origin": OWNER})
+    plan.refused({"op": "set_sizing", "id": "T-NOPE", "effort": "1d", "origin": OWNER}, "NOT_FOUND")
+    conflict = plan.conflict(
+        {
+            "op": "set_sizing",
+            "id": "T-PAINT",
+            "effort": "4d",
+            "fingerprint": "000000000000",
+            "origin": OWNER,
+        }
+    )
     assert conflict == {"item": {"kind": "task", "id": "T-PAINT"}, "yours": "4d", "theirs": "6d"}
 
 

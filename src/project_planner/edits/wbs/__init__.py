@@ -74,7 +74,7 @@ def apply_wbs_edit(
 def item_fingerprints(texts: Mapping[str, str | None]) -> dict[tuple[str, str], str]:
     """``(kind, id)`` -> fingerprint of every WBS item, series, track, deliverable and backlog
     item, as the operations check them."""
-    return dict(Index(texts).fingerprints())  # type: ignore[arg-type]
+    return Index(texts).fingerprints()
 
 
 def fingerprint_of(files: PlanFiles, request: Mapping[str, Any]) -> str | None:

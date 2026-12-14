@@ -46,10 +46,10 @@ def test_add_first_with_values_and_origin() -> None:
     assert result.answer["created_id"] == "M-001"
     assert plan.children("G-PREP")[0] == "M-001"
     text = plan.text("wbs/10-preparation.yaml").replace("\r\n", "\n")
-    assert "  - id: M-001\n    name: \"Kick-off: site handed over\"\n    type: milestone\n" in text
+    assert '  - id: M-001\n    name: "Kick-off: site handed over"\n    type: milestone\n' in text
     assert "    description: |-\n      Line one\n      line two\n" in text
     assert (
-        '      item: {kind: source, ref: brief.md \u00a71, by: assistant, date: 2026-12-13}\n'
+        "      item: {kind: source, ref: brief.md \u00a71, by: assistant, date: 2026-12-13}\n"
         in text
     )
     info = plan.model().wbs["M-001"]
@@ -63,10 +63,20 @@ def test_a_new_group_says_type_group_until_it_has_items() -> None:
         {
             "op": "batch",
             "ops": [
-                {"op": "add_item", "kind": "group", "parent": "G-FINISH", "name": "Garden",
-                 "label": "garden"},
-                {"op": "add_item", "kind": "task", "parent": "@garden", "name": "Lawn",
-                 "label": "lawn"},
+                {
+                    "op": "add_item",
+                    "kind": "group",
+                    "parent": "G-FINISH",
+                    "name": "Garden",
+                    "label": "garden",
+                },
+                {
+                    "op": "add_item",
+                    "kind": "task",
+                    "parent": "@garden",
+                    "name": "Lawn",
+                    "label": "lawn",
+                },
             ],
         }
     )
@@ -136,15 +146,24 @@ def test_set_name_changes_one_line() -> None:
     assert (removed, added) == (["    name: Painting\r\n"], ["    name: Paint\r\n"])
     assert plan.node("T-PAINT").name == "Paint"
     [item] = result.answer["items"]
-    assert item == {"kind": "task", "id": "T-PAINT", "change": "changed",
-                    "fingerprint": plan.prints()["T-PAINT"]}
+    assert item == {
+        "kind": "task",
+        "id": "T-PAINT",
+        "change": "changed",
+        "fingerprint": plan.prints()["T-PAINT"],
+    }
 
 
 def test_set_description_and_objective_with_and_without_origin() -> None:
     plan = Plan()
     plan.edit(
-        {"op": "set_item", "id": "T-REWIRE", "objective": "All new wiring",
-         "description": "Whole house", "origin": {"kind": "proposed", "note": "from the call"}},
+        {
+            "op": "set_item",
+            "id": "T-REWIRE",
+            "objective": "All new wiring",
+            "description": "Whole house",
+            "origin": {"kind": "proposed", "note": "from the call"},
+        },
         author="assistant",
     )
     info = plan.model().wbs["T-REWIRE"]
@@ -167,14 +186,19 @@ def test_set_item_refusals_and_conflicts() -> None:
     plan.refused({"op": "set_item", "id": "T-PAINT"}, "INVALID_REQUEST")
     plan.refused({"op": "set_item", "id": "T-PAINT", "name": " "}, "INVALID_VALUE")
     assert plan.refused({"op": "set_item", "id": "T-NOPE", "name": "x"}, "NOT_FOUND") == {
-        "code": "NOT_FOUND", "message": "There is no item T-NOPE in the plan.", "items": ["T-NOPE"]
+        "code": "NOT_FOUND",
+        "message": "There is no item T-NOPE in the plan.",
+        "items": ["T-NOPE"],
     }
     plan.refused({"op": "set_item", "id": "S-JOBS", "name": "x"}, "NOT_ALLOWED")
     conflict = plan.conflict(
         {"op": "set_item", "id": "T-PAINT", "fingerprint": "000000000000", "name": "Paint"}
     )
-    assert conflict == {"item": {"kind": "task", "id": "T-PAINT"}, "yours": "Paint",
-                        "theirs": "Painting"}
+    assert conflict == {
+        "item": {"kind": "task", "id": "T-PAINT"},
+        "yours": "Paint",
+        "theirs": "Painting",
+    }
     gone = plan.conflict(
         {"op": "set_item", "id": "T-GONE", "fingerprint": "000000000000", "name": "Paint"}
     )

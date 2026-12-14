@@ -35,8 +35,14 @@ def test_add_item_and_add_dependency_in_one_batch_with_a_label(tmp_path: Path) -
             "op": "batch",
             "token": app.state.edit_token,  # type: ignore[attr-defined]
             "ops": [
-                {"op": "add_item", "kind": "task", "parent": "G-IT", "name": "Smart heating",
-                 "label": "heating", "origin": {"kind": "owner"}},
+                {
+                    "op": "add_item",
+                    "kind": "task",
+                    "parent": "G-IT",
+                    "name": "Smart heating",
+                    "label": "heating",
+                    "origin": {"kind": "owner"},
+                },
                 {"op": "add_dependency", "predecessor": "T-WIFI", "successor": "@heating"},
             ],
         }

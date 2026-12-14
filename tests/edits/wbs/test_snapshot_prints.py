@@ -43,8 +43,15 @@ def test_a_fingerprint_from_the_snapshot_is_accepted_and_the_answer_gives_the_ne
 ) -> None:
     sent = snapshot_prints(folder)
     plan = Plan(folder_texts(folder))
-    result = plan.edit({"op": "set_sizing", "id": "T-PAINT", "fingerprint": sent["T-PAINT"],
-                        "effort": "7d", "origin": {"kind": "owner"}})
+    result = plan.edit(
+        {
+            "op": "set_sizing",
+            "id": "T-PAINT",
+            "fingerprint": sent["T-PAINT"],
+            "effort": "7d",
+            "origin": {"kind": "owner"},
+        }
+    )
     for name, text in result.writes:
         assert text is not None
         (folder / name).write_bytes(text.encode("utf-8"))
@@ -52,9 +59,22 @@ def test_a_fingerprint_from_the_snapshot_is_accepted_and_the_answer_gives_the_ne
     [item] = result.answer["items"]
     assert item["fingerprint"] == after["T-PAINT"] != sent["T-PAINT"]
     # the old one is stale now
-    stale = plan.conflict({"op": "set_sizing", "id": "T-PAINT", "fingerprint": sent["T-PAINT"],
-                           "effort": "8d", "origin": {"kind": "owner"}})
+    stale = plan.conflict(
+        {
+            "op": "set_sizing",
+            "id": "T-PAINT",
+            "fingerprint": sent["T-PAINT"],
+            "effort": "8d",
+            "origin": {"kind": "owner"},
+        }
+    )
     assert stale == {"item": {"kind": "task", "id": "T-PAINT"}, "yours": "8d", "theirs": "7d"}
     # a dependency names its successor's fingerprint
-    plan.edit({"op": "add_dependency", "predecessor": "T-TILES", "successor": "S-JOBS",
-               "fingerprint": after["S-JOBS"]})
+    plan.edit(
+        {
+            "op": "add_dependency",
+            "predecessor": "T-TILES",
+            "successor": "S-JOBS",
+            "fingerprint": after["S-JOBS"],
+        }
+    )

@@ -85,8 +85,11 @@ def gen_plans(draw: Any) -> Gen:
         return f"{prefix}{'ABCDEFGHIJKLMNOP'[counter[prefix] % 16]}{counter[prefix]}X"
 
     def item(depth: int) -> Item:
-        kind = draw(st.sampled_from(["task", "task", "milestone", "group"] if depth < 3
-                                    else ["task", "milestone"]))
+        kind = draw(
+            st.sampled_from(
+                ["task", "task", "milestone", "group"] if depth < 3 else ["task", "milestone"]
+            )
+        )
         it = Item(new_id(kind), kind, draw(NAMES))
         it.comment = draw(st.booleans())
         if kind == "group":
@@ -96,13 +99,22 @@ def gen_plans(draw: Any) -> Gen:
             it.typed_group = it.typed_group or not it.children
         else:
             if kind == "task" and draw(st.booleans()):
-                it.size = (draw(st.sampled_from(["duration", "effort"])),
-                           draw(st.sampled_from(["2d", "4h", "1.5 days"])))
+                it.size = (
+                    draw(st.sampled_from(["duration", "effort"])),
+                    draw(st.sampled_from(["2d", "4h", "1.5 days"])),
+                )
             preds = [d for d in done if d.kind in ("task", "milestone")]
             if preds:
-                for p in draw(st.lists(st.sampled_from(preds), max_size=2, unique_by=lambda i: i.id)):
-                    it.after.append((p.id, draw(st.sampled_from(["FS", "SS", "FF"])),
-                                     draw(st.sampled_from([None, "1d", "-2h"]))))
+                for p in draw(
+                    st.lists(st.sampled_from(preds), max_size=2, unique_by=lambda i: i.id)
+                ):
+                    it.after.append(
+                        (
+                            p.id,
+                            draw(st.sampled_from(["FS", "SS", "FF"])),
+                            draw(st.sampled_from([None, "1d", "-2h"])),
+                        )
+                    )
             it.flow = draw(st.booleans())
             it.after_block = draw(st.booleans())
             done.append(it)
@@ -117,8 +129,14 @@ def gen_plans(draw: Any) -> Gen:
         files.append((f"wbs/{(k + 1) * 10}-f{k}.yaml", root))
     assume(top_in_plan or files)
     retired = ["T-900"] if draw(st.booleans()) else []
-    return Gen(draw(st.sampled_from(["\n", "\r\n"])), draw(st.booleans()), draw(st.booleans()),
-               top_in_plan, files, retired)
+    return Gen(
+        draw(st.sampled_from(["\n", "\r\n"])),
+        draw(st.booleans()),
+        draw(st.booleans()),
+        top_in_plan,
+        files,
+        retired,
+    )
 
 
 def q(text: str) -> str:
@@ -147,8 +165,9 @@ def dep_text(d: tuple[str, str, str | None]) -> str:
     pred, t, lag = d
     if t == "FS" and lag is None:
         return pred
-    parts = [f"item: {pred}"] + ([f"type: {t}"] if t != "FS" else []) + (
-        [f"lag: {lag}"] if lag else [])
+    parts = (
+        [f"item: {pred}"] + ([f"type: {t}"] if t != "FS" else []) + ([f"lag: {lag}"] if lag else [])
+    )
     return "{" + ", ".join(parts) + "}"
 
 
@@ -179,7 +198,7 @@ def body_lines(it: Item, blank: bool) -> list[str]:
 
 def render(g: Gen) -> dict[str, str | None]:
     nl = g.newline
-    bom = "﻿" if g.bom else ""
+    bom = "\ufeff" if g.bom else ""
     plan = [
         "# generated plan",
         'format: "0.2"',
@@ -205,8 +224,17 @@ def render(g: Gen) -> dict[str, str | None]:
     return texts
 
 
-OPS = ["add_item", "set_item", "move_item", "delete_item", "set_sizing", "clear_sizing",
-       "add_dependency", "set_dependency", "remove_dependency"]
+OPS = [
+    "add_item",
+    "set_item",
+    "move_item",
+    "delete_item",
+    "set_sizing",
+    "clear_sizing",
+    "add_dependency",
+    "set_dependency",
+    "remove_dependency",
+]
 
 
 @st.composite
@@ -222,8 +250,9 @@ def cases(draw: Any, op: str) -> tuple[dict[str, str | None], dict[str, Any]]:
     request: dict[str, Any] = {"op": op}
     if op in ("add_item", "move_item"):
         if op == "add_item":
-            request.update(kind=draw(st.sampled_from(["group", "task", "milestone"])),
-                           name=draw(NAMES))
+            request.update(
+                kind=draw(st.sampled_from(["group", "task", "milestone"])), name=draw(NAMES)
+            )
         else:
             request["id"] = draw(any_id)
         parent = draw(st.sampled_from([None, *groups]))
@@ -243,12 +272,14 @@ def cases(draw: Any, op: str) -> tuple[dict[str, str | None], dict[str, Any]]:
     elif op == "set_sizing":
         request.update(id=draw(st.sampled_from(tasks)), origin={"kind": "owner"})
         request[draw(st.sampled_from(["effort", "duration"]))] = draw(
-            st.sampled_from(["3d", "16h", "0d", "5"]))
+            st.sampled_from(["3d", "16h", "0d", "5"])
+        )
     elif op == "clear_sizing":
         request["id"] = draw(st.sampled_from(tasks))
     else:
-        request.update(predecessor=draw(st.sampled_from(ends)),
-                       successor=draw(st.sampled_from(ends)))
+        request.update(
+            predecessor=draw(st.sampled_from(ends)), successor=draw(st.sampled_from(ends))
+        )
         if op != "remove_dependency":
             request["type"] = draw(st.sampled_from(["FS", "SS", "FF", "SF"]))
             if draw(st.booleans()):
@@ -285,8 +316,7 @@ def descendants(m: dict[str, Any], item_id: str) -> list[str]:
 
 
 @pytest.mark.parametrize("op", OPS)
-@settings(suppress_health_check=[HealthCheck.too_slow, HealthCheck.filter_too_much],
-          deadline=None)
+@settings(suppress_health_check=[HealthCheck.too_slow, HealthCheck.filter_too_much], deadline=None)
 @given(data=st.data())
 def test_one_operation_on_a_generated_plan(op: str, data: Any) -> None:
     texts, request = data.draw(cases(op))
@@ -334,17 +364,19 @@ def test_one_operation_on_a_generated_plan(op: str, data: Any) -> None:
     assert not kept_comments - comments_after, (kept_comments - comments_after, request)
     # line endings and BOM kept
     for name, text in result.writes:
-        if text is None or texts.get(name) is None:
+        was = texts.get(name)
+        if text is None or was is None:
             continue
-        assert text.startswith("﻿") == texts[name].startswith("﻿")  # type: ignore[union-attr]
-        if "\r\n" in texts[name]:  # type: ignore[operator]
+        assert text.startswith("\ufeff") == was.startswith("\ufeff")
+        if "\r\n" in was:
             assert text.count("\n") == text.count("\r\n"), name
         else:
             assert "\r" not in text, name
     # the lines of plan.yaml outside the WBS keep their order and bytes
-    frame = [line for line in texts["plan.yaml"].splitlines() if not line.startswith((" ", "-"))]  # type: ignore[union-attr]
-    frame_after = [line for line in after_texts["plan.yaml"].splitlines()  # type: ignore[union-attr]
-                   if not line.startswith((" ", "-"))]
+    frame = [line for line in str(texts["plan.yaml"]).splitlines() if line[:1] not in " -"]
+    frame_after = [
+        line for line in str(after_texts["plan.yaml"]).splitlines() if line[:1] not in " -"
+    ]
     strip = ("retired_ids:", "wbs:")
     assert [f for f in frame if f and not f.startswith(strip)] == [
         f for f in frame_after if f and not f.startswith(strip)
@@ -362,20 +394,18 @@ def test_one_operation_on_a_generated_plan(op: str, data: Any) -> None:
     if op == "set_item":
         expected["names"][request["id"]] = request["name"]
     elif op == "set_sizing":
-        key = "effort" if "effort" in request else "duration"
-        expected["sizes"][request["id"]] = request[key]
+        size = "effort" if "effort" in request else "duration"
+        expected["sizes"][request["id"]] = request[size]
     elif op == "clear_sizing":
         expected["sizes"][request["id"]] = None
-    elif op == "add_dependency":
-        expected["deps"][(request["predecessor"], request["successor"])] = request["type"]
-    elif op == "set_dependency":
+    elif op == "add_dependency" or op == "set_dependency":
         expected["deps"][(request["predecessor"], request["successor"])] = request["type"]
     elif op == "remove_dependency":
         expected["deps"].pop((request["predecessor"], request["successor"]), None)
     elif op == "delete_item" and request["id"] in old["names"]:
         gone = set(descendants(old, request["id"]))
-        for key in ("names", "parents", "sizes"):
-            expected[key] = {k: v for k, v in expected[key].items() if k not in gone}
+        for part in ("names", "parents", "sizes"):
+            expected[part] = {k: v for k, v in expected[part].items() if k not in gone}
         expected["deps"] = {k: v for k, v in expected["deps"].items() if not gone & set(k)}
         assert gone <= new["retired"]
     elif op == "add_item":
@@ -397,6 +427,6 @@ def test_one_operation_on_a_generated_plan(op: str, data: Any) -> None:
             assert at == len(siblings)
         elif where != request["id"]:
             assert at == siblings.index(where) + 1
-    for key in ("names", "parents", "sizes", "deps"):
-        assert new[key] == expected[key], (key, request)
+    for part in ("names", "parents", "sizes", "deps"):
+        assert new[part] == expected[part], (part, request)
     assert old["retired"] <= new["retired"]

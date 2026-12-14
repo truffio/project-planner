@@ -8,8 +8,8 @@
 //
 // The snapshot is held in a shallow ref: a 10,000-row snapshot is never made deeply reactive.
 import { computed, ref, shallowRef } from 'vue'
-import type { ErrorEvent, RecalculatingEvent, Row, Snapshot } from '@/contract/snapshot'
-import { NoProjectError, type EventStream, type ServiceEventName, type ServiceEvents, type SnapshotApi } from './api'
+import type { ChangedEvent, ErrorEvent, RecalculatingEvent, Row, Snapshot } from '@/contract/snapshot'
+import { NoProjectError, type EventStream, type ProjectEvent, type ServiceEventName, type ServiceEvents, type SnapshotApi } from './api'
 import { browserScheduler, type Scheduler, type ToastStore } from './toasts'
 
 export type Connection = 'connecting' | 'live' | 'lost'
@@ -19,7 +19,9 @@ export interface SnapshotStoreOptions {
   toasts: ToastStore
   schedule?: Scheduler
   /** Another project was opened (`project` event): default, reload the page. */
-  onProjectChanged?: () => void
+  onProjectChanged?: (event?: ProjectEvent) => void
+  /** The plan files were changed, with the author (`changed` event; the changes store, M12). */
+  onChanged?: (event: ChangedEvent) => void
 }
 
 const RETRY_MS = [2000, 4000, 8000, 10000]
@@ -153,7 +155,11 @@ export function createSnapshotStore(options: SnapshotStoreOptions) {
       }
       case 'project': {
         stop()
-        ;(options.onProjectChanged ?? (() => window.location.reload()))()
+        ;(options.onProjectChanged ?? (() => window.location.reload()))(data as ProjectEvent)
+        break
+      }
+      case 'changed': {
+        options.onChanged?.(data as ChangedEvent)
         break
       }
     }

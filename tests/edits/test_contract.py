@@ -18,6 +18,7 @@ from project_planner.edits.confirm import CONFIRM_OPERATIONS
 from project_planner.edits.plan_settings import PLAN_OPS
 from project_planner.edits.settings import SETTING_OPS
 from project_planner.edits.staffing import STAFFING_OPS
+from project_planner.edits.wbs import WBS_OPS  # M03
 
 from .conftest import ANSWER_SCHEMA, CONTRACT, Plan, fixture_files
 
@@ -45,6 +46,7 @@ def test_every_operation_of_the_contract_is_implemented() -> None:
     # task by task, so only what is implemented is validated. All of it by M16.
     change_names = SCHEMA["$defs"]["ChangeOp"]["enum"]
     implemented_changes = STAFFING_OPS | SETTING_OPS | set(CONFIRM_OPERATIONS) | {"batch"}
+    implemented_changes |= WBS_OPS  # M03
     assert implemented_changes <= set(change_names)
     # batch is checked by edits.api.apply_change, its operations by the table (M07)
     validated = sorted(implemented_changes - {"batch"})

@@ -208,7 +208,6 @@ def test_an_item_deleted_meanwhile_is_a_conflict_when_a_fingerprint_was_given() 
 
 
 def test_a_deliverable_conflict_names_its_kind() -> None:
-    """ConflictItemKind lacks ``deliverable`` (contract change requested), so not validated."""
     texts = dict(TEXTS)
     texts["plan.yaml"] = (texts["plan.yaml"] or "").replace(
         'item: {kind: source, ref: "brief.md §7"}',
@@ -218,7 +217,6 @@ def test_a_deliverable_conflict_names_its_kind() -> None:
     status, answer, _ = run(
         [{"item": "D-ELEC-CERT", "field": "item", "fingerprint": "0123456789ab"}],
         texts,
-        validate=False,
     )
     assert status == 409
     assert answer["conflict"]["item"] == {"kind": "deliverable", "id": "D-ELEC-CERT"}

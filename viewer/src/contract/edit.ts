@@ -1494,7 +1494,7 @@ export interface EditProblemAnswer {
 }
 
 /** row: a register row; settings: the project block of plan.yaml (set_setting); the others as named. */
-export type ConflictItemKind = "requirement" | "row" | "column" | "calendar" | "person" | "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "settings";
+export type ConflictItemKind = "requirement" | "row" | "column" | "calendar" | "person" | "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "deliverable" | "settings";
 
 /** The item another author changed, as the request named it. */
 export interface ConflictItem {

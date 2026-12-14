@@ -14,7 +14,10 @@ from hypothesis import strategies as st
 from project_planner.edits import PlanTexts, apply
 from project_planner.edits._ops import LISTS_WRITTEN, OPERATIONS
 from project_planner.edits._validate import OPERATION_NAMES, InvalidRequest, validate_request
+from project_planner.edits.confirm import CONFIRM_OPERATIONS
 from project_planner.edits.plan_settings import PLAN_OPS
+from project_planner.edits.settings import SETTING_OPS
+from project_planner.edits.staffing import STAFFING_OPS
 
 from .conftest import ANSWER_SCHEMA, CONTRACT, Plan, fixture_files
 
@@ -38,7 +41,12 @@ def test_every_operation_of_the_contract_is_implemented() -> None:
     assert sorted(OPERATIONS) == sorted(names)
     assert sorted(LISTS_WRITTEN) == sorted(names)
     assert sorted(PLAN_OPS) == sorted(plan_names)
-    assert sorted(OPERATION_NAMES) == sorted(names + plan_names)
+    # ChangeOp stays one family (contract/README.md); the edit layer implements it
+    # task by task, so only what is implemented is validated. All of it by M16.
+    change_names = SCHEMA["$defs"]["ChangeOp"]["enum"]
+    implemented_changes = STAFFING_OPS | SETTING_OPS | set(CONFIRM_OPERATIONS)
+    assert implemented_changes <= set(change_names)
+    assert sorted(OPERATION_NAMES) == sorted(names + plan_names + sorted(implemented_changes))
 
 
 @pytest.mark.unit

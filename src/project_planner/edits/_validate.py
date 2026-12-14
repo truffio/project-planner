@@ -384,5 +384,10 @@ def validate_request(request: Any) -> str:
     return op
 
 
+# M05: sprints and backlog (project_planner.edits.sprints)
+from project_planner.edits.sprints.schema import SPRINT_OPERATIONS  # noqa: E402
+
+_OPERATIONS.update(SPRINT_OPERATIONS)
+
 OPERATION_NAMES = tuple(_OPERATIONS)
 """The operations of the contract, in schema order."""

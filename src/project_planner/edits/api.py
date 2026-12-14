@@ -78,6 +78,7 @@ from project_planner.edits.plan_settings import (
     calendar_fingerprint,
     person_fingerprints,
 )
+from project_planner.edits.sprints.schema import SPRINT_OPS  # M05
 from project_planner.planfiles.model import PLAN_FILE, REGISTER_FILE, REQUIREMENTS_FILE
 
 __all__ = [
@@ -180,6 +181,13 @@ def apply(files: PlanTexts, request: Mapping[str, Any]) -> EditResult:
             "INVALID_REQUEST",
             f"{op} edits the calendar or the people: apply it with "
             "project_planner.edits.plan_settings.apply_plan_edit",
+        )
+    if op in SPRINT_OPS:  # M05
+        return _problem(
+            files,
+            "INVALID_REQUEST",
+            f"{op} edits sprints or the backlog: apply it with "
+            "project_planner.edits.sprints.apply_sprint_edit",
         )
     if files.legacy:
         return _problem(
@@ -793,4 +801,8 @@ _register_builtins()
 #     from project_planner.edits import wbs as _wbs  # noqa: F401  (M03)
 
 # M03: WBS items, sizing and dependencies (edits/wbs/) register themselves on import.
+# M05: sprint series, tracks, the backlog and placements (edits/sprints/) register on import.
+from project_planner.edits import sprints as _sprints  # noqa: E402
 from project_planner.edits import wbs as _wbs  # noqa: E402, F401
+
+_sprints.register()

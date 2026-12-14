@@ -48,7 +48,7 @@ describe('docs/assistant.md', () => {
   const doc = readFileSync(resolve(__dirname, '../../../../docs/assistant.md'), 'utf8')
 
   it('has the same setup command as the page', () => {
-    const fenced = [...doc.matchAll(/```\n([^`]*?)\n```/g)].map((m) => (m[1] ?? "").trim())
+    const fenced = [...doc.matchAll(/```\r?\n([^`]*?)\r?\n```/g)].map((m) => (m[1] ?? "").trim())
     expect(fenced).toContain(SETUP_COMMAND)
   })
 

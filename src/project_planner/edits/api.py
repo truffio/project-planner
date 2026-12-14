@@ -801,9 +801,8 @@ _register_builtins()
 #     from project_planner.edits import wbs as _wbs  # noqa: F401  (M03)
 
 # M03: WBS items, sizing and dependencies (edits/wbs/) register themselves on import.
-from project_planner.edits import wbs as _wbs  # noqa: E402, F401
-
 # M05: sprint series, tracks, the backlog and placements (edits/sprints/) register on import.
 from project_planner.edits import sprints as _sprints  # noqa: E402
+from project_planner.edits import wbs as _wbs  # noqa: E402, F401
 
 _sprints.register()

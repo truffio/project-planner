@@ -674,9 +674,12 @@ def op_move_backlog_item(ctx: Ctx) -> None:
     if ref is item.container:
         assert ref is not None
         siblings = [s for s in ref.items if s is not item]
-        index = (
-            0 if after is None else len(siblings) if after == "last" else siblings.index(after) + 1
-        )  # type: ignore[arg-type]
+        if after is None:
+            index = 0
+        elif isinstance(after, str):  # "last"
+            index = len(siblings)
+        else:
+            index = siblings.index(after) + 1
         if siblings[:index] + [item] + siblings[index:] == ref.items:
             return
     tf = item.doc.tf

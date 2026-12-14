@@ -90,9 +90,19 @@ def retired_only(old: str | None, new: str | None) -> None:
     assert all(x.startswith("retired_ids:") or not x.strip() for x in extra)
 
 
-forms = st.sampled_from([("\n", False, True), ("\r\n", False, True), ("\n", True, True), ("\n", False, False), ("\r\n", True, False)])
+forms = st.sampled_from(
+    [
+        ("\n", False, True),
+        ("\r\n", False, True),
+        ("\n", True, True),
+        ("\n", False, False),
+        ("\r\n", True, False),
+    ]
+)
 
-SETTINGS = settings(max_examples=30, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+SETTINGS = settings(
+    max_examples=30, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+)
 
 
 @st.composite
@@ -114,7 +124,11 @@ def edits(draw: st.DrawFn) -> tuple[dict[str, Any], str | None, str | None]:
                 ]
             )
         )
-        return {"op": "set_series", "id": "DEV", "field": field, "value": value, **extra}, "sprints.yaml", "DEV"
+        return (
+            {"op": "set_series", "id": "DEV", "field": field, "value": value, **extra},
+            "sprints.yaml",
+            "DEV",
+        )
     if kind == "track":
         track = draw(st.sampled_from(["A", "B"]))
         change = draw(
@@ -132,9 +146,22 @@ def edits(draw: st.DrawFn) -> tuple[dict[str, Any], str | None, str | None]:
     if kind == "backlog":
         item = draw(st.sampled_from(LEAVES))
         field, value = draw(
-            st.sampled_from([("estimate", "9pd"), ("estimate", "40h"), ("estimate", None), ("track", "B"), ("track", None), ("name", "New: name")])
+            st.sampled_from(
+                [
+                    ("estimate", "9pd"),
+                    ("estimate", "40h"),
+                    ("estimate", None),
+                    ("track", "B"),
+                    ("track", None),
+                    ("name", "New: name"),
+                ]
+            )
         )
-        return {"op": "set_backlog_item", "id": item, "field": field, "value": value, **extra}, "backlog.yaml", item
+        return (
+            {"op": "set_backlog_item", "id": item, "field": field, "value": value, **extra},
+            "backlog.yaml",
+            item,
+        )
     sprint = draw(st.sampled_from(SPRINTS))
     item = draw(st.sampled_from(LEAVES))
     if kind == "place":
@@ -144,7 +171,9 @@ def edits(draw: st.DrawFn) -> tuple[dict[str, Any], str | None, str | None]:
 
 @SETTINGS
 @given(form=forms, edit=edits())
-def test_a_set_changes_only_its_entry(form: tuple[str, bool, bool], edit: tuple[dict[str, Any], str, str | None]) -> None:
+def test_a_set_changes_only_its_entry(
+    form: tuple[str, bool, bool], edit: tuple[dict[str, Any], str, str | None]
+) -> None:
     newline, bom, final = form
     texts = variant(newline, bom, final)
     request, file, item = edit
@@ -171,7 +200,9 @@ def test_a_set_changes_only_its_entry(form: tuple[str, bool, bool], edit: tuple[
     anchor=st.sampled_from(["first", "last", "middle"]),
     origin=st.sampled_from(ORIGINS),
 )
-def test_an_add_only_inserts_lines(form: tuple[str, bool, bool], where: str, anchor: str, origin: dict[str, Any] | None) -> None:
+def test_an_add_only_inserts_lines(
+    form: tuple[str, bool, bool], where: str, anchor: str, origin: dict[str, Any] | None
+) -> None:
     newline, bom, final = form
     texts = variant(newline, bom, final)
     extra: dict[str, Any] = {"origin": origin} if origin else {}
@@ -179,13 +210,26 @@ def test_an_add_only_inserts_lines(form: tuple[str, bool, bool], where: str, anc
     if anchor == "first":
         place = {"place_after": None}
     elif anchor == "middle":
-        place = {"place_after": {"series": "DEV", "track": "A", "epic": "E-PORTAL", "feature": "F-ACCOUNT", "sub": "SF-A02"}[where]}
+        place = {
+            "place_after": {
+                "series": "DEV",
+                "track": "A",
+                "epic": "E-PORTAL",
+                "feature": "F-ACCOUNT",
+                "sub": "SF-A02",
+            }[where]
+        }
     requests = {
         "series": {"op": "add_series", "name": "New: series", "sprint_length": "1w"},
         "track": {"op": "add_track", "series": "DEV", "name": "New track"},
         "epic": {"op": "add_backlog_item", "name": "New epic"},
         "feature": {"op": "add_backlog_item", "parent": "E-PORTAL", "name": "New feature"},
-        "sub": {"op": "add_backlog_item", "parent": "F-ACCOUNT", "name": "New sub", "estimate": "3pd"},
+        "sub": {
+            "op": "add_backlog_item",
+            "parent": "F-ACCOUNT",
+            "name": "New sub",
+            "estimate": "3pd",
+        },
     }
     file = "backlog.yaml" if where in ("epic", "feature", "sub") else "sprints.yaml"
     request = {**requests[where], **place, **extra}
@@ -207,10 +251,14 @@ def test_an_add_only_inserts_lines(form: tuple[str, bool, bool], where: str, anc
 
 @SETTINGS
 @given(form=forms, item=st.sampled_from(LEAVES + FEATURES + ["E-PORTAL", "E-OPS"]))
-def test_a_delete_removes_the_entry_and_its_placements(form: tuple[str, bool, bool], item: str) -> None:
+def test_a_delete_removes_the_entry_and_its_placements(
+    form: tuple[str, bool, bool], item: str
+) -> None:
     newline, bom, final = form
     texts = variant(newline, bom, final)
-    result = apply_sprint_edit(texts, {"op": "delete_backlog_item", "id": item, "confirmed": True}, today=TODAY)
+    result = apply_sprint_edit(
+        texts, {"op": "delete_backlog_item", "id": item, "confirmed": True}, today=TODAY
+    )
     assert result.status == 200
     new = result.texts or {}
     unchanged_except(texts, new, {"backlog.yaml", "sprints.yaml", "plan.yaml"})
@@ -230,8 +278,14 @@ def test_a_delete_removes_the_entry_and_its_placements(form: tuple[str, bool, bo
 
 
 @SETTINGS
-@given(form=forms, item=st.sampled_from(FEATURES + LEAVES), parent=st.sampled_from([None, "E-PORTAL", "E-OPS", "F-BOOKING", "F-ADMIN"]))
-def test_a_move_keeps_every_line_of_the_entry(form: tuple[str, bool, bool], item: str, parent: str | None) -> None:
+@given(
+    form=forms,
+    item=st.sampled_from(FEATURES + LEAVES),
+    parent=st.sampled_from([None, "E-PORTAL", "E-OPS", "F-BOOKING", "F-ADMIN"]),
+)
+def test_a_move_keeps_every_line_of_the_entry(
+    form: tuple[str, bool, bool], item: str, parent: str | None
+) -> None:
     newline, bom, final = form
     texts = variant(newline, bom, final)
     new = apply(texts, {"op": "move_backlog_item", "id": item, "parent": parent})

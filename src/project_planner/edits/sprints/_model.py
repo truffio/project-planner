@@ -195,9 +195,7 @@ class Item:
         blank and comment lines between children included (the rule of the snapshot,
         ``snapshot/_fingerprints.py``); the key line (``items:``) and the keys after stay.
         """
-        children = [
-            item for ref in self.children.values() if ref.is_block for item in ref.items
-        ]
+        children = [item for ref in self.children.values() if ref.is_block for item in ref.items]
         if not children:
             return [(self.first, self.last)]
         block_first = max(min(c.first for c in children), self.first)

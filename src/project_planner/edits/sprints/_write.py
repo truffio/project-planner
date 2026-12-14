@@ -371,11 +371,11 @@ def _apply_flow(session: Session, pending: _Change) -> None:
     for key in sorted(
         (k for k in pending.keys if k not in seen), key=lambda k: _rank(pending.target.order, k)
     ):
-        value = pending.keys[key]
-        if value is None:
+        added = pending.keys[key]
+        if added is None:
             continue
         position = _flow_position(items, pending.target.order, key)
-        items.insert(position, (key, flow_value(value)))
+        items.insert(position, (key, flow_value(added)))
     if not prov_done:
         merged = _merged_provenance(doc, None, pending.prov)
         if merged:

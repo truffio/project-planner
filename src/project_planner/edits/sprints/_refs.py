@@ -119,6 +119,7 @@ def apply_placements(
         session.edits(series.file).delete(pfirst, plast)
         return True
     edits = session.edits(series.file)
+    assert isinstance(node, yaml.MappingNode)
     inner = key_spans(tf, node, plast + 1)
     column = int(node.value[0][0].start_mark.column)
     pad = " " * column

@@ -48,7 +48,9 @@ def test_add_backlog_item_epic_feature_and_sub_feature(sprints: Texts, tmp_path:
     assert epic.answer["created_id"] == "E-001"
     new = epic.texts or {}
     assert (new["backlog.yaml"] or "").endswith("  - id: E-001\n    name: Reports hub\n")
-    feature = ok(new, {"op": "add_backlog_item", "parent": "E-001", "name": "Exports", "track": "B"})
+    feature = ok(
+        new, {"op": "add_backlog_item", "parent": "E-001", "name": "Exports", "track": "B"}
+    )
     assert feature.answer["created_id"] == "F-001"
     text = (feature.texts or {})["backlog.yaml"] or ""
     assert "    items:\n      - id: F-001\n        name: Exports\n        track: B\n" in text
@@ -63,14 +65,24 @@ def test_add_backlog_item_epic_feature_and_sub_feature(sprints: Texts, tmp_path:
     assert sub.answer["created_id"] == "SF-B15"  # prefix of the nearest one above, highest + 1
     text = (sub.texts or {})["backlog.yaml"] or ""
     assert "estimate: 84h" in text
-    assert 'item: {kind: source, ref: rfp.md §4, quote: export to CSV, by: assistant, date: 2026-12-13}' in text
+    assert (
+        "item: {kind: source, ref: rfp.md §4, quote: export to CSV, "
+        "by: assistant, date: 2026-12-13}" in text
+    )
     assert problems_of(sub.texts or {}, tmp_path) == []
 
 
 def test_new_ids_follow_the_neighbours(sprints: Texts) -> None:
-    request = {"op": "add_backlog_item", "parent": "F-PAYMENT", "name": "Gift cards", "estimate": "5pd"}
+    request = {
+        "op": "add_backlog_item",
+        "parent": "F-PAYMENT",
+        "name": "Gift cards",
+        "estimate": "5pd",
+    }
     assert ok(sprints, request).answer["created_id"] == "SF-A19"
-    first = ok(sprints, {"op": "add_backlog_item", "parent": "F-SCHED", "name": "X", "place_after": None})
+    first = ok(
+        sprints, {"op": "add_backlog_item", "parent": "F-SCHED", "name": "X", "place_after": None}
+    )
     assert first.answer["created_id"] == "SF-A19"  # the nearest one above is SF-A18
     text = (first.texts or {})["backlog.yaml"] or ""
     assert text.index("name: X") < text.index("SF-B01")
@@ -83,15 +95,25 @@ def test_new_ids_never_reuse_retired_ones(sprints: Texts) -> None:
 
 
 def test_a_new_item_is_written_in_the_style_of_its_neighbours(sprints: Texts) -> None:
-    request = {"op": "add_backlog_item", "parent": "F-ADMIN", "name": "Audit log", "estimate": "4pd"}
+    request = {
+        "op": "add_backlog_item",
+        "parent": "F-ADMIN",
+        "name": "Audit log",
+        "estimate": "4pd",
+    }
     new = after(sprints, request)
     added = [x for x in (new["backlog.yaml"] or "").splitlines() if "Audit log" in x]
     assert added[0].lstrip().startswith("- {id: SF-B")
 
 
 def test_add_under_a_leaf_written_on_one_line(assistant: Texts, tmp_path: Path) -> None:
-    new = after(assistant, {"op": "set_backlog_item", "id": "F-SKIRTING", "field": "estimate", "value": None})
-    new = after(new, {"op": "add_backlog_item", "parent": "F-SKIRTING", "name": "Cut", "estimate": "1d"})
+    new = after(
+        assistant,
+        {"op": "set_backlog_item", "id": "F-SKIRTING", "field": "estimate", "value": None},
+    )
+    new = after(
+        new, {"op": "add_backlog_item", "parent": "F-SKIRTING", "name": "Cut", "estimate": "1d"}
+    )
     text = new["backlog.yaml"] or ""
     assert "      - id: F-SKIRTING\n        name: Fit the skirting boards\n        items:\n" in text
     assert problems_of(new, tmp_path) == []
@@ -122,7 +144,9 @@ def test_add_backlog_item_refused(sprints: Texts, change: dict[str, Any], code: 
 
 
 def test_add_under_a_parent_with_an_estimate_is_refused(assistant: Texts) -> None:
-    refused(assistant, {"op": "add_backlog_item", "parent": "F-DOORS", "name": "Sub"}, "NOT_ALLOWED")
+    refused(
+        assistant, {"op": "add_backlog_item", "parent": "F-DOORS", "name": "Sub"}, "NOT_ALLOWED"
+    )
 
 
 # ----------------------------------------------------------------------------- set
@@ -142,15 +166,25 @@ def test_set_backlog_item(sprints: Texts, tmp_path: Path) -> None:
     assert "estimate: 20pd" in added[0] and "estimate: {kind: owner, by: owner" in added[0]
     assert "tech-lead-agent" not in added[0]
     new = after(new, {"op": "set_backlog_item", "id": "SF-A02", "field": "track", "value": "B"})
-    new = after(new, {"op": "set_backlog_item", "id": "SF-A02", "field": "name", "value": "Sign in: sessions"})
+    new = after(
+        new,
+        {"op": "set_backlog_item", "id": "SF-A02", "field": "name", "value": "Sign in: sessions"},
+    )
     assert '"Sign in: sessions"' in (new["backlog.yaml"] or "")
     new = after(new, {"op": "set_backlog_item", "id": "SF-A02", "field": "estimate", "value": None})
-    assert problems_of(new, tmp_path) == [] or all("unestimated" in p for p in problems_of(new, tmp_path))
+    assert problems_of(new, tmp_path) == [] or all(
+        "unestimated" in p for p in problems_of(new, tmp_path)
+    )
 
 
 def test_set_block_item_keys_are_inserted_in_order(assistant: Texts) -> None:
-    new = after(assistant, {"op": "set_backlog_item", "id": "E-JOBS", "field": "description", "value": "All jobs"})
-    assert "    name: Carpentry jobs\n    description: All jobs\n    track: C\n" in (new["backlog.yaml"] or "")
+    new = after(
+        assistant,
+        {"op": "set_backlog_item", "id": "E-JOBS", "field": "description", "value": "All jobs"},
+    )
+    assert "    name: Carpentry jobs\n    description: All jobs\n    track: C\n" in (
+        new["backlog.yaml"] or ""
+    )
 
 
 @pytest.mark.parametrize(
@@ -169,7 +203,13 @@ def test_set_backlog_item_refused(sprints: Texts, op: dict[str, Any], code: str)
 
 
 def test_set_backlog_item_conflict(sprints: Texts) -> None:
-    request = {"op": "set_backlog_item", "id": "SF-A02", "field": "estimate", "value": "1pd", "fingerprint": "9" * 12}
+    request = {
+        "op": "set_backlog_item",
+        "id": "SF-A02",
+        "field": "estimate",
+        "value": "1pd",
+        "fingerprint": "9" * 12,
+    }
     body = conflict(sprints, request)
     assert body["theirs"] == "16pd" and body["yours"] == "1pd"
     assert body["item"] == {"kind": "backlog_item", "id": "SF-A02"}
@@ -180,10 +220,18 @@ def test_set_backlog_item_conflict(sprints: Texts) -> None:
 
 
 def test_move_within_and_across_parents(sprints: Texts, tmp_path: Path) -> None:
-    new = after(sprints, {"op": "move_backlog_item", "id": "SF-A03", "parent": "F-ACCOUNT", "place_after": None})
+    new = after(
+        sprints,
+        {"op": "move_backlog_item", "id": "SF-A03", "parent": "F-ACCOUNT", "place_after": None},
+    )
     assert ids_in(new["backlog.yaml"])[1:4] == ["F-ACCOUNT", "SF-A03", "SF-A01"]
     assert problems_of(new, tmp_path) == []
-    request = {"op": "move_backlog_item", "id": "SF-A12", "parent": "F-PAYMENT", "place_after": "SF-A13"}
+    request = {
+        "op": "move_backlog_item",
+        "id": "SF-A12",
+        "parent": "F-PAYMENT",
+        "place_after": "SF-A13",
+    }
     moved = after(sprints, request)
     ids = ids_in(moved["backlog.yaml"])
     assert ids[ids.index("SF-A13") : ids.index("SF-A13") + 2] == ["SF-A13", "SF-A12"]
@@ -207,7 +255,12 @@ def test_move_keeps_placements(sprints: Texts) -> None:
 
 
 def test_move_in_place_changes_nothing(sprints: Texts) -> None:
-    request = {"op": "move_backlog_item", "id": "SF-A02", "parent": "F-ACCOUNT", "place_after": "SF-A01"}
+    request = {
+        "op": "move_backlog_item",
+        "id": "SF-A02",
+        "parent": "F-ACCOUNT",
+        "place_after": "SF-A01",
+    }
     assert ok(sprints, request).writes == ()
 
 
@@ -229,14 +282,19 @@ def test_move_refused(sprints: Texts, op: dict[str, Any], code: str) -> None:
 
 
 def test_move_conflict(sprints: Texts) -> None:
-    conflict(sprints, {"op": "move_backlog_item", "id": "SF-A01", "parent": None, "fingerprint": "3" * 12})
+    conflict(
+        sprints,
+        {"op": "move_backlog_item", "id": "SF-A01", "parent": None, "fingerprint": "3" * 12},
+    )
 
 
 # ----------------------------------------------------------------------------- delete
 
 
 def test_delete_backlog_item_two_steps(sprints: Texts, tmp_path: Path) -> None:
-    problem = refused(sprints, {"op": "delete_backlog_item", "id": "F-ACCOUNT"}, "NEEDS_CONFIRMATION")
+    problem = refused(
+        sprints, {"op": "delete_backlog_item", "id": "F-ACCOUNT"}, "NEEDS_CONFIRMATION"
+    )
     hows = {d["id"]: d["how"] for d in problem["dependents"]}
     assert hows["SF-A01"] == "under F-ACCOUNT, deleted with it"
     assert "SF-A01 placed in sprint A1" in [d["how"] for d in problem["dependents"]]
@@ -323,7 +381,9 @@ def test_place_item_refused(sprints: Texts, op: dict[str, Any], code: str) -> No
 
 
 def test_place_and_unplace_conflict_use_the_series_fingerprint(sprints: Texts) -> None:
-    body = conflict(sprints, {"op": "place_item", "item": "SF-A01", "sprint": "A2", "fingerprint": "5" * 12})
+    body = conflict(
+        sprints, {"op": "place_item", "item": "SF-A01", "sprint": "A2", "fingerprint": "5" * 12}
+    )
     assert body["item"] == {"kind": "sprint_series", "id": "DEV"}
     conflict(sprints, {"op": "unplace_item", "item": "SF-A01", "fingerprint": "5" * 12})
     fp = fingerprints(sprints)["DEV"]
@@ -362,17 +422,28 @@ def test_other_layouts_of_placements_and_series(assistant: Texts) -> None:
     assert "      D1:\n        - F-SHELVES\n        - F-SKIRTING\n" in (new["sprints.yaml"] or "")
     new = after(new, {"op": "unplace_item", "item": "F-SHELVES"})
     assert "      D1:\n        - F-SKIRTING\n" in (new["sprints.yaml"] or "")
-    request = {"op": "set_series", "id": "S-JOBS", "field": "focus_factor", "value": "0.5", "origin": {"kind": "owner"}}
+    request = {
+        "op": "set_series",
+        "id": "S-JOBS",
+        "field": "focus_factor",
+        "value": "0.5",
+        "origin": {"kind": "owner"},
+    }
     flow = after(assistant, request)
     assert (flow["sprints.yaml"] or "").splitlines()[1] == (
         "  - {id: S-JOBS, name: Jobs, sprint_length: 1w, focus_factor: 0.5, tracks: [], "
-        "placements: {C1: [F-DOORS]}, provenance: {focus_factor: {kind: owner, by: owner, date: 2026-12-13}}}"
+        "placements: {C1: [F-DOORS]}, "
+        "provenance: {focus_factor: {kind: owner, by: owner, date: 2026-12-13}}}"
     )
 
 
 def test_entries_in_a_flow_list_are_refused(assistant: Texts) -> None:
-    assistant["sprints.yaml"] = "sprint_series: [{id: S-A, name: A, sprint_length: 1w, tracks: [{id: A, name: A}]}]\n"
-    refused(assistant, {"op": "set_series", "id": "S-A", "field": "name", "value": "B"}, "NOT_ALLOWED")
+    assistant["sprints.yaml"] = (
+        "sprint_series: [{id: S-A, name: A, sprint_length: 1w, tracks: [{id: A, name: A}]}]\n"
+    )
+    refused(
+        assistant, {"op": "set_series", "id": "S-A", "field": "name", "value": "B"}, "NOT_ALLOWED"
+    )
     refused(assistant, {"op": "add_series", "name": "X", "sprint_length": "1w"}, "NOT_ALLOWED")
 
 
@@ -382,4 +453,8 @@ def test_request_and_file_problems(sprints: Texts) -> None:
     assert run(sprints, extra, schema=False).answer["problem"]["code"] == "INVALID_REQUEST"
     sprints["sprints.yaml"] = "sprint_series: [\n"
     refused(sprints, {"op": "add_series", "name": "x", "sprint_length": "2w"}, "FILE_NOT_READABLE")
-    refused({"sprints.yaml": ""}, {"op": "add_series", "name": "x", "sprint_length": "2w"}, "FILE_NOT_READABLE")
+    refused(
+        {"sprints.yaml": ""},
+        {"op": "add_series", "name": "x", "sprint_length": "2w"},
+        "FILE_NOT_READABLE",
+    )

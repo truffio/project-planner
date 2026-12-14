@@ -49,7 +49,7 @@ def answer_schema(name: str) -> dict[str, Any]:
 
 
 async def _listing() -> tuple[list[types.Tool], Any, str | None]:
-    async with Client(build_server(NoPlan()), mode="legacy") as client:  # type: ignore[arg-type]
+    async with Client(build_server(NoPlan(), tools=M5_TOOLS), mode="legacy") as client:  # type: ignore[arg-type]
         listed = await client.list_tools()
         info = client.server_info
         return listed.tools, info, client.instructions
@@ -81,7 +81,7 @@ def test_each_tool_equals_its_catalogue_entry(entry: dict[str, Any]) -> None:
 
 async def _call_all() -> list[tuple[str, types.CallToolResult]]:
     out = []
-    async with Client(build_server(NoPlan()), mode="legacy") as client:  # type: ignore[arg-type]
+    async with Client(build_server(NoPlan(), tools=M5_TOOLS), mode="legacy") as client:  # type: ignore[arg-type]
         for entry in M5:
             args = entry["examples"][0]
             out.append((entry["name"], await client.call_tool(entry["name"], args)))

@@ -476,10 +476,16 @@ class PlanService:
                 self._pending_startup = False
                 self._pending_files = set()
                 self._pending_git = False
+                # Building from now on: between taking the pending changes and the build itself,
+                # wait_built must not see "nothing pending, nothing building" and return early.
+                self._building = True
             try:
                 self._one_build(startup, files)
             except Exception:  # pragma: no cover - defensive: the worker never dies
                 log.exception("unexpected failure in the build worker")
+                with self._wake:
+                    self._building = False
+                    self._wake.notify_all()
 
     def _one_build(self, startup: bool, files: list[str]) -> None:
         if self._git is None:

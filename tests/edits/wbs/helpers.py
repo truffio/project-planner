@@ -19,12 +19,17 @@ ASSISTANT = PLANS / "assistant"
 
 
 def folder_texts(folder: Path) -> dict[str, str | None]:
-    """Every plan file of a folder by relative path (bytes decoded, endings kept)."""
+    """Every plan file of a folder by relative path, with Windows line endings (CRLF).
+
+    The tests check that an edit keeps a file's CRLF endings; the checkout has LF on Linux and
+    CRLF on Windows, so the texts are given CRLF on every platform.
+    """
     out: dict[str, str | None] = {}
     for path in sorted(folder.rglob("*.yaml")):
         name = path.relative_to(folder).as_posix()
         if name.count("/") <= 1:
-            out[name] = path.read_bytes().decode("utf-8")
+            text = path.read_bytes().decode("utf-8")
+            out[name] = text.replace("\r\n", "\n").replace("\n", "\r\n")
     return out
 
 

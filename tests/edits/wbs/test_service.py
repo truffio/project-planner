@@ -12,7 +12,7 @@ import yaml
 
 from project_planner.service import create_app
 
-from .helpers import ASSISTANT
+from .helpers import ASSISTANT, folder_texts
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
@@ -24,6 +24,8 @@ pytestmark = pytest.mark.unit
 def test_add_item_and_add_dependency_in_one_batch_with_a_label(tmp_path: Path) -> None:
     folder = tmp_path / "plan"
     shutil.copytree(ASSISTANT, folder)
+    for name, text in folder_texts(folder).items():  # CRLF on every platform (helpers)
+        (folder / name).write_bytes((text or "").encode("utf-8"))
     with TestClient(create_app(folder)) as client:
         app = client.app
         service = app.state.service  # type: ignore[attr-defined]

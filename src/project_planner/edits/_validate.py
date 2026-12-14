@@ -207,6 +207,84 @@ _OPERATIONS: dict[str, tuple[dict[str, Check], dict[str, Check]]] = {
 }
 
 
+# M04: staffing, plan settings and confirm_values (edits/staffing.py, settings.py, confirm.py).
+_M04_ITEM_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*|@[A-Za-z0-9_-]{1,40}")
+
+
+def _m04_item_ref(value: Any, path: str) -> None:
+    if not isinstance(value, str) or _M04_ITEM_REF.fullmatch(value) is None:
+        _fail(path, 'an item ID (or "@label" in a batch)')
+
+
+def _m04_percent(value: Any, path: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        _fail(path, "a number or its text")
+
+
+def _m04_count(value: Any, path: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        _fail(path, "a whole number >= 1")
+
+
+def _m04_bool(value: Any, path: str) -> None:
+    if not isinstance(value, bool):
+        _fail(path, "true or false")
+
+
+def _m04_origin(value: Any, path: str) -> None:
+    from project_planner.edits._provenance import OriginError, check_origin
+
+    try:
+        check_origin(value)
+    except OriginError as exc:
+        raise InvalidRequest(f"{path}: {exc}") from None
+
+
+def _m04_value_ref(value: Any, path: str) -> None:
+    _object(
+        value,
+        path,
+        {"item": _m04_item_ref, "field": _text},
+        {"fingerprint": _fingerprint},
+    )
+
+
+_M04_TASK = {"task": _m04_item_ref}
+_OPERATIONS.update(
+    {
+        "set_assignment": (
+            {**_M04_TASK, "person": _m04_item_ref, "percent": _m04_percent},
+            {"origin": _m04_origin, "fingerprint": _fingerprint},
+        ),
+        "remove_assignment": (
+            {**_M04_TASK, "person": _m04_item_ref},
+            {"fingerprint": _fingerprint, "confirmed": _m04_bool},
+        ),
+        "set_need": (
+            {**_M04_TASK, "role": _text},
+            {
+                "count": _m04_count,
+                "percent": _m04_percent,
+                "origin": _m04_origin,
+                "fingerprint": _fingerprint,
+            },
+        ),
+        "remove_need": (
+            {**_M04_TASK, "role": _text},
+            {"fingerprint": _fingerprint, "confirmed": _m04_bool},
+        ),
+        "set_setting": (
+            {
+                "key": _enum("name", "start", "currency", "cost_report_unit"),
+                "value": _text_or_null,
+            },
+            {"fingerprint": _fingerprint},
+        ),
+        "confirm_values": ({"values": _list_of(_m04_value_ref)}, {}),
+    }
+)
+
+
 def validate_request(request: Any) -> str:
     """Check a request; return its operation name.
 

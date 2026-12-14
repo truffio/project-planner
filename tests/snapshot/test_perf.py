@@ -77,7 +77,7 @@ def test_fingerprints_of_10k_rows_cold_and_warm(large: Path) -> None:
         prints = _fingerprints.PlanPrints(large)
         return sum(1 for file, wid in items if prints.item(file, wid) is not None)
 
-    _fingerprints._file_prints.cache_clear()
+    _fingerprints.file_prints.cache_clear()
     start = time.perf_counter()
     assert run() == len(items)
     cold = time.perf_counter() - start

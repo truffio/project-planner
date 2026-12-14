@@ -37,7 +37,7 @@ from project_planner.planfiles.fingerprint import (
     fingerprint_lines,
 )
 
-__all__ = ["PlanPrints", "project_fingerprint"]
+__all__ = ["PlanPrints", "file_prints", "project_fingerprint"]
 
 PLAN_FILE = "plan.yaml"
 WBS_DIR = "wbs/"
@@ -77,6 +77,20 @@ def _entry_id(node: yaml.Node) -> str | None:
     return None
 
 
+def _next_key_line(node: yaml.Node, key: str) -> int:
+    """The line of the key after ``key`` in the mapping ``node`` (a large number if none)."""
+    if isinstance(node, yaml.MappingNode):
+        keys = [k for k, _ in node.value]
+        for i, key_node in enumerate(keys):
+            if (
+                isinstance(key_node, yaml.ScalarNode)
+                and key_node.value == key
+                and i + 1 < len(keys)
+            ):
+                return _line(keys[i + 1])
+    return 1 << 30
+
+
 def _list_spans(lines: list[str], seq: yaml.SequenceNode, end: int) -> list[tuple[int, int]]:
     starts = [entry_start(lines, _line(item)) for item in seq.value]
     return entry_spans(lines, starts, end)
@@ -94,7 +108,11 @@ def _collect(
     children = _child_list(node, child_key)
     kept = lines[first - 1 : last]
     if children is not None:
-        end = min(last_line(children) + 1, len(lines) + 1)
+        # An indented block list's end mark is where the next token starts: the parent's next
+        # key or next sibling. End the list before either (#343).
+        end = min(
+            last_line(children) + 1, last + 1, _next_key_line(node, child_key), len(lines) + 1
+        )
         spans = _list_spans(lines, children, end)
         for child, child_span in zip(children.value, spans, strict=True):
             _collect(lines, child, child_span, child_key, out)
@@ -108,7 +126,7 @@ def _collect(
 
 
 @lru_cache(maxsize=512)
-def _file_prints(name: str, text: str) -> Mapping[str, str]:
+def file_prints(name: str, text: str) -> Mapping[str, str]:
     """Item ID -> fingerprint, for every plan item written in one file."""
     try:
         doc = parse_doc(name, text)
@@ -182,7 +200,7 @@ class PlanPrints:
         text = self.text(file)
         if text is None:
             return None
-        return _file_prints(file, text).get(item_id)
+        return file_prints(file, text).get(item_id)
 
     def project(self) -> str | None:
         """Fingerprint of the project block of ``plan.yaml``."""

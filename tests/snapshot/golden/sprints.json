@@ -279,7 +279,7 @@
     "cost": "212520",
     "cost_complete": true
    },
-   "fingerprint": "ef69807afb93",
+   "fingerprint": "ed106423c0bd",
    "provenance": {
     "sprint_length": {
      "kind": "confirmed",
@@ -375,7 +375,7 @@
      }
     ]
    },
-   "fingerprint": "8412b4a5390f"
+   "fingerprint": "80e4a3dad1ec"
   },
   {
    "id": "G-RELEASE",
@@ -2692,7 +2692,7 @@
      "kind": "proposed",
      "by": "tech-lead-agent"
     },
-    "fingerprint": "b3c567de7eaf"
+    "fingerprint": "e7fd500be21c"
    },
    {
     "id": "F-BOOKING",
@@ -2839,7 +2839,7 @@
      "kind": "proposed",
      "by": "tech-lead-agent"
     },
-    "fingerprint": "3a3176c97423"
+    "fingerprint": "0b1c5c2d0ecd"
    },
    {
     "id": "F-PAYMENT",
@@ -2986,7 +2986,7 @@
      "kind": "proposed",
      "by": "tech-lead-agent"
     },
-    "fingerprint": "ade8762fdf0a"
+    "fingerprint": "0234e9c91c3a"
    },
    {
     "id": "E-OPS",
@@ -3126,7 +3126,7 @@
      "kind": "proposed",
      "by": "tech-lead-agent"
     },
-    "fingerprint": "a1168827ca10"
+    "fingerprint": "0e23e5f0f6f3"
    },
    {
     "id": "F-REPORTS",
@@ -3251,7 +3251,7 @@
      "kind": "proposed",
      "by": "tech-lead-agent"
     },
-    "fingerprint": "3fe2edc3d3c8"
+    "fingerprint": "bbf3c067ffb7"
    },
    {
     "id": "F-ADMIN",

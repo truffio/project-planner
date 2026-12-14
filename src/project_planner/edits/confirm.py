@@ -179,9 +179,9 @@ class PlanItem:
         :func:`~project_planner.edits.plan_settings.person_fingerprints` and the loader do.
         """
         if self.kind in _SNAPSHOT_KINDS:
-            from project_planner.snapshot._fingerprints import _file_prints
+            from project_planner.snapshot._fingerprints import file_prints
 
-            shared = _file_prints(self.file, self.doc.tf.text).get(self.id)
+            shared = file_prints(self.file, self.doc.tf.text).get(self.id)
             if shared is not None:
                 return shared
         lines = self.doc.tf.lines

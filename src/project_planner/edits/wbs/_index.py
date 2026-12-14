@@ -45,7 +45,7 @@ from project_planner.planfiles.model import (
 )
 from project_planner.planfiles.values import weeks_of
 from project_planner.planfiles.yamlsource import YScalar
-from project_planner.snapshot._fingerprints import _file_prints
+from project_planner.snapshot._fingerprints import file_prints as _shared_prints
 
 _LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 _ID_WRITTEN = re.compile(
@@ -378,7 +378,7 @@ def file_prints(path: str, text: str | None) -> Mapping[str, str]:
     """Item ID -> fingerprint of the plan items written in one file, as the snapshot sends them."""
     if text is None:
         return {}
-    return _file_prints(path, text)
+    return _shared_prints(path, text)
 
 
 @dataclass(eq=False)

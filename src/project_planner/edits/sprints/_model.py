@@ -50,7 +50,7 @@ from project_planner.planfiles.fingerprint import (
     span_text,
 )
 from project_planner.planfiles.model import BACKLOG_FILE, PLAN_FILE, SPRINTS_FILE
-from project_planner.snapshot._fingerprints import _file_prints
+from project_planner.snapshot._fingerprints import file_prints
 
 __all__ = [
     "DependencyEntry",
@@ -210,7 +210,7 @@ class Item:
     @property
     def fingerprint(self) -> str:
         """The fingerprint the snapshot sends for this item (``snapshot/_fingerprints.py``)."""
-        found = _file_prints(self.file, self.doc.tf.text).get(self.id)
+        found = file_prints(self.file, self.doc.tf.text).get(self.id)
         if found is not None:
             return found
         lines = self.doc.tf.lines  # not located by the snapshot (a flow-style list)

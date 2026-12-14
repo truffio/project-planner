@@ -29,6 +29,7 @@ from project_planner.edits.wbs._index import (
     Node,
     block_entries,
     is_wbs_file,
+    line_of,
     present,
     scalar_text,
     yscalar,
@@ -825,33 +826,35 @@ def empty_for(ix: Index, node: Node) -> str:
 def remove_entries(
     w: Writer, file: str, part: ListAt, drop: set[int], owner: Node | None, empty: str
 ) -> None:
-    """Remove the entries of ``part`` whose node is in ``drop`` (by ``id``), with one blank
-    separator per run of entries; an emptied list becomes ``empty``."""
+    """Remove the entries of ``part`` whose node is in ``drop`` (by ``id``) with one blank
+    separator per run of entries; comment lines stay. An emptied list's key becomes
+    ``type: group`` (``empty`` ``"group"``: a group without items) or ``key: []``."""
     tf = w.ix.doc(file).tf
     edits = w.of(file)
     entries = part.entries
     flags = [id(n) in drop for n, _, _ in entries]
     if all(flags):
         assert part.key is not None
-        mapping_last = owner.last if owner is not None else len(tf.lines)
-        container = owner.node if owner is not None else w.ix.doc(file).root
-        assert isinstance(container, yaml.MappingNode)
-        spans = key_spans(tf, container, mapping_last)
-        span = next(s for s in spans if s.key is part.key)
-        pad = " " * span.column
-        if tf.line(span.first)[: span.column].strip():
+        line = tf.line(line_of(part.key))
+        column = int(part.key.start_mark.column)
+        if line[:column].strip():
             raise CannotWriteRefusal(owner) if owner else Refused("NOT_ALLOWED", "cannot write")
-        if empty == "group":
-            has_type = any(s.name == "type" for s in spans)
-            if has_type:
-                edits.delete(span.first, span.last)
-            else:
-                edits.replace(span.first, span.last, [f"{pad}type: group"])
+        tail = line[column + len(str(part.key.value)) + 1 :]
+        container = owner.node if owner is not None else w.ix.doc(file).root
+        has_type = isinstance(container, yaml.MappingNode) and present(container, "type")
+        if empty == "group" and has_type:
+            edits.delete(line_of(part.key), line_of(part.key))
+        elif empty == "group":
+            edits.replace(line_of(part.key), line_of(part.key), [f"{line[:column]}type: group{tail}"])
         else:
-            edits.replace(span.first, span.last, [f"{pad}{span.name}: []"])
+            edits.replace(
+                line_of(part.key), line_of(part.key), [f"{line[:column]}{part.key.value}: []{tail}"]
+            )
+        for _, first, last in entries:
+            edits.delete(first, last)
         return
-    i = 0
     n = len(entries)
+    i = 0
     while i < n:
         if not flags[i]:
             i += 1
@@ -859,13 +862,18 @@ def remove_entries(
         j = i
         while j + 1 < n and flags[j + 1]:
             j += 1
+        for k in range(i, j + 1):
+            edits.delete(entries[k][1], entries[k][2])
+            if k < j:  # blank lines between two entries removed: they go too
+                for gap in range(entries[k][2] + 1, entries[k + 1][1]):
+                    if tf.is_blank(gap):
+                        edits.delete(gap, gap)
         first, last = entries[i][1], entries[j][2]
         if i > 0:
             if first - 1 > entries[i - 1][2] and tf.is_blank(first - 1):
-                first -= 1
+                edits.delete(first - 1, first - 1)
         elif j + 1 < n and last + 1 < entries[j + 1][1] and tf.is_blank(last + 1):
-            last += 1
-        edits.delete(first, last)
+            edits.delete(last + 1, last + 1)
         i = j + 1
 
 
@@ -947,9 +955,9 @@ def after_of(ctx: Ctx, parent: Node | None, ref: Any, moving: Node | None) -> tu
         if str(ref) in ix.registry:
             raise wrong_kind(ix, str(ref), "a group, task or milestone")
         raise Refused("NOT_FOUND", f"There is no item {ref} in the plan.", items=[str(ref)])
-    if node is moving:
-        return node, False
-    if node not in (parent.children if parent is not None else ix.top):
+    if node is moving and moving.parent is parent:
+        return node, False  # directly after itself: where it is
+    if node is moving or node not in (parent.children if parent is not None else ix.top):
         where = label(parent) if parent is not None else "the top level"
         raise Refused(
             "NOT_ALLOWED", f"{label(node)} is not directly under {where}.", items=[node.id]

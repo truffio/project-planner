@@ -11,6 +11,8 @@ const nameButton = ref<HTMLElement | null>(null)
 const project = computed(() => snapshot.snapshot.value?.project ?? null)
 const folder = computed(() => snapshot.folder.value)
 const hasSnapshot = computed(() => snapshot.snapshot.value !== null)
+// Without Git there is no branch to show (#263); changes are saved straight to the files.
+const inGit = computed(() => project.value?.in_git !== false)
 
 function openProjectInfo(): void {
   ctx.run('projectInfo.open', { anchor: nameButton.value }, 'Project info')
@@ -32,9 +34,15 @@ function openProjectInfo(): void {
         {{ project.name }} <span aria-hidden="true">ⓘ</span>
       </button>
       <span v-else class="project-name plain" data-testid="project-name">{{ folder ?? 'Project planner' }}</span>
-      <span v-if="project" class="folder" data-testid="folder">{{ folder }}</span>
+      <span
+        v-if="project"
+        class="folder"
+        data-testid="folder"
+        :title="inGit ? undefined : 'Not in Git: changes are saved straight to the files and cannot be undone there.'"
+        >{{ folder }}</span
+      >
     </div>
-    <span v-if="hasSnapshot" class="chip branch" :class="{ none: !snapshot.branch.value }" data-testid="branch-chip">
+    <span v-if="hasSnapshot && inGit" class="chip branch" :class="{ none: !snapshot.branch.value }" data-testid="branch-chip">
       {{ snapshot.branch.value ? `Branch: ${snapshot.branch.value}` : 'No Git branch' }}
     </span>
     <StatusChip />

@@ -3,6 +3,7 @@
 // A click selects; a double-click opens the details (S3); the triangle expands or collapses.
 import { computed } from 'vue'
 import { originAttrs } from '@/components/provenance/origin'
+import { useChangeAttrs } from '@/components/shell/changeMarks'
 import type { Row } from '@/contract/snapshot'
 import type { Cell, ColumnDef } from './columns'
 import type { PlanModel } from './model'
@@ -17,6 +18,7 @@ const props = defineProps<{
   selected: boolean
 }>()
 const emit = defineEmits<{ select: [id: string]; open: [id: string]; toggle: [id: string] }>()
+const changeAttrs = useChangeAttrs()
 
 const INDENT = 16
 const MARKER: Partial<Record<Row['kind'], string>> = { milestone: '◆', track: '↻' }
@@ -42,6 +44,7 @@ const band = computed(() => props.row.kind === 'sprint_series' || props.row.kind
     :data-kind="row.kind"
     :data-depth="row.depth"
     :aria-selected="selected"
+    v-bind="changeAttrs(row.id)"
     role="row"
     @click="emit('select', row.id)"
     @dblclick="emit('open', row.id)"

@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useAppContext } from '@/app/context'
+import { originAttrs } from '@/components/provenance/origin'
 import type { SprintSeries } from '@/contract/snapshot'
 import { fmtDays, fmtLongDate, lengthText, trackKey } from './board'
 
 const props = defineProps<{ series: SprintSeries }>()
+const { snapshot } = useAppContext()
+/** The origin of the series' sprint length: the provenance of its row's `sprint_length` key. */
+const lengthOrigin = computed(() => snapshot.rowsById.value.get(props.series.id)?.provenance?.sprint_length)
 
 const tracks = computed(() =>
   props.series.tracks.map((t) => ({
@@ -19,7 +24,7 @@ const end = computed(() => (props.series.finish ? fmtLongDate(props.series.finis
 <template>
   <header class="summary" data-testid="sprint-summary">
     <strong class="lead" data-testid="summary-lead">
-      {{ series.name }} · <span data-testid="summary-length">{{ lengthText(series.sprint_length) }}</span> ·
+      {{ series.name }} · <span v-bind="originAttrs(lengthOrigin)" data-testid="summary-length">{{ lengthText(series.sprint_length) }}</span> ·
       <span data-testid="summary-tracks">{{ series.tracks.length }} {{ series.tracks.length === 1 ? 'track' : 'tracks' }}</span>
     </strong>
     <span class="figures">

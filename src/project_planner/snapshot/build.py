@@ -87,6 +87,8 @@ from project_planner.planfiles.model import (
     Problem,
 )
 from project_planner.snapshot._context import Context, flag, provenance_dict, span_text
+from project_planner.snapshot._fingerprints import PlanPrints
+from project_planner.snapshot._origins import proposed_values
 from project_planner.snapshot._problems import listed, not_used, problem_dict
 from project_planner.snapshot._register import (
     empty_register,
@@ -131,6 +133,7 @@ __all__ = ["SCHEMA_VERSION", "build_snapshot"]
 SCHEMA_VERSION: Final = "2.0"
 """Contract version this builder produces (``meta.schema_version``)."""
 
+_CHANGE_AUTHORS = ("assistant", "owner-chat", "owner-viewer", "file")
 _ZERO = Decimal(0)
 _HUNDRED = Decimal(100)
 _HIDDEN_ROLES = (
@@ -147,7 +150,9 @@ def build_snapshot(folder: str | Path, *, meta_extra: Mapping[str, Any] | None =
     Args:
         folder: The plan folder.
         meta_extra: Optional ``meta`` values from the service: ``folder``, ``branch``,
-            ``last_change`` (``{file, time, author}``), ``generated_at``, ``snapshot_id``.
+            ``last_change`` (``{file, time, author}``, and ``by`` and ``summary`` when the
+            service knows them), ``generated_at``, ``snapshot_id``, ``in_git`` (a bool;
+            else found by looking for ``.git`` in the folder and its parents).
 
     Returns:
         A schema-valid :class:`~project_planner.snapshot.types.Snapshot`. Never raises for
@@ -254,10 +259,12 @@ def _assemble(ctx: Context, fingerprint: str, extra: dict[str, Any]) -> Snapshot
     days = _days(ctx)
     people_order = _people_order(ctx)
     loading, team, row_overloads, person_overloads = _loading(ctx, days, people_order)
-    rows = row_dicts(ctx, slots, row_overloads)
+    prints = PlanPrints(ctx.plan.folder)
+    rows = row_dicts(ctx, slots, row_overloads, prints)
     people = _people(ctx, people_order, person_overloads)
-    sprints, bars = sprint_parts(ctx)
+    sprints, bars = sprint_parts(ctx, prints)
     deliverables = _deliverables(ctx)
+    dependencies = dependency_dicts(ctx)
     problems = [problem_dict(p, ctx.names) for p in listed(ctx.problems)]
     gaps = _gaps(rows, people, sprints["backlog"], deliverables)
     totals = _totals(ctx, rows, gaps, len(ctx.not_used), sprints, len(deliverables))
@@ -266,11 +273,11 @@ def _assemble(ctx: Context, fingerprint: str, extra: dict[str, Any]) -> Snapshot
         state = "incomplete"
     return {
         "meta": _meta(ctx.plan, fingerprint, extra, state),
-        "project": _project(ctx),
+        "project": _project(ctx, prints, extra),
         "people": people,
         "rows": rows,
         "bars": bars,
-        "dependencies": dependency_dicts(ctx),
+        "dependencies": dependencies,
         "calendar": {
             "start": fmt_date(days.start),
             "end": fmt_date(days.end),
@@ -285,6 +292,9 @@ def _assemble(ctx: Context, fingerprint: str, extra: dict[str, Any]) -> Snapshot
         "problems": problems,
         "gaps": gaps,
         "totals": totals,
+        "proposed": proposed_values(
+            ctx, rows, dependencies, people, deliverables, sprints["backlog"]
+        ),
     }
 
 
@@ -317,6 +327,12 @@ def _meta(plan: LoadedPlan, fingerprint: str, extra: dict[str, Any], state: Snap
             "time": str(last["time"]),
             "author": None if author is None else str(author),
         }
+        by = last.get("by")
+        if by in _CHANGE_AUTHORS:
+            last_change["by"] = by
+        summary = last.get("summary")
+        if isinstance(summary, str) and summary:
+            last_change["summary"] = summary
     branch = extra.get("branch")
     return {
         "schema_version": SCHEMA_VERSION,
@@ -350,6 +366,7 @@ def _empty(plan: LoadedPlan, fingerprint: str, extra: dict[str, Any]) -> Snapsho
         "sprints": {"series": [], "backlog": []},
         "problems": problems,
         "gaps": [],
+        "proposed": [],
         "totals": {
             "start": None,
             "finish": None,
@@ -387,7 +404,23 @@ def _plan_text(ctx: Context, name: str) -> str | None:
         return None
 
 
-def _project(ctx: Context) -> ProjectDict:
+def in_git(folder: str | Path) -> bool:
+    """Whether ``folder`` is in a Git repository: it or a parent holds ``.git`` (a directory,
+    or the file of a linked worktree). Looks at the file system only; never runs ``git``."""
+    try:
+        start = Path(folder).resolve()
+    except OSError:
+        return False
+    for candidate in (start, *start.parents):
+        try:
+            if (candidate / ".git").exists():
+                return True
+        except OSError:
+            return False
+    return False
+
+
+def _project(ctx: Context, prints: PlanPrints, extra: Mapping[str, Any]) -> ProjectDict:
     p = ctx.project
     cal = p.calendar
     used = ctx.plan.defaults_used
@@ -462,6 +495,11 @@ def _project(ctx: Context) -> ProjectDict:
     calendar_print = calendar_fingerprint(plan_text) if plan_text is not None else None
     if calendar_print is not None:
         out["calendar_fingerprint"] = calendar_print
+    project_print = prints.project()
+    if project_print is not None:
+        out["fingerprint"] = project_print
+    given = extra.get("in_git")
+    out["in_git"] = given if isinstance(given, bool) else in_git(ctx.plan.folder)
     return out
 
 

@@ -21,7 +21,9 @@ from decimal import Decimal
 
 from project_planner.analysis.numbers import DAYS, PERCENT, UNIT, dec, fmt_datetime
 from project_planner.planfiles.model import BacklogItem as PlanBacklogItem
+from project_planner.planfiles.model import TrackMember
 from project_planner.snapshot._context import Context, flag, provenance_dict
+from project_planner.snapshot._fingerprints import PlanPrints
 from project_planner.snapshot._rows import _not_used_flags, _sprint_flag, time_qty
 from project_planner.snapshot.types import (
     BacklogItem,
@@ -74,15 +76,33 @@ def _bar(cell: Sprint) -> Bar | None:
     }
 
 
+def _team(ctx: Context, track_id: str, members: tuple[TrackMember, ...]) -> list[TeamMember]:
+    """The track's people, each with the provenance written for them (own or for the list)."""
+    written = {
+        m.person_id: m
+        for series in ctx.plan.sprint_series
+        for track in series.tracks
+        if track.id == track_id
+        for m in track.members
+    }
+    team: list[TeamMember] = []
+    for m in members:
+        member: TeamMember = {"person": m.person_id, "percent": dec(m.percent, UNIT)}
+        entry = written.get(m.person_id)
+        prov = provenance_dict(entry.provenance if entry is not None else None)
+        if prov is not None:
+            member["provenance"] = prov
+        team.append(member)
+    return team
+
+
 def _series(ctx: Context) -> tuple[list[SprintSeries], list[Bar]]:
     out: list[SprintSeries] = []
     bars: list[Bar] = []
     for res in ctx.sprints.series:
         tracks: list[Track] = []
         for t in res.tracks:
-            team: list[TeamMember] = [
-                {"person": m.person_id, "percent": dec(m.percent, UNIT)} for m in t.members
-            ]
+            team = _team(ctx, t.id, t.members)
             track: Track = {
                 "id": t.id,
                 "name": t.name,
@@ -142,7 +162,7 @@ def _depths(items: tuple[PlanBacklogItem, ...]) -> dict[str, int]:
     return out
 
 
-def _backlog(ctx: Context) -> list[BacklogItem]:
+def _backlog(ctx: Context, prints: PlanPrints | None) -> list[BacklogItem]:
     items = ctx.plan.backlog
     depths = _depths(items)
     has_children = {b.parent_id for b in items if b.parent_id is not None}
@@ -181,6 +201,10 @@ def _backlog(ctx: Context) -> list[BacklogItem]:
         prov = provenance_dict(b.provenance.get("estimate") or b.provenance.get("item"))
         if prov is not None:
             item["provenance"] = prov
+        if prints is not None:
+            fingerprint = prints.item(b.location.file, b.id)
+            if fingerprint is not None:
+                item["fingerprint"] = fingerprint
         flags: list[Flag] = []
         for f in res.flags if res is not None else ():
             fd = _sprint_flag(f)
@@ -194,7 +218,7 @@ def _backlog(ctx: Context) -> list[BacklogItem]:
     return out
 
 
-def sprint_parts(ctx: Context) -> tuple[Sprints, list[Bar]]:
-    """``(sprints, bars)`` of the snapshot."""
+def sprint_parts(ctx: Context, prints: PlanPrints | None = None) -> tuple[Sprints, list[Bar]]:
+    """``(sprints, bars)`` of the snapshot; ``prints`` gives backlog items their fingerprint."""
     series, bars = _series(ctx)
-    return {"series": series, "backlog": _backlog(ctx)}, bars
+    return {"series": series, "backlog": _backlog(ctx, prints)}, bars

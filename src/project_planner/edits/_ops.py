@@ -122,6 +122,8 @@ class Session:
     req_edits: LineEdits = field(init=False)
     reg_edits: LineEdits = field(init=False)
     created_id: str | None = None
+    provenance: str | None = None
+    """The provenance record an ``origin`` gives, as one flow mapping (set by ``apply``)."""
     written_records: list[str] = field(default_factory=list)
     known_ids: set[str] = field(init=False)
     register_first: bool = False
@@ -538,7 +540,21 @@ def add_requirement(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
             used.add(named)
     record_id = new_record_id(kind, records_above(display, position, records), used)
     above, below = nearest_records(display, position, records)
-    lines = new_record_lines(record_id, kind, statement, records.dash_column())
+    fields = _new_fields(req.get("fields") or {})
+    level, requirement_type = req.get("level"), req.get("requirement_type")
+    for name, text in (("A level", level), ("A requirement type", requirement_type)):
+        if text is not None:
+            _not_blank(str(text), name)
+    lines = new_record_lines(
+        record_id,
+        kind,
+        statement,
+        records.dash_column(),
+        level=None if level is None else str(level),
+        requirement_type=None if requirement_type is None else str(requirement_type),
+        fields=fields,
+        provenance=s.provenance,
+    )
     insert_record(
         records,
         s.req_edits,
@@ -555,6 +571,28 @@ def add_requirement(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
     s.created_id = record_id
     s.written_records.append(record_id)
     return {}
+
+
+_NOT_FIELDS = frozenset({"id", "kind", "level", "requirement_type", "statement", "provenance"})
+
+
+def _new_fields(fields: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """The ``fields`` of ``add_requirement`` as (key as written, value), checked."""
+    out: list[tuple[str, str]] = []
+    for name, value in fields.items():
+        name = str(name)
+        if name in _NOT_FIELDS or name in OLD_FIELDS:
+            raise Refused(
+                "INVALID_REQUEST",
+                f"{name!r} is not one of the fields: give id, kind, level, requirement_type, "
+                "statement and the origin in their own keys (type and links are not keys of "
+                "a record).",
+            )
+        if not name.strip() or any(b in name for b in ("\r", "\n")):
+            raise Refused("INVALID_VALUE", "A field name is one line of text.")
+        _not_blank(str(value), f"The field {name}")
+        out.append((key_src(name), str(value)))
+    return out
 
 
 def delete_requirement(s: Session, req: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -784,8 +822,7 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
     if record.entry.fingerprint != req["fingerprint"]:
         theirs = current_field(s.req, record, key, sub)
         raise Conflict({"kind": "requirement", "id": record_id}, value, theirs)
-    doc, edits = s.req, s.req_edits
-    ranges = s.records.key_ranges(record)
+    doc = s.req
     render: Callable[[int], list[str] | None]
     expected = value
     if sub is not None:
@@ -812,6 +849,29 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
             def render(column: int) -> list[str] | None:
                 return value_lines(" " * column, name, text, column)
 
+    _write_key(s, record, key, render)
+    s.written_records.append(record_id)
+    s.check(_field_check(record_id, key, sub, expected))
+    return {}
+
+
+def set_provenance(s: Session, record_id: str) -> dict[str, Any] | None:
+    """The record's provenance record becomes ``s.provenance`` (``set_field`` with an
+    origin, applied after the field on the texts it left)."""
+    record = s.record(record_id)
+    if record is None or s.provenance is None:
+        return None
+    _write_key(s, record, "provenance", _line_renderer(key_src("provenance"), s.provenance))
+    s.written_records.append(record_id)
+    return {}
+
+
+def _write_key(
+    s: Session, record: Record, key: str, render: Callable[[int], list[str] | None]
+) -> None:
+    """Write (or remove, when ``render`` gives ``None``) one key of a record in place."""
+    doc, edits = s.req, s.req_edits
+    ranges = s.records.key_ranges(record)
     if ranges is None:
         _rewrite_whole(s, record, key, render)
     else:
@@ -833,9 +893,6 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
             new_lines = render(ranges[0].column)
             if new_lines is not None:
                 edits.insert_after(_insert_anchor(ranges, key).last, new_lines)
-    s.written_records.append(record_id)
-    s.check(_field_check(record_id, key, sub, expected))
-    return {}
 
 
 def _folded_value(record: Record, key: str, text: str) -> str | None:

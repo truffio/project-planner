@@ -384,6 +384,26 @@ def validate_request(request: Any) -> str:
     return op
 
 
+# M16: origins on requirements and people; level, type and fields of a new requirement.
+def _field_texts(value: Any, path: str) -> None:
+    if not isinstance(value, Mapping):
+        _fail(path, "an object of field names and their values as text")
+    for name, text in value.items():
+        _text(text, f"{path}.{name}")
+
+
+_OPERATIONS["add_requirement"][1].update(
+    {
+        "level": _text,
+        "requirement_type": _text,
+        "fields": _field_texts,
+        "origin": _m04_origin,
+    }
+)
+for _name in ("set_field", "add_person", "set_person"):
+    _OPERATIONS[_name][1]["origin"] = _m04_origin
+
+
 # M05: sprints and backlog (project_planner.edits.sprints)
 from project_planner.edits.sprints.schema import SPRINT_OPERATIONS  # noqa: E402
 

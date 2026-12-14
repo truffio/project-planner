@@ -767,12 +767,82 @@ def _insert_section(doc: Doc, edits: LineEdits, block: list[str], after: Sequenc
     )
 
 
+def _person_provenance(docs: list[tuple[str, Doc]], pid: str, key: str, flow: str | None) -> None:
+    """One key of a person's provenance map becomes ``flow`` (one flow mapping), or goes
+    when ``flow`` is ``None``; the map goes when it is left empty (M16)."""
+    found = _find_person(docs, pid)
+    if found is None:
+        return
+    doc, node = found.doc, found.node
+    prov = get(node, "provenance")
+    items = (
+        [(n, inline(doc, k), inline(doc, v)) for n, k, v in pairs(prov)]
+        if isinstance(prov, yaml.MappingNode)
+        else []
+    )
+    if flow is None:
+        if all(n != key for n, _, _ in items):
+            return
+        items = [item for item in items if item[0] != key]
+    elif any(n == key for n, _, _ in items):
+        items = [(n, k, flow if n == key else v) for n, k, v in items]
+    else:
+        items.append((key, key, flow))
+    rendered = flow_mapping([(k, v) for _, k, v in items]) if items else None
+    edits = doc_edits(doc)
+    if node.flow_style:
+        out: list[tuple[str, str]] = []
+        for name, k, v in pairs(node):
+            if name == "provenance":
+                if rendered is not None:
+                    out.append((inline(doc, k), rendered))
+                continue
+            out.append((inline(doc, k), inline(doc, v)))
+        if rendered is not None and get(node, "provenance") is None:
+            out.append(("provenance", rendered))
+        prefix = doc.tf.line(found.entry_first)
+        dash = len(prefix) - len(prefix.lstrip(" "))
+        edits.replace(found.entry_first, found.entry_last, [" " * dash + "- " + flow_mapping(out)])
+        return
+    column = _key_column(doc, node, 4)
+    span = _key_span(doc, node, "provenance", found.entry_last + 1)
+    if span is None:
+        if rendered is not None:
+            edits.insert_after(
+                _content_end(doc.tf, found.entry_first, found.entry_last),
+                [f"{' ' * column}provenance: {rendered}"],
+            )
+        return
+    if rendered is None:
+        edits.delete(*span)
+        return
+    line = doc.tf.line(span[0])
+    pad = line[: len(line) - len(line.lstrip(" "))]
+    marker = "- " if line.lstrip(" ").startswith("- ") else ""
+    edits.replace(span[0], span[1], [f"{pad}{marker}provenance: {rendered}"])
+
+
+def _writes(docs: list[tuple[str, Doc]], pending: Mapping[int, LineEdits]) -> list[tuple[str, str]]:
+    writes: list[tuple[str, str]] = []
+    for file, doc in docs:
+        edits = pending.get(id(doc))
+        if edits is None or edits.empty:
+            continue
+        new_tf, _ = edits.apply()
+        new_text = new_tf.text
+        if new_text != doc.tf.text:
+            writes.append((file, new_text))
+    return writes
+
+
 def apply_plan_edit(
     texts: Mapping[str, str | None],
     request: Mapping[str, Any],
     *,
     used_ids: frozenset[str] = frozenset(),
     references: Mapping[str, Sequence[str]] | None = None,
+    author: str = "owner-viewer",
+    today: date | None = None,
 ) -> PlanEditResult:
     """Apply one calendar or people edit (``request`` already checked against the schema).
 
@@ -782,6 +852,12 @@ def apply_plan_edit(
         request: The request; ``op`` is one of :data:`PLAN_OPS`.
         used_ids: Every ID of the plan, so a new person never takes one.
         references: Person ID -> the tasks and tracks that name them (for ``delete_person``).
+        author: Who sends it; gives the ``by`` of an ``origin`` written (M16).
+        today: The date written with an origin (default: today).
+
+    ``add_person`` with an origin writes it as the person's provenance entry ``item``;
+    ``set_person`` writes it as the field's entry, or removes that entry when no origin is
+    given (it described the old value).
     """
     _local.edits = {}
     op = request["op"]
@@ -817,19 +893,35 @@ def apply_plan_edit(
     finally:
         pending: dict[int, LineEdits] = _local.edits
         _local.edits = {}
-    writes: list[tuple[str, str]] = []
-    for file, doc in docs:
-        edits = pending.get(id(doc))
-        if edits is None or edits.empty:
-            continue
-        new_tf, _ = edits.apply()
-        new_text = new_tf.text
-        if new_text != doc.tf.text:
-            writes.append((file, new_text))
+    writes = _writes(docs, pending)
+    new_texts = {**{f: d.tf.text for f, d in docs}, **dict(writes)}
+    if op in ("set_person", "add_person"):
+        pid = created if created is not None else str(request["id"])
+        key = "item" if op == "add_person" else str(request["field"])
+        origin = request.get("origin")
+        flow: str | None = None
+        if isinstance(origin, Mapping):
+            from project_planner.edits._provenance import by_for, flow_text, provenance_entry
+
+            by = by_for(str(origin["kind"]), author)
+            entry = provenance_entry(origin, by=by, on=today or date.today())
+            flow = flow_text(entry)
+        if flow is not None or op == "set_person":
+            _local.edits = {}
+            try:
+                again = _people_docs(new_texts)
+                _person_provenance(again, pid, key, flow)
+                more = _writes(again, _local.edits)
+            finally:
+                _local.edits = {}
+            if more:
+                order = [f for f, _ in writes] + [f for f, _ in more if f not in dict(writes)]
+                merged = {**dict(writes), **dict(more)}
+                writes = [(f, merged[f]) for f in order]
+                new_texts = {**new_texts, **dict(more)}
     answer: dict[str, Any] = {"ok": True}
     if created is not None:
         answer["created_id"] = created
-    new_texts = {**{f: d.tf.text for f, d in docs}, **dict(writes)}
     if op in ("set_calendar", "set_calendar_days"):
         answer["fingerprint"] = calendar_fingerprint(new_texts[PLAN_FILE])
     elif op in ("set_person", "add_person"):

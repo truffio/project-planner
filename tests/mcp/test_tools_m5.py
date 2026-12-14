@@ -16,6 +16,7 @@ Implementation tests of #335:
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import json
 import shutil
@@ -491,13 +492,10 @@ def test_change_requirements_changes_and_deletes_records(svc: Live) -> None:
     assert "REQ-008" in yaml.safe_load(svc.text("register.yaml"))["retired_ids"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="edit layer gap (known, M01): add_requirement does not take level, requirement_type, "
-    "fields or origin, and set_field does not take origin",
-)
 def test_change_requirements_adds_a_requirement_with_its_origin(svc: Live) -> None:
-    example = TOOLS["change_requirements"]["examples"][0]
+    example = copy.deepcopy(TOOLS["change_requirements"]["examples"][0])
+    # the catalogue's REQ-011 is not in this fixture: place it under REQ-012
+    example["changes"][0]["place_after"] = {"id": "REQ-012"}
     answer = ok(svc.call("change_requirements", example))
     first, second = (c["id"] for c in answer["created"])
     record = svc.record(first)

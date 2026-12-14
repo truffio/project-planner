@@ -7,12 +7,11 @@ it is now). Deleting a person who is still on tasks or sprint tracks is answered
 ``needs_confirmation`` (the edit layer's two-step deletion, D65); with ``confirmed: true`` the
 person is taken off those tasks and tracks too.
 
-**Origins.** The catalogue gives ``add_person`` and ``set_person`` an ``origin`` (contract §5.6),
-but the edit layer (M04) does not take one on the people operations yet: a rate typed by the owner
-in the viewer is written with no provenance. Until it does, :func:`_without_origin` sends an
-``owner`` origin as the viewer would (nothing is written for it) and refuses a ``source`` or
-``proposed`` origin, since saving the value without saying where it came from would make a guess
-look like the owner's word. When the edit layer takes ``origin`` it is passed on as it is.
+**Origins.** ``add_person`` and ``set_person`` pass their ``origin`` on to the edit layer, which
+writes it as the person's entry ``item`` (add) or the field's entry (set) since M16.
+:func:`_without_origin` is the fallback for an edit layer that takes no origin on people: it drops
+an ``owner`` origin and refuses ``source`` and ``proposed``, so a guess never looks like the
+owner's word.
 """
 
 from __future__ import annotations

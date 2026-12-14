@@ -345,7 +345,10 @@ def plain(message: str) -> str:
     text = _CHANGE_PREFIX.sub("", message.strip())
     text = _REQUEST_PREFIX.sub("", text)
     if "nothing was" not in text.lower():
-        text = f"{text.rstrip()} {_NOTHING}"
+        text = text.rstrip()
+        if text and text[-1] not in ".!?":
+            text += "."
+        text = f"{text} {_NOTHING}"
     return text
 
 

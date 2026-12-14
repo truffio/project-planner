@@ -32,7 +32,9 @@ from project_planner.edits._ops import (
     Outcome,
     Refused,
     Session,
+    set_provenance,
 )
+from project_planner.edits._provenance import by_for, flow_text, provenance_entry
 from project_planner.edits._records import Records, record_block_lines
 from project_planner.edits._text import LineEdits
 from project_planner.edits._validate import InvalidRequest, validate_request
@@ -159,13 +161,21 @@ def _problem(files: PlanTexts, code: str, message: str) -> EditResult:
     return EditResult(400, {"problem": {"code": code, "message": message}}, files)
 
 
-def apply(files: PlanTexts, request: Mapping[str, Any]) -> EditResult:
+def apply(
+    files: PlanTexts,
+    request: Mapping[str, Any],
+    *,
+    author: str = "owner-viewer",
+    today: dt.date | None = None,
+) -> EditResult:
     """Apply one edit request to the texts of a plan's requirements and register.
 
     Args:
         files: The current texts (read just before, under the service's lock).
         request: One request of ``contract/edit.schema.json`` (``token`` is not
             checked here and may be left out).
+        author: Who sends it; gives the ``by`` of an ``origin`` written (M16).
+        today: The date written with an origin (default: today).
 
     Returns:
         The status, the answer and the new texts. Never raises for a bad request
@@ -201,6 +211,11 @@ def apply(files: PlanTexts, request: Mapping[str, Any]) -> EditResult:
         session, request = _normalised(session, request, op)
     except NotReadable as exc:
         return _problem(files, "FILE_NOT_READABLE", f"{exc}. Fix the file first.")
+    origin = request.get("origin")
+    if isinstance(origin, Mapping):
+        by = by_for(str(origin["kind"]), author)
+        entry = provenance_entry(origin, by=by, on=today or dt.date.today())
+        session.provenance = flow_text(entry)
     try:
         extra = OPERATIONS[op](session, request)
     except Refused as exc:
@@ -212,7 +227,35 @@ def apply(files: PlanTexts, request: Mapping[str, Any]) -> EditResult:
         return EditResult(200, {"ok": True}, files)
     outcome: Outcome = session.finish(extra)
     texts = PlanTexts(outcome.requirements, outcome.register, files.legacy, files.other_ids)
-    return EditResult(200, outcome.answer, texts, outcome.writes)
+    result = EditResult(200, outcome.answer, texts, outcome.writes)
+    if op == "set_field" and session.provenance is not None:
+        result = _then_provenance(result, str(request["id"]), session.provenance)
+    return result
+
+
+def _then_provenance(result: EditResult, record_id: str, provenance: str) -> EditResult:
+    """``set_field`` with an origin: the record's provenance record becomes it, written
+    after the field on the texts the field left (D59: the origin covers the whole record)."""
+    texts = result.texts
+    session = Session(texts.requirements, texts.register, texts.other_ids)
+    session.provenance = provenance
+    extra = set_provenance(session, record_id)
+    if extra is None:
+        return result
+    outcome = session.finish(extra)
+    if not outcome.writes:
+        return result
+    writes = dict(result.writes)
+    order = [name for name, _ in result.writes]
+    for name, text in outcome.writes:
+        writes[name] = text
+        if name not in order:
+            order.append(name)
+    answer = dict(result.answer)
+    if "requirements" in outcome.answer:
+        answer["requirements"] = outcome.answer["requirements"]
+    new = PlanTexts(outcome.requirements, outcome.register, texts.legacy, texts.other_ids)
+    return EditResult(200, answer, new, tuple((n, writes[n]) for n in order))
 
 
 # ----------------------------------------------------------------------------
@@ -575,7 +618,10 @@ class _Run:
                 op = raw.get("op") if isinstance(raw, Mapping) else None
                 message = str(problem.get("message", ""))
                 if "Nothing was saved" not in message and "nothing was written" not in message:
-                    message = f"{message.rstrip()} Nothing was saved."
+                    message = message.rstrip()
+                    if message and message[-1] not in ".!?":
+                        message += "."
+                    message = f"{message} Nothing was saved."
                 problem["message"] = f"Change {index + 1} of {len(self.ops)} ({op}): {message}"
         return ChangeResult(step.status, answer, self.start)
 
@@ -707,7 +753,7 @@ def _register_step(files: PlanFiles, request: Mapping[str, Any], context: Contex
     other = files.other_ids() if request.get("op") == "add_requirement" else frozenset()
     texts = PlanTexts(files.text(REQUIREMENTS_FILE), files.text(REGISTER_FILE), files.legacy, other)
     body = {k: v for k, v in request.items() if k not in ("label", "confirmed")}
-    result = apply(texts, body)
+    result = apply(texts, body, author=context.author, today=context.today)
     return Step(
         result.status, result.answer, dict(result.writes), tuple(n for n, _ in result.writes)
     )
@@ -722,7 +768,14 @@ def _plan_step(files: PlanFiles, request: Mapping[str, Any], context: Context) -
     op = request.get("op")
     used = files.used_ids() if op == "add_person" else frozenset()
     body = {k: v for k, v in request.items() if k not in ("label", "confirmed")}
-    result = apply_plan_edit({PLAN_FILE: files.text(PLAN_FILE)}, body, used_ids=used, references={})
+    result = apply_plan_edit(
+        {PLAN_FILE: files.text(PLAN_FILE)},
+        body,
+        used_ids=used,
+        references={},
+        author=context.author,
+        today=context.today,
+    )
     return Step(
         result.status, result.answer, dict(result.writes), tuple(n for n, _ in result.writes)
     )

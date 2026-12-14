@@ -96,8 +96,9 @@ def test_change_people_adds_changes_and_removes_with_origins_and_labels(svc: Liv
     assert eva["hourly_rate"] == 42 and eva["role"] == "Decorator"
     # Every origin of the call is the owner's: the assistant did what the owner said.
     assert svc.last_change()["by"] == "owner-chat"
-    if _edit_layer_takes_origin():  # the provenance of the value, as sent
-        assert marie["provenance"]["hourly_rate"] == {"kind": "owner", "by": "owner", "date": TODAY}
+    if _edit_layer_takes_origin():  # an add writes its origin as the person's entry item
+        assert marie["provenance"]["item"] == {"kind": "owner", "by": "owner", "date": TODAY}
+        assert marie["provenance"]["description"] == {"kind": "owner", "by": "owner", "date": TODAY}
 
     # A rate from a document or a proposal: written with its origin once the edit layer takes
     # one on people; until then refused, so that a guess never looks like the owner's word.

@@ -59,7 +59,19 @@ def edit_row(call: Call, index: int, ref: Any, what: str) -> dict[str, Any]:
     if "id" in ref:
         if set(ref) != {"id"} or not isinstance(ref["id"], str) or not ref["id"]:
             raise _bad_row(index, what)
-        return {"id": ref["id"]}
+        named = ref["id"]
+        if not named.startswith("@") and not any(
+            r.get("kind") == "req" and r.get("id") == named for r in call.view.register_rows
+        ):
+            raise Refusal(
+                "NOT_FOUND",
+                f"Change {index}: {what} names {named}, which has no row in the register. "
+                "Look up the requirement with find, or read the register with get_register. "
+                "Nothing was saved.",
+                index=index,
+                items=[named],
+            )
+        return {"id": named}
     row = ref.get("row")
     if set(ref) - {"row", "fingerprint"} or isinstance(row, bool) or not isinstance(row, int):
         raise _bad_row(index, what)

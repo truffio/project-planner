@@ -525,6 +525,29 @@ describe('an update keeps selection, scroll, zoom, expand state and the view', (
     ctx.stop()
   })
 
+  it('keeps a selected person, requirement or deliverable while it exists (M16)', async () => {
+    const { ctx, service } = await setup()
+    const base = example('sprints')
+    const ids = [
+      base.people[0]?.id,
+      base.requirements.records[0]?.id,
+      base.deliverables[0]?.id,
+    ].filter((id): id is string => typeof id === 'string')
+    expect(ids.length).toBeGreaterThan(0)
+    let build = 2
+    for (const id of ids) {
+      ctx.selection.select(id)
+      const next = nextBuild(example('sprints'), build++, (s) => {
+        s.rows[0]!.name = `Changed ${build}`
+      })
+      service.serve(next)
+      service.emit('ready', { snapshot_id: next.meta.snapshot_id, state: next.meta.state })
+      await flushPromises()
+      expect(ctx.selection.selectedId.value).toBe(id)
+    }
+    ctx.stop()
+  })
+
   it('keeps the selection through the placeholder snapshot of a restart', async () => {
     const { ctx, service } = await setup()
     const selected = ctx.selection.selectedId.value

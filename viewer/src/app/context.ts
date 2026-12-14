@@ -67,15 +67,20 @@ export function createAppContext(options: AppContextOptions = {}) {
       parentOf: (id) => snapshot.rowsById.value.get(id)?.parent ?? null,
     })
 
-    // A new snapshot: remember which folder it is for; keep the selection while its row (or sprint
-    // backlog item: those are not rows, D31) still exists.
+    // A new snapshot: remember which folder it is for; keep the selection while what it names still
+    // exists: a row, a sprint backlog item (not rows, D31), a person, a requirement or a deliverable.
     snapshot.onApplied((snap) => {
       prefs.setFolder(snap.meta.folder)
       const placeholder = snap.project === null && snap.meta.state === 'recalculating'
       if (placeholder) return
       changes.consumeOpened(snap.project?.name ?? snap.meta.folder ?? '')
-      const backlog = new Set(snap.sprints.backlog.map((item) => item.id))
-      selection.reconcile((id) => snapshot.rowsById.value.has(id) || backlog.has(id))
+      const others = new Set<string>([
+        ...snap.sprints.backlog.map((item) => item.id),
+        ...snap.people.map((person) => person.id),
+        ...snap.requirements.records.map((record) => record.id),
+        ...snap.deliverables.map((deliverable) => deliverable.id),
+      ])
+      selection.reconcile((id) => snapshot.rowsById.value.has(id) || others.has(id))
     })
 
     // A reveal request expands the groups above the row before any view looks for it.

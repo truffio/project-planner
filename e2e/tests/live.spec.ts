@@ -82,7 +82,7 @@ test.describe('slow recalculation', () => {
     // A plan with unscheduled required tasks shows no completion date claimed as valid.
     const a13 = await startMore('calc/A13')
     await a13.app.open({ view: 'wbs-gantt' })
-    await expect(a13.app.chip).toHaveAttribute('data-state', 'incomplete')
+    await expect(a13.app.chip).toHaveAttribute('data-state', 'ready') // gaps are no complaint (#349)
     const snap = await a13.plan.snapshot()
     expect(snap.totals.finish_complete).toBe(false)
     await page.getByTestId('project-name').click()

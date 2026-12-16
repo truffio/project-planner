@@ -110,15 +110,12 @@ test('results not inputs (TO #92)', async ({ app, page, plan, startMore }) => {
   expect(hashFolder(plan.dir)).toEqual(files)
   expect((await plan.snapshot()).meta.snapshot_id).toBe(snapBefore)
 
-  // Gaps: the Gantt shows what is incomplete, not guessed dates.
+  // Gaps: the Gantt draws no guessed dates, and says nothing about input not entered yet (#347).
   const gaps = await startMore('gaps', { buildDelayMs: 2500 })
   await gaps.app.open({ view: 'wbs-gantt' })
   const marks = await gaps.app.allItems()
-  const unscheduled = marks.filter((i) => i.kind === 'unscheduled')
-  expect(unscheduled.map((i) => [i.id, i.label])).toEqual([
-    ['T-ORDER', 'Not scheduled — sizing missing'],
-    ['T-FIT', 'Not scheduled — people missing'],
-  ])
+  expect(marks.filter((i) => i.kind === 'unscheduled')).toEqual([])
+  expect(marks.some((i) => i.row === 'T-ORDER' || i.row === 'T-FIT')).toBe(false)
   expect(marks.find((i) => i.kind === 'group')!.incomplete).toBe(true)
   expect(marks.filter((i) => i.kind === 'bar').map((i) => i.id)).toEqual(['T-MEASURE', 'T-TILE'])
   await expect(page).toHaveScreenshot('gantt-gaps.png', { mask: gaps.app.volatile })

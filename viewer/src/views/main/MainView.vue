@@ -75,7 +75,17 @@ function measure(): void {
   hbarWidth.value = hbarRef.value?.clientWidth ?? 0
 }
 
-const naturalWbsWidth = computed(() => columns.value.reduce((sum, c) => sum + c.width, 0))
+/** Column widths the owner set by dragging a header border (px by column id), per plan folder. */
+const chosenColumnWidths = prefs.ref<Record<string, number>>('columnWidths', {})
+/** The narrowest a column can be dragged. */
+const MIN_COLUMN_WIDTH = 40
+/** A column's width before the Gantt divider takes its share: the owner's width, else the default. */
+function baseWidth(col: { id: string; width: number }): number {
+  const w = chosenColumnWidths.value[col.id]
+  return typeof w === 'number' && w >= MIN_COLUMN_WIDTH ? w : col.width
+}
+
+const naturalWbsWidth = computed(() => columns.value.reduce((sum, c) => sum + baseWidth(c), 0))
 
 /** The Gantt keeps at least this width when the divider is dragged right. */
 const MIN_GANTT_WIDTH = 160
@@ -104,7 +114,7 @@ const wbsWidth = computed(() => {
 })
 const columnWidths = computed(() => {
   const shrink = naturalWbsWidth.value - wbsWidth.value
-  return columns.value.map((c) => (c.id === 'name' ? Math.max(120, c.width - shrink) : c.width))
+  return columns.value.map((c) => (c.id === 'name' ? Math.max(Math.min(120, baseWidth(c)), baseWidth(c) - shrink) : baseWidth(c)))
 })
 const nameLabels = computed(() => showGantt.value && wbsWidth.value < NAME_LABELS_BELOW)
 const ganttWidth = computed(() => (showGantt.value ? Math.max(0, clientWidth.value - wbsWidth.value) : 0))
@@ -345,6 +355,42 @@ function onSplitKey(event: KeyboardEvent): void {
   chosenSplit.value = clampSplit(target)
 }
 
+// --- column widths (drag a header's right border) -------------------------------------------------
+
+/** The column being resized, while its border is dragged. */
+const resizingColumn = ref<string | null>(null)
+let colStartX = 0
+let colStartWidth = 0
+let colStartSplit: number | null = null
+
+function onColumnDown(event: PointerEvent, id: string, index: number): void {
+  if (event.button !== 0) return
+  ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+  resizingColumn.value = id
+  colStartX = event.clientX
+  colStartWidth = columnWidths.value[index] ?? MIN_COLUMN_WIDTH
+  // In Gantt with a divider the owner placed, the WBS pane grows with the column (else Name absorbs it).
+  colStartSplit = showGantt.value && typeof chosenSplit.value === 'number' ? wbsWidth.value : null
+}
+
+function onColumnMove(event: PointerEvent): void {
+  const id = resizingColumn.value
+  if (id === null) return
+  const width = Math.max(MIN_COLUMN_WIDTH, Math.round(colStartWidth + event.clientX - colStartX))
+  chosenColumnWidths.value = { ...chosenColumnWidths.value, [id]: width }
+  if (colStartSplit !== null) chosenSplit.value = clampSplit(colStartSplit + width - colStartWidth)
+}
+
+function onColumnUp(): void {
+  resizingColumn.value = null
+}
+
+/** Double-click a border: that column back to its default width. */
+function onColumnReset(id: string): void {
+  const { [id]: _dropped, ...rest } = chosenColumnWidths.value
+  chosenColumnWidths.value = rest
+}
+
 // --- lifecycle -----------------------------------------------------------------------------------
 
 let resizeObserver: ResizeObserver | null = null
@@ -391,7 +437,7 @@ const fitted = new WeakSet<object>()
   <section
     ref="rootRef"
     class="main-view"
-    :class="{ 'wbs-only': !showGantt, pending: snapshot.pending.value, resizing: dragWidth !== null }"
+    :class="{ 'wbs-only': !showGantt, pending: snapshot.pending.value, resizing: dragWidth !== null || resizingColumn !== null }"
     data-testid="main-view"
     :data-view="viewId"
   >
@@ -408,6 +454,20 @@ const fitted = new WeakSet<object>()
             :title="col.longLabel"
           >
             {{ col.label }}
+            <span
+              class="col-resize"
+              role="separator"
+              aria-orientation="vertical"
+              :aria-label="`Resize the ${col.longLabel} column`"
+              title="Drag to resize the column; double-click for its default width"
+              data-testid="wbs-column-resize"
+              @mousedown.prevent
+              @pointerdown="onColumnDown($event, col.id, i)"
+              @pointermove="onColumnMove"
+              @pointerup="onColumnUp"
+              @pointercancel="onColumnUp"
+              @dblclick="onColumnReset(col.id)"
+            />
           </div>
         </div>
       </div>
@@ -547,6 +607,7 @@ const fitted = new WeakSet<object>()
   height: 100%;
 }
 .th {
+  position: relative;
   flex: none;
   padding: 0 8px;
   line-height: 29px;
@@ -558,6 +619,30 @@ const fitted = new WeakSet<object>()
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.col-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.col-resize::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  right: 0;
+  width: 1px;
+  background: var(--pp-hairline);
+}
+.col-resize:hover::after {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--pp-accent);
 }
 .time-head {
   flex: none;

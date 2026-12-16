@@ -19,19 +19,20 @@ async function incompleteLines(app: App): Promise<string[]> {
 test('partial plan never looks complete (TO #69)', async ({ app, page, plan }) => {
   await app.open({ view: 'wbs-gantt' })
 
-  // With gaps present the status says 'Incomplete', scheduled tasks still show their dates.
-  await expect(app.chip).toHaveAttribute('data-state', 'incomplete')
-  await expect(app.chip).toHaveText('Incomplete · 3 gaps')
-  await expect(app.statusbar).toContainText('3 gaps')
+  // Gaps are input not entered yet: no complaint in the chip, status bar, Status column or Gantt
+  // (#347, #348, #349). Scheduled tasks still show their dates; unscheduled ones show none.
+  await expect(app.chip).toHaveAttribute('data-state', 'ready')
+  await expect(app.chip).toContainText('Up to date')
+  await expect(app.statusbar).not.toContainText('gap')
   await expect(app.cell('T-MEASURE', 'start')).toHaveText('Mon 5 Oct')
   await expect(app.cell('T-TILE', 'finish')).toHaveText('Wed 7 Oct')
   await expect(app.cell('T-ORDER', 'start')).toHaveText('—')
-  await expect(app.cell('T-ORDER', 'status')).toContainText('⚠ sizing')
-  await expect(app.cell('T-FIT', 'status')).toContainText('⚠ people')
-  await expect(app.cell('G-KITCHEN', 'status')).toHaveText('incomplete')
+  await expect(app.cell('T-ORDER', 'status')).toHaveText('')
+  await expect(app.cell('T-FIT', 'status')).toHaveText('')
+  await expect(app.cell('G-KITCHEN', 'status')).toHaveText('')
   const gantt = await app.allItems()
   expect(gantt.find((i) => i.kind === 'group')!.incomplete).toBe(true)
-  expect(gantt.filter((i) => i.kind === 'unscheduled')).toHaveLength(2)
+  expect(gantt.filter((i) => i.kind === 'unscheduled')).toHaveLength(0)
 
   // The finish date and the cost totals are marked incomplete (Project info; the WBS cost column of the group).
   const snap = await plan.snapshot()
@@ -57,7 +58,7 @@ test('partial plan never looks complete (TO #69)', async ({ app, page, plan }) =
   // Fill two gaps in the files: still incomplete, with one gap left.
   plan.edit('plan.yaml', 'name: Order the units', 'name: Order the units\n        duration: 1d')
   plan.edit('plan.yaml', 'effort: 16h', 'effort: 16h\n        people: [P-ALICE]')
-  await expect(app.chip).toHaveText('Incomplete · 1 gap')
+  await expect(app.chip).toContainText('Up to date')
   await expect(app.cell('T-ORDER', 'start')).toHaveText('Tue 6 Oct')
   await expect(app.cell('T-FIT', 'start')).not.toHaveText('—')
   await expect(app.cell('T-TILE', 'cost')).toHaveText('—')
@@ -68,7 +69,6 @@ test('partial plan never looks complete (TO #69)', async ({ app, page, plan }) =
   plan.edit('plan.yaml', '{id: P-NORATE, name: Noor, role: Tiler}', '{id: P-NORATE, name: Noor, role: Tiler, hourly_rate: 40}')
   await expect(app.chip).toHaveAttribute('data-state', 'ready')
   await expect(app.chip).toContainText('Up to date')
-  await expect(app.statusbar).toContainText('0 gaps')
   await expect(app.cell('G-KITCHEN', 'status')).toHaveText('')
   await expect(app.cell('T-TILE', 'cost')).toHaveText('$640.00')
   await expect(app.cell('G-KITCHEN', 'cost')).not.toContainText('*')

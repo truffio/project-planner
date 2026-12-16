@@ -327,6 +327,11 @@ export function generatedPlanFolder(tasks: number): string {
   })
   if (r.status !== 0) throw new Error(`plan_to_yaml failed: ${r.stderr}${r.stdout}`)
   fs.writeFileSync(path.join(tmp, '.complete'), '')
+  // A folder left without its '.complete' mark (an interrupted run, a temp-folder cleanup) is
+  // replaced, never reused: it would serve a plan with no rows.
+  if (fs.existsSync(out) && !fs.existsSync(path.join(out, '.complete'))) {
+    fs.rmSync(out, { recursive: true, force: true })
+  }
   try {
     fs.renameSync(tmp, out)
   } catch {

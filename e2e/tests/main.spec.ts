@@ -39,11 +39,11 @@ test('WBS rows (TO #89)', async ({ app, page, startMore }) => {
   await expect(app.wbsRows).toHaveCount(15)
   await expect(page).toHaveScreenshot('wbs-only.png', { mask: app.volatile })
 
-  // Gaps and overloads are flagged in the Status column.
+  // Overloads are flagged in the Status column; input not entered yet is not (#348).
   const gaps = await startMore('gaps')
   await gaps.app.open({ view: 'wbs-only' })
-  await expect(gaps.app.cell('T-ORDER', 'status')).toContainText('⚠ sizing')
-  await expect(gaps.app.cell('T-FIT', 'status')).toContainText('⚠ people')
+  await expect(gaps.app.cell('T-ORDER', 'status')).toHaveText('')
+  await expect(gaps.app.cell('T-FIT', 'status')).toHaveText('')
   await expect(gaps.app.cell('T-MEASURE', 'status')).toHaveText('')
   const overload = await startMore('calc/A03')
   await overload.app.open({ view: 'wbs-only' })

@@ -31,7 +31,6 @@ export type ColumnId =
   | 'structure'
   | 'status'
   | 'taskId'
-  | 'file'
 
 export interface ColumnDef {
   id: ColumnId
@@ -101,7 +100,6 @@ export const COLUMNS: readonly ColumnDef[] = [
   },
   { id: 'status', label: 'Status (gaps, overloads)', header: 'Status', fixed: false, default: true, width: 90, align: 'left', shows: 'row.flags (label, ⚠ for gap and warning)' },
   { id: 'taskId', label: 'Task ID', header: 'ID', fixed: false, default: false, width: 110, align: 'left', shows: 'row.id' },
-  { id: 'file', label: 'File', header: 'File', fixed: false, default: false, width: 170, align: 'left', shows: 'row.file' },
 ]
 
 export const COLUMN_IDS: readonly ColumnId[] = COLUMNS.map((c) => c.id)
@@ -115,7 +113,7 @@ export function columnDef(id: ColumnId): ColumnDef {
 /** The standard set: WBS, Name, Sizing, Duration, Start, Finish, Status. */
 export const DEFAULT_COLUMNS: readonly ColumnId[] = COLUMNS.filter((c) => c.default).map((c) => c.id)
 
-/** The default of the WBS only layout (wbs-only-pc.svg): every column but Structure and Task ID. */
+/** The default of the WBS only layout (wbs-only-pc.svg): every column but Structure and Task ID. The File column was removed (#346): the Details panel names the file. */
 export const DEFAULT_COLUMNS_WBS_ONLY: readonly ColumnId[] = [
   'wbs',
   'name',
@@ -128,7 +126,6 @@ export const DEFAULT_COLUMNS_WBS_ONLY: readonly ColumnId[] = [
   'people',
   'cost',
   'status',
-  'file',
 ]
 
 /** The default set of a layout (see the rule at the top of this file). */

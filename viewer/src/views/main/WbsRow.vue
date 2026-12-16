@@ -122,8 +122,7 @@ const band = computed(() => props.row.kind === 'sprint_series' || props.row.kind
   text-overflow: ellipsis;
 }
 .cell[data-column='wbs'],
-.cell[data-column='taskId'],
-.cell[data-column='file'] {
+.cell[data-column='taskId'] {
   font-family: var(--pp-font-mono);
   font-size: var(--pp-text-label);
   color: var(--pp-muted);

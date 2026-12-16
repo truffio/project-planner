@@ -101,11 +101,12 @@ function clampSplit(width: number): number {
 }
 
 /**
- * WBS pane width. WBS only: its columns. Gantt: where the owner put the divider, else its columns
+ * WBS pane width. WBS only: its columns, at least the window width. Gantt: where the owner put the divider, else its columns
  * up to 60 % of the width. Name absorbs the difference (it shrinks first and grows when wider).
  */
 const wbsWidth = computed(() => {
-  if (!showGantt.value) return naturalWbsWidth.value
+  // WBS only: the columns fill the window at least; Name takes the spare width.
+  if (!showGantt.value) return Math.max(naturalWbsWidth.value, clientWidth.value)
   if (clientWidth.value <= 0) return naturalWbsWidth.value
   const chosen = dragWidth.value ?? chosenSplit.value
   if (typeof chosen === 'number') return clampSplit(chosen)

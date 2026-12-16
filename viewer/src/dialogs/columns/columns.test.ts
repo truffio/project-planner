@@ -18,7 +18,7 @@ import {
 describe('column definitions', () => {
   it('lists every column of the wireframe, WBS number and Name fixed', () => {
     expect(COLUMN_IDS).toEqual([
-      'wbs', 'name', 'sizing', 'source', 'duration', 'effort', 'start', 'finish', 'people', 'cost', 'structure', 'status', 'taskId', 'file',
+      'wbs', 'name', 'sizing', 'source', 'duration', 'effort', 'start', 'finish', 'people', 'cost', 'structure', 'status', 'taskId',
     ])
     expect(COLUMNS.filter((c) => c.fixed).map((c) => c.id)).toEqual(['wbs', 'name'])
   })
@@ -60,7 +60,7 @@ describe('the dialog list', () => {
     const status = moveChoice(list, 'status', -1)
     expect(status.map((c) => c.id).indexOf('status')).toBe(list.map((c) => c.id).indexOf('status') - 1)
     expect(moveChoice(list, 'wbs', 1)).toBe(list)
-    expect(moveChoiceTo(list, 'file', 0).map((c) => c.id).slice(0, 3)).toEqual(['wbs', 'name', 'file'])
+    expect(moveChoiceTo(list, 'taskId', 0).map((c) => c.id).slice(0, 3)).toEqual(['wbs', 'name', 'taskId'])
   })
 
   it('moves Status before Duration', () => {

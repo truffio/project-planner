@@ -260,7 +260,7 @@ describe('layouts', () => {
     expect(wrapper.find('[data-testid="gantt"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="time-footer"]').exists()).toBe(false)
     const cols = wrapper.findAll('[data-testid="wbs-column"]').map((c) => c.attributes('data-column'))
-    expect(cols).toEqual(['wbs', 'name', 'sizing', 'source', 'duration', 'effort', 'start', 'finish', 'people', 'cost', 'status', 'file'])
+    expect(cols).toEqual(['wbs', 'name', 'sizing', 'source', 'duration', 'effort', 'start', 'finish', 'people', 'cost', 'status'])
     expect(wrapper.get('[data-row-id="G-ALL"] [data-column="cost"]').text()).toBe('$37,072.00*')
   })
 
@@ -314,15 +314,24 @@ describe('layouts', () => {
     expect(parseInt(pane().style.width)).toBe(total + 120)
     expect(ctx.prefs.get('columnWidths', {})).toEqual({ name: name + 120 })
 
-    // Never narrower than 40 px.
-    await handle.trigger('pointerdown', { button: 0, clientX: 300 })
-    await handle.trigger('pointermove', { clientX: -2000 })
-    await handle.trigger('pointerup')
-    expect(parseInt(head('name').style.width)).toBe(40)
-
     await handle.trigger('dblclick')
     expect(ctx.prefs.get('columnWidths', {})).toEqual({})
     expect(parseInt(head('name').style.width)).toBe(name)
+
+    // Never narrower than 40 px; Name takes the width given up, so the columns still fill the window.
+    const sizing = wrapper.get('[data-testid="wbs-column"][data-column="sizing"] [data-testid="wbs-column-resize"]')
+    await sizing.trigger('pointerdown', { button: 0, clientX: 300 })
+    await sizing.trigger('pointermove', { clientX: -2000 })
+    await sizing.trigger('pointerup')
+    expect(parseInt(head('sizing').style.width)).toBe(40)
+    expect(parseInt(pane().style.width)).toBe(total)
+  })
+
+  it('WBS only: the columns fill the window, Name takes the spare width', async () => {
+    const { wrapper } = await view(example('renovation'), 'wbs-only')
+    const widths = wrapper.findAll('[data-testid="wbs-column"]').map((c) => parseInt((c.element as HTMLElement).style.width))
+    expect(widths.reduce((a, b) => a + b, 0)).toBe(1200)
+    expect(parseInt((wrapper.get('[data-testid="wbs-pane"]').element as HTMLElement).style.width)).toBe(1200)
   })
 
   it('Gantt: widening a column with a placed divider moves the divider with it', async () => {

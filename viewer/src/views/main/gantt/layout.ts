@@ -11,6 +11,7 @@
 import type { DependencyType, Row, SprintState } from '@/contract/snapshot'
 import type { TimeAxis } from '@/components/time/timeAxis'
 import type { PlanModel, VisibleRows } from '../model'
+import { waitsForInput } from '../flags'
 
 export const ROW_HEIGHT = 30
 
@@ -164,8 +165,10 @@ function rowItems(row: Row, pos: number, frame: GanttFrame, out: GanttItem[]): v
 
   const range = markRange(row, model, axis)
   if (!range) {
-    // No dates: say why, at the left edge of what is visible (main-pc.svg).
-    const label = row.results.reason || (row.kind === 'group' ? '' : 'Not scheduled')
+    // No dates: say why, at the left edge of what is visible (main-pc.svg), but only for a real
+    // problem (a loop, an entry not used). Input not entered yet draws nothing (#347).
+    if (waitsForInput(row)) return
+    const label = row.results.reason ?? ''
     if (!label) return
     out.push({
       kind: 'unscheduled',

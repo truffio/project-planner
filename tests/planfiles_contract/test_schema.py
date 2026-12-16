@@ -199,6 +199,16 @@ VALID_SNIPPETS = {
     "milestone after": _plan(
         wbs=[_task(id="A"), {"id": "M", "name": "M", "type": "milestone", "after": ["A"]}]
     ),
+    "owner provenance (D67)": _plan(
+        wbs=[
+            _task(
+                duration="5d",
+                provenance={"duration": {"kind": "owner", "by": "owner", "date": "2026-12-12"}},
+            )
+        ]
+    ),
+    "owner provenance without by": _plan(wbs=[_task(provenance={"item": {"kind": "owner"}})]),
+    "retired ids (M01)": _plan(retired_ids=["T-TILES", "G-IT", "P-OLD"]),
 }
 
 INVALID_SNIPPETS = {
@@ -225,6 +235,8 @@ INVALID_SNIPPETS = {
     "unknown provenance kind": _plan(
         wbs=[_task(provenance={"item": {"kind": "guess", "by": "x"}})]
     ),
+    "retired id that is not an ID": _plan(retired_ids=["-x"]),
+    "retired ids not a list": _plan(retired_ids="T-1"),
     "unquoted time read as number": _plan(calendar={"workday_start": 630}),
     "time out of range": _plan(calendar={"workday_start": "25:00"}),
     "hours per day zero": _plan(calendar={"hours_per_day": 0}),

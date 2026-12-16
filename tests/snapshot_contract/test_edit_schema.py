@@ -100,12 +100,14 @@ def test_every_operation_is_in_the_schema(edit_schema: dict[str, Any]) -> None:
     defs = edit_schema["$defs"]
     assert tuple(defs["EditOp"]["enum"]) == OPS
     assert tuple(defs["PlanEditOp"]["enum"]) == PLAN_OPS
+    # The root is one operation or a batch of them (M01, test_change_schema.py).
+    assert edit_schema["anyOf"] == [{"$ref": "#/$defs/BatchOp"}, {"$ref": "#/$defs/Batch"}]
     ops = [defs[ref["$ref"].rsplit("/", 1)[1]]["properties"]["op"]["const"]
-           for ref in edit_schema["anyOf"]]  # fmt: skip
-    assert tuple(ops) == OPS + PLAN_OPS
-    for ref in edit_schema["anyOf"]:
+           for ref in defs["BatchOp"]["anyOf"]]  # fmt: skip
+    assert tuple(ops[: len(OPS + PLAN_OPS)]) == OPS + PLAN_OPS
+    for ref in defs["BatchOp"]["anyOf"]:
         node = defs[ref["$ref"].rsplit("/", 1)[1]]
-        assert {"token", "op"} <= set(node["required"])
+        assert "op" in node["required"] and "token" in node["properties"]
 
 
 def test_examples_cover_every_operation(edit_requests: dict[str, Any]) -> None:
@@ -133,13 +135,15 @@ def test_invalid_request(
     assert not _validator(edit_schema).is_valid(body), why
 
 
-def test_requests_need_a_token_and_a_known_op(
+def test_requests_have_a_known_op_and_never_an_empty_token(
     edit_schema: dict[str, Any], edit_requests: dict[str, Any]
 ) -> None:
+    """The token is optional in the schema since M01: POST /api/edit's guard requires it
+    (403), the /mcp tools and the operations of a batch carry none (events.md)."""
     validator = _validator(edit_schema)
     body = copy.deepcopy(edit_requests["set_tag"])
     del body["token"]
-    assert not validator.is_valid(body)
+    assert validator.is_valid(body)
     assert not validator.is_valid({**edit_requests["set_tag"], "token": ""})
     assert not validator.is_valid({**edit_requests["set_tag"], "op": "rename_row"})
     # An operation's fields under another op's name are refused.
@@ -181,7 +185,7 @@ def test_answer_examples(edit_schema: dict[str, Any], edit_answers: dict[str, An
         {"ok": True, "created_id": 7},
         {"problem": {"code": "OOPS", "message": "x"}},
         {"conflict": {"item": {"kind": "requirement", "id": "X"}, "yours": "a"}},
-        {"conflict": {"item": {"kind": "task"}, "yours": None, "theirs": None}},
+        {"conflict": {"item": {"kind": "phase"}, "yours": None, "theirs": None}},
         {"retry": 0, "file": "register.yaml"},
         {"retry": 5},
     ],

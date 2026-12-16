@@ -2192,6 +2192,435 @@ def edit_answers() -> J:
     }  # fmt: skip
 
 
+# --------------------------------------------------------------------------- talking to the plan
+
+# M01 (#323): the snapshot fields for talking to the plan, the change operations of
+# ChangeOp with their answers, and the changed event. Addressed against renovation.json
+# (WBS, people, records) and sprints.json (series, tracks, backlog).
+ASSISTANT_DAY = "2026-12-12"
+
+
+def _owner() -> J:
+    return prov("owner", by="owner", on=ASSISTANT_DAY)
+
+
+def _item_lines(row: J) -> list[str]:
+    """Stand-in lines of a WBS item for its example fingerprint (the builder hashes the
+    item's real lines; reference.md, Fingerprints)."""
+    return [f"  - id: {row['id']}", f"    name: {_scalar(row['name'])}"]
+
+
+def _qty(q: J) -> str:
+    return f"{q['value']}{q['unit']}"
+
+
+def _proposed(item: str, item_kind: str, name: str, field: str, value: str, p: J) -> J:
+    return {
+        "item": item,
+        "item_kind": item_kind,
+        "name": name,
+        "field": field,
+        "value": value,
+        "note": p.get("note"),
+        "by": p.get("by"),
+        "on": p.get("on"),
+    }
+
+
+def proposed_values(snap: J) -> list[J]:
+    """The snapshot's ``proposed`` list, in its order: rows in WBS order (the item's own
+    keys, its sizing, then its people, needs and dependencies), people, deliverables,
+    backlog items, then requirement and assumption records."""
+    out: list[J] = []
+    after_of: dict[str, list[J]] = {}
+    for dep in snap["dependencies"]:
+        after_of.setdefault(dep["succ"], []).append(dep)
+    for row in snap["rows"]:
+        rid, name = row["id"], row["name"]
+
+        def add(field: str, value: str, p: J | None, rid: str = rid, name: str = name) -> None:
+            if p is not None and p["kind"] == "proposed":
+                out.append(_proposed(rid, "row", name, field, value, p))
+
+        for key, p in row.get("provenance", {}).items():
+            add(key, name if key in ("item", "name") else str(row.get(key, "")), p)
+        inputs = row.get("inputs") or {}
+        sizing = inputs.get("sizing")
+        if sizing:
+            add(sizing["mode"], _qty(sizing["qty"]), sizing.get("provenance"))
+        for a in inputs.get("assignments", []):
+            add(f"people:{a['person']}", f"{a['percent']}%", a.get("provenance"))
+        for n in inputs.get("needs", []):
+            each = "" if n.get("percent", "100") == "100" else f" at {n['percent']}%"
+            add(f"needs:{n['role']}", f"{n['role']} \u00d7 {n['count']}{each}", n.get("provenance"))
+        for dep in after_of.get(rid, []):
+            lag = ""
+            if "lag" in dep:
+                sign = "" if dep["lag"]["value"].startswith("-") else "+"
+                lag = f" {sign}{_qty(dep['lag'])}"
+            add(f"after:{dep['pred']}", dep["type"] + lag, dep.get("provenance"))
+    for person in snap["people"]:
+        p = person.get("provenance")
+        if p is not None and p["kind"] == "proposed":
+            out.append(
+                _proposed(
+                    person["id"],
+                    "person",
+                    person["name"],
+                    "hourly_rate",
+                    person["hourly_rate"] or "",
+                    p,
+                )
+            )
+    for d in snap["deliverables"]:
+        p = d.get("provenance")
+        if p is not None and p["kind"] == "proposed":
+            out.append(_proposed(d["id"], "deliverable", d["name"], "item", d["name"], p))
+    for b in snap["sprints"]["backlog"]:
+        p = b.get("provenance", {}).get("estimate")
+        if p is not None and p["kind"] == "proposed" and b.get("estimate"):
+            out.append(
+                _proposed(b["id"], "backlog_item", b["name"], "estimate", _qty(b["estimate"]), p)
+            )
+    for r in snap["requirements"]["records"]:
+        p = r.get("provenance")
+        if p is not None and p["kind"] == "proposed":
+            out.append(_proposed(r["id"], "requirement", r["id"], "item", r["statement"], p))
+    return out  # fmt: skip
+
+
+def assistant() -> J:
+    """renovation.json as the snapshot gives it once the builder fills the fields for
+    talking to the plan (M08): row fingerprints and provenance, values of kind owner,
+    project.in_git and project.fingerprint, the proposed list, and a last change made by
+    the assistant. The folder is not in Git, so there is no branch."""
+    snap = renovation()
+    snap["meta"].update(
+        snapshot_id="20261212T101500-assistant",
+        generated_at="2026-12-12T10:15:00+01:00",
+        branch=None,
+        last_change={
+            "file": "wbs/10-design.yaml",
+            "time": "2026-12-12T10:14:58+01:00",
+            "author": None,
+            "by": "assistant",
+            "summary": "1 sizing changed",
+        },
+    )
+    snap["project"]["in_git"] = False
+    snap["project"]["fingerprint"] = fingerprint(
+        [
+            "project:",
+            "  id: library-renovation",
+            "  name: Library renovation",
+            "  start: 2027-03-01",
+        ]
+    )
+    rows = {r["id"]: r for r in snap["rows"]}
+    for row in snap["rows"]:
+        row["fingerprint"] = fingerprint(_item_lines(row))
+    # The owner said the design takes 80 h (set_sizing with origin owner, by the assistant).
+    rows["T-DESIGN"]["inputs"]["sizing"]["provenance"] = _owner()
+    rows["T-SURVEY"]["provenance"] = {
+        "item": prov("source", ref="brief.md \u00a72.1", by="assistant", on=ASSISTANT_DAY),
+        "objective": _owner(),
+    }
+    rows["G-FITOUT"]["provenance"] = {
+        "name": {**prov("proposed", by="assistant", on=ASSISTANT_DAY),
+                 "note": "the brief calls the last phase the fit-out"},
+    }  # fmt: skip
+    snap["proposed"] = proposed_values(snap)
+    return snap
+
+
+def _assistant_ids() -> tuple[J, dict[str, str]]:
+    snap = assistant()
+    return snap, {r["id"]: r["fingerprint"] for r in snap["rows"]}
+
+
+def change_requests() -> J:
+    """One valid request per operation of ChangeOp, keyed by op, as the /mcp tools send
+    them (no token; POST /api/edit adds it)."""
+    snap, fp = _assistant_ids()
+    people = {p["id"]: p["fingerprint"] for p in snap["people"]}
+    assert "P-OKAFOR" in people
+    proposed = snap["proposed"]
+    source = {"kind": "source", "ref": "brief.md \u00a75", "quote": "a two-week snagging period"}
+    return {
+        "add_item": {"op": "add_item", "kind": "task", "parent": "G-BUILD",
+                     "place_after": "T-REWIRE", "name": "Fire alarm wiring",
+                     "description": "Wire the new fire alarm panel and detectors.",
+                     "label": "alarm",
+                     "origin": {"kind": "proposed", "note": "the rewiring needs a fire alarm"}},
+        "set_item": {"op": "set_item", "id": "T-STRIP", "fingerprint": fp["T-STRIP"],
+                     "name": "Strip-out and asbestos check",
+                     "objective": "Leave bare walls with no asbestos.",
+                     "origin": {"kind": "owner"}},
+        "move_item": {"op": "move_item", "id": "T-CATALOGUE", "fingerprint": fp["T-CATALOGUE"],
+                      "parent": "G-BUILD", "place_after": None},
+        "delete_item": {"op": "delete_item", "id": "G-BUILD", "fingerprint": fp["G-BUILD"]},
+        "set_sizing": {"op": "set_sizing", "id": "T-STRIP", "fingerprint": fp["T-STRIP"],
+                       "duration": "4d", "origin": {"kind": "owner", "note": "said on the phone"}},
+        "clear_sizing": {"op": "clear_sizing", "id": "T-CATALOGUE"},
+        "add_dependency": {"op": "add_dependency", "predecessor": "T-STRIP",
+                           "successor": "T-REWIRE", "type": "SS", "lag": "2d",
+                           "origin": {"kind": "proposed",
+                                      "note": "rewiring follows the strip-out room by room"}},
+        "set_dependency": {"op": "set_dependency", "predecessor": "T-FURNITURE",
+                           "successor": "T-CATALOGUE", "type": "FS", "lag": None,
+                           "fingerprint": fp["T-CATALOGUE"], "origin": {"kind": "owner"}},
+        "remove_dependency": {"op": "remove_dependency", "predecessor": "T-FURNITURE",
+                              "successor": "M-REOPEN", "confirmed": True},
+        "set_assignment": {"op": "set_assignment", "task": "T-STRIP", "person": "P-OKAFOR",
+                           "percent": 50, "origin": {"kind": "owner"}},
+        "remove_assignment": {"op": "remove_assignment", "task": "T-CATALOGUE",
+                              "person": "P-OKAFOR"},
+        "set_need": {"op": "set_need", "task": "T-REWIRE", "role": "Electrician", "count": 2,
+                     "percent": "80", "origin": source | {"ref": "brief.md \u00a73.2",
+                                                          "quote": "two licensed electricians"}},
+        "remove_need": {"op": "remove_need", "task": "T-CATALOGUE", "role": "IT technician",
+                        "confirmed": True},
+        "add_series": {"op": "add_series", "name": "Support sprints", "parent": "G-ALL",
+                       "place_after": "S-DEV", "sprint_length": "1w", "start": "2027-09-06",
+                       "focus_factor": 0.6, "label": "support",
+                       "origin": {"kind": "proposed", "note": "a weekly rhythm for small fixes"}},
+        "set_series": {"op": "set_series", "id": "S-DEV", "field": "focus_factor", "value": "0.75",
+                       "origin": {"kind": "owner"}},
+        "remove_series": {"op": "remove_series", "id": "S-DEV", "confirmed": True},
+        "add_track": {"op": "add_track", "series": "S-DEV", "place_after": "TR-B",
+                      "name": "Mobile team",
+                      "members": [{"person": "P-LEE", "percent": 50}, {"person": "P-IYER"}],
+                      "label": "mobile", "origin": {"kind": "owner"}},
+        "set_track": {"op": "set_track", "id": "TR-B",
+                      "members": [{"person": "P-BERG", "percent": "100"}],
+                      "origin": {"kind": "owner"}},
+        "remove_track": {"op": "remove_track", "id": "TR-B"},
+        "add_backlog_item": {"op": "add_backlog_item", "parent": "F-13", "place_after": "SF-132",
+                             "name": "Remember me", "estimate": "3pd",
+                             "origin": {"kind": "proposed", "note": "like sign-in, smaller"}},
+        "set_backlog_item": {"op": "set_backlog_item", "id": "F-12", "field": "estimate",
+                             "value": "12pd", "origin": {"kind": "owner"}},
+        "move_backlog_item": {"op": "move_backlog_item", "id": "F-15", "parent": "E-02",
+                              "place_after": None},
+        "delete_backlog_item": {"op": "delete_backlog_item", "id": "F-17", "confirmed": True},
+        "place_item": {"op": "place_item", "item": "F-25", "sprint": "B3"},
+        "unplace_item": {"op": "unplace_item", "item": "F-11"},
+        "set_setting": {"op": "set_setting", "key": "currency", "value": "GBP",
+                        "fingerprint": snap["project"]["fingerprint"]},
+        "confirm_values": {"op": "confirm_values", "values": [
+            {"item": v["item"], "field": v["field"], "fingerprint": fp[v["item"]]}
+            for v in proposed[:2]]},
+        "batch": {"op": "batch", "ops": [
+            {"op": "add_item", "kind": "group", "parent": "G-ALL", "place_after": "G-FITOUT",
+             "name": "Handover", "label": "handover", "origin": source},
+            {"op": "add_item", "kind": "task", "parent": "@handover", "name": "Snagging",
+             "label": "snag", "origin": source},
+            {"op": "set_sizing", "id": "@snag", "duration": "10d", "origin": source},
+            {"op": "add_dependency", "predecessor": "M-REOPEN", "successor": "@snag",
+             "origin": {"kind": "owner"}},
+            {"op": "set_assignment", "task": "@snag", "person": "P-RUIZ", "percent": "20",
+             "origin": {"kind": "proposed", "note": "one day a week of the architect's time"}},
+        ]},
+    }  # fmt: skip
+
+
+def change_answers() -> J:
+    """One example per kind of answer to the operations of ChangeOp, with its HTTP status
+    and the request it answers."""
+    snap, fp = _assistant_ids()
+    requests = change_requests()
+    batch = requests["batch"]
+    loop = {"op": "batch", "ops": [
+        requests["set_sizing"],
+        {"op": "add_dependency", "predecessor": "M-REOPEN", "successor": "T-SURVEY",
+         "origin": {"kind": "owner"}},
+    ]}  # fmt: skip
+    stale = {"op": "batch", "ops": [
+        requests["clear_sizing"],
+        {**requests["set_sizing"], "fingerprint": "0123456789ab"},
+    ]}  # fmt: skip
+    proposed = snap["proposed"]
+    not_proposed = {
+        "op": "confirm_values",
+        "values": [
+            {"item": proposed[0]["item"], "field": proposed[0]["field"]},
+            {"item": "T-SURVEY", "field": "duration"},
+        ],
+    }
+    new = {
+        "G-001": ["  - id: G-001", "    name: Handover", "    items:"],
+        "T-001": ["      - id: T-001", "        name: Snagging", "        duration: 10d"],
+    }
+    return {
+        "batch_ok": {
+            "status": 200,
+            "request": batch,
+            "body": {
+                "ok": True,
+                "created": [
+                    {"index": 0, "label": "handover", "id": "G-001"},
+                    {"index": 1, "label": "snag", "id": "T-001"},
+                ],
+                "items": [
+                    {"kind": "group", "id": "G-001", "change": "added",
+                     "fingerprint": fingerprint(new["G-001"])},
+                    {"kind": "task", "id": "T-001", "change": "added",
+                     "fingerprint": fingerprint(new["T-001"])},
+                ],
+            },
+        },
+        "created": {
+            "status": 200,
+            "request": requests["add_item"],
+            "body": {
+                "ok": True,
+                "created_id": "T-001",
+                "created": [{"index": 0, "label": "alarm", "id": "T-001"}],
+                "items": [{"kind": "task", "id": "T-001", "change": "added",
+                           "fingerprint": fingerprint(["  - id: T-001",
+                                                       "    name: Fire alarm wiring"])}],
+            },
+        },
+        "confirmed": {
+            "status": 200,
+            "request": requests["confirm_values"],
+            "body": {
+                "ok": True,
+                "items": [
+                    {"kind": "task", "id": v["item"], "change": "changed",
+                     "fingerprint": fingerprint([
+                         *_item_lines({"id": v["item"], "name": v["name"]}),
+                         "    provenance: {people: {kind: confirmed, by: owner, "
+                         f"date: {ASSISTANT_DAY}}}}}",
+                     ])}
+                    for v in proposed[:2]
+                ],
+            },
+        },
+        "needs_confirmation": {
+            "status": 400,
+            "request": requests["delete_item"],
+            "body": {
+                "problem": {
+                    "code": "NEEDS_CONFIRMATION",
+                    "message": "Deleting Construction (G-BUILD) also deletes its 3 tasks, and "
+                    "Furniture installation (T-FURNITURE) starts after one of them. Ask the "
+                    "owner, then send it again with confirmed: true.",
+                    "item": {"id": "G-BUILD", "name": "Construction"},
+                    "dependents": [
+                        {"id": "T-STRIP", "name": "Strip-out",
+                         "how": "under G-BUILD, deleted with it"},
+                        {"id": "T-REWIRE", "name": "Electrical rewiring",
+                         "how": "under G-BUILD, deleted with it"},
+                        {"id": "T-CARPENTRY", "name": "Carpentry and shelving",
+                         "how": "under G-BUILD, deleted with it"},
+                        {"id": "T-FURNITURE", "name": "Furniture installation",
+                         "how": "starts after T-CARPENTRY"},
+                    ],
+                }
+            },
+        },
+        "batch_refused": {
+            "status": 400,
+            "request": loop,
+            "body": {
+                "problem": {
+                    "code": "DEPENDENCY_LOOP",
+                    "message": "Change 2 (index 1) would make a loop: Site survey (T-SURVEY) "
+                    "would start after Public reopening (M-REOPEN), which already comes after "
+                    "it. Nothing was saved.",
+                    "index": 1,
+                    "items": ["T-SURVEY", "T-DESIGN", "M-PERMIT-SUB", "T-PERMIT-WAIT",
+                              "T-CARPENTRY", "T-FURNITURE", "M-REOPEN"],
+                }
+            },
+        },
+        "not_found": {
+            "status": 400,
+            "request": {k: v for k, v in requests["set_sizing"].items() if k != "fingerprint"}
+            | {"id": "T-NOPE"},
+            "body": {
+                "problem": {
+                    "code": "NOT_FOUND",
+                    "message": "There is no item T-NOPE in the plan.",
+                    "items": ["T-NOPE"],
+                }
+            },
+        },
+        "not_proposed": {
+            "status": 400,
+            "request": not_proposed,
+            "body": {
+                "problem": {
+                    "code": "NOT_PROPOSED",
+                    "message": "The duration of Site survey (T-SURVEY) is not proposed (it is "
+                    "from the brief), so there is nothing to confirm. Nothing was confirmed.",
+                    "index": 1,
+                    "items": ["T-SURVEY"],
+                }
+            },
+        },
+        "batch_conflict": {
+            "status": 409,
+            "request": stale,
+            "body": {
+                "conflict": {
+                    "item": {"kind": "task", "id": "T-STRIP"},
+                    "yours": "4d",
+                    "theirs": "3d",
+                    "index": 1,
+                }
+            },
+        },
+    }  # fmt: skip
+
+
+def changed_events() -> J:
+    """One ``changed`` event (contract/events.md) per author."""
+    answers = change_answers()
+    return {
+        "assistant": {
+            "author": "assistant",
+            "items": [{k: i[k] for k in ("kind", "id", "change")}
+                      for i in answers["batch_ok"]["body"]["items"]],
+            "summary": "1 group added under 1 Library renovation \u00b7 1 task added under "
+            "1.4 Handover \u00b7 1 sizing changed \u00b7 1 dependency added \u00b7 "
+            "1 assignment changed",
+            "files": ["plan.yaml"],
+        },
+        "owner_chat": {
+            "author": "owner-chat",
+            "items": [{"kind": "task", "id": "T-STRIP", "change": "changed"}],
+            "summary": "1 sizing changed",
+            "files": ["wbs/20-construction.yaml"],
+        },
+        "owner_viewer": {
+            "author": "owner-viewer",
+            "items": [{"kind": "requirement", "id": "L1-LIB-011", "change": "changed"}],
+            "summary": "1 requirement changed",
+            "files": [REQ_FILE],
+        },
+        "deleted": {
+            "author": "assistant",
+            "items": [
+                {"kind": "group", "id": "G-BUILD", "change": "deleted"},
+                {"kind": "task", "id": "T-STRIP", "change": "deleted"},
+                {"kind": "task", "id": "T-REWIRE", "change": "deleted"},
+                {"kind": "task", "id": "T-CARPENTRY", "change": "deleted"},
+                {"kind": "task", "id": "T-FURNITURE", "change": "changed"},
+            ],
+            "summary": "1 item deleted",
+            "files": ["plan.yaml", "wbs/30-fitout.yaml", "wbs/20-construction.yaml"],
+        },
+        "file": {
+            "author": "file",
+            "items": [],
+            "summary": "wbs/30-fitout.yaml changed",
+            "files": ["wbs/30-fitout.yaml"],
+        },
+    }  # fmt: skip
+
+
 # --------------------------------------------------------------------------- typed TS examples
 
 TS_EXAMPLES = HERE.parent.parent / "viewer" / "src" / "contract" / "examples.ts"
@@ -2212,6 +2641,7 @@ def typescript_examples() -> str:
             "// contract/examples. Test data only; the app never imports this file.",
             "// GENERATED by contract/examples/make_examples.py -- do not edit.",
             "import type {",
+            "  ChangeOp,",
             "  EditConflictAnswer,",
             "  EditOk,",
             "  EditOp,",
@@ -2220,7 +2650,7 @@ def typescript_examples() -> str:
             "  EditRequest,",
             "  EditRetryAnswer,",
             "} from './edit'",
-            "import type { Snapshot } from './snapshot'",
+            "import type { ChangedEvent, Snapshot } from './snapshot'",
             "",
             "/** An answer of POST /api/edit with its HTTP status and the request it answers. */",
             "export type EditExchange =",
@@ -2240,6 +2670,16 @@ def typescript_examples() -> str:
             "",
             f"export const editAnswers: Record<string, EditExchange> = {value(edit_answers())}",
             "",
+            f"export const assistant: Snapshot = {value(assistant())}",
+            "",
+            "export const changeRequests: "
+            "{ [K in ChangeOp]: Extract<EditRequest, { op: K }> } = "
+            f"{value(change_requests())}",
+            "",
+            f"export const changeAnswers: Record<string, EditExchange> = {value(change_answers())}",
+            "",
+            f"export const changedEvents: Record<string, ChangedEvent> = {value(changed_events())}",
+            "",
         ]
     )
 
@@ -2255,6 +2695,10 @@ EXAMPLES = {
     "edit-requests.json": edit_requests,
     "plan-edit-requests.json": plan_edit_requests,
     "edit-answers.json": edit_answers,
+    "assistant.json": assistant,
+    "change-requests.json": change_requests,
+    "change-answers.json": change_answers,
+    "changed-events.json": changed_events,
 }
 
 

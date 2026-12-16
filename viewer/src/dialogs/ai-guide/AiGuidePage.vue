@@ -1,26 +1,19 @@
 <script setup lang="ts">
 // "Work with AI" (the evergreen button in the menu bar, Help > Work with AI…): a short, static dialog on
-// changing the plan by talking to an AI assistant. A first version; the owner will refine it.
+// changing the plan by talking to any AI assistant that can use MCP servers (screen S12, D56, D59, D60).
 // It closes with the ✕, the Close window button, a click outside it, or Escape (#235).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import { useEscape } from '@/dialogs/shared/escape'
-import { FORMAT_GUIDE_URL } from '@/states/empty/guide'
+import { EXAMPLES, SETUP_COMMAND } from './setup'
 
 const ctx = useAppContext()
 const open = ref(false)
 const page = ref<HTMLElement | null>(null)
-const copied = ref<string | null>(null)
+const copied = ref(false)
 
 const folder = computed(() => ctx.snapshot.folder.value)
-const command = computed(() => (folder.value ? `cd "${folder.value}"\nclaude` : 'claude'))
-
-const EXAMPLES = [
-  'Read brief.md and draft the WBS, with an estimate for each task.',
-  'Add a 3-day task "Paint the hall" after plastering, for Eve.',
-  'Which tasks have no estimate or no one assigned?',
-  'Move the start of the project to 3 May and tell me what changes.',
-]
+const command = SETUP_COMMAND
 
 const off = ctx.commands.on('ai.guide', () => {
   open.value = true
@@ -29,7 +22,7 @@ onBeforeUnmount(off)
 
 watch(open, (isOpen) => {
   if (isOpen) void nextTick(() => page.value?.focus())
-  copied.value = null
+  copied.value = false
 })
 
 function close(): void {
@@ -37,12 +30,12 @@ function close(): void {
 }
 useEscape(open, close)
 
-async function copy(key: string, text: string): Promise<void> {
+async function copy(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(text)
-    copied.value = key
+    await navigator.clipboard.writeText(command)
+    copied.value = true
   } catch {
-    copied.value = null
+    copied.value = false
   }
 }
 
@@ -60,53 +53,46 @@ function openProject(): void {
         <button type="button" class="x" aria-label="Close" data-testid="ai-guide-close" @click="close">✕</button>
       </header>
       <div class="body">
-        <p class="lead">
-          Your plan is a folder of text files. An AI assistant on your computer reads and changes them for you; this viewer shows every
-          change as soon as a file is saved.
-        </p>
+        <p class="lead">Tell the assistant what to build or change, in plain words. It works through the planner, and you see the result here.</p>
 
         <ol class="steps">
           <li>
-            <h2>Open a terminal in the project folder</h2>
-            <template v-if="folder">
-              <div class="code-row">
-                <code class="code" data-testid="ai-guide-folder">{{ folder }}</code>
-                <button type="button" class="copy" @click="copy('folder', folder)">{{ copied === 'folder' ? 'Copied' : 'Copy' }}</button>
-              </div>
-            </template>
+            <h2>Give your assistant the planner</h2>
+            <p class="muted">Any AI assistant that can use MCP servers can work on your plan. Add the planner to it once:</p>
+            <p v-if="folder" class="muted small">
+              Run it in this folder: <code data-testid="ai-guide-folder">{{ folder }}</code>
+            </p>
             <p v-else class="muted">
               Open or create a project first:
               <button type="button" class="link" @click="openProject">File › Open project…</button>
             </p>
-          </li>
-          <li>
-            <h2>Start your assistant there</h2>
-            <p class="muted">For example Claude Code:</p>
+            <p class="muted small">For example, Claude Code:</p>
             <div class="code-row">
               <code class="code pre" data-testid="ai-guide-command">{{ command }}</code>
-              <button type="button" class="copy" @click="copy('command', command)">{{ copied === 'command' ? 'Copied' : 'Copy' }}</button>
+              <button type="button" class="copy" data-testid="ai-guide-copy" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
             </div>
-            <p class="muted small">
-              It follows <code>AGENTS.md</code> in the folder (New project writes it) and the
-              <a :href="FORMAT_GUIDE_URL" target="_blank" rel="noopener noreferrer">plan format guide</a>.
-            </p>
+            <p class="muted small">In another assistant, add an MCP server with the same command in its settings.</p>
           </li>
           <li>
-            <h2>Say what you want, in plain words</h2>
-            <ul class="examples">
+            <h2>Say what you want</h2>
+            <ul class="examples" data-testid="ai-guide-examples">
               <li v-for="e in EXAMPLES" :key="e">“{{ e }}”</li>
             </ul>
           </li>
           <li>
-            <h2>Check the result here</h2>
+            <h2>Watch the plan change here</h2>
             <p class="muted">
-              Values the assistant estimates are marked <strong class="proposed">proposed</strong> until you confirm them. Gaps and problems
-              show in amber.
+              Changes appear as they are saved. What the assistant estimated itself is in <em class="proposed">italics</em>: it is proposed,
+              not a fact. Values you state are yours.
             </p>
           </li>
           <li>
-            <h2>Keep what you accept</h2>
-            <p class="muted"><code>git diff</code> shows exactly what changed; commit what you accept, or ask the assistant to undo the rest.</p>
+            <h2>Accept or correct</h2>
+            <p class="muted">
+              Correct any value by saying so. When the proposals look right, say “keep those”: they become confirmed. Before removing
+              something other items depend on, the assistant asks you.
+            </p>
+            <p class="muted">There is no undo yet: to reverse a change, ask for the opposite change.</p>
           </li>
         </ol>
       </div>
@@ -290,6 +276,7 @@ code {
 }
 .proposed {
   color: var(--pp-warn);
+  font-style: italic;
   font-weight: 600;
 }
 .link {

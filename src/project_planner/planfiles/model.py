@@ -446,14 +446,18 @@ class Problem:
 
 
 class ProvenanceKind(StrEnum):
-    """Where a value comes from (REQ-005)."""
+    """Where a value comes from (REQ-005, D59)."""
 
     SOURCE = "source"
     """Taken from the project definition; ``ref`` says where (document and section)."""
     PROPOSED = "proposed"
     """An estimate or assumption made by an author (``by``): not a fact."""
     CONFIRMED = "confirmed"
-    """Accepted by the owner (``by``). Only an author sets this; the toolkit never does."""
+    """A proposal the owner accepted (``by``). Written only on the owner's word: by an author,
+    or by the toolkit's ``confirm_values`` (D67)."""
+    OWNER = "owner"
+    """Stated by the owner, in the chat or in the viewer (``by: owner``); shown as "yours"
+    (D67)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1340,6 +1344,10 @@ class LoadedPlan:
         register: The register as loaded (an empty :class:`Register` when the
             folder has no ``register.yaml``). See :meth:`register_rows` for the
             rows in display order.
+        retired_ids: ``retired_ids`` of ``plan.yaml``: IDs of deleted plan items
+            (WBS items, sprint series, tracks, backlog items, people), never given
+            again (D52), in file order without repeats. The register's own
+            retired record IDs are in :attr:`Register.retired_ids`.
     """
 
     folder: str
@@ -1361,6 +1369,7 @@ class LoadedPlan:
     problems: tuple[Problem, ...] = ()
     requirement_records: tuple[Requirement, ...] = ()
     register: Register = field(default_factory=Register)
+    retired_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.project, Project):
@@ -1378,6 +1387,7 @@ class LoadedPlan:
             "backlog",
             "requirements",
             "requirement_records",
+            "retired_ids",
         ):
             _set(self, name, _freeze_tuple(getattr(self, name), name))
         if not isinstance(self.register, Register):

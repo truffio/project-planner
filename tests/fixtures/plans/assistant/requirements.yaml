@@ -1,0 +1,80 @@
+# Requirements of the house renovation: every requirement and assumption in one list.
+# How they are arranged in View > Requirements is in register.yaml.
+requirements:
+  # From the brief
+
+  - id: REQ-001
+    level: L0
+    requirement_type: Feature
+    statement: The house shall have safe, modern electrics.
+    rationale: The original installation is unsafe and uninsurable.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §2", quote: "Replace all the electrical wiring"}
+
+  - id: REQ-002
+    level: L0
+    requirement_type: Feature
+    statement: The bathroom shall be renewed.
+    rationale: The pipes leak and the room is cold.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §2", quote: "Renew the bathroom"}
+
+  - id: REQ-005
+    level: L1
+    requirement_type: Functional
+    statement: Each room shall have at least four double sockets.
+    rationale: Modern use; the old rooms have one socket each.
+    status: Draft
+    provenance: {kind: owner, by: owner, date: 2026-12-01}
+
+  - id: REQ-008
+    level: L0
+    requirement_type: Feature
+    statement: The rooms shall be pleasant to live in.
+    rationale: The owners want to move in straight after the works.
+    status: Draft
+    provenance: {kind: proposed, by: assistant, date: 2026-12-02, note: "worded from the purpose of the brief"}
+
+  - id: REQ-012
+    level: L1
+    requirement_type: Functional
+    statement: >-
+      All the wiring shall be replaced with an installation that passes the
+      electrical inspection.
+    rationale: The old wiring cannot be certified.
+    status: Approved
+    provenance: {kind: source, ref: "brief.md §7", quote: "The electrical work must be inspected before we move in"}
+
+  # From the request for tender (rfp.md)
+
+  - id: REQ-020
+    level: L1
+    requirement_type: Constraint
+    statement: The bathroom works shall be finished within ten working days of their start.
+    status: Approved
+    provenance: {kind: source, ref: "rfp.md §2.1", quote: "within ten working days of their start"}
+
+  - id: REQ-021
+    level: L1
+    requirement_type: Constraint
+    statement: >-
+      All electrical work shall be certified by an approved inspector before
+      the handover.
+    status: Draft
+    provenance: {kind: source, ref: "rfp.md §2.2", quote: "certified by an approved inspector before the handover"}
+
+  - id: REQ-031
+    level: L1
+    requirement_type: Functional
+    statement: The bathroom water pipes shall be replaced.
+    rationale: The pipes leak.
+    status: Approved
+    provenance: {kind: confirmed, by: owner, date: 2026-12-03, note: "proposed by the assistant"}
+
+  - id: ASM-001
+    kind: assumption
+    level: L0
+    statement: The load-bearing walls need no reinforcement.
+    rationale: Nothing in the brief mentions structural damage; the survey will tell.
+    status: Open
+    provenance: {kind: proposed, by: assistant, date: 2026-12-02, note: "the brief mentions no structural work"}

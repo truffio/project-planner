@@ -60,6 +60,7 @@ _IGNORED = {
     "maxItems",
     "uniqueItems",
     "format",
+    "not",  # validation only: e.g. set_sizing's "not both effort and duration"
     "additionalProperties",
     "required",
     "properties",

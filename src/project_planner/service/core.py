@@ -14,6 +14,20 @@ Threading model
   :class:`ServedSnapshot` replaced atomically by the worker, and receives events through
   subscriber queues (``loop.call_soon_threadsafe``).
 
+Changes and their authors (M09, ``contract/events.md``)
+-------------------------------------------------------
+
+* A write of the service (``POST /api/edit`` or ``/mcp``) is announced by
+  :meth:`PlanService.announce_write`: one ``changed`` event with its author, items and summary,
+  then a build of the files written (without waiting for the watcher).
+* Before writing a file, the editor tells the service what it will write
+  (:meth:`PlanService.expect_write`). When the watcher then reports that file with exactly that
+  content, it is the service's own write: it is neither announced again nor built again.
+* Any other change of a plan file seen by the watcher is announced as ``changed`` with author
+  ``file`` (no items) before its ``recalculating``.
+* The last ``changed`` event becomes the snapshot's ``meta.last_change`` (``by``, ``summary``)
+  unless a commit is newer.
+
 State changes and event publication happen under one lock, so a client connecting at any
 moment gets a status message consistent with the events that follow it.
 """
@@ -30,14 +44,16 @@ import logging
 import os
 import queue
 import threading
+import time
 import traceback
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from .builder import default_build_snapshot
+from .changes import AUTHOR_FILE, AUTHORS, describe_files, is_plan_file
 from .gitinfo import GitLocation, LastChangeInfo, find_git, last_commit, read_branch
 from .placeholder import placeholder_snapshot
 from .watch import ChangeBatch, FolderWatcher
@@ -75,13 +91,19 @@ class Event:
 
 @dataclass(frozen=True)
 class ServedSnapshot:
-    """A finished snapshot, serialised once for every client."""
+    """A finished snapshot, serialised once for every client.
+
+    :attr:`data` is the snapshot as a dict, kept beside the bytes so that readers in the service
+    (the ``/mcp`` tools) never parse the body again (about 6.5 MB at 10,000 tasks). It is shared:
+    **never change it**; :meth:`json` gives a fresh copy to change.
+    """
 
     snapshot_id: str
     state: str
     body: bytes  # JSON, UTF-8
     body_gzip: bytes
     build_number: int  # 0 = startup placeholder
+    _data: dict[str, Any] | None = field(default=None, repr=False, compare=False)
 
     @classmethod
     def from_dict(cls, snapshot: dict[str, Any], build_number: int) -> ServedSnapshot:
@@ -92,9 +114,19 @@ class ServedSnapshot:
             body=body,
             body_gzip=gzip.compress(body, compresslevel=6, mtime=0),
             build_number=build_number,
+            _data=snapshot,
         )
 
+    @property
+    def data(self) -> dict[str, Any]:
+        """The snapshot as a dict, shared and read-only (parsed once if it was not kept)."""
+        if self._data is None:
+            object.__setattr__(self, "_data", json.loads(self.body))
+        assert self._data is not None
+        return self._data
+
     def json(self) -> dict[str, Any]:
+        """A fresh copy of the snapshot, parsed from the body (the caller may change it)."""
         data: dict[str, Any] = json.loads(self.body)
         return data
 
@@ -169,6 +201,11 @@ class PlanService:
             placeholder_snapshot(str(self.folder), self._branch), build_number=0
         )
         self._last_saved: tuple[str, float] | None = None
+        #: The last ``changed`` event: ``(time, file, author, summary)``.
+        self._last_announced: tuple[datetime, str, str, str] | None = None
+        #: What the service is writing or has written to each file (digests of the contents),
+        #: so the watcher can tell the service's own writes from other changes.
+        self._expected: dict[str, set[str]] = {}
 
         # statistics (tests, diagnostics)
         self.builds_started = 0
@@ -303,24 +340,121 @@ class PlanService:
     # ------------------------------------------------------------------ changes
 
     def notify(self, batch: ChangeBatch) -> None:
-        """Record a grouped change; the worker builds as soon as it is free."""
+        """Record a grouped change seen in the folder; the worker builds as soon as it is free.
+
+        Files whose content is what the service itself wrote are left out (they were announced
+        and built by :meth:`announce_write`); a change of a plan file by anyone else is announced
+        as ``changed`` with author ``file`` first.
+        """
         if not batch:
             return
+        foreign = {rel for rel in batch.files if not self._is_own_write(rel)}
+        if not foreign and not batch.git:
+            return
         newest: tuple[str, float] | None = None
-        for rel in batch.files:
+        for rel in foreign:
             try:
                 mtime = (self.folder / rel).stat().st_mtime
             except OSError:
                 continue  # deleted
             if newest is None or mtime > newest[1]:
                 newest = (rel, mtime)
+        changed = sorted(rel for rel in foreign if is_plan_file(rel))
         with self._wake:
-            self._pending_files |= batch.files
+            if changed:
+                summary = describe_files(changed)
+                self._publish_changed(AUTHOR_FILE, [], summary, changed)
+            self._pending_files |= foreign
             self._pending_git = self._pending_git or batch.git
             last = self._last_saved
             if newest is not None and (last is None or newest[1] >= last[1]):
                 self._last_saved = newest
             self._wake.notify_all()
+
+    # ------------------------------------------------------------------ the service's writes
+
+    @staticmethod
+    def _digest(data: bytes) -> str:
+        return hashlib.sha1(data, usedforsecurity=False).hexdigest()
+
+    def expect_write(self, rel: str, data: bytes) -> None:
+        """The service is about to write ``data`` to ``rel`` (relative to the folder).
+
+        Called by the editor before each file it writes (and puts back), so that the watcher,
+        whenever it reports the file, knows the content as the service's own.
+        """
+        key = rel.replace("\\", "/")
+        with self._lock:
+            self._expected.setdefault(key, set()).add(self._digest(data))
+
+    def _is_own_write(self, rel: str) -> bool:
+        """Whether ``rel`` now holds what the service wrote (else forget what it wrote)."""
+        with self._lock:
+            digests = self._expected.get(rel)
+        if not digests:
+            return False
+        try:
+            data = (self.folder / rel).read_bytes()
+        except OSError:
+            data = None
+        if data is not None and self._digest(data) in digests:
+            return True
+        with self._lock:
+            self._expected.pop(rel, None)  # changed by someone else since
+        return False
+
+    def announce_write(
+        self,
+        author: str,
+        items: Sequence[Mapping[str, Any]],
+        summary: str,
+        files: Sequence[str],
+    ) -> None:
+        """Announce a write of the service (``changed`` with its author) and build it.
+
+        The build starts at once; the watcher's later report of the same files is recognised as
+        the service's own write and causes no second build.
+        """
+        if author not in AUTHORS:
+            raise ValueError(f"unknown author {author!r}")
+        written = [f.replace("\\", "/") for f in files]
+        with self._wake:
+            self._publish_changed(author, [dict(i) for i in items], summary, written)
+            self._pending_files |= set(written)
+            self._wake.notify_all()
+
+    def _publish_changed(
+        self, author: str, items: list[dict[str, Any]], summary: str, files: list[str]
+    ) -> None:
+        """Send ``changed`` and remember it for ``meta.last_change``. Caller holds ``_lock``."""
+        data = {"author": author, "items": items, "summary": summary, "files": files}
+        self._publish("changed", data)
+        self._last_announced = (
+            datetime.now().astimezone(),
+            files[0] if files else "",
+            author,
+            summary,
+        )
+
+    def wait_built(self, timeout: float = 30.0) -> bool:
+        """Block until every change seen or written so far is built (or the service stops).
+
+        True when the current snapshot includes them; False on timeout or stop.
+        """
+        deadline = time.monotonic() + timeout
+
+        def done() -> bool:
+            return self._stop.is_set() or not (
+                self._building or self._pending_startup or self._pending_files or self._pending_git
+            )
+
+        with self._wake:
+            while not done():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                self._wake.wait(remaining)
+            return not self._stop.is_set()
 
     def request_rebuild(self) -> None:
         """Ask for a build without any file change (tools and tests)."""
@@ -342,10 +476,16 @@ class PlanService:
                 self._pending_startup = False
                 self._pending_files = set()
                 self._pending_git = False
+                # Building from now on: between taking the pending changes and the build itself,
+                # wait_built must not see "nothing pending, nothing building" and return early.
+                self._building = True
             try:
                 self._one_build(startup, files)
             except Exception:  # pragma: no cover - defensive: the worker never dies
                 log.exception("unexpected failure in the build worker")
+                with self._wake:
+                    self._building = False
+                    self._wake.notify_all()
 
     def _one_build(self, startup: bool, files: list[str]) -> None:
         if self._git is None:
@@ -383,19 +523,21 @@ class PlanService:
                 "detail": detail[-4000:],
             }
             log.warning("build failed: %s", error["message"])
-            with self._lock:
+            with self._wake:
                 self._building = False
                 self._last_error = error
                 self._publish("error", dict(error))
+                self._wake.notify_all()
             return
         finally:
             self._active_builds -= 1
 
-        with self._lock:
+        with self._wake:
             self._current = served
             self._building = False
             self._last_error = None
             self._publish("ready", {"snapshot_id": served.snapshot_id, "state": served.state})
+            self._wake.notify_all()
 
     def _finish(self, snapshot: dict[str, Any], branch: str | None) -> ServedSnapshot:
         """Fill the service-owned ``meta`` fields and serialise."""
@@ -416,21 +558,28 @@ class PlanService:
         return ServedSnapshot.from_dict(snapshot, build_number=build_no)
 
     def _last_change(self) -> LastChangeInfo | None:
-        """The later of the last commit touching the folder and the last save seen."""
+        """The latest of: the last commit touching the folder, the last save seen, and the last
+        change announced (which carries ``by`` and ``summary``)."""
         commit = last_commit(self.folder) if self._git is not None else None
         with self._lock:
             saved = self._last_saved
-        save_info: LastChangeInfo | None = None
+            announced = self._last_announced
+        candidates: list[tuple[datetime, int, LastChangeInfo]] = []
+        if commit is not None:
+            candidates.append((datetime.fromisoformat(commit.time), 1, commit))
         if saved is not None:
             when = datetime.fromtimestamp(saved[1]).astimezone()
-            save_info = LastChangeInfo(saved[0], when.isoformat(timespec="seconds"), None)
-        if commit is None:
-            return save_info
-        if save_info is None:
-            return commit
-        commit_t = datetime.fromisoformat(commit.time)
-        save_t = datetime.fromisoformat(save_info.time)
-        return save_info if save_t > commit_t else commit
+            info = LastChangeInfo(saved[0], when.isoformat(timespec="seconds"), None)
+            candidates.append((when, 0, info))
+        if announced is not None:
+            when, file, by, summary = announced
+            info = LastChangeInfo(file, when.isoformat(timespec="seconds"), None, by, summary)
+            candidates.append((when, 2, info))
+        if not candidates:
+            return None
+        # The newest wins; at the same second the announced change (it says the most), then
+        # the commit (as before M09).
+        return max(candidates, key=lambda c: (c[0].replace(microsecond=0), c[1]))[2]
 
 
 def _build_delay_ms() -> int:

@@ -78,7 +78,8 @@ describe('Gantt (WBS beside the Gantt)', () => {
     const { wrapper, ctx } = await view()
     const check = () => {
       const items = hook().allItems()
-      for (const id of ['G-ALL', 'T-SURVEY', 'T-STRIP', 'G-FITOUT', 'M-REOPEN']) {
+      // (T-STRIP has no sizing: it draws nothing, #347)
+      for (const id of ['G-ALL', 'T-SURVEY', 'G-FITOUT', 'M-REOPEN']) {
         if (!wrapper.find(`[data-row-id="${id}"]`).exists()) continue
         expect(Math.abs(markMid(items, id) - (rowTop(wrapper, id) + 15))).toBeLessThanOrEqual(0.5)
       }
@@ -259,7 +260,7 @@ describe('layouts', () => {
     expect(wrapper.find('[data-testid="gantt"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="time-footer"]').exists()).toBe(false)
     const cols = wrapper.findAll('[data-testid="wbs-column"]').map((c) => c.attributes('data-column'))
-    expect(cols).toEqual(['wbs', 'name', 'sizing', 'source', 'duration', 'effort', 'start', 'finish', 'people', 'cost', 'status', 'file'])
+    expect(cols).toEqual(['wbs', 'name', 'sizing', 'source', 'duration', 'effort', 'start', 'finish', 'people', 'cost', 'status'])
     expect(wrapper.get('[data-row-id="G-ALL"] [data-column="cost"]').text()).toBe('$37,072.00*')
   })
 
@@ -294,6 +295,57 @@ describe('layouts', () => {
     await splitter.trigger('dblclick')
     expect(ctx.prefs.get('wbsSplit', null)).toBeNull()
     expect(parseInt(pane().style.width)).toBe(auto)
+  })
+
+  it('WBS only: dragging a header border resizes that column; the width is kept, double-click resets it', async () => {
+    const { wrapper, ctx } = await view(example('renovation'), 'wbs-only')
+    const head = (id: string) => wrapper.get(`[data-testid="wbs-column"][data-column="${id}"]`).element as HTMLElement
+    const cell = (id: string) => wrapper.get(`[data-row-id="T-SURVEY"] [data-column="${id}"]`).element as HTMLElement
+    const pane = () => wrapper.get('[data-testid="wbs-pane"]').element as HTMLElement
+    const handle = wrapper.get('[data-testid="wbs-column"][data-column="name"] [data-testid="wbs-column-resize"]')
+    const name = parseInt(head('name').style.width)
+    const total = parseInt(pane().style.width)
+
+    await handle.trigger('pointerdown', { button: 0, clientX: 300 })
+    await handle.trigger('pointermove', { clientX: 420 })
+    await handle.trigger('pointerup')
+    expect(parseInt(head('name').style.width)).toBe(name + 120)
+    expect(parseInt(cell('name').style.width)).toBe(name + 120)
+    expect(parseInt(pane().style.width)).toBe(total + 120)
+    expect(ctx.prefs.get('columnWidths', {})).toEqual({ name: name + 120 })
+
+    await handle.trigger('dblclick')
+    expect(ctx.prefs.get('columnWidths', {})).toEqual({})
+    expect(parseInt(head('name').style.width)).toBe(name)
+
+    // Never narrower than 40 px; Name takes the width given up, so the columns still fill the window.
+    const sizing = wrapper.get('[data-testid="wbs-column"][data-column="sizing"] [data-testid="wbs-column-resize"]')
+    await sizing.trigger('pointerdown', { button: 0, clientX: 300 })
+    await sizing.trigger('pointermove', { clientX: -2000 })
+    await sizing.trigger('pointerup')
+    expect(parseInt(head('sizing').style.width)).toBe(40)
+    expect(parseInt(pane().style.width)).toBe(total)
+  })
+
+  it('WBS only: the columns fill the window, Name takes the spare width', async () => {
+    const { wrapper } = await view(example('renovation'), 'wbs-only')
+    const widths = wrapper.findAll('[data-testid="wbs-column"]').map((c) => parseInt((c.element as HTMLElement).style.width))
+    expect(widths.reduce((a, b) => a + b, 0)).toBe(1200)
+    expect(parseInt((wrapper.get('[data-testid="wbs-pane"]').element as HTMLElement).style.width)).toBe(1200)
+  })
+
+  it('Gantt: widening a column with a placed divider moves the divider with it', async () => {
+    const { wrapper, ctx } = await view()
+    const pane = () => wrapper.get('[data-testid="wbs-pane"]').element as HTMLElement
+    const splitter = wrapper.get('[data-testid="wbs-splitter"]')
+    await splitter.trigger('keydown', { key: 'ArrowLeft' })
+    const split = parseInt(pane().style.width)
+    const handle = wrapper.get('[data-testid="wbs-column"][data-column="start"] [data-testid="wbs-column-resize"]')
+    await handle.trigger('pointerdown', { button: 0, clientX: 300 })
+    await handle.trigger('pointermove', { clientX: 350 })
+    await handle.trigger('pointerup')
+    expect(parseInt(pane().style.width)).toBe(split + 50)
+    expect(ctx.prefs.get('wbsSplit', null)).toBe(split + 50)
   })
 
   it('WBS only: no divider', async () => {

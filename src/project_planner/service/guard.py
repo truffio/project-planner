@@ -9,6 +9,9 @@ Replaces the read-only middleware of D30 (D44, D52; ``contract/events.md``, "Who
   session token in the body is checked by the endpoint (:func:`token_matches`), which has it.
 * Any other method on those paths gets ``405`` (``Allow: POST``); any method other than
   ``GET``/``HEAD`` on any other path gets ``405`` (``Allow: GET, HEAD``), whatever the origin.
+* :data:`MCP_PATH` (``/mcp``, the assistant's tools, M09) is passed on whatever the method: the
+  endpoint checks its own access (no ``Origin`` at all, the token of ``.planner/service.json``
+  as ``Authorization: Bearer``, a loopback ``Host``; ``project_planner.mcp.transport``).
 
 The token is made at start-up (:func:`new_token`) and put in the served page as
 ``<meta name="planner-edit-token" content="...">`` (:func:`inject_token`). A page of another
@@ -33,6 +36,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 __all__ = [
     "EDIT_PATH",
+    "MCP_PATH",
     "POST_PATHS",
     "PROJECT_NEW_PATH",
     "PROJECT_OPEN_PATH",
@@ -53,6 +57,8 @@ PROJECT_NEW_PATH = "/api/project/new"
 PROJECT_PICK_PATH = "/api/project/pick"
 #: The only routes that take a POST (from the viewer's own page, with its token).
 POST_PATHS = frozenset({EDIT_PATH, PROJECT_OPEN_PATH, PROJECT_NEW_PATH, PROJECT_PICK_PATH})
+#: The assistant's endpoint: guarded by itself, not by the viewer's origin (M02, M09).
+MCP_PATH = "/mcp"
 READ_METHODS = frozenset({"GET", "HEAD"})
 TOKEN_META = "planner-edit-token"
 
@@ -135,7 +141,9 @@ class WriteGuard:
             return
         method = scope["method"]
         response: Response | None = None
-        if scope["path"] in POST_PATHS:
+        if scope["path"] == MCP_PATH:
+            pass  # the endpoint refuses web pages and requests without the token itself
+        elif scope["path"] in POST_PATHS:
             if method != "POST":
                 response = PlainTextResponse(
                     "Method Not Allowed: send this with POST.",

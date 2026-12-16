@@ -5,8 +5,9 @@ The only interface between the Python side (snapshot builder, service, edit laye
 | File | What it is |
 |---|---|
 | [`snapshot.schema.json`](snapshot.schema.json) | **The source of truth** for what the service sends: JSON Schema (draft 2020-12) of the snapshot and of the event payloads. |
-| [`edit.schema.json`](edit.schema.json) | **The source of truth** for `POST /api/edit`: the request (`EditRequest`, one type per operation) and the answers (`EditAnswer`). |
-| [`events.md`](events.md) | HTTP endpoints (`GET /api/snapshot`, `GET /api/events`, `POST /api/edit`) and the Server-Sent Events (`recalculating`, `ready`, `branch`, `error`). |
+| [`edit.schema.json`](edit.schema.json) | **The source of truth** for every change of the plan files: the request (`EditRequest`: one operation, one type per operation, or a `batch` of them) sent to `POST /api/edit` or by the `/mcp` tools, and the answers (`EditAnswer`). |
+| [`events.md`](events.md) | HTTP endpoints (`GET /api/snapshot`, `GET /api/events`, `POST /api/edit`, `/mcp`) and the Server-Sent Events (`changed`, `recalculating`, `ready`, `branch`, `error`). |
+| [`mcp-tools.md`](mcp-tools.md) | The assistant's tools (M02); each change tool sends one `batch` of the operations here. |
 | [`gen_types.py`](gen_types.py) | Generates the types below from both schemas. Standard library only. |
 | `../src/project_planner/snapshot/types.py` | Generated Python `TypedDict`s of both schemas (the builder returns a `Snapshot`; the edit types follow the snapshot types). |
 | `../viewer/src/contract/snapshot.ts`, `edit.ts` | Generated TypeScript types (the viewer imports from here). |
@@ -22,7 +23,7 @@ The contract is fixed for the parallel work of the implementation plan (§3, §7
 3. Update `examples/make_examples.py` and run it: `python contract/examples/make_examples.py` (it also rewrites `viewer/src/contract/examples.ts`).
 4. `pytest tests/snapshot_contract`, and in `viewer/`: `npm run typecheck` and `npx vitest run src/contract` — every example validates, round-trips through the Python and TypeScript types, and regenerating gives no diff (`gen_types.py --check` and `make_examples.py --check` do the same checks).
 
-The generator supports only the schema features the contract uses (objects with `additionalProperties: false`, `$ref` to `$defs`, `anyOf`, type lists, `enum` of strings or integers, `const` of a string or `true`/`false`, arrays, string maps; aliases may name object types, e.g. a union) and fails loudly on anything else. Keys must be valid Python identifiers (hence `pred`/`succ`, not `from`/`to`).
+The generator supports only the schema features the contract uses (objects with `additionalProperties: false`, `$ref` to `$defs`, `anyOf`, type lists, `enum` of strings or integers, `const` of a string or `true`/`false`, arrays, string maps; aliases may name object types, e.g. a union) and fails loudly on anything else. Validation-only keywords (`pattern`, `minimum`, `minLength`, `minItems`, `not`…) are left to the validators. Keys must be valid Python identifiers (hence `pred`/`succ`, not `from`/`to`).
 
 ## Conventions
 
@@ -45,7 +46,7 @@ The generator supports only the schema features the contract uses (objects with 
 - **Requirements** (`requirements`) are records in file order: `id`, `kind` (`requirement` or `assumption`, D53), `level`, `requirement_type` (D46), `statement`, `fields` (every other key as written, e.g. `status`, `rationale`), optional `provenance`, and `file`, `line`, `fingerprint`. `layout` says where they came from: `yaml`, `legacy` (old `requirements/L*.md`: read-only until `planner migrate`) or `none`. There are no links and no coverage anywhere (D48, D49): no parents, children or tasks on a requirement, no `requirements` on a row, no "no task" flags or counts.
 - **Register** (`register`, S8) is the display order: `columns` (`id`, `name`), then `rows` — the usable rows of `register.yaml`, then the requirements missing from it (`arranged: false`), unindented, in file order. Each row has `index` (its position in `register.yaml`, `null` when not arranged; left-out rows keep their position, so indexes may skip), `kind` (`req`, `title`, `note`), `id` (req) or `text` (title, note), `indent`, `tags` (by column id) and `fingerprint` (`null` when not arranged). Every requirement appears exactly once. `counts` has `requirements`, `assumptions` (counted apart), `titles` and `notes`.
 - **Fingerprints** are the first 12 hex characters of the SHA-1 of the item's source lines (plan §3, `planfiles/fingerprint.py`). The viewer only passes them back in edits.
-- **Edits** (`edit.schema.json`, `POST /api/edit`, see events.md): one operation per request, with the page's `token`. Rows are addressed as `{index, fingerprint}` (`RowAt`), or as `{id}` for a requirement not yet arranged (`UnarrangedRow`); requirements as `id` + `fingerprint`. Answers: `200` `EditOk` (`created_id` for a new requirement or column, and the new fingerprints of what was written, so the next edit can be sent before the next snapshot), `400`/`403` `EditProblemAnswer`, `409` `EditConflictAnswer` (`item`, `yours`, `theirs`), `503` `EditRetryAnswer` (`retry` seconds: resend, keep showing *Saving…*, D53). The viewer sends one edit at a time.
+- **Edits** (`edit.schema.json`, `POST /api/edit`, see events.md): one operation per request (or a `batch`), with the page's `token` (required by the route's guard, not by the schema, since `/mcp` sends none). Rows are addressed as `{index, fingerprint}` (`RowAt`), or as `{id}` for a requirement not yet arranged (`UnarrangedRow`); requirements as `id` + `fingerprint`. Answers: `200` `EditOk` (`created_id` for a new requirement or column, and the new fingerprints of what was written, so the next edit can be sent before the next snapshot), `400`/`403` `EditProblemAnswer`, `409` `EditConflictAnswer` (`item`, `yours`, `theirs`), `503` `EditRetryAnswer` (`retry` seconds: resend, keep showing *Saving…*, D53). The viewer sends one edit at a time.
 - **Problem codes** of the requirements layout are fixed in `RequirementsProblemCode`: `REQ_LEGACY_LEVEL_FILES`, `REQ_TYPE_RENAMED`, `LINK_NOT_USED`, `REGISTER_UNKNOWN_ID` (meaning and fallback in the schema). `Problem.code` stays a string: plan-file and engine codes are not enumerated here.
 - **Sprint board.** `sprints.series[]` carries the summary figures (`sprint_length`, `focus_factor`, `backlog_days`, `unplaced_days`, `unestimated`, per-track `capacity_per_sprint`, `sprints_needed`, `finish`) and the grid (`sprints[]`: track × index with dates, capacity, load, room, state, `forecast`, cards). `sprints.backlog[]` is the whole backlog in order with `placement` explicit / forecast / none; the backlog column shows items whose placement is not `explicit`.
 - **States.** `meta.state`: `ready` (nothing missing), `incomplete` (gaps or entries not used), `empty` (no plan), `recalculating` (placeholder before the first build; see events.md).
@@ -69,6 +70,43 @@ Kept at `schema_version` 1.0 (nothing released yet; builder and viewer ship toge
 - **Removed (D48, D49):** `Row.requirements`, `Requirement.parents`, `children`, `tasks`, `uncovered`, `type` (now `requirement_type`) and `source` (now in `provenance` or `fields`), and `Requirements.tasks_without_requirement`. There were no coverage counts in `totals.counts`, so none are removed there.
 - **Examples:** `meta.plan_format` is `0.2` (D53).
 
+## Changes for talking to the plan (M01, #323)
+
+Kept at `schema_version` **2.0**: every addition is optional or a new operation, so a 2.0 viewer keeps working. Implementation plan §3.1–§3.2, decisions D59, D65–D67; aligned with the tool catalogue of M02 (`mcp-tools.md` §5).
+
+**Edit requests.**
+
+- **New operations** (`ChangeOp`, kept as one family: names are not moved into `EditOp`/`PlanEditOp` when a task lands, so the examples and types stay stable; which of them the edit layer implements is checked by `tests/edits/test_contract.py`, and all must be by M16): WBS items `add_item`, `set_item`, `move_item`, `delete_item` (M03); sizing `set_sizing`, `clear_sizing`, dependencies `add_dependency`, `set_dependency`, `remove_dependency` (M03); staffing `set_assignment`, `remove_assignment`, `set_need`, `remove_need` (M04); sprints `add_series`, `set_series`, `remove_series`, `add_track`, `set_track`, `remove_track`, `add_backlog_item`, `set_backlog_item`, `move_backlog_item`, `delete_backlog_item`, `place_item`, `unplace_item` (M05); `set_setting` (M04); `confirm_values` (M04); `batch` (M07).
+- **The root** is `BatchOp` (any single operation) or `Batch` (`{op: batch, ops: [BatchOp…]}`, all or nothing, applied in order on the result of the previous one; no batch inside a batch). `token` is optional in every operation: `POST /api/edit` still refuses a request without the right one (403); the `/mcp` tools and the operations inside a batch carry none.
+- **Items** are named by ID (`ItemRef`), or inside a batch by `"@label"`: an operation that creates something (`add_item`, `add_series`, `add_track`, `add_backlog_item`, `add_requirement`, `add_row`, `add_column`, `add_person`) may carry `label`, and a later operation of the same batch writes `"@label"` wherever it takes that item's ID (a register row as `{id: "@label"}`). Unknown labels, a label used twice or a dangling `"@label"` are `INVALID_REQUEST`.
+- **Positions** in the outline are `place_after` (the sibling it goes after; `null`: first; absent: last). Dependencies are `predecessor` / `successor`. The register operations keep `after` (a `RowRef`) as before.
+- **Origins** (`Origin`): `{kind: owner, note?}`, `{kind: source, ref, quote?}`, `{kind: proposed, note}`; never `confirmed`. The edit layer adds `by` (`owner` for kind owner and for every viewer edit, `assistant` for `/mcp`) and `date` and writes the value's provenance entry (`src/project_planner/edits/_provenance.py`; format reference §6, Origins). Added to the existing `add_requirement` (with `level`, `requirement_type`, `fields`), `set_field`, `add_person` and `set_person`.
+- **Two-step deletion** (D65): every `delete_*` and `remove_*` operation takes `confirmed`. Without it, a deletion others depend on is `400 NEEDS_CONFIRMATION` with `dependents` (`{id, name, how}`) and `item`; nothing is written. With it, the references go too, and the deleted IDs go to `retired_ids` in `plan.yaml`. `delete_person` of a person still on tasks or tracks becomes two-step (it was `NOT_ALLOWED`).
+- **Fingerprints** are optional on the new operations (absent: not checked) and stay required on the existing ones; the `/mcp` layer (M13) fills in the current one when the assistant gives none. A WBS item's fingerprint leaves out its children's lines (reference, Fingerprints).
+- **Register rows**: `UnarrangedRow` `{id}` now names a requirement's row whether it is arranged or not (it resolves to the arranged row when there is one), so the tools' `{id}` maps directly; titles and notes stay `{index, fingerprint}` (M13 maps the tools' `{row}` to `index`).
+- **Numbers**: `percent` (assignments, needs, track members) and `focus_factor` take a number or its text; other values are text as written.
+
+**Answers.** `EditOk` gains `created` (`[{index, label?, id}]`) and `items` (`ItemWritten`: every item added, changed or deleted, with its new fingerprint). `EditProblem` gains `index` (the operation of a batch, or the value of `confirm_values`, that was refused), `items` (the IDs the message names), `dependents` and `item` (NEEDS_CONFIRMATION). `EditConflict` gains `index`; `ConflictItemKind` gains the plan items and `settings`. **The final list of refusal codes** (`EditProblemCode`): `INVALID_REQUEST`, `FIELD_LOCKED`, `INVALID_VALUE`, `NOT_ALLOWED`, `INDENT_NOT_ALLOWED`, `COLUMN_NAME_TAKEN`, `LEGACY_LAYOUT`, `FILE_NOT_READABLE`, `FORBIDDEN`, and new `NEEDS_CONFIRMATION`, `NOT_FOUND` (an unknown ID: item, person, track, sprint), `DEPENDENCY_LOOP` (a dependency on itself or closing a loop; `items` lists the loop), `NOT_PROPOSED` (`confirm_values` of a value that is not proposed). The `/mcp` layer adds `NO_PROJECT` and `UNKNOWN_TOOL` of its own; M13 turns these answers into the tools' `refused`, `needs_confirmation`, `conflict` and `busy` answers.
+
+**Snapshot** (all optional; filled by the builder, M08, unless said):
+
+| Field | Holds |
+|---|---|
+| `ProvenanceKind` `owner` | A value the owner stated (D67), shown as "yours". Accepted by the plan files' schema and the loader too. |
+| `Row.provenance` | The provenance of a row's own keys (`item`, `name`, `description`, `objective`; a series' `sprint_length`, `start`, `focus_factor`). The sizing's stays on `inputs.sizing`, list entries' on the entry. |
+| `Row.fingerprint`, `BacklogItem.fingerprint`, `Project.fingerprint` | For the change operations' optional `fingerprint`. |
+| `TeamMember.provenance` | A track member's provenance. |
+| `Project.in_git` | Whether the folder is in a Git repository (#263; M10 detects, M08 writes). |
+| `proposed` | Every proposed value (`ProposedValue`: `item`, `item_kind`, `name`, `field`, `value`, `note`, `by`, `on`), in WBS order then people, deliverables, backlog, records; `item` and `field` are what `confirm_values` takes. |
+| `LastChange.by`, `summary` | Who made the last change through the service and its summary (M09). |
+| `ChangedEvent` | The `changed` event (author `assistant`, `owner-chat`, `owner-viewer` or `file`; `items`; `summary`; `files`), sent by the service (M09; events.md). `ChangedItemKind` equals `WrittenItemKind`. |
+
+Requirements and assumptions already carried their one provenance record (`Requirement.provenance`); it is the record's origin.
+
+**Plan files.** `plan.yaml` gains `retired_ids` (IDs of deleted plan items, read into `LoadedPlan.retired_ids`), and `owner` is a provenance kind (`docs/format/reference.md` §6, New IDs, New WBS files, Fingerprints).
+
+**Weeks.** Feature #245 keeps a size "in hours, days or weeks as said", but format 0.2 refuses `w` for durations, effort and lags (reference §3; only `sprint_length` takes weeks). The contract leaves `set_sizing` values as text, so nothing here changes when weeks come. Until then TO #275 uses `15d`. Accepting weeks needs, outside this contract: `engine` `TimeUnit.WEEKS` with 1w = the calendar's working weekdays × `hours_per_day` (a conversion the entered value keeps as written); `planfiles/values.py` (`sizing_of` and the lag parser) and the plan-file schema's time-quantity pattern; the snapshot's `TimeUnit` (`w`); reference §3; the viewer's unit formatting; M03's `set_sizing` checks; and the invalid snippet "weeks duration" of `tests/planfiles_contract/test_schema.py` would become valid. The decision is the owner's.
+
 ## Examples
 
 | File | Shows |
@@ -80,5 +118,10 @@ Kept at `schema_version` 1.0 (nothing released yet; builder and viewer ship toge
 | `large-1k.json` | 1,000 generated rows (compact JSON, about 0.64 MB), for scrolling and find work; its requirements have no register.yaml, so all are shown unarranged. `make_examples.large(...)` makes bigger ones: 10,832 rows with 100 people over 3.5 years is about 6.5 MB raw, 0.4 MB gzipped. |
 | `edit-requests.json` | One valid `POST /api/edit` body per operation, keyed by `op`, addressing rows and records of `renovation.json` (including `L1-LIB-012`, not yet arranged). |
 | `edit-answers.json` | One answer of each kind with its HTTP status and request: `200` (with new fingerprints; with `created_id` for a new requirement), `400`, `403`, `409` (a requirement and a title), `503`. |
+| `plan-edit-requests.json` | One valid body per calendar or people operation (`PlanEditOp`). |
+| `assistant.json` | `renovation.json` with the fields M08 will fill: row fingerprints and provenance, values of kind `owner`, `project.in_git: false` (no branch), `project.fingerprint`, the `proposed` list, a last change by the assistant. The row fingerprints are made from stand-in lines. |
+| `change-requests.json` | One valid request per operation of `ChangeOp`, keyed by `op`, as the `/mcp` tools send them (no token): WBS, staffing and settings against `assistant.json`, sprints against `sprints.json`; `confirm_values` names two entries of `assistant.json`'s `proposed`; `batch` builds a group and a task with labels. |
+| `change-answers.json` | A batch with `created` labels and `items`, a new item, confirmed values, `NEEDS_CONFIRMATION` with dependents, a batch refused at an `index` (`DEPENDENCY_LOOP`), `NOT_FOUND`, `NOT_PROPOSED`, a `409` inside a batch. |
+| `changed-events.json` | One `changed` event per author, and one for a deletion. |
 
 The examples are hand-specified plans; `make_examples.py` derives their figures from whole-day schedules so each is self-consistent (renovation dates were checked against the engine). It is a stand-in for the real builder, not a scheduler.

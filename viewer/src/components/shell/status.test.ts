@@ -30,10 +30,10 @@ describe('status chip', () => {
     expect(chip().element.tagName).toBe('SPAN')
   })
 
-  it('says "Incomplete · n gaps"', async () => {
+  it('says "Up to date" for a plan with gaps: no complaint about input not entered (#349)', async () => {
     const { chip } = await chipFor(example('renovation'))
-    expect(chip().attributes('data-state')).toBe('incomplete')
-    expect(chip().text()).toBe('Incomplete · 2 gaps')
+    expect(chip().attributes('data-state')).toBe('ready')
+    expect(chip().text()).toMatch(/^Up to date · /)
   })
 
   it('says "↻ Recalculating…" while a build runs and goes back after ready', async () => {
@@ -46,13 +46,13 @@ describe('status chip', () => {
     service.serve(next)
     service.emit('ready', { snapshot_id: next.meta.snapshot_id, state: next.meta.state })
     await flushPromises()
-    expect(chip().attributes('data-state')).toBe('incomplete')
+    expect(chip().attributes('data-state')).toBe('ready')
   })
 
   it('says "n items not shown" and opens the list when clicked', async () => {
     const { chip, ctx } = await chipFor(example('bad-entries'))
     expect(chip().attributes('data-state')).toBe('not-shown')
-    expect(chip().text()).toBe('2 items not shown · 2 gaps')
+    expect(chip().text()).toBe('2 items not shown')
     expect(chip().element.tagName).toBe('BUTTON')
     const opened = vi.fn()
     ctx.commands.on('notShown.open', opened)
@@ -110,7 +110,7 @@ describe('status chip', () => {
     expect(chip().attributes('data-state')).toBe('unreachable')
     service.open()
     await flushPromises()
-    expect(chip().attributes('data-state')).toBe('incomplete')
+    expect(chip().attributes('data-state')).toBe('ready')
   })
 
   it('says "Connecting…" before the first snapshot', () => {
@@ -180,7 +180,6 @@ describe('status bar', () => {
     mounted.push(wrapper)
     const text = wrapper.findAll('[data-testid^="statusbar-segment-"]').map((e) => e.text())
     expect(text).toEqual([
-      '14 nodes · 8 tasks · 2 milestones · 2 gaps',
       'Plan format v0.2',
       'Last change: wbs/20-construction.yaml at 14:31 by agent/claude',
     ])
@@ -191,7 +190,7 @@ describe('status bar', () => {
     snap.meta.last_change = { file: 'plan.yaml', time: '2026-12-03T09:05:00+01:00', author: null }
     snap.meta.plan_format = null
     snap.totals.counts.gaps = 1
-    expect(statusBarSegments(snap)).toEqual(['14 nodes · 8 tasks · 2 milestones · 1 gap', 'Last change: plan.yaml at 09:05'])
+    expect(statusBarSegments(snap)).toEqual(['Last change: plan.yaml at 09:05'])
     expect(statusBarSegments(example('empty'))).toEqual(['No plan found in this folder'])
     expect(statusBarSegments(null)).toEqual([])
   })

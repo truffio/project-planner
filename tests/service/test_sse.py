@@ -29,6 +29,10 @@ def test_event_stream_follows_saves_and_branch_switches(plan_repo: Path, live_se
         time.sleep(0.5)
 
         write(plan_repo / "wbs" / "10-design.yaml", "tasks:\n  - id: D1\n    duration: 9d\n")
+        changed = sse.next()
+        assert changed["event"] == "changed"
+        assert changed["data"]["author"] == "file"
+        assert changed["data"]["files"] == ["wbs/10-design.yaml"]
         recalc = sse.next()
         assert recalc["event"] == "recalculating"
         assert recalc["data"] == {"reason": "files_changed", "files": ["wbs/10-design.yaml"]}
@@ -44,6 +48,8 @@ def test_event_stream_follows_saves_and_branch_switches(plan_repo: Path, live_se
 
         git(plan_repo, "checkout", "-q", "feature/x")
         branch = sse.next()
+        if branch.get("event") == "changed":  # the checkout changed a plan file
+            branch = sse.next()
         assert branch == {
             "id": branch["id"],
             "event": "branch",

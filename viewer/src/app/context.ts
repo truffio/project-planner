@@ -3,6 +3,7 @@
 import { effectScope, inject, watch, type InjectionKey } from 'vue'
 import { createCommandBus, type CommandBus, type CommandId, type CommandMap } from './commands'
 import { createHttpApi, type SnapshotApi } from '@/stores/api'
+import { createChangesStore } from '@/stores/changes'
 import { createEditsStore, type EditsOptions } from '@/stores/edits'
 import { createPrefsStore, type PrefsOptions } from '@/stores/prefs'
 import { createSelectionStore } from '@/stores/selection'
@@ -32,8 +33,25 @@ export function createAppContext(options: AppContextOptions = {}) {
     const toasts = createToastStore(schedule)
     const prefs = createPrefsStore(options.storage === undefined ? {} : { storage: options.storage })
     /** Another project is open now (File menu, here or in another tab): start over on it. */
-    const projectChanged = options.onProjectChanged ?? (() => window.location.reload())
-    const snapshot = createSnapshotStore({ api: options.api ?? createHttpApi(), toasts, schedule, onProjectChanged: projectChanged })
+    const reload = options.onProjectChanged ?? (() => window.location.reload())
+    // Who changed the plan: marks, notice and Last change (M12).
+    const changes = createChangesStore({ toasts, schedule })
+    /** This window opened it (File menu): nothing to announce after the reload. */
+    const projectChanged = () => {
+      changes.forgetOpened()
+      reload()
+    }
+    const snapshot = createSnapshotStore({
+      api: options.api ?? createHttpApi(),
+      toasts,
+      schedule,
+      // Opened from outside this window (the assistant, another tab): say so after the reload.
+      onProjectChanged: (event) => {
+        changes.announceOpened(event ?? {})
+        reload()
+      },
+      onChanged: (event) => changes.onChanged(event),
+    })
     const workspace = options.workspace ?? createWorkspaceApi()
     const selection = createSelectionStore()
     const edits = createEditsStore({ snapshot, toasts, schedule, ...options.edits })
@@ -49,14 +67,20 @@ export function createAppContext(options: AppContextOptions = {}) {
       parentOf: (id) => snapshot.rowsById.value.get(id)?.parent ?? null,
     })
 
-    // A new snapshot: remember which folder it is for; keep the selection while its row (or sprint
-    // backlog item: those are not rows, D31) still exists.
+    // A new snapshot: remember which folder it is for; keep the selection while what it names still
+    // exists: a row, a sprint backlog item (not rows, D31), a person, a requirement or a deliverable.
     snapshot.onApplied((snap) => {
       prefs.setFolder(snap.meta.folder)
       const placeholder = snap.project === null && snap.meta.state === 'recalculating'
       if (placeholder) return
-      const backlog = new Set(snap.sprints.backlog.map((item) => item.id))
-      selection.reconcile((id) => snapshot.rowsById.value.has(id) || backlog.has(id))
+      changes.consumeOpened(snap.project?.name ?? snap.meta.folder ?? '')
+      const others = new Set<string>([
+        ...snap.sprints.backlog.map((item) => item.id),
+        ...snap.people.map((person) => person.id),
+        ...snap.requirements.records.map((record) => record.id),
+        ...snap.deliverables.map((deliverable) => deliverable.id),
+      ])
+      selection.reconcile((id) => snapshot.rowsById.value.has(id) || others.has(id))
     })
 
     // A reveal request expands the groups above the row before any view looks for it.
@@ -92,6 +116,7 @@ export function createAppContext(options: AppContextOptions = {}) {
       toasts,
       prefs,
       snapshot,
+      changes,
       selection,
       edits,
       view,
@@ -105,6 +130,7 @@ export function createAppContext(options: AppContextOptions = {}) {
       stop: () => {
         snapshot.stop()
         edits.stop()
+        changes.stop()
         toasts.clear()
         scope.stop()
       },

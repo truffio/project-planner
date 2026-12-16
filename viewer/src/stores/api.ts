@@ -1,9 +1,19 @@
 // The two read-only endpoints of the service (contract/events.md) and a reconnecting event stream.
-import type { BranchEvent, ErrorEvent, ReadyEvent, RecalculatingEvent, Snapshot } from '@/contract/snapshot'
+import type {
+  BranchEvent,
+  ChangeAuthor,
+  ChangedEvent,
+  ErrorEvent,
+  ReadyEvent,
+  RecalculatingEvent,
+  Snapshot,
+} from '@/contract/snapshot'
 
 /** Another project was opened (File menu, here or in another tab): the page reloads. */
 export interface ProjectEvent {
   folder: string | null
+  /** Who opened it, when the service says so (not in the contract yet: M12 change request). */
+  by?: ChangeAuthor
 }
 
 export interface ServiceEvents {
@@ -12,10 +22,11 @@ export interface ServiceEvents {
   branch: BranchEvent
   error: ErrorEvent
   project: ProjectEvent
+  changed: ChangedEvent
 }
 export type ServiceEventName = keyof ServiceEvents
 
-export const EVENT_NAMES: readonly ServiceEventName[] = ['recalculating', 'ready', 'branch', 'error', 'project']
+export const EVENT_NAMES: readonly ServiceEventName[] = ['recalculating', 'ready', 'branch', 'error', 'project', 'changed']
 
 /** `GET /api/snapshot` answered 404 NO_PROJECT: the service has no project open (start screen). */
 export class NoProjectError extends Error {

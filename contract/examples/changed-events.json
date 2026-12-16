@@ -1,0 +1,93 @@
+{
+ "assistant": {
+  "author": "assistant",
+  "items": [
+   {
+    "kind": "group",
+    "id": "G-001",
+    "change": "added"
+   },
+   {
+    "kind": "task",
+    "id": "T-001",
+    "change": "added"
+   }
+  ],
+  "summary": "1 group added under 1 Library renovation · 1 task added under 1.4 Handover · 1 sizing changed · 1 dependency added · 1 assignment changed",
+  "files": [
+   "plan.yaml"
+  ]
+ },
+ "owner_chat": {
+  "author": "owner-chat",
+  "items": [
+   {
+    "kind": "task",
+    "id": "T-STRIP",
+    "change": "changed"
+   }
+  ],
+  "summary": "1 sizing changed",
+  "files": [
+   "wbs/20-construction.yaml"
+  ]
+ },
+ "owner_viewer": {
+  "author": "owner-viewer",
+  "items": [
+   {
+    "kind": "requirement",
+    "id": "L1-LIB-011",
+    "change": "changed"
+   }
+  ],
+  "summary": "1 requirement changed",
+  "files": [
+   "requirements.yaml"
+  ]
+ },
+ "deleted": {
+  "author": "assistant",
+  "items": [
+   {
+    "kind": "group",
+    "id": "G-BUILD",
+    "change": "deleted"
+   },
+   {
+    "kind": "task",
+    "id": "T-STRIP",
+    "change": "deleted"
+   },
+   {
+    "kind": "task",
+    "id": "T-REWIRE",
+    "change": "deleted"
+   },
+   {
+    "kind": "task",
+    "id": "T-CARPENTRY",
+    "change": "deleted"
+   },
+   {
+    "kind": "task",
+    "id": "T-FURNITURE",
+    "change": "changed"
+   }
+  ],
+  "summary": "1 item deleted",
+  "files": [
+   "plan.yaml",
+   "wbs/30-fitout.yaml",
+   "wbs/20-construction.yaml"
+  ]
+ },
+ "file": {
+  "author": "file",
+  "items": [],
+  "summary": "wbs/30-fitout.yaml changed",
+  "files": [
+   "wbs/30-fitout.yaml"
+  ]
+ }
+}

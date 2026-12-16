@@ -111,7 +111,7 @@ def test_random_saves_never_lose_the_last_update(tmp_path: Path) -> None:
         while json.loads(service.current.json()["meta"]["fingerprint"]) != final:
             assert time.monotonic() < end, "the final state was never built"
             time.sleep(0.05)
-        events = drain(sub, 1.5)
+        events = [e for e in drain(sub, 1.5) if e.name != "changed"]  # announced saves (M09)
         stop_polling.set()
         poller.join(5)
 

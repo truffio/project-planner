@@ -155,10 +155,54 @@ Decisions (left open by R02)
   that loses its last entry is written ``key: []``.
 * **New files**: ``requirements.yaml`` holds just ``requirements:`` and the record;
   ``register.yaml`` just the keys an edit needs.
+
+Every operation, and batches (M07)
+----------------------------------
+::
+
+    from project_planner.edits import PlanFiles, apply_change
+
+    files = PlanFiles({name: decode(data) for name, data in every_plan_file}, legacy=...)
+    result = apply_change(files, request)    # one operation of any kind, or {op: batch, ops}
+    for name, text in result.writes:         # each changed file once, in a safe order
+        if text is None:
+            remove_file(folder / name)
+        else:
+            write_atomically(folder / name, encode(text))
+
+* :class:`PlanFiles` - the texts of every plan file (``planfiles.loader.plan_file_paths``).
+* :func:`apply_change` - dispatches through the operation registry of
+  :mod:`project_planner.edits.batch` (requirements, register, calendar and people operations
+  here; other modules plug in, see there). A ``batch`` is all or nothing: the first refusal or
+  conflict is the answer, with the ``index`` of its operation; ``"@label"`` names what an
+  earlier operation created. Two-step deletion (D65) is in
+  :mod:`project_planner.edits.dependents`: a delete others depend on, without ``confirmed``,
+  is ``400 NEEDS_CONFIRMATION``; confirmed, the references go too and the deleted plan item
+  IDs go to ``retired_ids`` in ``plan.yaml``.
+* :class:`ChangeResult` - ``status``, ``answer`` (with ``created`` and ``items``), ``files``
+  and ``writes``.
 """
 
 from __future__ import annotations
 
-from project_planner.edits.api import EditResult, PlanTexts, apply, decode, encode
+from project_planner.edits.api import (
+    ChangeResult,
+    EditResult,
+    PlanFiles,
+    PlanTexts,
+    apply,
+    apply_change,
+    decode,
+    encode,
+)
 
-__all__ = ["EditResult", "PlanTexts", "apply", "decode", "encode"]
+__all__ = [
+    "ChangeResult",
+    "EditResult",
+    "PlanFiles",
+    "PlanTexts",
+    "apply",
+    "apply_change",
+    "decode",
+    "encode",
+]

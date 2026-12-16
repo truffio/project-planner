@@ -1,0 +1,4429 @@
+{
+  "catalogue": "project-planner MCP tools",
+  "catalogue_version": "1.0",
+  "description": "The MCP tools the planner service offers at /mcp (plan §3.3, D66). Each tool: name, title, milestone (M5 or M6), kind (read, change or session), the description the assistant reads, inputSchema (JSON Schema 2020-12, self-contained: no $ref), annotations (MCP hints), operations (tool op -> edit operation of plan §3.1, contract/edit.schema.json; * marks a field or behaviour M01 must add or confirm), the answer, and examples (valid arguments). Every change tool takes {changes: [...]} applied as one batch. See mcp-tools.md for the conventions.",
+  "server": {
+    "name": "project-planner",
+    "instructions": "Project planner: the owner's project plan (WBS, sizes, dependencies, people, requirements, sprints, calendar, settings). Read it with plan_overview, find, get_item, get_register, results, explain_date and list_proposed; change it only with the change tools, never by editing the plan files. Rules for every change: (1) Say who each value comes from (origin): owner when the owner said it in this conversation; source when a document states it, with ref and quote; proposed when you worked it out, with your reasoning in note. (2) Never invent a value: if no one gave it and you have no sound basis to propose it, leave it out; the planner shows it as a gap, which is correct. (3) Nothing becomes confirmed unless the owner accepts it in this conversation; then use confirm_values for exactly the values they accepted. (4) Before deleting or removing something others depend on, the planner answers NEEDS_CONFIRMATION with what depends on it and saves nothing: tell the owner, ask, and repeat with confirmed: true only if they agree. (5) A refused change saves nothing: pass the reason on to the owner in plain words. (6) Changes take effect at once and the owner sees them in the viewer; there is no undo and no \"what if\": a change is reversed only by the opposite change."
+  },
+  "answers": {
+    "description": "What the tools answer. Every answer is a JSON object, sent twice in the CallToolResult: as structuredContent and as the only content block (type text, the same object as compact JSON). isError is true exactly when ok is false. The schemas are documentation and conformance tests for M13, M14 and M17; tools/list declares no outputSchema.",
+    "$defs": {
+      "Created": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "id"
+        ],
+        "properties": {
+          "index": {
+            "description": "The change that created it (from 0).",
+            "type": "integer",
+            "minimum": 0
+          },
+          "label": {
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID the planner made.",
+            "type": "string"
+          }
+        }
+      },
+      "ItemChanged": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "change"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "group, task, milestone, person, requirement, assumption, register_row, column, sprint_series, track, backlog_item, calendar, settings.",
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "changed",
+              "deleted"
+            ]
+          }
+        }
+      },
+      "Dependent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "how"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "how": {
+            "description": "In plain words, e.g. \"depends on it (FS)\", \"is inside it\", \"has Ben on it at 50%\".",
+            "type": "string"
+          }
+        }
+      },
+      "Ok": {
+        "description": "Everything was saved.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "summary"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "summary": {
+            "description": "What was done, in plain words, e.g. \"2 tasks added under Works · 1 size changed\".",
+            "type": "string"
+          },
+          "created": {
+            "type": "array",
+            "items": {
+              "$ref": "#/answers/$defs/Created"
+            }
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/answers/$defs/ItemChanged"
+            }
+          },
+          "fingerprints": {
+            "description": "New fingerprints of the items written, by ID, for a next change before reading again.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Refused": {
+        "description": "Nothing was saved: a change is invalid (unknown ID, missing unit, percent out of range, a loop, a value the item cannot take...).",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "refused"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "refused": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "reason"
+            ],
+            "properties": {
+              "index": {
+                "description": "The refused change (from 0); absent when the call as a whole is refused.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "code": {
+                "description": "Machine code (INVALID_REQUEST, INVALID_VALUE, NOT_FOUND, NOT_ALLOWED, DEPENDENCY_LOOP, FIELD_LOCKED, INDENT_NOT_ALLOWED, COLUMN_NAME_TAKEN, NOT_PROPOSED, LEGACY_LAYOUT, FILE_NOT_READABLE, NO_PROJECT, ...; the list is M01's).",
+                "type": "string"
+              },
+              "reason": {
+                "description": "In plain words, naming the items and what to do, ready to pass on to the owner.",
+                "type": "string"
+              },
+              "items": {
+                "description": "IDs of the items involved.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NeedsConfirmation": {
+        "description": "Nothing was saved: a deletion or removal would also affect what depends on it.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "needs_confirmation"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "needs_confirmation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "item",
+              "reason",
+              "dependents"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "item": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "reason": {
+                "description": "E.g. \"IT phase (G-IT) has 2 items that depend on it. Ask the owner; if they agree, send the same call with confirmed: true on change 0.\"",
+                "type": "string"
+              },
+              "dependents": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/answers/$defs/Dependent"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Nothing was saved: the item was changed by someone else since its fingerprint was read.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "conflict"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "conflict": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "item",
+              "reason"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "item": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "kind"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                }
+              },
+              "reason": {
+                "description": "E.g. \"Plastering (T-PLASTER) was just changed by the owner in the viewer. Read it again and check with the owner.\"",
+                "type": "string"
+              },
+              "yours": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "theirs": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "Busy": {
+        "description": "Nothing was saved: a plan file is locked by another program. Send the same call again after retry seconds.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "busy"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "busy": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "retry",
+              "reason"
+            ],
+            "properties": {
+              "retry": {
+                "type": "number",
+                "minimum": 0
+              },
+              "reason": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "NoProject": {
+        "description": "No plan is open in the planner (any tool).",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "refused"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "refused": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "reason"
+            ],
+            "properties": {
+              "code": {
+                "const": "NO_PROJECT"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "change": {
+      "description": "The answer of every change tool.",
+      "anyOf": [
+        {
+          "$ref": "#/answers/$defs/Ok"
+        },
+        {
+          "$ref": "#/answers/$defs/Refused"
+        },
+        {
+          "$ref": "#/answers/$defs/NeedsConfirmation"
+        },
+        {
+          "$ref": "#/answers/$defs/Conflict"
+        },
+        {
+          "$ref": "#/answers/$defs/Busy"
+        }
+      ]
+    },
+    "examples": [
+      {
+        "ok": true,
+        "summary": "1 group and 2 tasks added at the top level",
+        "created": [
+          {
+            "index": 0,
+            "label": "prep",
+            "id": "G-PREP"
+          },
+          {
+            "index": 1,
+            "id": "T-SURVEY"
+          },
+          {
+            "index": 2,
+            "id": "T-QUOTE"
+          }
+        ],
+        "changed": [
+          {
+            "id": "G-PREP",
+            "kind": "group",
+            "change": "added"
+          },
+          {
+            "id": "T-SURVEY",
+            "kind": "task",
+            "change": "added"
+          },
+          {
+            "id": "T-QUOTE",
+            "kind": "task",
+            "change": "added"
+          }
+        ]
+      },
+      {
+        "ok": false,
+        "refused": {
+          "index": 3,
+          "code": "INVALID_VALUE",
+          "reason": "Change 3: \"5\" has no unit. Give the size with h (hours) or d (working days), e.g. 5d. Nothing was saved.",
+          "items": [
+            "T-PLASTER"
+          ]
+        }
+      },
+      {
+        "ok": false,
+        "refused": {
+          "index": 0,
+          "code": "DEPENDENCY_LOOP",
+          "reason": "Change 0: Demolition (T-DEMO) after Plastering (T-PLASTER) would close a loop: T-DEMO → T-REWIRE → T-PLASTER → T-DEMO. Nothing was saved.",
+          "items": [
+            "T-DEMO",
+            "T-REWIRE",
+            "T-PLASTER"
+          ]
+        }
+      },
+      {
+        "ok": false,
+        "needs_confirmation": {
+          "index": 0,
+          "item": {
+            "id": "G-IT",
+            "name": "IT phase"
+          },
+          "reason": "IT phase (G-IT) has 2 items that depend on it. Nothing was saved. Ask the owner; if they agree, send the same call with \"confirmed\": true on change 0.",
+          "dependents": [
+            {
+              "id": "T-CABLING",
+              "name": "Network cabling",
+              "how": "is inside it"
+            },
+            {
+              "id": "M-HANDOVER",
+              "name": "Handover",
+              "how": "depends on Network cabling (FS)"
+            }
+          ]
+        }
+      },
+      {
+        "ok": false,
+        "conflict": {
+          "index": 0,
+          "item": {
+            "id": "T-PLASTER",
+            "kind": "task"
+          },
+          "reason": "Plastering (T-PLASTER) was changed by someone else since you read it. Nothing was saved. Read it again with get_item and check with the owner.",
+          "yours": "6d",
+          "theirs": "8d"
+        }
+      },
+      {
+        "ok": false,
+        "busy": {
+          "retry": 2,
+          "reason": "wbs/20-works.yaml is open in another program that locks it. Nothing was saved; try again in 2 seconds.",
+          "file": "wbs/20-works.yaml"
+        }
+      },
+      {
+        "ok": false,
+        "refused": {
+          "code": "NO_PROJECT",
+          "reason": "No plan is open in the planner. Open or create one first (plans, or File › Open in the viewer)."
+        }
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "plan_overview",
+      "title": "Plan overview",
+      "milestone": "M5",
+      "kind": "read",
+      "description": "Start here. Gives the plan open in the planner: its name, ID, folder and start; the calculated start and finish, and whether the finish is complete or still depends on missing values; the currency, cost report unit and calendar; counts of groups, tasks, milestones, people, requirements and assumptions; and the number of gaps (values still missing, such as tasks without a size), problems (entries the planner could not use) and values still proposed. Read-only. Use find and get_item for details and results for dates, costs and loading. If no plan is open, the answer says so: open or create one with plans, or in the viewer.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "annotations": {
+        "title": "Plan overview",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "operations": {},
+      "answer": {
+        "description": "Indicative shape; M06/M13 fix the details within these keys. Values come from the snapshot the viewer shows (decimals as strings, dates YYYY-MM-DD, datetimes plan-local).",
+        "type": "object",
+        "required": [
+          "ok",
+          "project",
+          "state",
+          "counts",
+          "gaps",
+          "problems",
+          "proposed"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "project": {
+            "type": "object",
+            "description": "id, name, folder, start, finish, finish_complete, currency, cost_report_unit, calendar (hours_per_day, working_weekdays, workday_start, working_days_per_year, holidays, exceptions)."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "incomplete",
+              "empty",
+              "recalculating"
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "description": "groups, tasks, milestones, people, requirements, assumptions, sprint_series, backlog_items."
+          },
+          "gaps": {
+            "type": "object",
+            "description": "count, and the first ones as {id, name, missing}."
+          },
+          "problems": {
+            "type": "object",
+            "description": "count, and the first ones as {item, message}."
+          },
+          "proposed": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "name": "find",
+      "title": "Find items",
+      "milestone": "M5",
+      "kind": "read",
+      "description": "Finds items of the open plan by name or ID: WBS groups, tasks and milestones, people, requirements and assumptions, sprint series, tracks and backlog items. text matches part of the name, statement or ID, ignoring case; kind and within (a group ID: only items below it) narrow the search; with neither text nor kind it lists everything (up to limit). Gives for each match its ID, kind, name and parent, at most limit matches (default 50) and whether there are more. Read-only. Use the IDs it gives in every other tool: items are always named by ID, never by name.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "Part of a name, statement or ID.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Only items of these kinds.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "group",
+                "task",
+                "milestone",
+                "person",
+                "requirement",
+                "assumption",
+                "sprint_series",
+                "track",
+                "backlog_item"
+              ]
+            },
+            "minItems": 1
+          },
+          "within": {
+            "description": "A group ID: only items below it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "limit": {
+            "description": "At most this many matches (default 50).",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        }
+      },
+      "annotations": {
+        "title": "Find items",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "operations": {},
+      "answer": {
+        "type": "object",
+        "required": [
+          "ok",
+          "items",
+          "more"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "items": {
+            "type": "array",
+            "description": "{id, kind, name, parent} in plan order."
+          },
+          "more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "examples": [
+        {
+          "text": "plaster"
+        },
+        {
+          "kind": [
+            "task"
+          ],
+          "within": "G-WORKS"
+        },
+        {
+          "kind": [
+            "person"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "get_item",
+      "title": "Get an item",
+      "milestone": "M5",
+      "kind": "read",
+      "description": "Gives one item of the open plan by ID, with everything the planner knows about it: its values (name, description, objective, size, rate, statement, fields...) each with its origin (owner, source with ref and quote, proposed with note, confirmed, or none), its dependencies both ways (type and lag), its people and staffing needs, its children, its calculated results (start, finish, effort, cost, loading, and what is missing when a result is incomplete) and its fingerprint. Works for groups, tasks, milestones, people, requirements, assumptions, sprint series, tracks and backlog items. Read-only. Pass the fingerprint back in a change of this item, so that a change made meanwhile by someone else is never overwritten.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "description": "The item's ID, e.g. T-REWIRE, P-ANA, REQ-012.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "annotations": {
+        "title": "Get an item",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "operations": {},
+      "answer": {
+        "type": "object",
+        "required": [
+          "ok",
+          "item"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "item": {
+            "type": "object",
+            "description": "id, kind, name, parent, fingerprint, file; values: {key: {value, origin}} where origin is {kind, by, date, ref, quote, note} or null; predecessors and successors: [{id, name, type, lag, origin}]; people: [{person, name, percent, origin}]; needs: [{role, count, percent, origin}]; children: [id]; results: {start, finish, effort, cost, complete, missing}. Requirements: statement, kind, level, requirement_type, fields, origin, register row."
+          }
+        }
+      },
+      "examples": [
+        {
+          "id": "T-REWIRE"
+        }
+      ]
+    },
+    {
+      "name": "get_register",
+      "title": "Get the requirements register",
+      "milestone": "M5",
+      "kind": "read",
+      "description": "Gives the requirements register as the owner arranged it: the tag columns (id and name), then the rows in display order, each with its index, kind (req, title or note), the requirement ID and statement or the text, indent, tags and fingerprint. Requirements not yet arranged come last, with no index. Read-only. Use it before arrange_register: rows are named by requirement ID, or by index and fingerprint for titles and notes.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "description": "Skip this many rows (default 0).",
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "description": "At most this many rows (default 500).",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          }
+        }
+      },
+      "annotations": {
+        "title": "Get the requirements register",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "operations": {},
+      "answer": {
+        "type": "object",
+        "required": [
+          "ok",
+          "columns",
+          "rows",
+          "more"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "columns": {
+            "type": "array",
+            "description": "{id, name} in order."
+          },
+          "rows": {
+            "type": "array",
+            "description": "{index (null when not arranged), kind, id, statement, text, indent, tags, fingerprint}."
+          },
+          "more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "examples": [
+        {}
+      ]
+    },
+    {
+      "name": "results",
+      "title": "Calculated results",
+      "milestone": "M5",
+      "kind": "read",
+      "description": "Gives what the planner calculates, as the viewer shows it: start and finish, effort and cost, and for people their loading and overloads, plus the gaps. of: a group, task, milestone or person ID; leave it out for the whole plan. from and to (YYYY-MM-DD) limit loading and overloads to a period (\"who is overloaded in April?\"). Every result says whether it is complete: when values are missing (a task without a size, an effort task without people, a person without a rate) it is marked incomplete and the answer names the items and what they lack. Never present an incomplete result as final and never fill the gap yourself: tell the owner what is missing. The planner cannot work out a change without making it: there is no \"what if\"; say so if the owner asks. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "of": {
+            "description": "A group, task, milestone or person ID; absent: the whole plan.",
+            "type": "string",
+            "minLength": 1
+          },
+          "from": {
+            "description": "First day of the period for loading and overloads.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "to": {
+            "description": "Last day of the period.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Calculated results",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "operations": {},
+      "answer": {
+        "type": "object",
+        "required": [
+          "ok",
+          "of",
+          "complete"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "of": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finish": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effort_days": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cost": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The known part when incomplete."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "array",
+            "description": "{id, name, missing: [what]}: why the result is incomplete."
+          },
+          "people": {
+            "type": "array",
+            "description": "{id, name, average, peak, overloads: [{from, to, percent, tasks}]} for the plan or a person."
+          },
+          "gaps": {
+            "type": "array",
+            "description": "Whole plan: every gap {id, name, missing}."
+          }
+        }
+      },
+      "examples": [
+        {},
+        {
+          "of": "G-WORKS"
+        },
+        {
+          "of": "P-BEN",
+          "from": "2027-04-01",
+          "to": "2027-04-30"
+        }
+      ]
+    },
+    {
+      "name": "explain_date",
+      "title": "Explain a date",
+      "milestone": "M5",
+      "kind": "read",
+      "description": "Explains why an item starts or finishes when it does: the chain of items that drives the date, from the plan start (or a fixed date) to the item, each link with its dependency type and lag and the dates it sets. id: a task, milestone, group or sprint series; leave it out for the plan's finish. which: start or finish (default finish). Use it to answer \"why does it end on 14 March?\" by naming the items of the chain; items not on the chain have slack and do not move the date. When the date is incomplete, the answer says what is missing. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "A task, milestone, group or sprint series; absent: the plan's finish.",
+            "type": "string",
+            "minLength": 1
+          },
+          "which": {
+            "type": "string",
+            "enum": [
+              "start",
+              "finish"
+            ],
+            "description": "Default finish."
+          }
+        }
+      },
+      "annotations": {
+        "title": "Explain a date",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "operations": {},
+      "answer": {
+        "type": "object",
+        "required": [
+          "ok",
+          "item",
+          "which",
+          "date",
+          "chain"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "item": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "which": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chain": {
+            "type": "array",
+            "description": "From the first driver to the item: {id, name, start, finish, link: {type, lag} to the next, or the plan start / fixed date that sets the first}."
+          },
+          "missing": {
+            "type": "array"
+          }
+        }
+      },
+      "examples": [
+        {},
+        {
+          "id": "T-PLASTER",
+          "which": "start"
+        }
+      ]
+    },
+    {
+      "name": "list_proposed",
+      "title": "List proposed values",
+      "milestone": "M5",
+      "kind": "read",
+      "description": "Lists the values still proposed (worked out by an assistant and not yet accepted by the owner): for each, the item ID and name, the field, the value, who proposed it and the note with the reasoning; the same list as the viewer's \"n proposed\". within (a group ID) narrows it to the items below a group. Read-only. Show the owner what is proposed when they ask; if they accept some, use confirm_values for exactly those.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "within": {
+            "description": "A group ID: only values of items below it.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "annotations": {
+        "title": "List proposed values",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "operations": {},
+      "answer": {
+        "type": "object",
+        "required": [
+          "ok",
+          "proposed"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "proposed": {
+            "type": "array",
+            "description": "{item, name, field, value, by, date, note}: item and field are what confirm_values takes."
+          }
+        }
+      },
+      "examples": [
+        {},
+        {
+          "within": "G-WORKS"
+        }
+      ]
+    },
+    {
+      "name": "change_wbs",
+      "title": "Change the WBS",
+      "milestone": "M5",
+      "kind": "change",
+      "description": "Builds and changes the WBS of the open plan: adds groups, tasks and milestones, renames them or changes their description and objective, moves them (with everything below them) and deletes them. A first WBS from a brief is one call with all its items, using labels for groups created in the same call. add_item: kind group, task or milestone, under parent (a group, or null for the top level), placed after the sibling place_after (null: first; absent: last); place_after is the position in the outline, not a dependency. set_item: name, description, objective (null removes a description or objective). move_item: to another parent or position. delete_item: a group goes with everything below it, and dependencies on deleted items are removed. Sizes, dependencies and people are set with set_sizing, set_dependencies and set_staffing. The origin of add_item is the origin of the item itself (source when the brief names it, proposed when you suggest it). All changes of one call are applied together, in order: either all are saved, or none. A refused call saves nothing and gives the index (from 0) of the refused change and the reason in plain words: tell the owner the reason, then fix or leave out that change and send the call again. Changes are saved at once and the owner sees them in the viewer; there is no undo. Name items by ID (from find or get_item). To use an item created earlier in the same call, give its change a label and write \"@label\" in place of its ID; the answer lists the IDs created. IDs are made by the planner and are permanent: renaming or moving keeps them, and a deleted ID is never given again. fingerprint (optional) is the one get_item gave: if the item was changed since by someone else, nothing is saved and the answer says so; read it again and check with the owner before repeating. Every change that writes a value takes an origin saying who it comes from: {\"kind\": \"owner\"} for what the owner told you in this conversation (\"design takes 5 days\"); {\"kind\": \"source\", \"ref\": \"brief.md §4\", \"quote\": \"...\"} for what a document states (ref: file and section; quote the words when you can); {\"kind\": \"proposed\", \"note\": \"...\"} for what you worked out yourself, with your reasoning. One origin per change: values with different origins go in separate changes. Never call a value source if the document does not state it, nor owner if the owner did not say it. Never invent a value: if no one gave it and you have no sound basis to propose it, leave it out; the plan then shows a gap, which is correct. Nothing you write is ever confirmed: only confirm_values does that, when the owner accepts proposals. Deleting or removing something others depend on is refused the first time with NEEDS_CONFIRMATION, the list of what depends on it, and nothing saved. Tell the owner what depends on it and ask. Only if the owner agrees, send the same call again with \"confirmed\": true on that change. Never set confirmed without asking the owner first in this conversation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The WBS changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Adds a group, task or milestone.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "kind",
+                    "name",
+                    "parent",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_item"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "group",
+                        "task",
+                        "milestone"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parent": {
+                      "description": "The group it goes in (an ID or \"@label\"); null for the top level.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "place_after": {
+                      "description": "The sibling it goes directly after in the outline; null: first; absent: last. A position, not a dependency.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "objective": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "description": "A short name for the item this change creates, local to this call: a later change of the same call refers to it as \"@label\". The answer gives the ID created.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Renames an item or changes its description or objective (null removes them).",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_item"
+                    },
+                    "id": {
+                      "description": "The item.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "objective": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Moves an item, with everything below it, to another place in the outline.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "parent"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "move_item"
+                    },
+                    "id": {
+                      "description": "The item.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parent": {
+                      "description": "The group it goes in; null for the top level.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "place_after": {
+                      "description": "The sibling it goes directly after; null: first; absent: last.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    }
+                  }
+                },
+                {
+                  "description": "Deletes an item; a group with everything below it. Dependencies on deleted items go too.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "delete_item"
+                    },
+                    "id": {
+                      "description": "The item.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Change the WBS",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "add_item": "add_item {kind, parent, after: place_after, name, description, objective*} + origin; label*",
+        "set_item": "set_item {id, name, description, objective*} + origin*",
+        "move_item": "move_item {id, parent, after: place_after}",
+        "delete_item": "delete_item {id, confirmed}"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "add_item",
+              "kind": "group",
+              "name": "Preparation",
+              "parent": null,
+              "label": "prep",
+              "origin": {
+                "kind": "source",
+                "ref": "brief.md §2",
+                "quote": "first prepare the site"
+              }
+            },
+            {
+              "op": "add_item",
+              "kind": "task",
+              "name": "Site survey",
+              "parent": "@prep",
+              "origin": {
+                "kind": "source",
+                "ref": "brief.md §3"
+              }
+            },
+            {
+              "op": "add_item",
+              "kind": "milestone",
+              "name": "Ready to build",
+              "parent": "@prep",
+              "origin": {
+                "kind": "proposed",
+                "note": "a milestone marks the end of preparation"
+              }
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "set_item",
+              "id": "T-DEMO",
+              "name": "Strip-out",
+              "origin": {
+                "kind": "owner"
+              }
+            },
+            {
+              "op": "move_item",
+              "id": "G-WORKS",
+              "parent": "G-HOUSE"
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "delete_item",
+              "id": "G-IT",
+              "confirmed": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "set_sizing",
+      "title": "Set task sizes",
+      "milestone": "M5",
+      "kind": "change",
+      "description": "Sets or clears the size of tasks: a duration (the working time the task takes whoever works on it: waiting times, drying, fixed-length work) or an effort (person time; the length then follows from the people on the task). A task has one or the other: setting effort on a task with a duration replaces it, and the reverse. Always give a number with a unit, h or d (working days of the plan's hours per day): \"5d\", \"40h\", \"2.5d\"; the value is kept as written. A number without a unit, or another unit, is refused. Milestones and groups have no size. clear_sizing removes the size: the task becomes a gap (shown as missing; results incomplete). To correct a proposed size with the owner's figure, set it with origin owner: the proposal and its note are replaced. All changes of one call are applied together, in order: either all are saved, or none. A refused call saves nothing and gives the index (from 0) of the refused change and the reason in plain words: tell the owner the reason, then fix or leave out that change and send the call again. Changes are saved at once and the owner sees them in the viewer; there is no undo. Name items by ID (from find or get_item). To use an item created earlier in the same call, give its change a label and write \"@label\" in place of its ID; the answer lists the IDs created. IDs are made by the planner and are permanent: renaming or moving keeps them, and a deleted ID is never given again. fingerprint (optional) is the one get_item gave: if the item was changed since by someone else, nothing is saved and the answer says so; read it again and check with the owner before repeating. Every change that writes a value takes an origin saying who it comes from: {\"kind\": \"owner\"} for what the owner told you in this conversation (\"design takes 5 days\"); {\"kind\": \"source\", \"ref\": \"brief.md §4\", \"quote\": \"...\"} for what a document states (ref: file and section; quote the words when you can); {\"kind\": \"proposed\", \"note\": \"...\"} for what you worked out yourself, with your reasoning. One origin per change: values with different origins go in separate changes. Never call a value source if the document does not state it, nor owner if the owner did not say it. Never invent a value: if no one gave it and you have no sound basis to propose it, leave it out; the plan then shows a gap, which is correct. Nothing you write is ever confirmed: only confirm_values does that, when the owner accepts proposals.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The size changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Gives a task an effort (person time); replaces a duration.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "effort",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_sizing"
+                    },
+                    "id": {
+                      "description": "The task.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "effort": {
+                      "description": "A number and a unit: h (hours) or d (working days), e.g. \"5d\", \"40h\", \"2.5d\". Kept as written.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Gives a task a duration (working time); replaces an effort.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "duration",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_sizing"
+                    },
+                    "id": {
+                      "description": "The task.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "duration": {
+                      "description": "A number and a unit: h (hours) or d (working days), e.g. \"5d\", \"40h\", \"2.5d\". Kept as written.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Removes a task's size: it becomes a gap.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "clear_sizing"
+                    },
+                    "id": {
+                      "description": "The task.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Set task sizes",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "set_sizing": "set_sizing {id, effort | duration} + origin",
+        "clear_sizing": "clear_sizing {id}"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "set_sizing",
+              "id": "T-INSTALL",
+              "effort": "40h",
+              "origin": {
+                "kind": "owner"
+              }
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "set_sizing",
+              "id": "T-PAINT",
+              "duration": "3d",
+              "origin": {
+                "kind": "proposed",
+                "note": "3 rooms, about one day each"
+              }
+            },
+            {
+              "op": "clear_sizing",
+              "id": "T-TILES"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "set_dependencies",
+      "title": "Set dependencies",
+      "milestone": "M5",
+      "kind": "change",
+      "description": "Adds, changes and removes dependencies between tasks, milestones and sprint series: successor depends on predecessor. type: FS (default; successor starts when predecessor finishes), SS (starts when it starts), FF (finishes when it finishes), SF (finishes when it starts). lag: working time with a unit, positive to wait (\"2d\"), negative to overlap (\"-1d\"); none by default. One dependency per pair: to change one, use set_dependency. Groups cannot be predecessors or successors; a dependency on an unknown item, on itself, or closing a loop is refused with the items named. All changes of one call are applied together, in order: either all are saved, or none. A refused call saves nothing and gives the index (from 0) of the refused change and the reason in plain words: tell the owner the reason, then fix or leave out that change and send the call again. Changes are saved at once and the owner sees them in the viewer; there is no undo. Name items by ID (from find or get_item). To use an item created earlier in the same call, give its change a label and write \"@label\" in place of its ID; the answer lists the IDs created. IDs are made by the planner and are permanent: renaming or moving keeps them, and a deleted ID is never given again. fingerprint (optional) is the one get_item gave: if the item was changed since by someone else, nothing is saved and the answer says so; read it again and check with the owner before repeating. Every change that writes a value takes an origin saying who it comes from: {\"kind\": \"owner\"} for what the owner told you in this conversation (\"design takes 5 days\"); {\"kind\": \"source\", \"ref\": \"brief.md §4\", \"quote\": \"...\"} for what a document states (ref: file and section; quote the words when you can); {\"kind\": \"proposed\", \"note\": \"...\"} for what you worked out yourself, with your reasoning. One origin per change: values with different origins go in separate changes. Never call a value source if the document does not state it, nor owner if the owner did not say it. Never invent a value: if no one gave it and you have no sound basis to propose it, leave it out; the plan then shows a gap, which is correct. Nothing you write is ever confirmed: only confirm_values does that, when the owner accepts proposals. Deleting or removing something others depend on is refused the first time with NEEDS_CONFIRMATION, the list of what depends on it, and nothing saved. Tell the owner what depends on it and ask. Only if the owner agrees, send the same call again with \"confirmed\": true on that change. Never set confirmed without asking the owner first in this conversation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The dependency changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Makes successor depend on predecessor.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "predecessor",
+                    "successor",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_dependency"
+                    },
+                    "predecessor": {
+                      "description": "The task, milestone or sprint series that comes first.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "successor": {
+                      "description": "The task, milestone or sprint series that depends on it.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "description": "FS (default): successor starts when predecessor finishes; SS: starts when it starts; FF: finishes when it finishes; SF: finishes when it starts.",
+                      "type": "string",
+                      "enum": [
+                        "FS",
+                        "SS",
+                        "FF",
+                        "SF"
+                      ]
+                    },
+                    "lag": {
+                      "description": "Working time with a unit, positive to wait, negative to overlap: \"2d\", \"-1d\", \"4h\".",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Changes the type or lag of an existing dependency (lag null removes it).",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "predecessor",
+                    "successor"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_dependency"
+                    },
+                    "predecessor": {
+                      "description": "The predecessor.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "successor": {
+                      "description": "The successor.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "description": "FS (default): successor starts when predecessor finishes; SS: starts when it starts; FF: finishes when it finishes; SF: finishes when it starts.",
+                      "type": "string",
+                      "enum": [
+                        "FS",
+                        "SS",
+                        "FF",
+                        "SF"
+                      ]
+                    },
+                    "lag": {
+                      "description": "Working time with a unit, positive to wait, negative to overlap: \"2d\", \"-1d\", \"4h\".",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The successor's fingerprint (optional).",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Removes a dependency.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "predecessor",
+                    "successor"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "remove_dependency"
+                    },
+                    "predecessor": {
+                      "description": "The predecessor.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "successor": {
+                      "description": "The successor.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The successor's fingerprint (optional).",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Set dependencies",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "add_dependency": "add_dependency {from: predecessor, to: successor, type, lag} + origin",
+        "set_dependency": "set_dependency {from: predecessor, to: successor, type, lag} + origin*",
+        "remove_dependency": "remove_dependency {from: predecessor, to: successor} + confirmed*"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "add_dependency",
+              "predecessor": "T-DEMO",
+              "successor": "T-REWIRE",
+              "origin": {
+                "kind": "source",
+                "ref": "brief.md §2"
+              }
+            },
+            {
+              "op": "add_dependency",
+              "predecessor": "T-REWIRE",
+              "successor": "T-PLASTER",
+              "type": "SS",
+              "lag": "2d",
+              "origin": {
+                "kind": "owner"
+              }
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "set_dependency",
+              "predecessor": "T-REWIRE",
+              "successor": "T-PLASTER",
+              "type": "FS",
+              "lag": "-1d",
+              "origin": {
+                "kind": "owner"
+              }
+            },
+            {
+              "op": "remove_dependency",
+              "predecessor": "T-DEMO",
+              "successor": "T-PLUMB"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "set_staffing",
+      "title": "Set people and staffing needs on tasks",
+      "milestone": "M5",
+      "kind": "change",
+      "description": "Puts named people on tasks and records staffing needs. set_assignment puts a person (by ID; a new person is added first with change_people or in the viewer) on a task at percent of their time (more than 0, at most 100 unless the plan allows more), or changes the percent if they are already on it; remove_assignment takes them off. set_need records that a task needs count people of a role not yet named (e.g. 2 Electricians), or changes it; remove_need removes it. A need is not a person: it never counts in anyone's loading and gives no capacity, so an effort task with only needs stays unscheduled (a gap). Put people on tasks only when the owner or a document says so; when you suggest who should do a task, use origin proposed. All changes of one call are applied together, in order: either all are saved, or none. A refused call saves nothing and gives the index (from 0) of the refused change and the reason in plain words: tell the owner the reason, then fix or leave out that change and send the call again. Changes are saved at once and the owner sees them in the viewer; there is no undo. Name items by ID (from find or get_item). To use an item created earlier in the same call, give its change a label and write \"@label\" in place of its ID; the answer lists the IDs created. IDs are made by the planner and are permanent: renaming or moving keeps them, and a deleted ID is never given again. fingerprint (optional) is the one get_item gave: if the item was changed since by someone else, nothing is saved and the answer says so; read it again and check with the owner before repeating. Every change that writes a value takes an origin saying who it comes from: {\"kind\": \"owner\"} for what the owner told you in this conversation (\"design takes 5 days\"); {\"kind\": \"source\", \"ref\": \"brief.md §4\", \"quote\": \"...\"} for what a document states (ref: file and section; quote the words when you can); {\"kind\": \"proposed\", \"note\": \"...\"} for what you worked out yourself, with your reasoning. One origin per change: values with different origins go in separate changes. Never call a value source if the document does not state it, nor owner if the owner did not say it. Never invent a value: if no one gave it and you have no sound basis to propose it, leave it out; the plan then shows a gap, which is correct. Nothing you write is ever confirmed: only confirm_values does that, when the owner accepts proposals. Deleting or removing something others depend on is refused the first time with NEEDS_CONFIRMATION, the list of what depends on it, and nothing saved. Tell the owner what depends on it and ask. Only if the owner agrees, send the same call again with \"confirmed\": true on that change. Never set confirmed without asking the owner first in this conversation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The staffing changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Puts a person on a task at a percent of their time, or changes the percent.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "task",
+                    "person",
+                    "percent",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_assignment"
+                    },
+                    "task": {
+                      "description": "The task.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "person": {
+                      "description": "The person (P-...).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "percent": {
+                      "description": "Share of the person's time: more than 0, at most 100 (unless the plan allows more).",
+                      "type": "number"
+                    },
+                    "fingerprint": {
+                      "description": "The task's fingerprint (optional).",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Takes a person off a task.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "task",
+                    "person"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "remove_assignment"
+                    },
+                    "task": {
+                      "description": "The task.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "person": {
+                      "description": "The person.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The task's fingerprint (optional).",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "description": "Records that a task needs people of a role not yet named, or changes the need.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "task",
+                    "role",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_need"
+                    },
+                    "task": {
+                      "description": "The task.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "role": {
+                      "description": "E.g. Electrician.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "count": {
+                      "description": "How many people (default 1).",
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "percent": {
+                      "description": "Share of each one's time (default 100).",
+                      "type": "number"
+                    },
+                    "fingerprint": {
+                      "description": "The task's fingerprint (optional).",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Removes a staffing need.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "task",
+                    "role"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "remove_need"
+                    },
+                    "task": {
+                      "description": "The task.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "role": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The task's fingerprint (optional).",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Set people and staffing needs on tasks",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "set_assignment": "set_assignment {task, person, percent} + origin",
+        "remove_assignment": "remove_assignment {task, person} + confirmed*",
+        "set_need": "set_need {task, role, count, percent*} + origin",
+        "remove_need": "remove_need {task, role} + confirmed*"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "set_assignment",
+              "task": "T-DESIGN",
+              "person": "P-ANA",
+              "percent": 50,
+              "origin": {
+                "kind": "owner"
+              }
+            },
+            {
+              "op": "set_need",
+              "task": "T-INSTALL",
+              "role": "Electrician",
+              "count": 2,
+              "origin": {
+                "kind": "source",
+                "ref": "brief.md §5",
+                "quote": "two electricians for the installation"
+              }
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "remove_assignment",
+              "task": "T-DESIGN",
+              "person": "P-ANA"
+            },
+            {
+              "op": "remove_need",
+              "task": "T-INSTALL",
+              "role": "Electrician"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "change_requirements",
+      "title": "Change requirements and assumptions",
+      "milestone": "M5",
+      "kind": "change",
+      "description": "Writes, changes and deletes requirements and assumptions, the records of the requirements register. add_requirement: kind requirement (default) or assumption, the statement (several lines are kept as lines), optional level (e.g. L1), requirement_type and other fields (status, rationale...), and where its row goes in the register (place_after a row, at indent; default: the end). The ID is made by the planner from the record above (REQ-012 gives REQ-013). set_field changes one field (statement, level, requirement_type, kind, status, rationale or any other; null removes it; the ID cannot change). delete_requirement deletes the record and its row; its ID is never given again. Requirements are not linked to tasks or to each other. From a document: each requirement the document states is origin source with ref and quote; one you formulate yourself, or an assumption you make, is proposed with your reasoning. The origin covers the whole record; set_field with an origin replaces it, without one keeps it. All changes of one call are applied together, in order: either all are saved, or none. A refused call saves nothing and gives the index (from 0) of the refused change and the reason in plain words: tell the owner the reason, then fix or leave out that change and send the call again. Changes are saved at once and the owner sees them in the viewer; there is no undo. Name items by ID (from find or get_item). To use an item created earlier in the same call, give its change a label and write \"@label\" in place of its ID; the answer lists the IDs created. IDs are made by the planner and are permanent: renaming or moving keeps them, and a deleted ID is never given again. fingerprint (optional) is the one get_item gave: if the item was changed since by someone else, nothing is saved and the answer says so; read it again and check with the owner before repeating. Every change that writes a value takes an origin saying who it comes from: {\"kind\": \"owner\"} for what the owner told you in this conversation (\"design takes 5 days\"); {\"kind\": \"source\", \"ref\": \"brief.md §4\", \"quote\": \"...\"} for what a document states (ref: file and section; quote the words when you can); {\"kind\": \"proposed\", \"note\": \"...\"} for what you worked out yourself, with your reasoning. One origin per change: values with different origins go in separate changes. Never call a value source if the document does not state it, nor owner if the owner did not say it. Never invent a value: if no one gave it and you have no sound basis to propose it, leave it out; the plan then shows a gap, which is correct. Nothing you write is ever confirmed: only confirm_values does that, when the owner accepts proposals. Deleting or removing something others depend on is refused the first time with NEEDS_CONFIRMATION, the list of what depends on it, and nothing saved. Tell the owner what depends on it and ask. Only if the owner agrees, send the same call again with \"confirmed\": true on that change. Never set confirmed without asking the owner first in this conversation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The requirement changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Writes a new requirement or assumption and its row in the register.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "statement",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_requirement"
+                    },
+                    "kind": {
+                      "description": "Default requirement.",
+                      "type": "string",
+                      "enum": [
+                        "requirement",
+                        "assumption"
+                      ]
+                    },
+                    "statement": {
+                      "description": "The text; several lines are kept as lines.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "level": {
+                      "description": "E.g. L0, L1.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requirement_type": {
+                      "description": "E.g. Functional.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fields": {
+                      "description": "Other fields as written, e.g. {\"status\": \"Draft\", \"rationale\": \"...\"}.",
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "place_after": {
+                      "description": "The row its row goes directly below; null: the top; absent: the end. A register row: {\"id\": \"REQ-012\"} for a requirement's row (arranged or not), {\"id\": \"@label\"} for a row added earlier in this call, or {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "row"
+                          ],
+                          "properties": {
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fingerprint": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{12}$"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "indent": {
+                      "description": "Outline level of its row (default 0); at most the indent of the row above plus one.",
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "label": {
+                      "description": "A short name for the item this change creates, local to this call: a later change of the same call refers to it as \"@label\". The answer gives the ID created.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Changes one field of a requirement or assumption; null removes it.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "field",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_field"
+                    },
+                    "id": {
+                      "description": "The requirement or assumption.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "field": {
+                      "description": "statement, level, requirement_type, kind, status, rationale or any other key; id cannot change.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "value": {
+                      "description": "The new text; null removes the field (not statement or kind).",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Optional: replaces the record's origin (e.g. owner when the owner rewords a proposed statement); absent: the origin stays. Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Deletes a requirement or assumption and its row; its ID is never given again.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "delete_requirement"
+                    },
+                    "id": {
+                      "description": "The requirement or assumption.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Change requirements and assumptions",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "add_requirement": "add_requirement {kind, after: place_after (RowRef), indent, statement} + level*, requirement_type*, fields*, origin*, label*",
+        "set_field": "set_field {id, fingerprint, field, value} + origin*",
+        "delete_requirement": "delete_requirement {id, fingerprint} + confirmed*"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "add_requirement",
+              "statement": "Each room shall have at least four double sockets.",
+              "level": "L1",
+              "requirement_type": "Functional",
+              "place_after": {
+                "id": "REQ-011"
+              },
+              "indent": 1,
+              "origin": {
+                "kind": "source",
+                "ref": "rfp.md §3.2",
+                "quote": "at least four double sockets in every room"
+              }
+            },
+            {
+              "op": "add_requirement",
+              "kind": "assumption",
+              "statement": "The load-bearing walls need no reinforcement.",
+              "fields": {
+                "status": "Open"
+              },
+              "origin": {
+                "kind": "proposed",
+                "note": "the survey found no cracks"
+              }
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "set_field",
+              "id": "REQ-012",
+              "field": "status",
+              "value": "Agreed"
+            },
+            {
+              "op": "delete_requirement",
+              "id": "REQ-031"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arrange_register",
+      "title": "Arrange the requirements register",
+      "milestone": "M5",
+      "kind": "change",
+      "description": "Arranges the requirements register as the viewer does: titles and notes, order, indents, tag columns and tags. Rows are named {\"id\": \"REQ-012\"} for a requirement (arranged or not), {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register; the index is read after the earlier changes of the call, and the fingerprint finds a row that moved), or {\"id\": \"@label\"} for a row added earlier in the same call. Indent is layout only: it links nothing. add_row: a title or note after place_after, at an indent at most one deeper than the row above. set_row_text. delete_rows: titles and notes only (the rows under them move up a level; requirements are deleted with change_requirements). move_rows: to directly below place_after (null: the top). indent_rows: delta 1 or -1. A title moved or indented takes the rows nested under it along. set_tag: a free-text value in a column (null clears it); tag many rows in one call with one set_tag per row. add_column, rename_column, move_column, remove_column (also removes its tags on every row). The register's layout carries no origin. All changes of one call are applied together, in order: either all are saved, or none. A refused call saves nothing and gives the index (from 0) of the refused change and the reason in plain words: tell the owner the reason, then fix or leave out that change and send the call again. Changes are saved at once and the owner sees them in the viewer; there is no undo. Name items by ID (from find or get_item). To use an item created earlier in the same call, give its change a label and write \"@label\" in place of its ID; the answer lists the IDs created. IDs are made by the planner and are permanent: renaming or moving keeps them, and a deleted ID is never given again. fingerprint (optional) is the one get_item gave: if the item was changed since by someone else, nothing is saved and the answer says so; read it again and check with the owner before repeating. Deleting or removing something others depend on is refused the first time with NEEDS_CONFIRMATION, the list of what depends on it, and nothing saved. Tell the owner what depends on it and ask. Only if the owner agrees, send the same call again with \"confirmed\": true on that change. Never set confirmed without asking the owner first in this conversation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The register changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Adds a title or a note.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "kind",
+                    "text"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_row"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "title",
+                        "note"
+                      ]
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "place_after": {
+                      "description": "The row it goes directly below; null: the top; absent: the end. A register row: {\"id\": \"REQ-012\"} for a requirement's row (arranged or not), {\"id\": \"@label\"} for a row added earlier in this call, or {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "row"
+                          ],
+                          "properties": {
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fingerprint": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{12}$"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "indent": {
+                      "description": "Outline level (default 0); at most the indent of the row above plus one.",
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "label": {
+                      "description": "A short name for the item this change creates, local to this call: a later change of the same call refers to it as \"@label\". The answer gives the ID created.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    }
+                  }
+                },
+                {
+                  "description": "Changes the text of a title or note.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "row",
+                    "text"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_row_text"
+                    },
+                    "row": {
+                      "description": "A register row: {\"id\": \"REQ-012\"} for a requirement's row (arranged or not), {\"id\": \"@label\"} for a row added earlier in this call, or {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "row"
+                          ],
+                          "properties": {
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fingerprint": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{12}$"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                {
+                  "description": "Deletes titles and notes; the rows under them move up one level.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "rows"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "delete_rows"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "description": "A register row: {\"id\": \"REQ-012\"} for a requirement's row (arranged or not), {\"id\": \"@label\"} for a row added earlier in this call, or {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register).",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "id"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "row"
+                            ],
+                            "properties": {
+                              "row": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "fingerprint": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{12}$"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "description": "Moves rows, in the order given, to directly below place_after; a title takes its nested rows along.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "rows",
+                    "place_after"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "move_rows"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "description": "A register row: {\"id\": \"REQ-012\"} for a requirement's row (arranged or not), {\"id\": \"@label\"} for a row added earlier in this call, or {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register).",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "id"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "row"
+                            ],
+                            "properties": {
+                              "row": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "fingerprint": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{12}$"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "place_after": {
+                      "description": "null: the top. A register row: {\"id\": \"REQ-012\"} for a requirement's row (arranged or not), {\"id\": \"@label\"} for a row added earlier in this call, or {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "row"
+                          ],
+                          "properties": {
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fingerprint": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{12}$"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "description": "Indents (1) or outdents (-1) rows by one level; a title takes its nested rows along.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "rows",
+                    "delta"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "indent_rows"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "description": "A register row: {\"id\": \"REQ-012\"} for a requirement's row (arranged or not), {\"id\": \"@label\"} for a row added earlier in this call, or {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register).",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "id"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "row"
+                            ],
+                            "properties": {
+                              "row": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "fingerprint": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{12}$"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "delta": {
+                      "type": "integer",
+                      "enum": [
+                        1,
+                        -1
+                      ]
+                    }
+                  }
+                },
+                {
+                  "description": "Sets or clears one tag of a row.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "row",
+                    "column",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_tag"
+                    },
+                    "row": {
+                      "description": "A register row: {\"id\": \"REQ-012\"} for a requirement's row (arranged or not), {\"id\": \"@label\"} for a row added earlier in this call, or {\"row\": 7, \"fingerprint\": \"...\"} for a title or note (index and fingerprint from get_register).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "row"
+                          ],
+                          "properties": {
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fingerprint": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{12}$"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "column": {
+                      "description": "The column id (or \"@label\").",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "value": {
+                      "description": "Free text; null clears it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "description": "Adds a tag column.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "name"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_column"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "at": {
+                      "description": "Position from 0; absent: last.",
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "label": {
+                      "description": "A short name for the item this change creates, local to this call: a later change of the same call refers to it as \"@label\". The answer gives the ID created.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    }
+                  }
+                },
+                {
+                  "description": "Renames a column; its id and tags stay.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "name"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "rename_column"
+                    },
+                    "id": {
+                      "description": "The column id.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                {
+                  "description": "Moves a column.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "to"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "move_column"
+                    },
+                    "id": {
+                      "description": "The column id.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "to": {
+                      "description": "Position from 0.",
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                {
+                  "description": "Removes a column and its tags on every row.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "remove_column"
+                    },
+                    "id": {
+                      "description": "The column id.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Arrange the requirements register",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "add_row": "add_row {kind, after: place_after, indent, text} + label*",
+        "set_row_text": "set_row_text {row, text}",
+        "delete_rows": "delete_rows {rows} + confirmed*",
+        "move_rows": "move_rows {rows, after: place_after}",
+        "indent_rows": "indent_rows {rows, delta}",
+        "set_tag": "set_tag {row, column, value}",
+        "add_column": "add_column {name, at} + label*",
+        "rename_column": "rename_column {id, name}",
+        "move_column": "move_column {id, to}",
+        "remove_column": "remove_column {id} + confirmed*"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "add_row",
+              "kind": "title",
+              "text": "Safety",
+              "place_after": null,
+              "label": "safety"
+            },
+            {
+              "op": "move_rows",
+              "rows": [
+                {
+                  "id": "REQ-004"
+                },
+                {
+                  "id": "REQ-007"
+                }
+              ],
+              "place_after": {
+                "id": "@safety"
+              }
+            },
+            {
+              "op": "indent_rows",
+              "rows": [
+                {
+                  "id": "REQ-004"
+                },
+                {
+                  "id": "REQ-007"
+                }
+              ],
+              "delta": 1
+            },
+            {
+              "op": "add_row",
+              "kind": "note",
+              "text": "Check with the inspector.",
+              "place_after": {
+                "id": "REQ-007"
+              },
+              "indent": 1
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "add_column",
+              "name": "Origin",
+              "label": "origin"
+            },
+            {
+              "op": "set_tag",
+              "row": {
+                "id": "REQ-001"
+              },
+              "column": "@origin",
+              "value": "RFT"
+            },
+            {
+              "op": "set_tag",
+              "row": {
+                "id": "REQ-002"
+              },
+              "column": "@origin",
+              "value": "RFT"
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "set_row_text",
+              "row": {
+                "row": 0,
+                "fingerprint": "3fa9c1d2e4b5"
+              },
+              "text": "Safety and access"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "confirm_values",
+      "title": "Confirm proposed values",
+      "milestone": "M5",
+      "kind": "change",
+      "description": "Records that the owner accepts proposed values: each becomes confirmed and keeps its value (the proposer's note is kept). Use it only when the owner has said in this conversation that they accept these values (\"OK, keep those\", \"the phase 2 estimates are fine\"), and name exactly the values they accepted, as list_proposed gives them (item and field): never more, never on your own judgement, never because a document calls figures confirmed. If the owner gives a different value instead, set it with the matching change tool and origin owner rather than confirming. A value that is not proposed is refused. All values of one call are confirmed together, or none; a refusal gives the index and the reason.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The values to confirm to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "One proposed value, as list_proposed gives it.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "item",
+                    "field"
+                  ],
+                  "properties": {
+                    "item": {
+                      "description": "The item's ID.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "field": {
+                      "description": "The field, as list_proposed names it (e.g. effort, hourly_rate, statement).",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Confirm proposed values",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "operations": {
+        "(each change)": "confirm_values {values: [{item, field}]}: the tool's changes are the op's values"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "item": "T-PLASTER",
+              "field": "duration"
+            },
+            {
+              "item": "T-PAINT",
+              "field": "effort"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "change_people",
+      "title": "Change people and rates",
+      "milestone": "M6",
+      "kind": "change",
+      "description": "Adds people, changes their name, role, rate and description, and removes them. hourly_rate is the cost per working hour in the plan's currency, a number as text (\"65\"); 0 means free; null removes the rate, which makes costs incomplete (correct when the rate is unknown). The ID is made from the name (Marie gives P-MARIE). set_person changes one field; when it sets a value it takes an origin (a name or role the owner gives is owner). delete_person: a person still on tasks or sprint tracks is refused with NEEDS_CONFIRMATION naming them; once the owner agrees, the person is removed from those tasks and tracks too. All changes of one call are applied together, in order: either all are saved, or none. A refused call saves nothing and gives the index (from 0) of the refused change and the reason in plain words: tell the owner the reason, then fix or leave out that change and send the call again. Changes are saved at once and the owner sees them in the viewer; there is no undo. Name items by ID (from find or get_item). To use an item created earlier in the same call, give its change a label and write \"@label\" in place of its ID; the answer lists the IDs created. IDs are made by the planner and are permanent: renaming or moving keeps them, and a deleted ID is never given again. fingerprint (optional) is the one get_item gave: if the item was changed since by someone else, nothing is saved and the answer says so; read it again and check with the owner before repeating. Every change that writes a value takes an origin saying who it comes from: {\"kind\": \"owner\"} for what the owner told you in this conversation (\"design takes 5 days\"); {\"kind\": \"source\", \"ref\": \"brief.md §4\", \"quote\": \"...\"} for what a document states (ref: file and section; quote the words when you can); {\"kind\": \"proposed\", \"note\": \"...\"} for what you worked out yourself, with your reasoning. One origin per change: values with different origins go in separate changes. Never call a value source if the document does not state it, nor owner if the owner did not say it. Never invent a value: if no one gave it and you have no sound basis to propose it, leave it out; the plan then shows a gap, which is correct. Nothing you write is ever confirmed: only confirm_values does that, when the owner accepts proposals. Deleting or removing something others depend on is refused the first time with NEEDS_CONFIRMATION, the list of what depends on it, and nothing saved. Tell the owner what depends on it and ask. Only if the owner agrees, send the same call again with \"confirmed\": true on that change. Never set confirmed without asking the owner first in this conversation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The people changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Adds a person.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "name",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_person"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "role": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "hourly_rate": {
+                      "description": "Cost per working hour in the plan's currency, a number >= 0 as text, e.g. \"65\".",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "description": "A short name for the item this change creates, local to this call: a later change of the same call refers to it as \"@label\". The answer gives the ID created.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Sets or clears one field of a person.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "field",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_person"
+                    },
+                    "id": {
+                      "description": "The person.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "field": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "role",
+                        "hourly_rate",
+                        "description"
+                      ]
+                    },
+                    "value": {
+                      "description": "The new text (hourly_rate a number >= 0); null removes it (not name).",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Removes a person (and, once confirmed, their places on tasks and tracks).",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "delete_person"
+                    },
+                    "id": {
+                      "description": "The person.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Change people and rates",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "add_person": "add_person {name, role, hourly_rate, description} + origin*, label*",
+        "set_person": "set_person {id, fingerprint, field, value} + origin*",
+        "delete_person": "delete_person {id, fingerprint} + confirmed* (two-step instead of NOT_ALLOWED)"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "add_person",
+              "name": "Marie",
+              "role": "Electrician",
+              "hourly_rate": "65",
+              "origin": {
+                "kind": "owner"
+              }
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "set_person",
+              "id": "P-BEN",
+              "field": "hourly_rate",
+              "value": "48",
+              "origin": {
+                "kind": "proposed",
+                "note": "usual rate of a plasterer in the region"
+              }
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "delete_person",
+              "id": "P-BEN",
+              "confirmed": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "change_sprints",
+      "title": "Change sprints and the backlog",
+      "milestone": "M6",
+      "kind": "change",
+      "description": "Plans technical work in sprints: sprint series (fixed-length sprints, sprint_length in whole weeks such as \"2w\", on parallel tracks), tracks (teams: members with a percent), the backlog (epics, features and sub-features; estimates in person-days \"16pd\" or hours \"84h\", on the smallest items only) and explicit placements of backlog items in sprints. Sprint IDs are the track ID and the sprint number (A1, A2...). A series starts at start, or after its predecessors (add them with set_dependencies, successor the series ID), or at the plan start. Placed items stay where they are placed, even beyond a sprint's capacity (the sprint is then shown over capacity); the other estimated items are forecast in backlog order. Removing a series, a track or a backlog item that others depend on asks first. All changes of one call are applied together, in order: either all are saved, or none. A refused call saves nothing and gives the index (from 0) of the refused change and the reason in plain words: tell the owner the reason, then fix or leave out that change and send the call again. Changes are saved at once and the owner sees them in the viewer; there is no undo. Name items by ID (from find or get_item). To use an item created earlier in the same call, give its change a label and write \"@label\" in place of its ID; the answer lists the IDs created. IDs are made by the planner and are permanent: renaming or moving keeps them, and a deleted ID is never given again. fingerprint (optional) is the one get_item gave: if the item was changed since by someone else, nothing is saved and the answer says so; read it again and check with the owner before repeating. Every change that writes a value takes an origin saying who it comes from: {\"kind\": \"owner\"} for what the owner told you in this conversation (\"design takes 5 days\"); {\"kind\": \"source\", \"ref\": \"brief.md §4\", \"quote\": \"...\"} for what a document states (ref: file and section; quote the words when you can); {\"kind\": \"proposed\", \"note\": \"...\"} for what you worked out yourself, with your reasoning. One origin per change: values with different origins go in separate changes. Never call a value source if the document does not state it, nor owner if the owner did not say it. Never invent a value: if no one gave it and you have no sound basis to propose it, leave it out; the plan then shows a gap, which is correct. Nothing you write is ever confirmed: only confirm_values does that, when the owner accepts proposals. Deleting or removing something others depend on is refused the first time with NEEDS_CONFIRMATION, the list of what depends on it, and nothing saved. Tell the owner what depends on it and ask. Only if the owner agrees, send the same call again with \"confirmed\": true on that change. Never set confirmed without asking the owner first in this conversation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The sprint and backlog changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Adds a sprint series (fixed-length sprints on parallel tracks) to the WBS.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "name",
+                    "sprint_length",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_series"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sprint_length": {
+                      "description": "Whole calendar weeks, e.g. \"2w\".",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parent": {
+                      "description": "The group it sits in; null or absent: the top level.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "place_after": {
+                      "description": "The sibling it goes directly after; null: first; absent: last.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "start": {
+                      "description": "A fixed first day (YYYY-MM-DD); otherwise it starts after its predecessors (set_dependencies) or at the plan start.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "focus_factor": {
+                      "description": "Share of capacity usable for backlog work, more than 0, at most 1 (default 1).",
+                      "type": "number"
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "description": "A short name for the item this change creates, local to this call: a later change of the same call refers to it as \"@label\". The answer gives the ID created.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Sets or clears one field of a sprint series.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "field",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_series"
+                    },
+                    "id": {
+                      "description": "The series.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "field": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "description",
+                        "sprint_length",
+                        "start",
+                        "focus_factor"
+                      ]
+                    },
+                    "value": {
+                      "description": "The new value as text; null removes it (not name or sprint_length).",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Removes a sprint series with its tracks and placements.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "remove_series"
+                    },
+                    "id": {
+                      "description": "The series.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "description": "Adds a track (a team) to a series.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "series",
+                    "name",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_track"
+                    },
+                    "series": {
+                      "description": "The series (an ID or \"@label\").",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "members": {
+                      "description": "The team: people and the share of their time.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "person"
+                        ],
+                        "properties": {
+                          "person": {
+                            "description": "The person.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "percent": {
+                            "description": "Default 100.",
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "label": {
+                      "description": "A short name for the item this change creates, local to this call: a later change of the same call refers to it as \"@label\". The answer gives the ID created.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Renames a track or replaces its members.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_track"
+                    },
+                    "id": {
+                      "description": "The track.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "members": {
+                      "description": "The team: people and the share of their time.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "person"
+                        ],
+                        "properties": {
+                          "person": {
+                            "description": "The person.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "percent": {
+                            "description": "Default 100.",
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Removes a track and its placements.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "remove_track"
+                    },
+                    "id": {
+                      "description": "The track.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "description": "Adds an epic, feature or sub-feature to the backlog.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "name",
+                    "origin"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "add_backlog_item"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parent": {
+                      "description": "The epic or feature it goes under; null or absent: a new epic.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "place_after": {
+                      "description": "The sibling it goes directly after; null: first; absent: last.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "estimate": {
+                      "description": "Person time on the smallest items only: \"16pd\" (person-days) or \"84h\".",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "track": {
+                      "description": "Forecast it only into this track's sprints.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "description": "A short name for the item this change creates, local to this call: a later change of the same call refers to it as \"@label\". The answer gives the ID created.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Sets or clears one field of a backlog item.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "field",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_backlog_item"
+                    },
+                    "id": {
+                      "description": "The backlog item.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "field": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "description",
+                        "estimate",
+                        "track"
+                      ]
+                    },
+                    "value": {
+                      "description": "The new value as text; null removes it (not name).",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "origin": {
+                      "description": "Who the values of this change come from. owner: the owner said it in this conversation. source: a document states it (ref: file and section, required; quote: the words). proposed: you worked it out (note: your reasoning, required). The planner adds who wrote it and the date. confirmed is never accepted here: only confirm_values confirms.",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "source",
+                            "proposed"
+                          ]
+                        },
+                        "ref": {
+                          "description": "source: the document and section, e.g. \"brief.md §4\".",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "quote": {
+                          "description": "source: the words of the document.",
+                          "type": "string"
+                        },
+                        "note": {
+                          "description": "proposed: your reasoning (required). owner, source: an optional remark.",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "description": "Moves a backlog item, with its sub-items.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id",
+                    "parent"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "move_backlog_item"
+                    },
+                    "id": {
+                      "description": "The backlog item.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parent": {
+                      "description": "null: an epic.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "place_after": {
+                      "description": "null: first; absent: last.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    }
+                  }
+                },
+                {
+                  "description": "Deletes a backlog item with its sub-items and placements.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "id"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "delete_backlog_item"
+                    },
+                    "id": {
+                      "description": "The backlog item.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "description": "The item's fingerprint as get_item gave it (optional). If the item was changed since by someone else, nothing is saved and the answer is a conflict.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{12}$"
+                    },
+                    "confirmed": {
+                      "description": "true only after the owner agreed, in this conversation, to delete or remove it together with what depends on it (the planner listed it in a NEEDS_CONFIRMATION answer).",
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "description": "Places a backlog item (without sub-items) in a sprint explicitly.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "item",
+                    "sprint"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "place_item"
+                    },
+                    "item": {
+                      "description": "The backlog item.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sprint": {
+                      "description": "The sprint ID: track ID and number, e.g. A3.",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                {
+                  "description": "Removes an explicit placement: the item is forecast again.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "item"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "unplace_item"
+                    },
+                    "item": {
+                      "description": "The backlog item.",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Change sprints and the backlog",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "add_series": "add_series (M01 fixes the fields; the tool's are given here)",
+        "set_series": "set_series (M01 fixes the fields; the tool's are given here)",
+        "remove_series": "remove_series (M01 fixes the fields; the tool's are given here)",
+        "add_track": "add_track (M01 fixes the fields; the tool's are given here)",
+        "set_track": "set_track (M01 fixes the fields; the tool's are given here)",
+        "remove_track": "remove_track (M01 fixes the fields; the tool's are given here)",
+        "add_backlog_item": "add_backlog_item (M01 fixes the fields; the tool's are given here)",
+        "set_backlog_item": "set_backlog_item (M01 fixes the fields; the tool's are given here)",
+        "move_backlog_item": "move_backlog_item (M01 fixes the fields; the tool's are given here)",
+        "delete_backlog_item": "delete_backlog_item (M01 fixes the fields; the tool's are given here)",
+        "place_item": "place_item (M01 fixes the fields; the tool's are given here)",
+        "unplace_item": "unplace_item (M01 fixes the fields; the tool's are given here)"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "add_series",
+              "name": "Development sprints",
+              "sprint_length": "2w",
+              "parent": "G-DEV",
+              "label": "dev",
+              "origin": {
+                "kind": "owner"
+              }
+            },
+            {
+              "op": "add_track",
+              "series": "@dev",
+              "name": "Portal team",
+              "members": [
+                {
+                  "person": "P-ANA"
+                },
+                {
+                  "person": "P-BEN",
+                  "percent": 50
+                }
+              ],
+              "origin": {
+                "kind": "owner"
+              }
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "add_backlog_item",
+              "name": "Log-in",
+              "estimate": "5pd",
+              "origin": {
+                "kind": "proposed",
+                "note": "similar to the last project's log-in"
+              }
+            },
+            {
+              "op": "place_item",
+              "item": "BI-LOGIN",
+              "sprint": "A3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "change_calendar",
+      "title": "Change the working calendar",
+      "milestone": "M6",
+      "kind": "change",
+      "description": "Changes the plan's working calendar, one for everyone. set_calendar: hours_per_day (more than 0, at most 24, whole minutes, e.g. \"7.5\"), working_days_per_year (1 to 366), working_weekdays (\"Mon-Fri\", \"Sun-Thu\", \"Mon, Wed, Fri\"), workday_start (\"08:30\"); null resets a setting to its default. set_calendar_days replaces the whole list of holidays ({date, name}) or exceptions ({date, kind: working or nonworking, name}): to add one, send the current list (from plan_overview) with it; an empty list removes them all. Checked as in the viewer's Working calendar view: the workday must end before midnight, dates must be valid and unique, and an exception cannot fall on a holiday. The calendar carries no origin. All changes of one call are applied together, or none; a refusal gives the index of the refused change and the reason in plain words, to pass on to the owner. Changes are saved at once; there is no undo.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The calendar changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Sets or resets one calendar setting.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "key",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_calendar"
+                    },
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "hours_per_day",
+                        "working_days_per_year",
+                        "working_weekdays",
+                        "workday_start"
+                      ]
+                    },
+                    "value": {
+                      "description": "The value as text; null resets the default.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "description": "Replaces the holidays or the exceptions.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "key",
+                    "days"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_calendar_days"
+                    },
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "holidays",
+                        "exceptions"
+                      ]
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "date"
+                        ],
+                        "properties": {
+                          "date": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "description": "Exceptions only.",
+                            "type": "string",
+                            "enum": [
+                              "working",
+                              "nonworking"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Change the working calendar",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "set_calendar": "set_calendar {key, value, fingerprint}",
+        "set_calendar_days": "set_calendar_days {key, days, fingerprint}"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "set_calendar",
+              "key": "working_weekdays",
+              "value": "Sun-Thu"
+            },
+            {
+              "op": "set_calendar",
+              "key": "hours_per_day",
+              "value": null
+            }
+          ]
+        },
+        {
+          "changes": [
+            {
+              "op": "set_calendar_days",
+              "key": "holidays",
+              "days": [
+                {
+                  "date": "2027-12-24",
+                  "name": "Christmas Eve"
+                },
+                {
+                  "date": "2027-12-25",
+                  "name": "Christmas"
+                },
+                {
+                  "date": "2027-12-26",
+                  "name": "Boxing Day"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "change_settings",
+      "title": "Change plan settings",
+      "milestone": "M6",
+      "kind": "change",
+      "description": "Changes the plan's settings: name; start (YYYY-MM-DD; a non-working day means work starts on the next working day); currency (three capital letters, e.g. EUR; amounts are not converted); cost_report_unit (person_hours, person_days or person_years; it changes only how work and rates are reported). null resets currency and cost_report_unit to their defaults (USD, person_days); name and start cannot be removed. Settings carry no origin. All changes of one call are applied together, or none; a refusal gives the index of the refused change and the reason in plain words, to pass on to the owner. Changes are saved at once; there is no undo.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "description": "The settings changes to make, applied in order as one batch: all saved, or none.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "anyOf": [
+                {
+                  "description": "Sets or resets one plan setting.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "key",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "set_setting"
+                    },
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "start",
+                        "currency",
+                        "cost_report_unit"
+                      ]
+                    },
+                    "value": {
+                      "description": "The value as text; null resets the default (currency, cost_report_unit).",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Change plan settings",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "set_setting": "set_setting {key, value}"
+      },
+      "answer": "change",
+      "examples": [
+        {
+          "changes": [
+            {
+              "op": "set_setting",
+              "key": "start",
+              "value": "2027-04-05"
+            },
+            {
+              "op": "set_setting",
+              "key": "currency",
+              "value": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plans",
+      "title": "List, open and create plans",
+      "milestone": "M6",
+      "kind": "session",
+      "description": "Lists, opens and creates plans. list: the recent plans with their names and folders. open: makes the plan in folder (a full path) the open plan; the viewer follows. create: makes a new plan in folder (a full path to a new or empty folder) with name and start (YYYY-MM-DD), as the viewer's File › New project does, and opens it. Every other tool works on the open plan: tell the owner which plan you are working on when you switch.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "open",
+              "create"
+            ]
+          },
+          "folder": {
+            "description": "open, create: the plan's folder, a full path.",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "create: the project's name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "description": "create: the start date.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      },
+      "annotations": {
+        "title": "List, open and create plans",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "operations": {
+        "list": "the service's recent projects (GET /api/workspace)",
+        "open": "the service's project switch (POST /api/project/open)",
+        "create": "the service's new project (POST /api/project/new)"
+      },
+      "answer": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "plans": {
+            "type": "array",
+            "description": "list: {name, folder}, most recent first."
+          },
+          "folder": {
+            "type": "string",
+            "description": "open, create: the plan now open."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "examples": [
+        {
+          "action": "list"
+        },
+        {
+          "action": "open",
+          "folder": "C:\\Plans\\House"
+        },
+        {
+          "action": "create",
+          "folder": "C:\\Plans\\Office move",
+          "name": "Office move",
+          "start": "2027-03-01"
+        }
+      ]
+    }
+  ]
+}

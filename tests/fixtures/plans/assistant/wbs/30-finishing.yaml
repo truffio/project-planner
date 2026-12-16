@@ -1,0 +1,52 @@
+id: G-FINISH
+name: Finishing
+items:
+  - id: T-PAINT
+    name: Painting
+    effort: 6d
+    people:
+      - {person: P-EVA, percent: 100}
+      - {person: P-CARA, percent: 50}
+    after: [T-PLASTER]
+    structure: {technical: Finishes}
+    provenance:
+      effort: {kind: owner, by: owner, date: 2026-12-04}
+
+  - id: T-TILES
+    name: Bathroom tiling
+    effort: 3d
+    people: [P-BEN]
+    after: [T-PLUMB]
+    structure: {technical: Finishes}
+    provenance:
+      effort: {kind: owner, by: owner, date: 2026-12-04}
+
+  - id: T-INSTALL
+    name: Light fittings and sockets
+    duration: 2d
+    people: [P-ANA]
+    after: [T-PAINT]
+    structure: {technical: Electrical}
+
+  - id: T-INSPECT
+    name: Electrical inspection
+    duration: 4h
+    people: [P-DAN]
+    after:
+      - {item: T-REWIRE, lag: 2d, provenance: {kind: source, ref: "brief.md §7", quote: "the inspector needs two working days' notice"}}
+    structure: {technical: Electrical, management: Handover}
+    provenance:
+      duration: {kind: source, ref: "brief.md §7", quote: "the inspection takes half a day"}
+
+  - id: T-CLEAN
+    name: Final cleaning
+    duration: 1d
+    people: [P-CARA]
+    after: [T-INSTALL, T-TILES]
+    structure: {management: Handover}
+
+  - id: M-HANDOVER
+    name: Handover
+    type: milestone
+    after: [T-CLEAN, T-INSPECT]
+    structure: {management: Handover}

@@ -9,7 +9,7 @@ block style of reference section 10.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 
 import yaml
@@ -162,15 +162,38 @@ def value_lines(prefix: str, key: str, text: str, column: int) -> list[str]:
     return [prefix + lines[0][column:]] + lines[1:]
 
 
-def new_record_lines(record_id: str, kind: str, statement: str, dash: int) -> list[str]:
-    """A new record in canonical block style (``kind`` written for assumptions only)."""
+def new_record_lines(
+    record_id: str,
+    kind: str,
+    statement: str,
+    dash: int,
+    *,
+    level: str | None = None,
+    requirement_type: str | None = None,
+    fields: Sequence[tuple[str, str]] = (),
+    provenance: str | None = None,
+) -> list[str]:
+    """A new record in canonical block style (``kind`` written for assumptions only).
+
+    Keys in the order of ``contract/edit.schema.json`` ``AddRequirement``: id, kind, level,
+    requirement_type, statement, the ``fields`` (key as written, value), then
+    ``provenance`` (a flow mapping, one line).
+    """
     column = dash + 2
     prefix = " " * dash + "- "
     pad = " " * column
     lines = value_lines(prefix, "id", record_id, column)
     if kind == ASSUMPTION:
         lines.append(f"{pad}kind: {ASSUMPTION}")
+    if level is not None:
+        lines += value_lines(pad, "level", level, column)
+    if requirement_type is not None:
+        lines += value_lines(pad, "requirement_type", requirement_type, column)
     lines += value_lines(pad, "statement", statement, column)
+    for key, value in fields:
+        lines += value_lines(pad, key, value, column)
+    if provenance is not None:
+        lines.append(f"{pad}provenance: {provenance}")
     return lines
 
 

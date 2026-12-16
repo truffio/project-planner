@@ -9,10 +9,13 @@ import { useAppContext } from '@/app/context'
 import type { ViewId } from '@/app/views'
 import type { PersonField } from '@/contract/edit'
 import PlanConflicts from '@/components/plan/PlanConflicts.vue'
+import { originAttrs } from '@/components/provenance/origin'
+import { useChangeAttrs } from '@/components/shell/changeMarks'
 import { REPORT_UNIT_LABEL, formatMoney, reportUnitSingular } from '@/dialogs/shared/format'
 import { fieldProblem, fieldText, needLines, resourceLines, summary, type ResourceLine } from './model'
 
 defineProps<{ viewId?: ViewId }>()
+const changeAttrs = useChangeAttrs()
 
 const { snapshot, edits, selection } = useAppContext()
 const snap = computed(() => snapshot.snapshot.value)
@@ -157,6 +160,7 @@ function tasksTitle(line: ResourceLine): string {
               :class="{ selected: selection.selectedId.value === line.person.id }"
               data-testid="resources-row"
               :data-id="line.person.id"
+              v-bind="changeAttrs(line.person.id)"
               @click="selection.select(line.person.id)"
             >
               <td class="id mono">{{ line.person.id }}</td>
@@ -196,12 +200,12 @@ function tasksTitle(line: ResourceLine): string {
                   @click.stop="start(line, 'hourly_rate')"
                 >
                   <span v-if="line.missingRate" class="gap" data-testid="resources-missing-rate" title="No rate: the cost of their work is unknown. No rate is assumed.">rate missing</span>
-                  <template v-else>{{ formatMoney(line.person.hourly_rate, currency) }}</template>
+                  <span v-else v-bind="originAttrs(line.person.provenance)" data-testid="resources-rate-value">{{ formatMoney(line.person.hourly_rate, currency) }}</span>
                 </component>
               </td>
-              <td class="num muted">{{ line.person.rate === null ? '—' : formatMoney(line.person.rate, currency) }}</td>
+              <td class="num muted" v-bind="line.person.rate === null ? {} : originAttrs(line.person.provenance)" data-testid="resources-rate-unit">{{ line.person.rate === null ? '—' : formatMoney(line.person.rate, currency) }}</td>
               <td class="source">
-                <span v-if="line.source" :class="['tone', line.source.tone]" :title="line.source.text" data-testid="resources-source">{{ line.source.text }}</span>
+                <span v-if="line.source" :class="['tone', line.source.tone]" :title="line.source.text" v-bind="originAttrs(line.person.provenance, true)" data-testid="resources-source">{{ line.source.text }}</span>
               </td>
               <td class="num" :title="tasksTitle(line)" data-testid="resources-tasks">{{ line.tasks.length || '—' }}</td>
               <td class="num" :class="{ over: line.overloaded }" data-testid="resources-peak">{{ line.peak === null ? '—' : `${line.peak}%` }}</td>

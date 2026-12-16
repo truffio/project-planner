@@ -56,9 +56,8 @@ describe('bar geometry from dates and zoom', () => {
     expect(m.label).toBe('Building permit submitted')
     expect(m.labelSide).toBe('right')
     expect(byId(items, 'milestone', 'M-REOPEN')!.labelSide).toBe('left') // at the end of the axis
-    const strip = byId(items, 'unscheduled', 'T-STRIP')!
-    expect(strip.label).toBe('Not scheduled — sizing missing')
-    expect(strip.incomplete).toBe(true)
+    // A task without sizing draws nothing: no reason text for input not entered yet (#347).
+    expect(items.some((i) => i.row === 'T-STRIP')).toBe(false)
     expect(byId(items, 'group', 'G-BUILD')!.incomplete).toBe(true)
     expect(byId(items, 'bar', 'T-FURNITURE')!.flagLabel).toBe('130%')
     // every scheduled task has exactly one bar

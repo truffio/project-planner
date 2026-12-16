@@ -78,7 +78,8 @@ describe('Gantt (WBS beside the Gantt)', () => {
     const { wrapper, ctx } = await view()
     const check = () => {
       const items = hook().allItems()
-      for (const id of ['G-ALL', 'T-SURVEY', 'T-STRIP', 'G-FITOUT', 'M-REOPEN']) {
+      // (T-STRIP has no sizing: it draws nothing, #347)
+      for (const id of ['G-ALL', 'T-SURVEY', 'G-FITOUT', 'M-REOPEN']) {
         if (!wrapper.find(`[data-row-id="${id}"]`).exists()) continue
         expect(Math.abs(markMid(items, id) - (rowTop(wrapper, id) + 15))).toBeLessThanOrEqual(0.5)
       }

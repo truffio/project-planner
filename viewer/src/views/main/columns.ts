@@ -5,6 +5,7 @@ import type { Provenance, Row } from '@/contract/snapshot'
 import { chosenColumnIds, type ColumnId } from '@/dialogs/columns/columns'
 import { DASH, formatDate, formatDays, formatMoney, formatPercent, shortName } from './format'
 import type { PlanModel } from './model'
+import { shownFlags } from './flags'
 
 export interface Cell {
   text: string
@@ -117,7 +118,7 @@ function structure(row: Row): Cell {
 
 /** The flags of a row as the Status column shows them: ⚠ for gaps and warnings, plain for information. */
 export function statusCell(row: Row): Cell {
-  const flags = row.flags ?? []
+  const flags = shownFlags(row) // nothing for input not entered yet (#348)
   if (flags.length === 0) return EMPTY
   const warn = flags.filter((f) => f.severity !== 'info')
   const info = flags.filter((f) => f.severity === 'info')

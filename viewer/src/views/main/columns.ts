@@ -36,7 +36,6 @@ export interface ColumnDef {
 
 const EMPTY: Cell = { text: '' }
 const isRollup = (row: Row): boolean => row.kind === 'group' || row.kind === 'sprint_series'
-const isLeaf = (row: Row): boolean => row.kind === 'task' || row.kind === 'milestone'
 
 function sizing(row: Row): Cell {
   const s = row.inputs?.sizing
@@ -145,7 +144,6 @@ export const COLUMNS: readonly ColumnDef[] = [
   { id: 'structure', label: 'Structure', longLabel: 'Structure (technical / contractual ...)', width: 150, cell: structure },
   { id: 'status', label: 'Status', longLabel: 'Status (gaps, overloads)', width: 80, cell: statusCell },
   { id: 'taskId', label: 'ID', longLabel: 'Task ID', width: 120, cell: (r) => ({ text: r.id, className: 'muted' }) },
-  { id: 'file', label: 'File', longLabel: 'File', width: 200, cell: (r) => (isLeaf(r) || r.kind === 'track' ? { text: r.file, className: 'muted' } : EMPTY) },
 ]
 
 export const COLUMN_BY_ID: ReadonlyMap<string, ColumnDef> = new Map(COLUMNS.map((c) => [c.id, c]))

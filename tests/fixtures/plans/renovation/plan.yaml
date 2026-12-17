@@ -6,7 +6,7 @@ project:
   name: House renovation
   description: Rewire, renew the bathroom and redecorate a two-storey house.
   start: 2027-03-01
-  currency: EUR
+  currency: USD
   cost_report_unit: person_days
 
 calendar:

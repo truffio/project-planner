@@ -163,7 +163,7 @@ def _currency(value: str) -> str:
     if _CURRENCY.fullmatch(text) is None:
         raise _Refused(
             "INVALID_VALUE",
-            f"A currency is three upper-case letters, such as EUR or USD; {value!r} is not.",
+            f"A currency is three upper-case letters, such as USD; {value!r} is not.",
         )
     return text
 

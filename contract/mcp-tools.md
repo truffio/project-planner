@@ -790,7 +790,7 @@ Example arguments:
 Description (sent in `tools/list`, word for word):
 
 ```text
-Changes the plan's settings: name; start (YYYY-MM-DD; a non-working day means work starts on the next working day); currency (three capital letters, e.g. EUR; amounts are not converted); cost_report_unit (person_hours, person_days or person_years; it changes only how work and rates are reported). null resets currency and cost_report_unit to their defaults (USD, person_days); name and start cannot be removed. Settings carry no origin. All changes of one call are applied together, or none; a refusal gives the index of the refused change and the reason in plain words, to pass on to the owner. Changes are saved at once; there is no undo.
+Changes the plan's settings: name; start (YYYY-MM-DD; a non-working day means work starts on the next working day); currency (three capital letters, e.g. USD; amounts are not converted); cost_report_unit (person_hours, person_days or person_years; it changes only how work and rates are reported). null resets currency and cost_report_unit to their defaults (USD, person_days); name and start cannot be removed. Settings carry no origin. All changes of one call are applied together, or none; a refusal gives the index of the refused change and the reason in plain words, to pass on to the owner. Changes are saved at once; there is no undo.
 ```
 
 Changes (required fields in bold; every change also has `op`):

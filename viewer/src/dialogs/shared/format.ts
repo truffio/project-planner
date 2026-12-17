@@ -35,7 +35,7 @@ export function formatDecimal(value: string | null | undefined, places = 2): str
   })
 }
 
-const SYMBOLS: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' }
+const SYMBOLS: Record<string, string> = { USD: '$' }
 
 /** "$4,200.00" (or "4,200.00 CHF" for a currency without a known symbol). */
 export function formatMoney(value: string | null | undefined, currency: string): string {

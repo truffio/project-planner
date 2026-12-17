@@ -88,16 +88,16 @@ def test_reset_removes_the_key_and_the_default_applies(
 
 
 def test_resetting_a_key_not_written_is_already_done() -> None:
-    plan = PLAN.replace("  currency: EUR\n", "")
+    plan = PLAN.replace("  currency: USD\n", "")
     assert run({"key": "currency", "value": None}, plan) == (200, {"ok": True}, plan)
 
 
 def test_the_same_value_writes_nothing() -> None:
-    assert run({"key": "currency", "value": "EUR"}) == (200, {"ok": True}, PLAN)
+    assert run({"key": "currency", "value": "USD"}) == (200, {"ok": True}, PLAN)
 
 
 def test_a_missing_key_is_added_in_its_place() -> None:
-    plan = PLAN.replace("  currency: EUR\n", "")
+    plan = PLAN.replace("  currency: USD\n", "")
     status, _, written = run({"key": "currency", "value": "CHF"}, plan)
     assert status == 200
     lines = written.splitlines()
@@ -105,7 +105,7 @@ def test_a_missing_key_is_added_in_its_place() -> None:
 
 
 def test_a_comment_after_the_value_is_kept() -> None:
-    plan = PLAN.replace("  currency: EUR\n", "  currency: EUR  # agreed with the client\n")
+    plan = PLAN.replace("  currency: USD\n", "  currency: USD  # agreed with the client\n")
     _, _, written = run({"key": "currency", "value": "GBP"}, plan)
     assert "  currency: GBP  # agreed with the client\n" in written
 
@@ -120,8 +120,8 @@ def test_a_comment_after_the_value_is_kept() -> None:
         ("name", None, "cannot be removed"),
         ("name", "   ", "cannot be empty"),
         ("name", "two\nlines", "one line"),
-        ("currency", "eur", "three upper-case letters"),
-        ("currency", "EURO", "three upper-case letters"),
+        ("currency", "usd", "three upper-case letters"),
+        ("currency", "DOLLAR", "three upper-case letters"),
         ("cost_report_unit", "furlongs", "person_hours, person_days or person_years"),
     ],
 )
@@ -161,7 +161,7 @@ def test_the_project_fingerprint_is_checked() -> None:
     assert answer["conflict"] == {
         "item": {"kind": "settings", "id": "RENO"},
         "yours": "GBP",
-        "theirs": "EUR",
+        "theirs": "USD",
     }
     assert written == PLAN
 
@@ -169,7 +169,8 @@ def test_the_project_fingerprint_is_checked() -> None:
 def test_the_project_fingerprint_ignores_the_rest_of_plan_yaml() -> None:
     other = PLAN.replace("hours_per_day: 8", "hours_per_day: 7")
     assert project_fingerprint(other) == project_fingerprint(PLAN)
-    assert project_fingerprint(PLAN.replace("EUR", "GBP")) != project_fingerprint(PLAN)
+    other = PLAN.replace("currency: USD", "currency: GBP")
+    assert project_fingerprint(other) != project_fingerprint(PLAN)
 
 
 def test_a_project_on_one_line_is_not_changed() -> None:
@@ -199,7 +200,7 @@ def test_to_311_each_setting_then_a_reset(tmp_path: Path) -> None:
         [
             "-  name: House renovation",
             "-  start: 2027-03-01",
-            "-  currency: EUR",
+            "-  currency: USD",
             "-  cost_report_unit: person_days",
             "+  name: Flat renovation",
             "+  start: 2027-04-06",

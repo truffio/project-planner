@@ -23,7 +23,7 @@ make_large.py             writes the 10,000-task variant (below); not a plan fil
 ```
 
 Calendar: Mon–Fri, 8 h from **08:00**, 220 d/y; holiday Mon 2027-04-05; working Saturday
-2027-04-10. Start Mon 2027-03-01. Currency EUR. **No problems, no gaps, no overloads.**
+2027-04-10. Start Mon 2027-03-01. Currency USD. **No problems, no gaps, no overloads.**
 
 ## Schedule (engine-checked)
 
@@ -54,7 +54,7 @@ Calendar: Mon–Fri, 8 h from **08:00**, 220 d/y; holiday Mon 2027-04-05; workin
 | 4.2 | T-WIFI | Router and Wi-Fi set-up | 4h | — | T-CABLING | 04-22 08:00 → 12:00 | 0 | 0 |
 
 Project: finish **Wed 2027-05-05 16:00**, working span 48 d, 66 calendar days, effort 50.5 pd,
-cost **20,280 EUR**, all complete. Rates: Ana 55, Ben 50, Cara 45, Dan 60, Eva 40 an hour.
+cost **$20,280**, all complete. Rates: Ana 55, Ben 50, Cara 45, Dan 60, Eva 40 an hour.
 
 - **Critical chain** (computed by hand, TO #269): T-SURVEY → T-DESIGN → T-PERMIT-APP →
   T-PERMIT-WAIT → M-PERMIT → T-DEMO → T-REWIRE → T-PLASTER → T-PAINT → T-INSTALL → T-CLEAN →

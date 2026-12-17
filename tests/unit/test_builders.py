@@ -92,7 +92,7 @@ def test_auto_ids_skip_explicit_ones() -> None:
 
 def test_overrides() -> None:
     p = (
-        ProjectBuilder(name="X", id="px", currency="EUR", cost_report_unit="person_hours")
+        ProjectBuilder(name="X", id="px", currency="CAD", cost_report_unit="person_hours")
         .calendar(hours_per_day="7.5", working_weekdays="Sun-Thu")
         .calendar(workday_start="08:30")
         .task("a", "Alpha", effort=hours("1.5"), order=7)
@@ -100,7 +100,7 @@ def test_overrides() -> None:
         .dep("a", "b", DependencyType.SS, lag="-0.5d", id="dep-x")
         .build()
     )
-    assert (p.id, p.name, p.currency, p.cost_report_unit) == ("px", "X", "EUR", "person_hours")
+    assert (p.id, p.name, p.currency, p.cost_report_unit) == ("px", "X", "CAD", "person_hours")
     assert p.calendar.minutes_per_day == 450 and p.calendar.workday_start == dt.time(8, 30)
     assert p.node("a").name == "Alpha" and p.node("a").order == 7
     assert p.assignment("a", "r").percent == D("12.5")

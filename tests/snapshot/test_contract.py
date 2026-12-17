@@ -92,7 +92,7 @@ def test_renovation_key_figures() -> None:
     assert t["finish"] == "2027-04-28T16:00" and t["finish_complete"]
     assert t["cost"] == "12800" and t["cost_complete"]
     assert s["project"] is not None
-    assert s["project"]["settings"]["currency"]["value"] == "EUR"
+    assert s["project"]["settings"]["currency"]["value"] == "USD"
     assert t["working_span_days"] == "43"
     assert t["calendar_span_days"] == "59"
     assert t["effort_days"] == "31.5"

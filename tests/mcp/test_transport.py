@@ -392,7 +392,7 @@ def _check_round_trip(tools: list[types.Tool], result: Any) -> None:
     assert answer["project"]["name"] == "House renovation"
     assert answer["project"]["start"] == "2027-03-01"
     assert answer["project"]["finish"] == "2027-04-28T16:00"
-    assert answer["project"]["currency"] == "EUR"
+    assert answer["project"]["currency"] == "USD"
     assert answer["state"] == "ready"
     assert answer["counts"]["tasks"] == 10 and answer["counts"]["milestones"] == 2
     assert answer["counts"]["requirements"] == 8 and answer["counts"]["assumptions"] == 1

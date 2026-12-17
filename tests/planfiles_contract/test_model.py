@@ -333,7 +333,7 @@ def _project() -> Project:
         id="RENO",
         name="House renovation",
         start=dt.date(2027, 3, 1),
-        currency="EUR",
+        currency="USD",
         calendar=Calendar(holidays=(Holiday(dt.date(2027, 4, 5), "Easter Monday"),)),
         nodes=(
             WbsNode("G-WORKS", "Building works", NodeKind.GROUP, None, 0),

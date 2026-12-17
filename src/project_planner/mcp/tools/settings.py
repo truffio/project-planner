@@ -33,7 +33,7 @@ CHANGE_SETTINGS: Final[dict[str, Any]] = {
     "description": (
         "Changes the plan's settings: name; start (YYYY-MM-DD; a non-working"
         " day means work starts on the next working day); currency (three"
-        " capital letters, e.g. EUR; amounts are not converted);"
+        " capital letters, e.g. USD; amounts are not converted);"
         " cost_report_unit (person_hours, person_days or person_years; it"
         " changes only how work and rates are reported). null resets currency"
         " and cost_report_unit to their defaults (USD, person_days); name and"

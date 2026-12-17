@@ -68,7 +68,7 @@
     "file": "plan.yaml"
    },
    "currency": {
-    "value": "EUR",
+    "value": "USD",
     "default": false,
     "file": "plan.yaml"
    },
@@ -86,7 +86,7 @@
   "schedule_start": "2027-03-01T08:00",
   "start_note": null,
   "calendar_fingerprint": "4955d847c3a0",
-  "fingerprint": "e35e4b89c55f",
+  "fingerprint": "f39d83e4c388",
   "in_git": false
  },
  "people": [

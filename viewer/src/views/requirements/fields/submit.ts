@@ -8,6 +8,13 @@ import type { RegisterLine } from '../model'
 /** Applies a `set_field` to a record as the display should show it. */
 export function applyField(record: Requirement | undefined, field: string, value: string | null): void {
   if (!record) return
+  // The text sent is the field as laid out now: it replaces the lines as written (#230).
+  if (record.as_written && field in record.as_written) {
+    const written = { ...record.as_written }
+    delete written[field]
+    if (Object.keys(written).length > 0) record.as_written = written
+    else delete record.as_written
+  }
   if (field === 'statement') record.statement = value ?? record.statement
   else if (field === 'level') record.level = value
   else if (field === 'requirement_type') record.requirement_type = value

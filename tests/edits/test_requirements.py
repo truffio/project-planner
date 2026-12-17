@@ -219,6 +219,57 @@ def test_set_statement_of_a_folded_statement(fixture_plan: Plan) -> None:
     )
 
 
+def test_a_folded_statement_edited_over_several_lines_stays_folded(fixture_plan: Plan) -> None:
+    """#230: each line of the text is a line of the block; the value joins them with spaces."""
+    text = (
+        "Heating, ventilation and lighting shall be controlled\n"
+        "from one building management system."
+    )
+    _, after = fixture_plan.edit(set_field(fixture_plan, "TEC-004", "statement", text))
+    assert record_text(after, "TEC-004") == (
+        "  - id: TEC-004\n"
+        "    level: L1\n"
+        "    requirement_type: Functional\n"
+        "    statement: >-\n"
+        "      Heating, ventilation and lighting shall be controlled\n"
+        "      from one building management system.\n"
+        "    status: Approved\n"
+        '    provenance: {kind: source, ref: "RFT-2026-114 §5.4"}\n'
+    )
+    assert record(after, "TEC-004")["statement"] == text.replace("\n", " ")
+
+
+def test_a_folded_statement_keeps_its_paragraphs(fixture_plan: Plan) -> None:
+    text = "Heating and ventilation\nfrom one system.\n\nLighting from the same system."
+    _, after = fixture_plan.edit(set_field(fixture_plan, "TEC-004", "statement", text))
+    assert (
+        "    statement: >-\n"
+        "      Heating and ventilation\n"
+        "      from one system.\n"
+        "\n"
+        "      Lighting from the same system.\n"
+        "    status: Approved\n"
+    ) in after.files.requirements.replace("\r\n", "\n")
+    assert record(after, "TEC-004")["statement"] == (
+        "Heating and ventilation from one system.\nLighting from the same system."
+    )
+
+
+def test_only_the_changed_lines_of_a_folded_statement_differ(any_plan: Plan) -> None:
+    text = (
+        "Heating, ventilation and lighting shall be controlled from one building\n"
+        "management system and one panel."
+    )
+    _, after = any_plan.edit(set_field(any_plan, "TEC-004", "statement", text))
+    old = lines_with_endings(any_plan.files.requirements)
+    new = lines_with_endings(after.files.requirements)
+    nl = "\r\n" if "\r\n" in old[0] else "\n"
+    diff = [(a, b) for a, b in zip(old, new, strict=True) if a != b]
+    assert diff == [
+        (f"      management system.{nl}", f"      management system and one panel.{nl}")
+    ]
+
+
 def test_a_new_key_goes_where_reference_10_puts_it(fixture_plan: Plan) -> None:
     _, after = fixture_plan.edit(
         set_field(fixture_plan, "PRJ-004", "rationale", "Exams start in June.")

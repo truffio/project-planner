@@ -137,7 +137,11 @@ from project_planner.planfiles.model import (
     WbsItemKind,
     dependency_id,
 )
-from project_planner.planfiles.requirements import read_register_file, read_requirements_file
+from project_planner.planfiles.requirements import (
+    _retired,
+    read_register_file,
+    read_requirements_file,
+)
 from project_planner.planfiles.values import (
     Bad,
     Quantity,
@@ -214,6 +218,7 @@ _PLAN_KEYS = (
     "wbs",
     "backlog",
     "sprint_series",
+    "retired_ids",
 )
 _PROJECT_KEYS = ("id", "name", "description", "start", "currency", "cost_report_unit")
 _CALENDAR_KEYS = (
@@ -634,6 +639,7 @@ class _Build:
         self.needs: list[StaffingNeed] = []
         self.records: list[Requirement] = []
         self.register = Register()
+        self.retired_ids: tuple[str, ...] = ()
         # resolved
         self.assignments: list[tuple[Assignment, EntryInfo]] = []
         self.deps: list[_DepRef] = []
@@ -1662,6 +1668,9 @@ class _Build:
             sections = sorted((key for key in plan.entries if key in _PLAN_KEYS), key=plan.key_line)
             for key in sections:
                 if key in ("format", "project", "calendar"):
+                    continue
+                if key == "retired_ids":  # IDs of deleted plan items (D52, M01)
+                    self.retired_ids = _retired(self, plan, PLAN_FILE)
                     continue
                 seq = self.list_field(plan, key, PLAN_FILE, None)
                 if seq is None:
@@ -2902,6 +2911,7 @@ class _Build:
                 problems=tuple(self.problems),
                 requirement_records=tuple(self.records),
                 register=self.register,
+                retired_ids=self.retired_ids,
             )
         nodes: list[WbsNode] = []
         infos: dict[str, WbsItemInfo] = {}
@@ -3057,6 +3067,7 @@ class _Build:
             problems=tuple(self.problems),
             requirement_records=tuple(self.records),
             register=self.register,
+            retired_ids=self.retired_ids,
         )
 
 

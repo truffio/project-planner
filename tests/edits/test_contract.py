@@ -14,7 +14,12 @@ from hypothesis import strategies as st
 from project_planner.edits import PlanTexts, apply
 from project_planner.edits._ops import LISTS_WRITTEN, OPERATIONS
 from project_planner.edits._validate import OPERATION_NAMES, InvalidRequest, validate_request
+from project_planner.edits.confirm import CONFIRM_OPERATIONS
 from project_planner.edits.plan_settings import PLAN_OPS
+from project_planner.edits.settings import SETTING_OPS
+from project_planner.edits.sprints import SPRINT_OPS  # M05
+from project_planner.edits.staffing import STAFFING_OPS
+from project_planner.edits.wbs import WBS_OPS  # M03
 
 from .conftest import ANSWER_SCHEMA, CONTRACT, Plan, fixture_files
 
@@ -38,7 +43,21 @@ def test_every_operation_of_the_contract_is_implemented() -> None:
     assert sorted(OPERATIONS) == sorted(names)
     assert sorted(LISTS_WRITTEN) == sorted(names)
     assert sorted(PLAN_OPS) == sorted(plan_names)
-    assert sorted(OPERATION_NAMES) == sorted(names + plan_names)
+    # ChangeOp stays one family (contract/README.md); the edit layer implements it
+    # task by task, so only what is implemented is validated. All of it by M16.
+    change_names = SCHEMA["$defs"]["ChangeOp"]["enum"]
+    implemented_changes = STAFFING_OPS | SETTING_OPS | set(CONFIRM_OPERATIONS) | {"batch"}
+    implemented_changes |= WBS_OPS  # M03
+    implemented_changes |= SPRINT_OPS  # M05
+    assert implemented_changes <= set(change_names)
+    # batch is checked by edits.api.apply_change, its operations by the table (M07)
+    validated = sorted(implemented_changes - {"batch"})
+    assert sorted(OPERATION_NAMES) == sorted(names + plan_names + validated)
+    # every operation goes through the dispatcher of apply_change (M07)
+    from project_planner.edits.batch import operation_names
+
+    dispatched = [*operation_names(), "batch"]
+    assert sorted(dispatched) == sorted(names + plan_names + sorted(implemented_changes))
 
 
 @pytest.mark.unit

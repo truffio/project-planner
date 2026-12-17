@@ -1,0 +1,9 @@
+# The carpentry jobs of the sprint series S-JOBS, in backlog order.
+backlog:
+  - id: E-JOBS
+    name: Carpentry jobs
+    track: C
+    items:
+      - {id: F-DOORS, name: Hang the new doors, estimate: 3pd, provenance: {estimate: {kind: owner, by: owner, date: 2026-12-04}}}
+      - {id: F-SHELVES, name: Build the shelves, estimate: 2pd, provenance: {estimate: {kind: proposed, by: assistant, date: 2026-12-02, note: "two walls of shelves, a day each"}}}
+      - {id: F-SKIRTING, name: Fit the skirting boards, estimate: 2pd}

@@ -1,0 +1,16 @@
+id: G-IT
+name: IT and home network
+items:
+  - id: T-CABLING
+    name: Network cabling
+    duration: 1d
+    after: [T-REWIRE]
+    provenance:
+      duration: {kind: owner, by: owner, date: 2026-12-04}
+
+  - id: T-WIFI
+    name: Router and Wi-Fi set-up
+    duration: 4h
+    after: [T-CABLING]
+    provenance:
+      duration: {kind: owner, by: owner, date: 2026-12-04}

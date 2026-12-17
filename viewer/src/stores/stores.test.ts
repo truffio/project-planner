@@ -525,6 +525,29 @@ describe('an update keeps selection, scroll, zoom, expand state and the view', (
     ctx.stop()
   })
 
+  it('keeps a selected person, requirement or deliverable while it exists (M16)', async () => {
+    const { ctx, service } = await setup()
+    const base = example('sprints')
+    const ids = [
+      base.people[0]?.id,
+      base.requirements.records[0]?.id,
+      base.deliverables[0]?.id,
+    ].filter((id): id is string => typeof id === 'string')
+    expect(ids.length).toBeGreaterThan(0)
+    let build = 2
+    for (const id of ids) {
+      ctx.selection.select(id)
+      const next = nextBuild(example('sprints'), build++, (s) => {
+        s.rows[0]!.name = `Changed ${build}`
+      })
+      service.serve(next)
+      service.emit('ready', { snapshot_id: next.meta.snapshot_id, state: next.meta.state })
+      await flushPromises()
+      expect(ctx.selection.selectedId.value).toBe(id)
+    }
+    ctx.stop()
+  })
+
   it('keeps the selection through the placeholder snapshot of a restart', async () => {
     const { ctx, service } = await setup()
     const selected = ctx.selection.selectedId.value
@@ -549,5 +572,47 @@ describe('an update keeps selection, scroll, zoom, expand state and the view', (
       p = ctx.snapshot.rowsById.value.get(p)!.parent
     }
     ctx.stop()
+  })
+})
+
+describe('changed events reach the changes store (M12 wiring)', () => {
+  const event = (author: 'assistant' | 'owner-viewer') => ({
+    author,
+    items: [{ kind: 'person' as const, id: 'P-RUIZ', change: 'changed' as const }],
+    summary: 'Changed the rate of P-RUIZ',
+    files: ['people.yaml'],
+  })
+
+  it("marks the assistant's change and says it in a notice", async () => {
+    const { ctx, service } = await startedContext()
+    service.emit('changed', event('assistant'))
+    expect(ctx.changes.attrs('P-RUIZ')).toEqual({ 'data-change': 'changed' })
+    expect(ctx.changes.notice.value?.text).toBe('Changed the rate of P-RUIZ')
+    ctx.stop()
+  })
+
+  it("raises no mark and no notice for the owner's own edit", async () => {
+    const { ctx, service } = await startedContext()
+    service.emit('changed', event('owner-viewer'))
+    expect(ctx.changes.attrs('P-RUIZ')).toEqual({})
+    expect(ctx.changes.notice.value).toBeNull()
+    expect(ctx.changes.lastChange.value?.author).toBe('owner-viewer')
+    ctx.stop()
+  })
+
+  it('announces a plan opened by the assistant after the reload, but not one opened from the File menu', async () => {
+    sessionStorage.clear()
+    const first = await startedContext()
+    first.service.emit('project', { folder: 'C:/plans/other', by: 'assistant' })
+    first.ctx.stop()
+    const second = await startedContext()
+    expect(second.ctx.toasts.toasts.map((t) => t.text)).toContain('The assistant opened the plan Library renovation')
+    // The File menu here: the service's project event, then the dialog's own projectChanged.
+    second.service.emit('project', { folder: 'C:/plans/other' })
+    second.ctx.projectChanged()
+    second.ctx.stop()
+    const third = await startedContext()
+    expect(third.ctx.toasts.toasts).toHaveLength(0)
+    third.ctx.stop()
   })
 })

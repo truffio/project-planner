@@ -16,8 +16,9 @@ or newer). Without it, follow the guide and have the owner run the check.
 2. **Never invent a value.** If the source does not give an estimate, a person or a rate, either
    propose one and mark it `proposed` with your name, or leave it out. A missing value is flagged
    by the toolkit; an invented one is a silent error.
-3. **Say where each value comes from** with `provenance`: `source` (with a `ref` to the document
-   and section), `proposed` (with `by`), or `confirmed` (by the owner).
+3. **Say where each value comes from** with `provenance`: `owner` (the owner stated it),
+   `source` (with a `ref` to the document and section), `proposed` (with `by`), or `confirmed`
+   (the owner accepted a proposal).
 4. **IDs are forever.** Give every item a short, stable ID (`T-REWIRE`). Never rename an ID to
    follow a name change; never reuse one. References use IDs only.
 5. **Quote times** (`"08:00"`) and **write units** on every duration (`5d`, `40h`).
@@ -196,11 +197,26 @@ provenance:
   duration: {kind: source, ref: "brief.md §4", quote: "approval takes about three weeks"}
   effort: {kind: proposed, by: estimator-agent, note: "about 1.5 days per room, 8 rooms"}
   people: {kind: confirmed, by: owner}
+  hourly_rate: {kind: owner, by: owner, date: 2027-02-15}
 ```
+
+The four kinds:
+
+- `owner`: the owner stated the value, in a conversation with an assistant or in the viewer.
+  Shown as "yours".
+- `source`: a document states it. Give `ref` and, if you can, `quote`.
+- `proposed`: you worked it out. Give `by` and, in `note`, why. The viewer shows it in italics.
+- `confirmed`: the owner accepted a proposal.
 
 Use `item` for the item as a whole. Entries of `after`, `people` and `needs` can carry their own
 `provenance` record. Only the owner confirms: change `proposed` to `confirmed` (keep the old
-proposer in `note`) when the owner accepts a value.
+proposer in `note`) when the owner accepts a value. A value the owner states is `owner`, not
+`confirmed`.
+
+**Retired IDs.** When a WBS item, sprint series, track, backlog item or person is deleted
+through the planner, its ID (and those of the items deleted with it) is added to `retired_ids`,
+a list at the top level of `plan.yaml` written on one line: `retired_ids: [T-TILES, G-IT]`. A
+retired ID is never given again. If you delete such an item by hand, add its ID there yourself.
 
 ## Step 9 — requirements, assumptions and the register
 

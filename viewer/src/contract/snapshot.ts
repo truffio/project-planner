@@ -48,20 +48,29 @@ export interface SprintLength {
 }
 
 /**
- * source: taken from the project definition (ref required). proposed: estimated or assumed by an
- * author. confirmed: a proposed value confirmed by the owner.
+ * owner: stated by the owner (shown as "yours", D67). source: taken from a document (ref).
+ * proposed: worked out by an author, never a fact (shown in italics). confirmed: a proposal the
+ * owner accepted.
  */
-export type ProvenanceKind = "source" | "proposed" | "confirmed";
+export type ProvenanceKind = "source" | "proposed" | "confirmed" | "owner";
 
-/** Where a value came from. Absent provenance means none was recorded. */
+/**
+ * Where a value came from: its origin (D59; implementation plan §3.2 calls it origin). Every value
+ * that has a provenance entry in the files gives it here, on the value or its item. Absent
+ * provenance means none was recorded.
+ */
 export interface Provenance {
   kind: ProvenanceKind;
   /** Source reference, e.g. 'brief.md §3.2'. */
   ref?: string | null;
   /** Quoted source text, if recorded. */
   quote?: string | null;
-  /** Who proposed or confirmed the value, e.g. 'agent/claude' or 'owner'. */
+  /**
+   * Who stated, proposed or confirmed the value: 'owner', 'assistant', or an agent's name such as
+   * 'agent/claude'.
+   */
   by?: string | null;
+  /** When; the key date in the plan files. */
   on?: IsoDate | null;
   /** Free text recorded with the value (reasoning, assumption behind an estimate). */
   note?: string | null;
@@ -91,6 +100,14 @@ export interface LastChange {
   file: string;
   time: Timestamp;
   author: string | null;
+  /**
+   * Who made the last change through the service (assistant, owner-chat, owner-viewer) or file for
+   * a change seen in the files; absent when not known (e.g. after a restart: then author, from Git,
+   * is all there is).
+   */
+  by?: ChangeAuthor;
+  /** The changed event's summary of that change; absent when not known. */
+  summary?: string;
 }
 
 export interface Meta {
@@ -214,6 +231,17 @@ export interface Project {
    * absent when the plan has no calendar block.
    */
   calendar_fingerprint?: string;
+  /**
+   * Fingerprint of the project block of plan.yaml, for set_setting; absent when it cannot be
+   * located.
+   */
+  fingerprint?: string;
+  /**
+   * true when the plan folder is in a Git repository (so every change can be undone there), false
+   * when not: the viewer then says changes are saved straight to the files (#263). Absent: not
+   * known.
+   */
+  in_git?: boolean;
 }
 
 /**
@@ -336,6 +364,19 @@ export interface Row {
   /** Ids of deliverables this row produces. */
   deliverables?: string[];
   flags?: Flag[];
+  /**
+   * Fingerprint of the item's lines in file, without the lines of the items under it
+   * (docs/format/reference.md, Fingerprints), for changes that name it. Absent when the item cannot
+   * be located (and until the builder fills it, M08).
+   */
+  fingerprint?: Fingerprint;
+  /**
+   * Provenance of the item's own keys, by key as written in its provenance map: item (the item as a
+   * whole), name, description, objective; for a sprint series sprint_length, start, focus_factor.
+   * The sizing's is on inputs.sizing and each list entry's on the entry (needs, assignments,
+   * dependencies, team). Absent when none.
+   */
+  provenance?: Record<string, Provenance>;
 }
 
 /** room: load below capacity; full: equal; over: above (flagged); no_capacity: track has no people. */
@@ -501,6 +542,14 @@ export interface Requirement {
   requirement_type: string | null;
   statement: string;
   /**
+   * For each value written as a folded block ('>-') over several lines: its lines as written,
+   * joined with line breaks (keys 'statement' or a key of fields). statement and fields hold the
+   * value as YAML reads it (the lines joined with spaces). An editor shows and edits these lines,
+   * and a set_field of a folded value with line breaks keeps it folded (feature #230). Absent when
+   * no value is folded.
+   */
+  as_written?: Record<string, string>;
+  /**
    * Every other key of the record except provenance, in file order, with its value as written:
    * scalars as their text, lists and mappings in YAML flow style. For example rationale, status and
    * any key the author added. Empty object when none.
@@ -611,6 +660,7 @@ export interface Deliverable {
 export interface TeamMember {
   person: string;
   percent: DecimalString;
+  provenance?: Provenance;
 }
 
 export interface Track {
@@ -700,6 +750,11 @@ export interface BacklogItem {
   file: string;
   provenance?: Provenance;
   flags?: Flag[];
+  /**
+   * Fingerprint of the item's lines without those of its sub-items, for changes that name it;
+   * absent when it cannot be located.
+   */
+  fingerprint?: Fingerprint;
 }
 
 export interface Sprints {
@@ -763,6 +818,41 @@ export interface Gap {
   file: string;
   /** The gap flags of the item (severity gap). */
   missing: Flag[];
+}
+
+export type ProposedItemKind = "row" | "person" | "deliverable" | "backlog_item" | "requirement";
+
+/**
+ * A value whose provenance is proposed: one entry of the "n proposed" list (#261). item and field
+ * address it as confirm_values does.
+ */
+export interface ProposedValue {
+  /**
+   * ID of the WBS item (row), person, deliverable, backlog item, or requirement or assumption
+   * record.
+   */
+  item: string;
+  item_kind: ProposedItemKind;
+  /** The item's name; a requirement or assumption gives its ID. */
+  name: string;
+  /**
+   * Where the provenance entry is written: a key of the item's provenance map (effort, duration,
+   * hourly_rate, estimate, sprint_length, focus_factor, name, item, or people, needs, after for a
+   * whole list), or <list>:<entry> for one entry (after:<pred>, people:<person>, needs:<role>,
+   * members:<person>). item for a requirement or assumption record.
+   */
+  field: string;
+  /**
+   * The value in plain text: a size or estimate as value and unit (40h, 15d), a rate (87.5), a
+   * percent (50%), a need (Electrician × 2, with 'at 50%' when not 100), a dependency (FS, SS +2d),
+   * a text; for item, the item's name (a record's statement); for a whole list, its entries joined
+   * with ', '.
+   */
+  value: string;
+  /** The reasoning recorded with it. */
+  note: string | null;
+  by: string | null;
+  on: IsoDate | null;
 }
 
 /** Figures for the status bar. */
@@ -829,6 +919,52 @@ export interface ErrorEvent {
 }
 
 /**
+ * Who made a change: assistant (an /mcp tool on the assistant's own initiative), owner-chat (an
+ * /mcp tool doing what the owner asked in the chat), owner-viewer (POST /api/edit), file (a change
+ * seen in the files, made by another program).
+ */
+export type ChangeAuthor = "assistant" | "owner-chat" | "owner-viewer" | "file";
+
+/**
+ * Kinds of item a change reports; the same list as WrittenItemKind in edit.schema.json.
+ * register_row is a register title or note (a requirement's row is reported as its record);
+ * calendar is the calendar block and settings the project block of plan.yaml.
+ */
+export type ChangedItemKind = "group" | "task" | "milestone" | "sprint_series" | "track" | "backlog_item" | "person" | "deliverable" | "requirement" | "assumption" | "register_row" | "column" | "calendar" | "settings";
+
+export type ChangeKind = "added" | "changed" | "deleted";
+
+/** An item the change added, changed or deleted (EditOk.items). */
+export interface ChangedItem {
+  kind: ChangedItemKind;
+  /**
+   * The item's ID; for a register row, its fingerprint after the change (before it, when deleted);
+   * for calendar and project, the project's ID.
+   */
+  id: string;
+  change: ChangeKind;
+}
+
+/**
+ * SSE event 'changed': the plan files were changed, by whom and how. Sent once per write of the
+ * service (a batch is one write) before its recalculating event, and once for a change seen in the
+ * files (author file). The viewer marks the items changed by the assistant and shows the summary
+ * (#262).
+ */
+export interface ChangedEvent {
+  author: ChangeAuthor;
+  /**
+   * Every item added, changed or deleted, in the order of the operations; empty for author file
+   * (the service does not compare the files).
+   */
+  items: ChangedItem[];
+  /** The change in plain words, for the notice and the last change (events.md, Summary). */
+  summary: string;
+  /** The files written, relative to the folder. */
+  files: string[];
+}
+
+/**
  * Everything the viewer shows, computed by the service from the plan folder. The viewer does
  * layout, zoom bucketing and formatting only; it never calculates planning results. Decimal values
  * are strings already rounded for display by the builder; dates are ISO; datetimes are plan-local
@@ -873,4 +1009,11 @@ export interface Snapshot {
   /** Missing inputs, one entry per item, each listing what is missing. Nothing is invented for them. */
   gaps: Gap[];
   totals: Totals;
+  /**
+   * Every value whose provenance is proposed, in this order: rows in WBS order (each row's item map
+   * keys as written, then its list entries), people, deliverables, backlog items, then requirement
+   * and assumption records in file order. Absent until the builder fills it (M08); then [] when
+   * there are none.
+   */
+  proposed?: ProposedValue[];
 }

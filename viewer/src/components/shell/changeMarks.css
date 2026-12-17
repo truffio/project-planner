@@ -1,0 +1,27 @@
+/* The mark of a row the assistant just added or changed (S11 element 1): a bar in the left margin of
+   the row's first cell, fading over the minute it lasts (only the bar fades, never the text). The same
+   for every view; a view only binds `data-change` (changeMarks.ts). `added` is a thicker bar than
+   `changed`, so the difference is not carried by colour alone. */
+[data-change] > :first-child {
+  box-shadow: inset 3px 0 0 var(--pp-accent);
+  animation: pp-change-fade-changed 60s linear forwards;
+}
+[data-change='added'] > :first-child {
+  box-shadow: inset 6px 0 0 var(--pp-accent);
+  animation-name: pp-change-fade-added;
+}
+@keyframes pp-change-fade-changed {
+  to {
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--pp-accent) 30%, transparent);
+  }
+}
+@keyframes pp-change-fade-added {
+  to {
+    box-shadow: inset 6px 0 0 color-mix(in srgb, var(--pp-accent) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-change] > :first-child {
+    animation: none;
+  }
+}

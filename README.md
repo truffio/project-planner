@@ -1,16 +1,21 @@
 # Project Planner
 
 An AI-first, domain-agnostic project planning toolkit. AI agents (Claude and others) and the
-owner write a project's plan as human-readable files in a folder under Git: features and
+owner write a project's plan as human-readable files in a folder (under Git if you like): features and
 requirements, a work breakdown structure (WBS), estimates, people, dependencies, where every
 value came from. The toolkit checks those files, calculates the schedule, resource loading and
-labour cost, and shows the plan of the checked-out branch in a local browser viewer that updates
-as the files change. The viewer changes only the requirements register (see below).
+labour cost, and shows the plan in a local browser viewer that updates as the files change (in a
+Git repository, the plan of the checked-out branch). In the viewer the owner edits the
+requirements register, the calendar and the people; an AI assistant changes the rest through the
+planner.
 
-- **The files are the truth.** Nothing is stored anywhere else. The viewer writes only
-  `requirements.yaml` and `register.yaml`, through the same checked edits as `planner edit`.
+- **The files are the truth.** Nothing is stored anywhere else. The viewer and the assistant's
+  tools write the files through the same checked edits as `planner edit`.
+- **Talk to the plan.** Any AI assistant that can use MCP servers can read and change the plan
+  through the planner (`planner mcp`), and the viewer shows each change as it is saved. Setup:
+  [`docs/assistant.md`](docs/assistant.md).
 - **Nothing is invented.** A missing estimate, person or rate is a visible gap, not a guess.
-  Every value can carry its provenance: `source`, `proposed` by someone, or `confirmed`.
+  Every value can carry its provenance: `owner`, `source`, `proposed` by someone, or `confirmed`.
 - **Any domain.** Software, construction, events: the format has no domain words.
 
 ## Install
@@ -33,6 +38,7 @@ planner check path/to/plan     # agents and people: list every problem in the fi
 planner view  path/to/plan     # the owner: open the live viewer in the browser
 planner edit  path/to/plan OPERATION ...   # change the requirements register from the command line
 planner migrate path/to/plan   # convert a plan of format 0.1 to format 0.2
+planner mcp   # started by an AI assistant: connects it to the plan in the current folder
 ```
 
 `planner check` lists all problems in one pass, with file, line, item and field, what is
@@ -100,6 +106,7 @@ complete worked example (`tests/fixtures/plans/renovation`).
 | [`docs/format/guide.md`](docs/format/guide.md) | How to write a plan, step by step, with a complete example |
 | [`docs/format/reference.md`](docs/format/reference.md) | Every key, rule and problem code of format v0.2 |
 | [`AGENTS.md`](AGENTS.md) | Instructions for AI agents working on plans |
+| [`docs/assistant.md`](docs/assistant.md) | Connect an AI assistant to a plan (setup, what to say) |
 | [`docs/functional-spec.md`](docs/functional-spec.md) | What the product must do (v2.0) |
 | [`docs/decisions.md`](docs/decisions.md) | Every design decision (D1 and on) |
 | [`docs/ui/ui-proposal.md`](docs/ui/ui-proposal.md) | The agreed screens and wireframes |
@@ -134,17 +141,21 @@ The full regression run is done by GitHub Actions on every pull request into `ma
 The agreed direction is spec v2.0 ([`docs/functional-spec.md`](docs/functional-spec.md)); the
 older desktop design (SQLite, CSV, Tkinter; spec v1.4) is superseded, and only its scheduling
 engine is kept ([`docs/engine.md`](docs/engine.md)). Work is tracked as user-level features in
-six epics: [#2 write a plan as files](https://github.com/truffio/project-planner/issues/2),
+seven epics: [#2 write a plan as files](https://github.com/truffio/project-planner/issues/2),
 [#7 shape the work](https://github.com/truffio/project-planner/issues/7),
 [#14 calculate the plan](https://github.com/truffio/project-planner/issues/14),
 [#20 view the plan](https://github.com/truffio/project-planner/issues/20) and
 [#36 plan technical work in sprints](https://github.com/truffio/project-planner/issues/36) and
-[#158 organize project requirements in a register](https://github.com/truffio/project-planner/issues/158), in
+[#158 organize project requirements in a register](https://github.com/truffio/project-planner/issues/158) and
+[#259 talk to the plan through an AI assistant](https://github.com/truffio/project-planner/issues/259), in
 milestones [M1](https://github.com/truffio/project-planner/milestone/1) (files, validation,
 schedule, WBS + Gantt viewer), [M2](https://github.com/truffio/project-planner/milestone/2)
 (staffing, loading, structures, sprints) and [M3](https://github.com/truffio/project-planner/milestone/3)
 (cost, deliverables) and [M4](https://github.com/truffio/project-planner/milestone/4)
 (requirements register, small edits in the viewer, requirements and tasks without links; decisions
-D44–D50 in [`docs/decisions.md`](docs/decisions.md)). All issues:
+D44–D50 in [`docs/decisions.md`](docs/decisions.md)), [M5](https://github.com/truffio/project-planner/milestone/5)
+(talking to the plan: the WBS, the register and questions through an AI assistant; D55–D65) and
+[M6](https://github.com/truffio/project-planner/milestone/6) (talking to the plan: people, sprints,
+calendar, settings, opening plans). All issues:
 <https://github.com/truffio/project-planner/issues>. Deferred: planning skills (D24), resource
 leveling (D25), progress tracking (D26), tablet and remote viewing (D18).

@@ -73,7 +73,9 @@
    }
   },
   "schedule_start": "2027-03-01T09:00",
-  "start_note": null
+  "start_note": null,
+  "fingerprint": "7e63956cca69",
+  "in_git": false
  },
  "people": [],
  "rows": [],
@@ -359,6 +361,9 @@
     "file": "requirements.yaml",
     "line": 108,
     "fingerprint": "a2d8f840f209",
+    "as_written": {
+     "statement": "Heating, ventilation and lighting shall be controlled from one building\nmanagement system."
+    },
     "provenance": {
      "kind": "source",
      "ref": "RFT-2026-114 §5.4"
@@ -1476,5 +1481,47 @@
    "sprints": 0,
    "deliverables": 0
   }
- }
+ },
+ "proposed": [
+  {
+   "item": "ASM-001",
+   "item_kind": "requirement",
+   "name": "ASM-001",
+   "field": "item",
+   "value": "The library stays closed to the public for the whole of the works.",
+   "note": null,
+   "by": "requirements-agent",
+   "on": null
+  },
+  {
+   "item": "ASM-002",
+   "item_kind": "requirement",
+   "name": "ASM-002",
+   "field": "item",
+   "value": "The existing electrical supply can carry the new outlets and lighting.",
+   "note": "to be checked in the survey",
+   "by": "requirements-agent",
+   "on": null
+  },
+  {
+   "item": "TEC-031",
+   "item_kind": "requirement",
+   "name": "TEC-031",
+   "field": "item",
+   "value": "Emergency lighting shall cover all reading areas.",
+   "note": "building code for public buildings",
+   "by": "requirements-agent",
+   "on": null
+  },
+  {
+   "item": "TEC-032",
+   "item_kind": "requirement",
+   "name": "TEC-032",
+   "field": "item",
+   "value": "Shelving shall carry 150 kg per metre run.",
+   "note": null,
+   "by": "requirements-agent",
+   "on": null
+  }
+ ]
 }

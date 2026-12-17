@@ -1,6 +1,7 @@
 // What the status chip and the status bar say (UI proposal S1, S4; wireframe states-pc.svg), as pure
 // functions of the snapshot store, so they are easy to test.
 import type { ErrorEvent, Snapshot } from '@/contract/snapshot'
+import { authorWords } from '@/stores/changes'
 import type { Connection } from '@/stores/snapshot'
 
 export type ChipKind =
@@ -74,13 +75,12 @@ export function chipModel(input: ChipInput): ChipModel {
   if (meta.state === 'empty') {
     return { kind: 'empty', label: 'No plan found', title: 'There is no plan in this folder yet.', clickable: false }
   }
-  const gaps = totals.counts.gaps
+  // Gaps (input not entered yet) are not complained about: an incomplete plan is up to date (#349).
   const notShown = totals.counts.not_shown
-  const gapText = gaps > 0 ? ` · ${plural(gaps, 'gap')}` : ''
   if (notShown > 0) {
     return {
       kind: 'not-shown',
-      label: `${plural(notShown, 'item')} not shown${gapText}`,
+      label: `${plural(notShown, 'item')} not shown`,
       title: "Some items can't be used as written; click to see which and why.",
       clickable: true,
     }
@@ -90,14 +90,6 @@ export function chipModel(input: ChipInput): ChipModel {
   const warnings = (snapshot.problems ?? []).filter((p) => p.fallback === 'reported').length
   const warningText = warnings > 0 ? ` · ${plural(warnings, 'warning')}` : ''
   const warningTitle = warnings > 0 ? ' Click to see the warnings about entries used as written.' : ''
-  if (meta.state === 'incomplete') {
-    return {
-      kind: 'incomplete',
-      label: `Incomplete${gapText}${warningText}`,
-      title: `Some tasks lack inputs; they are flagged in the Status column, never guessed.${warningTitle}`,
-      clickable: warnings > 0,
-    }
-  }
   return {
     kind: 'ready',
     label: `Up to date · ${clock(meta.generated_at)}${warningText}`,
@@ -106,19 +98,21 @@ export function chipModel(input: ChipInput): ChipModel {
   }
 }
 
-/** The status bar: counts, plan format, last change. Segments are shown separated by " | ". */
-export function statusBarSegments(snapshot: Snapshot | null): string[] {
+/** The status bar: plan format, last change (no counts, #349). Segments are shown separated by " | ". */
+export function statusBarSegments(snapshot: Snapshot | null, lastChangeText: string | null = null): string[] {
   if (!snapshot) return []
-  const { meta, totals } = snapshot
+  const { meta } = snapshot
   if (meta.state === 'empty') return ['No plan found in this folder']
-  const c = totals.counts
-  const segments = [
-    [plural(c.nodes, 'node'), plural(c.tasks, 'task'), plural(c.milestones, 'milestone'), plural(c.gaps, 'gap')].join(' · '),
-  ]
+  const segments: string[] = []
   if (meta.plan_format) segments.push(`Plan format v${meta.plan_format}`)
-  if (meta.last_change) {
-    const { file, time, author } = meta.last_change
-    segments.push(`Last change: ${file} at ${clock(time)}${author ? ` by ${author}` : ''}`)
+  if (lastChangeText) {
+    // A change announced by the service while the page was open (S11): the items and who changed them.
+    segments.push(`Last change: ${lastChangeText}`)
+  } else if (meta.last_change) {
+    const { file, time, author, by, summary } = meta.last_change
+    // After a restart `by` is not known: the file and the Git author are all there is.
+    if (by && summary) segments.push(`Last change: ${summary}, by ${authorWords(by)}, ${clock(time)}`)
+    else segments.push(`Last change: ${file} at ${clock(time)}${author ? ` by ${author}` : ''}`)
   }
   return segments
 }

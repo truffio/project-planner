@@ -11,6 +11,7 @@
 
 ### Changed
 - **Dollars only.** Plans are costed in US dollars ($), which is also the default when `plan.yaml` sets no currency. The example plans and the format guide now use `currency: USD`, with their amounts unchanged, and the viewer no longer shows a € symbol. Nothing is converted: there are no exchange rates.
+- **Statements over several lines stay over several lines** (#230). A statement written as a folded block (`>-`) is shown with its lines in the register and the details panel, and edited as several lines: Enter starts a new line, Ctrl+Enter saves. It is saved folded, with your lines, so `git diff` shows only the lines you changed. In a one-line statement, Shift+Enter adds a line break. The same holds for `planner edit`.
 - **The View menu is reordered**, with new shortcuts: **Requirements** (Ctrl+1); **WBS** (Ctrl+2, was "WBS only") and **Gantt** (Ctrl+3, was "WBS + Gantt"); **Sprint board** (Ctrl+4); **Working calendar** (Ctrl+5), **Resources** (Ctrl+6), **Loading per person** (Ctrl+7) and **Team loading** (Ctrl+8). **Gantt only** is gone: in **Gantt**, drag the divider between the WBS and the Gantt to give either side the width you want, all the way left to see only the Gantt (the names then appear beside the bars). The position is remembered per plan; double-click the divider to return to the automatic width. With the keyboard: Tab to the divider, then the arrow keys, Home or End.
 - **A new look for the viewer** (#229), from the agreed design: a white page with light grey bars, evergreen for the plan (task bars, the selected row, main buttons) and amber only for what needs attention (gaps, overloads, over capacity, items not shown). Delete buttons are a muted red. The status label is green when the plan is up to date and amber when something needs a look. Titles use Inter Tight, the interface Inter, and IDs, WBS numbers and file paths JetBrains Mono. The fonts come with the viewer, so it looks the same offline.
 
@@ -59,9 +60,7 @@ Requirements are now kept in an editable **register** that you arrange by hand, 
 
 ### For developers
 - **`python tools/affected_tests.py`** runs only the tests a change can affect, in parallel.
-- **The full test run** happens on GitHub Actions for every pull request into `main` or `feat/*`.
+- **The full test run** happens on GitHub Actions for every pull request into `main`, `dev` or `feat/*`.
 
 ### Known limitations
 - **The "proposed / source / confirmed" marking** of a requirement is not shown in the register yet (#227).
-- **Folded statements:** editing a statement written in YAML's folded style (`>-`) rewrites it as one plain line.
-- **Manual checks still open:** the drag handle on your own screen (M1), a ten-minute session alongside an agent (M2), the end-to-end scenario (M3), and migrating one of your own older plans (M4).

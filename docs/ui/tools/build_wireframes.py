@@ -109,7 +109,8 @@ def header(s, status="Incomplete · 3 gaps", status_fill="#fff", branch="agent/e
     s.text(20, 24, f"{project}  ⓘ", size=16, weight=700)
     s.text(20, 44, "C:\\Users\\owner\\projects\\northgate-renovation", size=11, fill=MID)
     x = 340
-    x += s.chip(x, 16, f"Branch: {branch}", weight=600) + 10
+    if branch:
+        x += s.chip(x, 16, f"Branch: {branch}", weight=600) + 10
     s.chip(x, 16, status, fill=status_fill)
     if cn:
         s.callout(1, 332, 12); s.callout(2, x - 6, 12); s.callout(3, 14, 12)
@@ -150,18 +151,20 @@ WBS_COLS_FULL = [("WBS", 8), ("Name", 56), ("Sizing", 262), ("Source", 352), ("D
                  ("People", 756), ("Cost", 930), ("Status", 1050), ("File", 1150)]
 
 
-def wbs_pane(s, x0, y0, w, height, cols, rh=30, selected=SELECTED):
+def wbs_pane(s, x0, y0, w, height, cols, rh=30, selected=SELECTED, rows=None, italic_proposed=False, marked=()):
     s.rect(x0, y0, w, 30, fill=FILL2)
     for c, cx in cols:
         s.text(x0 + cx, y0 + 20, c, size=12, weight=700, fill=MID)
     names = [c for c, _ in cols]
-    for i, (wbs, name, kind, sz, prov, dur, st, fi, status, bar, lvl) in enumerate(ROWS):
+    for i, (wbs, name, kind, sz, prov, dur, st, fi, status, bar, lvl) in enumerate(rows or ROWS):
         y = y0 + 30 + i * rh
         if i == selected:
             s.rect(x0, y, w, rh, fill=SEL, stroke="none")
+        if i in marked:
+            s.rect(x0, y + 3, 4, rh - 6, fill=INK, stroke="none")
         s.line(x0, y + rh, x0 + w, y + rh, stroke="#e6e6e6")
         wt = 700 if kind == "g" else 400
-        eff, ppl, cost, struct = EXTRA[wbs]
+        eff, ppl, cost, struct = EXTRA.get(wbs, ("", "", "", ""))
         flag = FLAG.get(status, "")
         vals = {"WBS": wbs, "Dur (d)": dur, "Start": st, "Finish": fi, "Effort (pd)": eff, "People": ppl, "Cost": cost,
                 "Structure": struct, "File": "" if kind == "g" else ("tasks/design.yaml" if wbs.startswith("1.1") else "tasks/construction.yaml" if wbs.startswith("1.2") else "tasks/fitout.yaml")}
@@ -170,9 +173,9 @@ def wbs_pane(s, x0, y0, w, height, cols, rh=30, selected=SELECTED):
                 caret = "▾ " if kind == "g" else ("◆ " if kind == "m" else "")
                 s.text(x0 + 56 + lvl * 16, y + 20, caret + name, size=13, weight=wt)
             elif c == "Sizing":
-                s.text(x0 + cx, y + 20, sz, size=12)
+                s.text(x0 + cx, y + 20, sz, size=12, italic=italic_proposed and prov == "P")
             elif c == "Source":
-                s.text(x0 + cx, y + 20, {"S": "from brief", "P": "proposed", "✓": "confirmed"}.get(prov, ""), size=12, fill=MID if prov != "P" else INK, weight=700 if prov == "P" else 400)
+                s.text(x0 + cx, y + 20, {"S": "from brief", "P": "proposed", "✓": "confirmed", "O": "yours"}.get(prov, ""), size=12, fill=MID if prov != "P" else INK, weight=700 if prov == "P" else 400, italic=italic_proposed and prov == "P")
             elif c == "Status":
                 s.text(x0 + cx, y + 20, flag, size=12, weight=700 if flag.startswith("⚠") else 400, fill=INK if flag.startswith("⚠") else MID)
             else:
@@ -982,7 +985,174 @@ def sprint_board():
     s.save("sprint-board-pc.svg")
 
 
-SCREENS = [main_screen, view_menu, wbs_only, columns_dialog, main_details, not_shown, states, project_info, loading, team_loading, register_view, register_states, register_alternatives, sprint_gantt, sprint_board]
+
+# ---------------------------------------------------------------- talking to the plan (round 7, F-09, D55–D65)
+# Provenance kinds: S = from a document, P = proposed by the assistant, O = yours (stated by the owner), ✓ = confirmed (D59)
+AI_ROWS = [r if r[0] != "1.1.4" else r[:4] + ("O",) + r[5:] for r in ROWS]
+
+
+def ai_statusbar(s, txt, chip="7 proposed", cn=None):
+    s.rect(0, H - 28, W, 28, fill=FILL2, stroke=LINE)
+    s.text(16, H - 10, txt, size=12, fill=MID)
+    w = s.chip(W - 140, H - 26, chip, h=24, weight=600)
+    if cn:
+        s.callout(cn, W - 146, H - 26)
+    return W - 140, w
+
+
+def proposed_alternatives():
+    s = Svg(W, 640, "S10 — How proposed values stand out: two alternatives")
+    for px, title, rec in [(20, "A · Italics  (agreed)", True), (740, "B · Italics and a marked box", False)]:
+        s.rect(px, 20, 680, 600, fill="#fff", stroke=INK if rec else LINE, rx=6, sw=2 if rec else 1)
+        s.text(px + 16, 48, title, size=15, weight=700, fill=ACCENT if rec else INK)
+    rows = [("1.1.1", "Site survey", "5 d", "S"), ("1.1.2", "Architectural design", "80 h effort", "P"),
+            ("1.1.4", "Permit approval wait", "20 d", "O"), ("1.2.2", "Electrical rewiring", "120 h effort", "P"),
+            ("1.3.1", "Furniture installation", "4 d", "✓")]
+    for k, px in enumerate((40, 760)):
+        s.rect(px, 70, 640, 30, fill=FILL2)
+        for c, cx in [("WBS", 8), ("Name", 60), ("Sizing", 300), ("Source", 440)]:
+            s.text(px + cx, 90, c, size=12, weight=700, fill=MID)
+        for i, (w, n, sz, pv) in enumerate(rows):
+            y = 100 + i * 30
+            s.line(px, y + 30, px + 640, y + 30, stroke="#e6e6e6")
+            s.text(px + 8, y + 20, w, size=12, fill=MID); s.text(px + 60, y + 20, n, size=13)
+            src = {"S": "from brief", "P": "proposed", "O": "yours", "✓": "confirmed"}[pv]
+            if pv == "P" and k == 1:
+                s.rect(px + 294, y + 5, 120, 21, fill="#fff", stroke=INK, rx=3, dash="3 2")
+            s.text(px + 300, y + 20, sz, size=12, italic=pv == "P")
+            s.text(px + 440, y + 20, src, size=12, fill=MID, italic=pv == "P")
+        s.rect(px, 270, 640, 30, fill=FILL2); s.text(px + 8, 290, "ID          Text", size=12, weight=700, fill=MID)
+        s.text(px + 8, 322, "TEC-012", size=12, weight=600); s.text(px + 80, 322, "The entrance shall be step-free.", size=13)
+        s.text(px + 8, 352, "ASM-003", size=12, weight=600)
+        if k == 1:
+            s.rect(px + 74, 337, 470, 21, fill="#fff", stroke=INK, rx=3, dash="3 2")
+        s.text(px + 80, 352, "The site is available from 1 March (assumed by the assistant).", size=13, italic=True)
+    for i, t in enumerate(["+ Your idea; quiet: the plan still reads as a plan, not as a list of warnings.",
+                           "+ Works in every view and in the details panel the same way.",
+                           "+ Not colour alone; survives printing and screenshots.",
+                           "− Easy to miss in a short value (\"5 d\"): the status-bar count (S10, 3) helps."]):
+        s.text(40, 410 + i * 24, t, size=13)
+    for i, t in enumerate(["+ Impossible to miss, even on a short value.",
+                           "− Busy when most values are proposed, as after a first WBS from a brief.",
+                           "− A box reads as \"editable field\" or \"error\" elsewhere in the viewer.",
+                           "− More to draw in the Gantt labels and the sprint cards."]):
+        s.text(760, 410 + i * 24, t, size=13)
+    s.note(40, 600, "Either way: hover or the details panel says who proposed it and why; confirming a value removes the styling at once.")
+    s.save("proposed-pc-alternatives.svg")
+
+
+def proposed_view():
+    s = Svg(W, H, "S10 — Proposed values stand out, with the list to review (PC)")
+    header(s, status="Incomplete · 3 gaps", branch=None, cn=False); menubar(s, cn=False)
+    cols = [c for c in WBS_COLS_FULL if c[0] not in ("Cost", "Structure", "File")]
+    wbs_pane(s, 0, TOP, 1040, H - 28 - TOP, cols, rows=AI_ROWS, italic_proposed=True)
+    # details panel: origin of each value (D59)
+    x, y = 1040, TOP
+    s.rect(x, y, W - x, H - 28 - y, fill="#fff", stroke=LINE)
+    s.rect(x, y, W - x, 44, fill=FILL2)
+    s.text(x + 16, y + 28, "1.2.2  Electrical rewiring", size=15, weight=700); s.text(W - 24, y + 28, "✕", size=14, anchor="end")
+    yy = y + 80
+    def row(k, v, origin, italic=False):
+        nonlocal yy
+        s.text(x + 16, yy, k, size=13, fill=MID); s.text(x + 130, yy, v, size=13, italic=italic)
+        s.text(x + 130, yy + 18, origin, size=11, fill=MID, italic=True); yy += 46
+    s.text(x + 16, yy - 14, "INPUTS", size=11, weight=700, fill=MID); yy += 10
+    row("Sizing", "120 h effort", "Proposed by the assistant, 12 Dec 14:31:", italic=True)
+    s.text(x + 130, yy - 10, "\"3 rooms × 40 h, from the floor plan\"", size=11, fill=MID, italic=True); yy += 14
+    row("Depends on", "FS after 1.1.4", "Yours, 12 Dec 14:35")
+    row("Staffing need", "Electrician × 1", "From the brief: brief.md §3.2")
+    row("People", "— none named —", "")
+    s.callout(2, x + 6, TOP + 112)
+    # status-bar list of proposed values
+    cx, cw = ai_statusbar(s, "14 nodes · 9 tasks · 3 gaps   |   Last change: 1.1.4 sizing, by you (chat), 14:35", cn=3)
+    px, py, pw, ph = W - 470, H - 28 - 290, 460, 284
+    s.rect(px, py, pw, ph, fill="#fff", stroke=INK, rx=6, sw=1.5)
+    s.text(px + 16, py + 28, "7 proposed values to review", size=14, weight=700)
+    items = [("1.1.2 Architectural design", "sizing 80 h effort"), ("1.2.2 Electrical rewiring", "sizing 120 h effort"),
+             ("1.2.3 Carpentry and shelving", "sizing 15 d"), ("1.3.2 Catalogue system setup", "sizing 6 d"),
+             ("J. Okafor", "rate $70/h"), ("ASM-003", "site available from 1 March"), ("TEC-031", "requirement text")]
+    for i, (a, b) in enumerate(items):
+        yy2 = py + 56 + i * 28
+        s.text(px + 16, yy2, a, size=12); s.text(px + 250, yy2, b, size=12, italic=True, fill=MID)
+    s.text(px + 16, py + ph - 14, "Click one to select it. To accept, tell the assistant: \"keep those\".", size=11, fill=MID, italic=True)
+    s.callout(1, 336, TOP + 30 + 3 * 30 + 15)
+    s.note(20, H - 60, "Proposed values in italics in every view (alternative A). Yours, from a document and confirmed look normal; the Source column and the panel tell them apart.")
+    s.save("proposed-pc.svg")
+
+
+def assistant_live():
+    s = Svg(W, H, "S11 — The assistant changes the plan while you watch (PC)")
+    header(s, status="Up to date", branch=None, cn=False); menubar(s, cn=False)
+    rows = list(AI_ROWS)
+    newrows = [("1.2.4", "Fire alarm testing", "t", "2 d", "P", "2.00", "Mon 10 May", "Tue 11 May", "", (70, 72), 2),
+               ("1.2.5", "Building inspection", "m", "", "", "0", "Tue 11 May", "Tue 11 May", "", (72, 72), 2)]
+    rows = rows[:10] + newrows + rows[10:]
+    cols = [c for c in WBS_COLS_SPLIT]
+    wbs_pane(s, 0, TOP, 640, H - 28 - TOP, cols, rows=rows, italic_proposed=True, marked=(10, 11, 5), selected=None)
+    s.line(640, TOP, 640, H - 28, stroke=LINE, sw=2)
+    s.rect(640, TOP, 788, H - 28 - TOP, fill="#fff", stroke="none")
+    s.rect(640, TOP, 788, 30, fill=FILL2); s.text(660, TOP + 20, "Gantt (as S1)", size=12, weight=700, fill=MID)
+    s.callout(1, 624, TOP + 30 + 10 * 30 + 15)
+    s.note(660, TOP + 30 + 10 * 30 + 20, "Rows the assistant just added or changed get a mark at the left;")
+    s.note(660, TOP + 30 + 10 * 30 + 38, "it fades after a minute or at your next click.")
+    # toast
+    tx, ty = W - 440, TOP + 16
+    s.rect(tx, ty, 420, 64, fill="#fff", stroke=INK, rx=6, sw=1.5)
+    s.text(tx + 14, ty + 26, "The assistant changed the plan", size=13, weight=700)
+    s.text(tx + 14, ty + 46, "2 tasks added under 1.2 Construction · 1 sizing changed", size=12, fill=MID)
+    s.callout(2, tx - 6, ty)
+    ai_statusbar(s, "16 nodes · 11 tasks · 3 gaps   |   Last change: 1.2.4, 1.2.5 added and 1.1.4 sizing, by the assistant, 14:41", chip="9 proposed")
+    s.callout(3, 300, H - 28)
+    # conflict
+    cx, cy = 680, 560
+    s.rect(cx, cy, 700, 120, fill=FILL, stroke=INK, rx=4)
+    s.text(cx + 14, cy + 26, "⚠ 1.1.4 Permit approval wait was changed by the assistant while you were editing it.", size=12, weight=700)
+    s.text(cx + 14, cy + 48, "Your value was not saved:  \"15 d\"    Copy", size=12)
+    s.text(cx + 14, cy + 70, "The plan shows the assistant's value (20 d). Type yours again to keep it.", size=12, fill=MID)
+    s.text(cx + 14, cy + 100, "Same rule the other way: the assistant is told when you changed an item first (#252).", size=11, fill=MID, italic=True)
+    s.callout(4, cx - 6, cy)
+    s.save("assistant-live-pc.svg")
+
+
+def ai_guide():
+    s = Svg(W, H, "S12 — Work with AI page, rewritten (PC)")
+    header(s, status="Up to date", branch=None, cn=False); menubar(s, cn=False)
+    s.rect(0, TOP, W, H - TOP, fill="#ffffff", stroke="none"); s.items[-1] = s.items[-1].replace('fill="#ffffff"', 'fill="#ffffff" fill-opacity="0.7"')
+    x, y, w, h = 300, 110, 840, 760
+    s.rect(x, y, w, h, fill="#fff", stroke=INK, rx=6, sw=1.5)
+    s.text(x + 28, y + 40, "Work on your plan with an AI assistant", size=20, weight=700); s.text(x + w - 24, y + 36, "✕", size=14, anchor="end")
+    s.text(x + 28, y + 66, "Tell the assistant what to build or change, in plain words. It works through the planner, and you see the result here.", size=13, fill=MID)
+    steps = [
+        ("1  Give your assistant the planner", ["Any AI assistant that can use MCP servers can work on your plan. Add the planner to it once:",
+                                                 "BOX:For example, Claude Code (in this folder):   claude mcp add planner …          Copy",
+                                                 "In another assistant, add an MCP server with the same command in its settings."]),
+        ("2  Say what you want", ["“Here's the brief for the office move. Build me a first WBS.”",
+                                  "“Permits take 3 weeks, not 6.”    “Put Marie on design at 50%.”",
+                                  "“Why does it end in June?”    “Who is overloaded in April?”",
+                                  "“Tag the safety requirements ‘Regulatory’.”"]),
+        ("3  Watch the plan change here", ["Changes appear as they are saved. What the assistant estimated itself is in italics:",
+                                           "it is proposed, not a fact. Values you state are yours."]),
+        ("4  Accept or correct", ["Correct any value by saying so. When the proposals look right, say “keep those”: they",
+                                  "become confirmed. Before removing something other items depend on, the assistant asks you.",
+                                  "There is no undo yet: to reverse a change, ask for the opposite change."]),
+    ]
+    yy = y + 110
+    for t, lines in steps:
+        s.text(x + 28, yy, t, size=15, weight=700); yy += 26
+        for ln in lines:
+            if ln.startswith("BOX:"):
+                s.rect(x + 40, yy - 16, w - 80, 30, fill=FILL, rx=4); s.text(x + 52, yy + 4, ln[4:], size=12); yy += 38
+            else:
+                s.text(x + 40, yy, ln, size=13, fill=INK if ln.startswith("“") else MID); yy += 22
+        yy += 18
+    s.callout(1, x + 12, y + 110 - 6)
+    s.callout(2, x + 12, y + 110 + 120)
+    s.note(x + 28, y + h - 24, "No Git, diff or commit in the workflow (D60). Opened from the Work with AI button and Help › Work with AI…")
+    s.save("ai-guide-pc.svg")
+
+
+SCREENS = [main_screen, view_menu, wbs_only, columns_dialog, main_details, not_shown, states, project_info, loading, team_loading, register_view, register_states, register_alternatives, sprint_gantt, sprint_board,
+           proposed_alternatives, proposed_view, assistant_live, ai_guide]
 
 if __name__ == "__main__":
     for f in OUT.glob("*.svg"):

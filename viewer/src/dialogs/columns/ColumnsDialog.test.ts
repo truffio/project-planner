@@ -81,10 +81,10 @@ describe('Columns dialog', () => {
       expect(wrapper.get(`[data-testid="column-${id}"]`).attributes('draggable')).toBe('false')
     }
     expect(wrapper.get('[data-testid="column-sizing-up"]').attributes('disabled')).toBeDefined()
-    await wrapper.get('[data-testid="column-file"]').trigger('dragstart')
+    await wrapper.get('[data-testid="column-taskId"]').trigger('dragstart')
     await wrapper.get('[data-testid="column-wbs"]').trigger('dragover')
     await wrapper.get('[data-testid="column-wbs"]').trigger('drop')
-    expect(listed().slice(0, 3)).toEqual(['wbs', 'name', 'file'])
+    expect(listed().slice(0, 3)).toEqual(['wbs', 'name', 'taskId'])
   })
 
   it('can show every column once', async () => {

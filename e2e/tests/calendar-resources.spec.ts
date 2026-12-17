@@ -67,6 +67,8 @@ test('the owner sets the team resources (#239)', async ({ app, page, plan }) => 
   await expect(row('P-ANA').getByTestId('resources-remove')).toBeDisabled()
   await row('P-GRACE').getByTestId('resources-remove').click()
   await row('P-GRACE').getByTestId('resources-remove-confirm').click()
-  await expect.poll(() => planText(plan)).not.toContain('P-GRACE')
+  // The person goes; the ID is retired, never given again (M07).
+  await expect.poll(() => planText(plan)).not.toContain('- id: P-GRACE')
+  expect(planText(plan)).toMatch(/retired_ids: \[[^\]]*P-GRACE/)
   await expect(row('P-GRACE')).toHaveCount(0)
 })

@@ -16,10 +16,18 @@ CONTRACT = ROOT / "contract"
 SCHEMA_PATH = CONTRACT / "snapshot.schema.json"
 EDIT_SCHEMA_PATH = CONTRACT / "edit.schema.json"
 EXAMPLES_DIR = CONTRACT / "examples"
-EXAMPLE_NAMES = ("renovation", "sprints", "bad-entries", "empty", "large-1k")
+EXAMPLE_NAMES = ("renovation", "sprints", "bad-entries", "empty", "large-1k", "assistant")
 """Example snapshots (``<name>.json``)."""
-EDIT_EXAMPLE_NAMES = ("edit-requests", "edit-answers", "plan-edit-requests")
+EDIT_EXAMPLE_NAMES = (
+    "edit-requests",
+    "edit-answers",
+    "plan-edit-requests",
+    "change-requests",
+    "change-answers",
+)
 """Edit-API examples: one request per operation, and one answer per kind with its status."""
+EVENT_EXAMPLE_NAMES = ("changed-events",)
+"""Event examples: one ``changed`` event per author (contract/events.md)."""
 
 
 def load_script(path: Path, name: str) -> ModuleType:
@@ -62,4 +70,16 @@ def edit_requests() -> dict[str, dict[str, Any]]:
 @pytest.fixture(scope="session")
 def edit_answers() -> dict[str, dict[str, Any]]:
     data: dict[str, dict[str, Any]] = load_json(EXAMPLES_DIR / "edit-answers.json")
+    return data
+
+
+@pytest.fixture(scope="session")
+def change_requests() -> dict[str, dict[str, Any]]:
+    data: dict[str, dict[str, Any]] = load_json(EXAMPLES_DIR / "change-requests.json")
+    return data
+
+
+@pytest.fixture(scope="session")
+def change_answers() -> dict[str, dict[str, Any]]:
+    data: dict[str, dict[str, Any]] = load_json(EXAMPLES_DIR / "change-answers.json")
     return data

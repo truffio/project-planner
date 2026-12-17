@@ -2,7 +2,7 @@
 
 Version: 2.0 draft  
 Date: 2026-12-03  
-Status: Problem discovery closed on 2026-12-03; UI first cut agreed the same day. Decisions D16–D38 are in [`decisions.md`](decisions.md). Amended 2026-12-05 for the requirements register and viewer edits (D44–D46, F-08). This document describes intended functionality only; it does not choose technologies (see the *Parked for later* list in `decisions.md`).
+Status: Problem discovery closed on 2026-12-03; UI first cut agreed the same day. Decisions D16–D38 are in [`decisions.md`](decisions.md). Amended 2026-12-05 for the requirements register and viewer edits (D44–D46, F-08). Amended 2026-12-12 for talking to the plan through an AI assistant (D55–D65, F-09). This document describes intended functionality only; it does not choose technologies (see the *Parked for later* list in `decisions.md`).
 
 Supersedes: [`Project_Planner_Functional_Specification.md`](../Project_Planner_Functional_Specification.md) v1.4 (desktop Tkinter / SQLite). Where the two conflict, this document applies (D20). The v1.4 calculation rules are carried over in Section 7 (D22).
 
@@ -23,15 +23,17 @@ The toolkit has four parts:
 
 The toolkit works regardless of who authored the files: an AI agent, the owner, or another program (REQ-003).
 
+*Amended (D55, D56, D62):* the main way to use the toolkit is talking to an AI assistant from any chat app. The toolkit offers the assistant operations to read and change every part of the plan, and the assistant changes the plan only through them. People look at the plan in the viewer, make small edits there, and talk to the assistant; they are not expected to read or edit the files, which remain the only store of the plan.
+
 ## 2. Users and roles
 
 | Role | Who | Does | Does not |
 |---|---|---|---|
 | Owner | One person (the user) | Gives project definitions to agents; reviews, edits and accepts plans; reads the viewer; decides what is merged | — |
-| AI agent | Claude and other AI agents, possibly several in parallel | Reads and writes planning files following the format and the planning skills | Present a proposed value as a fact (REQ-005); invent missing data (REQ-016) |
+| AI agent | Claude and other AI agents, possibly several in parallel | Reads and writes planning files following the format and the planning skills. *Amended (D55, D56): an AI assistant the user talks to in any chat app; reads the plan, answers questions and changes the plan through the toolkit's operations* | Present a proposed value as a fact (REQ-005); invent missing data (REQ-016); mark a value confirmed unless the user says so (D59) |
 | Other programs | Scripts, converters | Read and write planning files | — |
 
-A human team may use the toolkit later; multi-user features are outside this version (D16).
+A human team may use the toolkit later; multi-user features are outside this version (D16). *Confirmed by D58: one user for now; later whoever works on a project, invited by the owner.*
 
 ## 3. Operating situation
 
@@ -39,6 +41,8 @@ A human team may use the toolkit later; multi-user features are outside this ver
 - A project lives in a folder under Git. The checked-out branch is the current state of the project; the viewer shows whatever is in the folder (D19).
 - Agents typically work on a branch. The owner reviews their work by checking out the branch and looking at it in the viewer and as a Git diff, then merges or discards it. Concurrent edits by several agents are resolved through Git, not by the toolkit.
 - Files may be edited at any time by any author. Derived results are recomputed automatically when the files change (D23).
+- *Amended (D60):* for now plans are plain local files and the toolkit does not use Git for them; the two points above about branches and Git review are suspended. Version control, undo and "what if" are future upgrades (D60, D63).
+- *Amended (D55):* for now the owner starts the AI assistant from a shell in the project folder; later any chat app, with the files in the cloud.
 
 ## 4. Concepts and terminology
 
@@ -62,7 +66,7 @@ Terms used for the contents of planning files:
 | Backlog item | An epic, feature or sub-feature of technical work; the smallest items carry an estimate and are placed in sprints. Not a WBS line (D31). |
 | Staffing need | An estimated requirement for a role and a count (for example "2 backend developers"), before named people are chosen. |
 | Assignment | A named person allocated to a task at a percentage (Section 7.3). |
-| Provenance | Whether a value is **source-derived** (with a reference to where in the project definition it comes from) or **proposed** (an estimate or assumption made by an author), and who authored it. |
+| Provenance | Whether a value is **source-derived** (with a reference to where in the project definition it comes from) or **proposed** (an estimate or assumption made by an author), and who authored it. *Amended (D59): a value the user states in the conversation is recorded as the user's; a value the AI works out is proposed; the user may accept proposed values in the conversation, which makes them confirmed.* |
 
 Every item has a stable ID. IDs do not change when names, positions or files change (REQ-002, REQ-025).
 
@@ -98,16 +102,26 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 3. The owner adds a column "Origin" and tags rows "RFT" or "Design", directly in the view or by asking an agent.
 4. Later an agent adds five requirements. They appear at the bottom, unindented, until the owner moves them.
 
+### 5.4 Building a plan by talking to the assistant *(added, D55–D65)*
+
+1. The owner opens the viewer on a plan and, in a chat app, tells the assistant: "Here's the brief for the office move. Build me a first WBS."
+2. The assistant reads the brief and creates phases and tasks. Durations stated in the brief are recorded as source; those it works out are proposed. The WBS fills in in the viewer as each change is saved, and proposed values stand out.
+3. The owner asks "why does it end in June?". The assistant reads the calculated plan and explains what drives the end date.
+4. The owner says "permits take 3 weeks, not 6". The value is recorded as the owner's and the end date moves.
+5. The owner says "the other estimates look fine, keep them"; they become confirmed.
+6. The owner says "delete the IT phase". The assistant says two tasks depend on it and asks before deleting.
+7. The owner says "tag the safety requirements 'Regulatory' and put them under a title 'Safety'". The register changes accordingly.
+
 ## 6. Toolkit requirements
 
 ### F-01 — AI-first authoring
 
-- REQ-001: Accept documented, human-readable project definition files. *(Format: YAML is the working assumption; the schema is defined as work progresses, D28.)*
+- REQ-001: Accept documented, human-readable project definition files. *(Format: YAML is the working assumption; the schema is defined as work progresses, D28.)* *Amended (D62): people are not expected to read or edit the files; being human-readable is no longer a requirement in itself.*
 - REQ-002: Validate schema and stable IDs without requiring a graphical editor.
 - REQ-003: Load files authored by AI agents, humans or other programs.
-- REQ-004: Support AI-assisted extraction of requirements, WBS and assumptions from conversations, briefs and RFPs. External AI agents writing compliant files is the mechanism in this version (D17); an AI built into the toolkit is deferred.
+- REQ-004: Support AI-assisted extraction of requirements, WBS and assumptions from conversations, briefs and RFPs. External AI agents writing compliant files is the mechanism in this version (D17); an AI built into the toolkit is deferred. *Amended (D55, D56): the assistant stays outside the toolkit but works through the toolkit's operations (F-09), not by writing the files.*
 - REQ-005: Distinguish proposed estimates and assumptions from source-derived facts, recording provenance for each value.
-- REQ-006: Support direct manual editing and Git version control. The checked-out branch is the current state (D19).
+- REQ-006: Support direct manual editing and Git version control. The checked-out branch is the current state (D19). *Amended (D60, D62): version control is a future upgrade; manual editing of the files stays possible but is not a goal.*
 - REQ-028: The files are the only source of truth. No other store may hold planning data that the files do not (D23). *Added.*
 
 ### F-02 — Progressive WBS definition
@@ -157,6 +171,18 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 - REQ-048: A requirement appears at most once in the outline; grouping it in several ways is done with tag columns (D45).
 - REQ-046: Name a requirement's own type plainly as its requirement type, distinct from the kind of a register row (requirement, title, text) (D46).
 
+### F-09 — Talking to the plan *(added, D55–D65)*
+
+- REQ-049: Offer AI assistants, in any chat app, operations to read and change every kind of plan data: the WBS (groups, tasks, milestones), sizing and estimates, dependencies, people and staffing needs on tasks, people and rates, sprints, the requirements register, the working calendar and the plan settings (D55, D56).
+- REQ-050: Let the assistant read what the toolkit calculates (dates and what drives them, costs, loading, overloads, gaps, problems), so it can answer questions about the plan and see the effect of its changes (D57).
+- REQ-051: Check every change before saving it, as viewer edits are checked; refuse an invalid change with a reason the assistant can pass on; never overwrite a change made meanwhile by someone else to the same item (D65).
+- REQ-052: Record who each value comes from: what the user states is the user's, what the assistant works out is proposed, what comes from a document is source; the assistant marks values confirmed only when the user says so (D59).
+- REQ-053: Save a change straight away; the viewer shows it without any action, and proposed values stand out (D59, D61).
+- REQ-054: Before a change that removes or breaks something, tell the assistant what depends on it, so it can ask the user first (D65).
+- REQ-055: Let the assistant create a new plan, list plans and open one (D65).
+- REQ-056: Keep the rules of the plan (permanent IDs, units, provenance, nothing invented, gaps left as gaps) in the operations, so the assistant does not need to know the file format (D65).
+- Order of delivery (D64): first the WBS, the requirements register and answering questions; then people, rates and sprints; last the working calendar and plan settings.
+
 ### F-07 — Sprint planning *(added, D31–D34)*
 
 - REQ-036: Record a technical backlog of epics, features and sub-features; the smallest items carry an estimate in person-days or hours, with provenance.
@@ -179,7 +205,7 @@ Every item has a stable ID. IDs do not change when names, positions or files cha
 1. M1: First version of the file format and validation; engine adapter; automatic recomputation; read-only viewer with synchronized WBS and Gantt. *Amended: planning skills removed, see D24.*
 2. M2: Resource loading and overload views, team loading; staffing needs distinct from assignments; sprint planning (F-07).
 3. M3: Costs, task details, deliverables and traceability views.
-4. Later: planning skills (D24); resource leveling with a before/after review workflow (D25); progress tracking and Kanban (D26); broader browser editing with validated write-back (small register edits come first, D44); undo in the viewer (D47); filtering and sorting the register by tag (D45); an AI built into the toolkit; tablet and remote access (D18); additional resource types; a human team.
+4. Later: planning skills (D24); resource leveling with a before/after review workflow (D25); progress tracking and Kanban (D26); broader browser editing with validated write-back (small register edits come first, D44); undo in the viewer (D47); filtering and sorting the register by tag (D45); an AI built into the toolkit; tablet and remote access (D18); additional resource types; a human team. *Amended (D64): talking to the plan (F-09) comes in the order of D64; version control, undo and "what if" come after it (D60, D63); files in the cloud and invited users later (D55, D58).*
 
 ## 7. Calculation rules
 
@@ -303,8 +329,15 @@ Retired: A07, A08, A19 (leveling, deferred by D25); A09–A12 (CSV replacement i
 | B11 | A sprint holds 26.5 pd for 24 pd capacity | Sprint flagged over capacity on the board and in the Gantt |
 | B12 | 274 pd of backlog, capacities 24 and 16 pd per sprint | Sprints needed and series end shown; dependent phases move when the backlog grows |
 | B13 | A dependency points to an unknown ID | Dependency left out, plan still shown, item listed as not used (D35) |
+| B14 | The user asks the assistant to build a WBS from a brief (F-09) | Tasks appear in the viewer as they are saved; values from the brief are source, those worked out by the assistant are proposed and stand out |
+| B15 | The user states an estimate in the conversation | The value is recorded as the user's, not proposed; dates and costs recompute |
+| B16 | The user says "keep those estimates" | The proposed values named become confirmed; no other value changes |
+| B17 | The user asks "why does the project end on this date?" | The assistant answers from the calculated plan (what drives the date) |
+| B18 | The user asks to delete a phase other tasks depend on | The assistant is told what depends on it and asks the user before deleting |
+| B19 | The assistant makes an invalid change (unknown ID, missing unit) | Nothing is saved; the reason is given to the assistant |
+| B20 | The user edits a task in the viewer while the assistant changes the same task | Neither change silently overwrites the other; the later one is refused and says why |
 | B10 | *(Deferred, D24)* An agent follows the planning skills from a project definition | Produced files validate, every value has provenance, missing inputs are flagged, not invented |
 
 ## 9. Outside this version
 
-Planning skills (D24), resource leveling (D25), progress tracking, actual work and Kanban (D26), baselines, critical path display, browser editing, an AI built into the toolkit, tablet and phone viewing and remote hosting (D18), multi-user features and a human team (D16), per-resource calendars, task splitting, fixed dates, deadlines and backward scheduling, non-labour costs.
+Planning skills (D24), resource leveling (D25), progress tracking, actual work and Kanban (D26), baselines, critical path display, browser editing, an AI built into the toolkit, tablet and phone viewing and remote hosting (D18), multi-user features and a human team (D16, D58), version control of plans, undo of AI changes and "what if" questions (D60, D63), files in the cloud (D55), per-resource calendars, task splitting, fixed dates, deadlines and backward scheduling, non-labour costs.

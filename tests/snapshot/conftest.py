@@ -21,6 +21,7 @@ FIXED_META = {
     "generated_at": "2026-12-04T10:00:00+01:00",
     "snapshot_id": "test",
     "branch": "main",
+    "in_git": False,
 }
 """``meta_extra`` used by the tests, so snapshots compare byte for byte."""
 

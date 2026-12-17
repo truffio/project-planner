@@ -1,0 +1,17 @@
+# Small carpentry jobs in weekly sprints, while the electrician rewires.
+sprint_series:
+  - id: S-JOBS
+    name: Carpentry jobs
+    parent: G-WORKS
+    sprint_length: 1w
+    after: [T-DEMO]
+    focus_factor: 0.8
+    tracks:
+      - id: C
+        name: Carpentry
+        members:
+          - {person: P-CARA, percent: 100}
+    placements:
+      C1: [F-DOORS]
+    provenance:
+      sprint_length: {kind: owner, by: owner, date: 2026-12-04}

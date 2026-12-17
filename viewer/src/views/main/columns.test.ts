@@ -32,8 +32,9 @@ describe('cells', () => {
     expect(cell('duration', 'M-PERMIT-SUB').text).toBe('0')
     expect(cell('start', 'T-SURVEY').text).toBe('Mon 1 Mar')
     expect(cell('finish', 'T-STRIP').text).toBe('—')
-    expect(cell('status', 'T-STRIP')).toMatchObject({ text: '⚠ sizing', className: 'flag' })
-    expect(cell('status', 'G-BUILD')).toMatchObject({ text: 'incomplete', className: 'muted' })
+    // Input not entered yet is no warning (#348): no sizing, and the group incomplete because of it.
+    expect(cell('status', 'T-STRIP').text).toBe('')
+    expect(cell('status', 'G-BUILD').text).toBe('')
     expect(cell('status', 'T-FURNITURE').text).toBe('⚠ 130%')
   })
 

@@ -93,6 +93,8 @@ async function useEverything(app: App, opts: { details?: string; notShown?: bool
 }
 
 test('the viewer cannot change the plan (TO #87)', async ({ app, plan, page, startMore }) => {
+  // It goes through every view, menu and dialog twice: close to a minute on the CI runner.
+  test.setTimeout(150_000)
   const writes: string[] = []
   page.on('request', (r) => {
     if (r.method() !== 'GET') writes.push(`${r.method()} ${r.url()}`)

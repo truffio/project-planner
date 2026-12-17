@@ -85,7 +85,9 @@
   },
   "schedule_start": "2027-03-01T08:00",
   "start_note": null,
-  "calendar_fingerprint": "4955d847c3a0"
+  "calendar_fingerprint": "4955d847c3a0",
+  "fingerprint": "f39d83e4c388",
+  "in_git": false
  },
  "people": [
   {
@@ -173,6 +175,7 @@
     "cost": "1440",
     "cost_complete": true
    },
+   "fingerprint": "5c2504d5d568",
    "structures": {
     "management": "Permits"
    }
@@ -203,6 +206,7 @@
     ]
    },
    "objective": "Know the state of the walls, wiring and pipes before any work.",
+   "fingerprint": "2ee2b3c48eeb",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -253,6 +257,7 @@
     ]
    },
    "description": "Fill in and file the building permit application with the survey report.",
+   "fingerprint": "06985b032e2c",
    "inputs": {
     "sizing": {
      "mode": "effort",
@@ -298,6 +303,7 @@
     "cost_complete": true
    },
    "description": "The council reviews the application. Nobody works on it.",
+   "fingerprint": "b1a65dee5d6d",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -337,6 +343,7 @@
     "cost": "0",
     "cost_complete": true
    },
+   "fingerprint": "f1e44912c997",
    "inputs": {
     "sizing": null
    },
@@ -362,6 +369,7 @@
     "cost": "8760",
     "cost_complete": true
    },
+   "fingerprint": "3a00862ab1d2",
    "structures": {
     "management": "Site works"
    }
@@ -391,6 +399,7 @@
      }
     ]
    },
+   "fingerprint": "960fb0e9bbd1",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -442,6 +451,7 @@
     ]
    },
    "objective": "Replace all wiring, sockets and the distribution board.",
+   "fingerprint": "57596d0baaa4",
    "inputs": {
     "sizing": {
      "mode": "effort",
@@ -496,6 +506,7 @@
      }
     ]
    },
+   "fingerprint": "72bd356d9dbb",
    "inputs": {
     "sizing": {
      "mode": "effort",
@@ -541,6 +552,7 @@
     "cost": "0",
     "cost_complete": true
    },
+   "fingerprint": "4801df7e30e2",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -587,7 +599,8 @@
     "effort_days": "7.5",
     "cost": "2600",
     "cost_complete": true
-   }
+   },
+   "fingerprint": "bc4ecd8bf7c6"
   },
   {
    "id": "T-PAINT",
@@ -619,6 +632,7 @@
      }
     ]
    },
+   "fingerprint": "5a6943cd7c2c",
    "inputs": {
     "sizing": {
      "mode": "effort",
@@ -680,6 +694,7 @@
      }
     ]
    },
+   "fingerprint": "9f545420aaaa",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -733,6 +748,7 @@
      }
     ]
    },
+   "fingerprint": "8a52b02ab3f6",
    "inputs": {
     "sizing": {
      "mode": "duration",
@@ -774,6 +790,7 @@
     "cost": "0",
     "cost_complete": true
    },
+   "fingerprint": "383f6a29dbef",
    "inputs": {
     "sizing": null
    },
@@ -1617,6 +1634,9 @@
     "file": "requirements.yaml",
     "line": 41,
     "fingerprint": "3193a0f56243",
+    "as_written": {
+     "statement": "All the wiring shall be replaced with an installation that passes the\nelectrical inspection."
+    },
     "provenance": {
      "kind": "source",
      "ref": "brief.md §2"
@@ -1845,5 +1865,137 @@
    "sprints": 0,
    "deliverables": 2
   }
- }
+ },
+ "proposed": [
+  {
+   "item": "T-PERMIT-APP",
+   "item_kind": "row",
+   "name": "Permit application",
+   "field": "effort",
+   "value": "1d",
+   "note": null,
+   "by": "planner-agent",
+   "on": null
+  },
+  {
+   "item": "T-DEMO",
+   "item_kind": "row",
+   "name": "Strip-out and demolition",
+   "field": "duration",
+   "value": "3d",
+   "note": null,
+   "by": "estimator-agent",
+   "on": null
+  },
+  {
+   "item": "T-REWIRE",
+   "item_kind": "row",
+   "name": "Electrical rewiring",
+   "field": "effort",
+   "value": "12d",
+   "note": "about 1.5 days per room, 8 rooms",
+   "by": "estimator-agent",
+   "on": null
+  },
+  {
+   "item": "T-PLUMB",
+   "item_kind": "row",
+   "name": "Bathroom plumbing",
+   "field": "after:T-DEMO",
+   "value": "SS +1d",
+   "note": "bathroom is stripped first",
+   "by": "planner-agent",
+   "on": null
+  },
+  {
+   "item": "T-PLASTER",
+   "item_kind": "row",
+   "name": "Plastering",
+   "field": "duration",
+   "value": "4d",
+   "note": null,
+   "by": "estimator-agent",
+   "on": null
+  },
+  {
+   "item": "T-PLASTER",
+   "item_kind": "row",
+   "name": "Plastering",
+   "field": "needs:Plasterer",
+   "value": "Plasterer × 2",
+   "note": null,
+   "by": "staffing-agent",
+   "on": null
+  },
+  {
+   "item": "T-PAINT",
+   "item_kind": "row",
+   "name": "Painting",
+   "field": "effort",
+   "value": "6d",
+   "note": null,
+   "by": "estimator-agent",
+   "on": null
+  },
+  {
+   "item": "T-CLEAN",
+   "item_kind": "row",
+   "name": "Final cleaning",
+   "field": "duration",
+   "value": "1d",
+   "note": null,
+   "by": "estimator-agent",
+   "on": null
+  },
+  {
+   "item": "P-CARA",
+   "item_kind": "person",
+   "name": "Cara",
+   "field": "hourly_rate",
+   "value": "45",
+   "note": "typical local rate",
+   "by": "estimator-agent",
+   "on": null
+  },
+  {
+   "item": "L0-REN-003",
+   "item_kind": "requirement",
+   "name": "L0-REN-003",
+   "field": "item",
+   "value": "The rooms shall be pleasant to live in.",
+   "note": null,
+   "by": "requirements-agent",
+   "on": null
+  },
+  {
+   "item": "L0-ASM-001",
+   "item_kind": "requirement",
+   "name": "L0-ASM-001",
+   "field": "item",
+   "value": "The load-bearing walls need no reinforcement.",
+   "note": null,
+   "by": "survey-agent",
+   "on": null
+  },
+  {
+   "item": "L1-ELEC-002",
+   "item_kind": "requirement",
+   "name": "L1-ELEC-002",
+   "field": "item",
+   "value": "Each room shall have at least four double sockets.",
+   "note": null,
+   "by": "requirements-agent",
+   "on": null
+  },
+  {
+   "item": "L1-FIN-001",
+   "item_kind": "requirement",
+   "name": "L1-FIN-001",
+   "field": "item",
+   "value": "The rooms shall look nice and bright.",
+   "note": null,
+   "by": "requirements-agent",
+   "on": null
+  }
+ ]
 }

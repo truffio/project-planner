@@ -114,6 +114,7 @@ but `0.10` would read as `0.1`).
 | `wbs` | list of WBS items | no | `[]` | Top-level WBS items written in this file ([§5](#5-wbs-items)) |
 | `backlog` | list of epics | no | `[]` | Backlog written in this file ([§9](#9-backlog)) |
 | `sprint_series` | list | no | `[]` | Sprint series written in this file ([§8](#8-sprint-series)) |
+| `retired_ids` | list of IDs | no | `[]` | IDs of deleted plan items, never given again ([New IDs](#new-ids)) |
 
 ### project
 
@@ -264,20 +265,43 @@ Provenance record:
 
 | Key | Type | Required | Meaning |
 |---|---|---|---|
-| `kind` | `source` \| `proposed` \| `confirmed` | yes | |
+| `kind` | `owner` \| `source` \| `proposed` \| `confirmed` | yes | |
 | `ref` | text | for `source` | Where in the project definition: document and section, e.g. `brief.md §4` |
 | `quote` | text | no | Quotation from the source |
-| `by` | text | for `proposed` and `confirmed` | Who proposed or confirmed it (`estimator-agent`, `owner`); for `source`, optionally who extracted it |
-| `date` | date | no | When proposed or confirmed. The key in a plan file is `date` (the snapshot contract calls the same value `on`) |
+| `by` | text | for `proposed` and `confirmed` | Who stated, proposed or confirmed it (`owner`, `assistant`, `estimator-agent`); for `source`, optionally who extracted it |
+| `date` | date | no | When stated, proposed or confirmed. The key in a plan file is `date` (the snapshot contract calls the same value `on`) |
 | `note` | text | no | Reasoning, assumption, or what was proposed before confirmation |
 
+- **owner**: stated by the owner, in a conversation with the assistant or typed in the viewer
+  (D67); shown as "yours". Written `{kind: owner, by: owner, date: …}`.
 - **source**: taken from the project definition; a source claim without `ref` is reported
   (`SOURCE_WITHOUT_REF`) and the value is still used.
 - **proposed**: an estimate or assumption made by an author; never presented as a fact.
-- **confirmed**: accepted by the owner. Only an author changes `proposed` to `confirmed`; the
-  toolkit never changes a kind, even when a proposed value equals the source.
+- **confirmed**: a proposal the owner accepted. It is written only on the owner's word: by an
+  author, or by the toolkit's `confirm_values` when the owner accepts named proposals, which
+  turns `{kind: proposed, by, date, note}` into `{kind: confirmed, by: owner, date, note}` (the
+  note kept). The toolkit never changes a kind otherwise, even when a proposed value equals the
+  source; a value the owner states is `owner`, not `confirmed`.
 - A value without provenance has none recorded (shown as "—"); nothing is assumed.
 - Entry records override the item's record for that list.
+
+**Origins.** A change made through the toolkit (the viewer, `planner edit`, the assistant's
+tools) gives each value an *origin*: `{kind: owner}`, `{kind: source, ref, quote?}` or
+`{kind: proposed, note}` (`contract/edit.schema.json`, `Origin`). The toolkit writes it as the
+value's provenance entry and adds `by` (`owner` for kind `owner` and for every edit in the
+viewer; `assistant` for the assistant's tools) and `date` (the day of the change):
+
+```yaml
+provenance:
+  effort: {kind: owner, by: owner, date: 2026-12-12}
+  duration: {kind: proposed, by: assistant, date: 2026-12-12, note: "two days per room"}
+  item: {kind: source, ref: "brief.md §3", quote: "rewire the whole house", by: assistant, date: 2026-12-12}
+```
+
+Adding an item writes its origin as the entry `item`; setting a value writes it as the entry of
+that key (or as the record of that list entry), and setting a value without an origin removes
+the entry, which described the old value. A requirement or assumption has one record for the
+whole record. `confirmed` is never an origin.
 
 ## 7. Structures and deliverables
 
@@ -436,7 +460,7 @@ chose. Comments and blank lines between records are welcome and are kept by ever
 | `kind` | `requirement` \| `assumption` | no | `requirement` | An assumption is a record like any other, marked as an assumption in the register. |
 | `level` | text | no | — | Free text such as `L0`, `L1` (a number is read as its text). Optional: a record without a level is shown with an empty level, not reported. |
 | `requirement_type` | text | no | — | Free text such as `Functional`, `Constraint`, `Feature`; shown as "Requirement type" (D46). |
-| `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines. |
+| `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines: the viewer and `planner edit` keep those lines as written. |
 | `rationale` | text | no | — | Why. |
 | `status` | text | no | — | Free text: `Draft`, `Approved`, `Open`… |
 | `provenance` | provenance record | no | — | **One** [provenance record](#6-provenance) for the record as a whole (not a map of keys): `{kind: source, ref: "brief.md §2"}`, `{kind: proposed, by: requirements-agent}`, `{kind: confirmed, by: owner}`. |
@@ -512,6 +536,12 @@ someone else has just changed (D51, D52). The loader, the snapshot and the edit 
   of the lines.
 - **An item's lines.** A record: its list entry, as above (the `-` line to its last line of
   content; when the `-` stands alone on a line, that line). A register row: its one line.
+- **Plan items** (the toolkit's changes, M01). A WBS item, sprint series, track or backlog item:
+  its list entry (or, for the item of a `wbs/` file, the whole file), **without** the lines of
+  the entries of its `items` (for a series, of its `tracks`), so that a change to a child does
+  not change its parent's fingerprint. A person: its entry in `people`. The project: the
+  `project` block of `plan.yaml` (its key line and the lines indented under it); the calendar
+  likewise.
 - **Fingerprint.** The item's lines, each followed by `\n` (so the text ends with `\n`, also
   for the last line of a file without a final line break), encoded as UTF-8 and hashed with
   SHA-1; the fingerprint is the first **12** hex characters, lower case. For the row
@@ -545,6 +575,48 @@ A record added in the viewer or with `planner edit` gets its ID by this rule
 
 Deleting a record moves its ID to `retired_ids`, so it is never given again: with `PRJ-010`
 deleted, the next `PRJ-` ID is still `PRJ-011`.
+
+**Plan items** added through the toolkit (D52, M01) get their IDs by the same rule, applied per
+kind:
+
+| Kind | Above means | Prefix with none above |
+|---|---|---|
+| WBS task, group, milestone | items of the same kind before the insertion point in WBS order ([§11](#11-order)) | `T-`, `G-`, `M-` |
+| Sprint series | series before it in `sprint_series` order | `S-` |
+| Backlog epic, feature, sub-feature | items of the same level before it in backlog order | `E-`, `F-`, `SF-` |
+
+- Items whose ID does not end in a number are passed over, as for records: in a plan written as
+  `T-DEMO`, `T-REWIRE`, the first new task is `T-001`.
+- "Every ID of the plan folder" counts both retired lists: `retired_ids` of `register.yaml`
+  (records) and of `plan.yaml` (plan items).
+- A **track** gets the first capital letter `A`…`Z` that is not an ID in the folder and that no
+  ID of the form letter-and-digits uses (its sprints would be `B1`, `B2`…); after `Z`, the rule
+  above with prefix `TR`.
+- A **person** keeps the rule of the Resources view: `P-` and the first word of the name in
+  capitals (`P-MARIE`), made unique (`P-MARIE-2`) against every ID and both retired lists.
+
+Deleting a WBS item, sprint series, track, backlog item or person through the toolkit moves its
+ID (and those of the items deleted with it) to `retired_ids` in `plan.yaml`, a list of IDs at the
+top level, written on one line (`retired_ids: [T-TILES, G-IT]`). An entry that is not an ID is
+reported (`BAD_VALUE`) and left out.
+
+### New WBS files
+
+A top-level WBS item added (or moved to the top level) goes into `plan.yaml`'s `wbs` list when
+the item it follows, or, put first, the item it precedes, is written there. Otherwise it gets a
+file of its own, `wbs/<number>-<name>.yaml`:
+
+- `<name>` is the item's name in lower case, every run of characters other than `a`–`z` and
+  `0`–`9` replaced by `-`, at most 40 characters (the ID in lower case when nothing is left).
+- `<number>` makes the file name sort (files are read by name) directly after the file of the
+  item it follows and before the next file: halfway between the two files' leading numbers
+  when a whole number lies between them (`10-…`, `20-…` → `15-…`), else the number of the file
+  it follows with `5` appended (`10-…`, `11-…` → `105-…`); after the last file, its number plus
+  10 (`30-…` → `40-…`); before the first file, half its number; with no file yet, `10`. The
+  number is padded with zeros to the width of its neighbours' numbers (`05-…` before `10-…`).
+- A child goes into the file of its parent. A move across files moves the item's lines (with
+  everything under it) and changes nothing else in either file; a `wbs/` file whose item moves
+  under a group, or is deleted, is removed.
 
 ### Old layout (format 0.1)
 

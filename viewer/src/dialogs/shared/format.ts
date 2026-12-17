@@ -85,7 +85,7 @@ export function formatWeekdays(days: readonly Weekday[]): string {
   return idx.map((i) => order[i]).join(', ')
 }
 
-export type ProvenanceTone = 'source' | 'proposed' | 'confirmed' | 'none'
+export type ProvenanceTone = 'owner' | 'source' | 'proposed' | 'confirmed' | 'none'
 
 export interface ProvenanceText {
   tone: ProvenanceTone
@@ -105,6 +105,10 @@ export function describeProvenance(p: Provenance | undefined): ProvenanceText {
 }
 
 function provenanceText(p: Provenance): ProvenanceText {
+  if (p.kind === 'owner') {
+    // Stated by the owner (in the chat or typed in the viewer): "yours" (D67).
+    return { tone: 'owner', text: `yours${dated(p.on)}` }
+  }
   if (p.kind === 'source') {
     const ref = p.ref ? ` ${p.ref}` : ''
     const quote = p.quote ? ` “${p.quote}”` : ''
@@ -113,11 +117,12 @@ function provenanceText(p: Provenance): ProvenanceText {
   if (p.kind === 'confirmed') {
     return { tone: 'confirmed', text: `confirmed by ${p.by ?? 'the owner'}${dated(p.on)}` }
   }
-  return { tone: 'proposed', text: `proposed by ${p.by ?? 'an author'}${dated(p.on)} — not from the brief` }
+  const by = p.by === 'assistant' ? 'the assistant' : (p.by ?? 'an author')
+  return { tone: 'proposed', text: `proposed by ${by}${dated(p.on)} — not from the brief` }
 }
 
 /** The Source column's word for a provenance. */
 export function sourceWord(p: Provenance | undefined): string {
   if (!p) return '—'
-  return p.kind === 'source' ? 'from brief' : p.kind
+  return p.kind === 'source' ? 'from brief' : p.kind === 'owner' ? 'yours' : p.kind
 }

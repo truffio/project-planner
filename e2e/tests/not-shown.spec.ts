@@ -43,7 +43,6 @@ test('results say entries were not used (TO #52)', async ({ app, page }) => {
   await expect(app.chip).not.toContainText('Up to date')
   await expect(app.cell('T-INSULATE', 'status')).toHaveText('⚠ not used')
   await expect(app.cell('T-CLEAR', 'status')).toHaveText('')
-  await expect(app.statusbar).toContainText('0 gaps')
 
   // D43: a dependency on a missing task counts as completed, so the schedule and totals
   // are complete; the unusable entries are reported by the chip and the not-shown list only.

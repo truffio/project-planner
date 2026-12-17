@@ -67,9 +67,9 @@ test('choose and order (TO #105)', async ({ app, page }) => {
   await page.getByTestId('columns-apply').click()
   const all = await headers(app)
   expect([...all].sort()).toEqual(
-    ['wbs', 'name', 'sizing', 'source', 'duration', 'effort', 'start', 'finish', 'people', 'cost', 'structure', 'status', 'taskId', 'file'].sort(),
+    ['wbs', 'name', 'sizing', 'source', 'duration', 'effort', 'start', 'finish', 'people', 'cost', 'structure', 'status', 'taskId'].sort(),
   )
-  expect(new Set(all).size).toBe(14)
+  expect(new Set(all).size).toBe(13)
   await expect(app.cell('T-REWIRE', 'sizing')).toHaveText('12 d effort')
   await expect(app.cell('T-REWIRE', 'duration')).toHaveText('12.00')
   await expect(app.cell('T-REWIRE', 'start')).toHaveText('Wed 31 Mar')
@@ -77,7 +77,6 @@ test('choose and order (TO #105)', async ({ app, page }) => {
   await expect(app.cell('T-REWIRE', 'cost')).toHaveText('$5,280.00')
   await expect(app.cell('T-REWIRE', 'structure')).toContainText('Electrical')
   await expect(app.cell('T-REWIRE', 'taskId')).toHaveText('T-REWIRE')
-  await expect(app.cell('T-REWIRE', 'file')).toHaveText('wbs/20-works.yaml')
   // a task with a gap-free plan has an empty Status; the column itself is there
   await expect(app.cell('T-REWIRE', 'status')).toHaveCount(1)
   await expect(page).toHaveScreenshot('wbs-all-columns.png', { mask: app.volatile })

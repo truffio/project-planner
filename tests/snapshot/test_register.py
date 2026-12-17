@@ -102,6 +102,20 @@ def test_register_fixture_requirements(reg: Any) -> None:
     assert list(by_id["TEC-001"]["fields"])[-1] == "verification"
 
 
+def test_folded_values_carry_their_lines_as_written() -> None:
+    """#230: with the real loader, a folded statement over several lines has ``as_written``."""
+    records = {r["id"]: r for r in build_with(load_folder, "register")["requirements"]["records"]}
+    written = records["TEC-004"]["as_written"]["statement"]
+    assert written == (
+        "Heating, ventilation and lighting shall be controlled from one building"
+        + chr(10)
+        + "management system."
+    )
+    assert records["TEC-004"]["statement"] == written.replace(chr(10), " ")
+    assert "as_written" not in records["PRJ-004"]  # folded, but on one line
+    assert "as_written" not in records["COM-001"]
+
+
 def test_register_fixture_rows_in_display_order(reg: Any) -> None:
     register = reg["register"]
     assert register["columns"] == [

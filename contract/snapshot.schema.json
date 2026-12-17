@@ -106,6 +106,13 @@
     },
     "totals": {
       "$ref": "#/$defs/Totals"
+    },
+    "proposed": {
+      "description": "Every value whose provenance is proposed, in this order: rows in WBS order (each row's item map keys as written, then its list entries), people, deliverables, backlog items, then requirement and assumption records in file order. Absent until the builder fills it (M08); then [] when there are none.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProposedValue"
+      }
     }
   },
   "$defs": {
@@ -201,16 +208,17 @@
       }
     },
     "ProvenanceKind": {
-      "description": "source: taken from the project definition (ref required). proposed: estimated or assumed by an author. confirmed: a proposed value confirmed by the owner.",
+      "description": "owner: stated by the owner (shown as \"yours\", D67). source: taken from a document (ref). proposed: worked out by an author, never a fact (shown in italics). confirmed: a proposal the owner accepted.",
       "type": "string",
       "enum": [
         "source",
         "proposed",
-        "confirmed"
+        "confirmed",
+        "owner"
       ]
     },
     "Provenance": {
-      "description": "Where a value came from. Absent provenance means none was recorded.",
+      "description": "Where a value came from: its origin (D59; implementation plan §3.2 calls it origin). Every value that has a provenance entry in the files gives it here, on the value or its item. Absent provenance means none was recorded.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -235,7 +243,7 @@
           ]
         },
         "by": {
-          "description": "Who proposed or confirmed the value, e.g. 'agent/claude' or 'owner'.",
+          "description": "Who stated, proposed or confirmed the value: 'owner', 'assistant', or an agent's name such as 'agent/claude'.",
           "type": [
             "string",
             "null"
@@ -249,7 +257,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "When; the key date in the plan files."
         },
         "note": {
           "description": "Free text recorded with the value (reasoning, assumption behind an estimate).",
@@ -333,6 +342,14 @@
             "string",
             "null"
           ]
+        },
+        "by": {
+          "description": "Who made the last change through the service (assistant, owner-chat, owner-viewer) or file for a change seen in the files; absent when not known (e.g. after a restart: then author, from Git, is all there is).",
+          "$ref": "#/$defs/ChangeAuthor"
+        },
+        "summary": {
+          "description": "The changed event's summary of that change; absent when not known.",
+          "type": "string"
         }
       }
     },
@@ -739,6 +756,15 @@
           "description": "Fingerprint of the calendar block of plan.yaml, for edits (set_calendar, set_calendar_days); absent when the plan has no calendar block.",
           "type": "string",
           "pattern": "^[0-9a-f]{12}$"
+        },
+        "fingerprint": {
+          "description": "Fingerprint of the project block of plan.yaml, for set_setting; absent when it cannot be located.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "in_git": {
+          "description": "true when the plan folder is in a Git repository (so every change can be undone there), false when not: the viewer then says changes are saved straight to the files (#263). Absent: not known.",
+          "type": "boolean"
         }
       }
     },
@@ -1142,6 +1168,17 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Flag"
+          }
+        },
+        "fingerprint": {
+          "description": "Fingerprint of the item's lines in file, without the lines of the items under it (docs/format/reference.md, Fingerprints), for changes that name it. Absent when the item cannot be located (and until the builder fills it, M08).",
+          "$ref": "#/$defs/Fingerprint"
+        },
+        "provenance": {
+          "description": "Provenance of the item's own keys, by key as written in its provenance map: item (the item as a whole), name, description, objective; for a sprint series sprint_length, start, focus_factor. The sizing's is on inputs.sizing and each list entry's on the entry (needs, assignments, dependencies, team). Absent when none.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Provenance"
           }
         }
       }
@@ -1565,6 +1602,13 @@
         "statement": {
           "type": "string"
         },
+        "as_written": {
+          "description": "For each value written as a folded block ('>-') over several lines: its lines as written, joined with line breaks (keys 'statement' or a key of fields). statement and fields hold the value as YAML reads it (the lines joined with spaces). An editor shows and edits these lines, and a set_field of a folded value with line breaks keeps it folded (feature #230). Absent when no value is folded.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
         "fields": {
           "description": "Every other key of the record except provenance, in file order, with its value as written: scalars as their text, lists and mappings in YAML flow style. For example rationale, status and any key the author added. Empty object when none.",
           "type": "object",
@@ -1833,6 +1877,9 @@
         },
         "percent": {
           "$ref": "#/$defs/DecimalString"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
         }
       }
     },
@@ -2203,6 +2250,10 @@
           "items": {
             "$ref": "#/$defs/Flag"
           }
+        },
+        "fingerprint": {
+          "description": "Fingerprint of the item's lines without those of its sub-items, for changes that name it; absent when it cannot be located.",
+          "$ref": "#/$defs/Fingerprint"
         }
       }
     },
@@ -2360,6 +2411,75 @@
           "items": {
             "$ref": "#/$defs/Flag"
           }
+        }
+      }
+    },
+    "ProposedItemKind": {
+      "type": "string",
+      "enum": [
+        "row",
+        "person",
+        "deliverable",
+        "backlog_item",
+        "requirement"
+      ]
+    },
+    "ProposedValue": {
+      "description": "A value whose provenance is proposed: one entry of the \"n proposed\" list (#261). item and field address it as confirm_values does.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item",
+        "item_kind",
+        "name",
+        "field",
+        "value",
+        "note",
+        "by",
+        "on"
+      ],
+      "properties": {
+        "item": {
+          "description": "ID of the WBS item (row), person, deliverable, backlog item, or requirement or assumption record.",
+          "type": "string"
+        },
+        "item_kind": {
+          "$ref": "#/$defs/ProposedItemKind"
+        },
+        "name": {
+          "description": "The item's name; a requirement or assumption gives its ID.",
+          "type": "string"
+        },
+        "field": {
+          "description": "Where the provenance entry is written: a key of the item's provenance map (effort, duration, hourly_rate, estimate, sprint_length, focus_factor, name, item, or people, needs, after for a whole list), or <list>:<entry> for one entry (after:<pred>, people:<person>, needs:<role>, members:<person>). item for a requirement or assumption record.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The value in plain text: a size or estimate as value and unit (40h, 15d), a rate (87.5), a percent (50%), a need (Electrician × 2, with 'at 50%' when not 100), a dependency (FS, SS +2d), a text; for item, the item's name (a record's statement); for a whole list, its entries joined with ', '.",
+          "type": "string"
+        },
+        "note": {
+          "description": "The reasoning recorded with it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IsoDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -2607,6 +2727,100 @@
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "ChangeAuthor": {
+      "description": "Who made a change: assistant (an /mcp tool on the assistant's own initiative), owner-chat (an /mcp tool doing what the owner asked in the chat), owner-viewer (POST /api/edit), file (a change seen in the files, made by another program).",
+      "type": "string",
+      "enum": [
+        "assistant",
+        "owner-chat",
+        "owner-viewer",
+        "file"
+      ]
+    },
+    "ChangedItemKind": {
+      "description": "Kinds of item a change reports; the same list as WrittenItemKind in edit.schema.json. register_row is a register title or note (a requirement's row is reported as its record); calendar is the calendar block and settings the project block of plan.yaml.",
+      "type": "string",
+      "enum": [
+        "group",
+        "task",
+        "milestone",
+        "sprint_series",
+        "track",
+        "backlog_item",
+        "person",
+        "deliverable",
+        "requirement",
+        "assumption",
+        "register_row",
+        "column",
+        "calendar",
+        "settings"
+      ]
+    },
+    "ChangeKind": {
+      "type": "string",
+      "enum": [
+        "added",
+        "changed",
+        "deleted"
+      ]
+    },
+    "ChangedItem": {
+      "description": "An item the change added, changed or deleted (EditOk.items).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "change"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ChangedItemKind"
+        },
+        "id": {
+          "description": "The item's ID; for a register row, its fingerprint after the change (before it, when deleted); for calendar and project, the project's ID.",
+          "type": "string"
+        },
+        "change": {
+          "$ref": "#/$defs/ChangeKind"
+        }
+      }
+    },
+    "ChangedEvent": {
+      "description": "SSE event 'changed': the plan files were changed, by whom and how. Sent once per write of the service (a batch is one write) before its recalculating event, and once for a change seen in the files (author file). The viewer marks the items changed by the assistant and shows the summary (#262).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "author",
+        "items",
+        "summary",
+        "files"
+      ],
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/ChangeAuthor"
+        },
+        "items": {
+          "description": "Every item added, changed or deleted, in the order of the operations; empty for author file (the service does not compare the files).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChangedItem"
+          }
+        },
+        "summary": {
+          "description": "The change in plain words, for the notice and the last change (events.md, Summary).",
+          "type": "string"
+        },
+        "files": {
+          "description": "The files written, relative to the folder.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

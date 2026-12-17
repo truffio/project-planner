@@ -97,7 +97,8 @@ function onKeydown(event: KeyboardEvent): void {
     draft.value = started.value
     dirty.value = false
     error.value = ''
-  } else if (event.key === 'Enter' && !props.multiline) {
+  } else if (event.key === 'Enter' && (!props.multiline || event.ctrlKey || event.metaKey)) {
+    // A one-line box saves on Enter; a text area keeps Enter for a new line and saves on Ctrl+Enter (#230).
     event.preventDefault()
     save()
   }

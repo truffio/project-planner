@@ -252,7 +252,7 @@ export interface SetTag {
   token?: string;
   op: "set_tag";
   row: RowRef;
-  /** Column id. */
+  /** Column id; inside a batch, "@label" of an add_column earlier in it. */
   column: string;
   /** Free text; null clears the cell. */
   value: string | null;

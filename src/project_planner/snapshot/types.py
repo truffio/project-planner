@@ -1667,7 +1667,7 @@ class SetTag(TypedDict):
     token: NotRequired[str]
     op: Literal["set_tag"]
     row: RowRef
-    # Column id.
+    # Column id; inside a batch, "@label" of an add_column earlier in it.
     column: str
     # Free text; null clears the cell.
     value: str | None

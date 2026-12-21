@@ -449,7 +449,7 @@
           "$ref": "#/$defs/RowRef"
         },
         "column": {
-          "description": "Column id.",
+          "description": "Column id; inside a batch, \"@label\" of an add_column earlier in it.",
           "type": "string",
           "minLength": 1
         },

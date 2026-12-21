@@ -593,3 +593,18 @@ def test_an_item_with_items_is_a_group_whatever_its_type_as_the_loader_reads_it(
         }
     ).plan()
     assert {i: str(info.kind.value) for i, info in plan.wbs.items()} == found
+
+
+def test_set_tag_names_a_column_added_earlier_in_the_batch_by_its_label(plan: PlanFiles) -> None:
+    ops = [
+        {"op": "add_column", "name": "Who decides", "label": "who"},
+        {"op": "set_tag", "row": {"id": "REQ-020"}, "column": "@who", "value": "Ana"},
+    ]
+    result = run(plan, {"op": "batch", "ops": ops})
+    made = result.answer["created"][0]
+    assert made["label"] == "who"
+    reg = result.files.text("register.yaml") or ""
+    assert f"{{id: {made['id']}, name: Who decides}}" in reg
+    assert f"{made['id']}: Ana" in reg
+    nope = run(plan, {"op": "batch", "ops": [{**ops[1], "column": "@nope"}]})
+    assert nope.answer["problem"]["code"] == "INVALID_REQUEST"

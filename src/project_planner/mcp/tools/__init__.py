@@ -218,7 +218,6 @@ class Call:
         ops: The edit operations built so far, one per change.
         synthetic: Labels the tool gave to changes itself (left out of the answer).
         end_label: The label of the last row added at the end of the register in this call.
-        columns: Column IDs that ``add_column`` changes of this call will make, by label.
     """
 
     snapshot: Mapping[str, Any]
@@ -227,7 +226,6 @@ class Call:
     ops: list[dict[str, Any]] = field(default_factory=list)
     synthetic: set[str] = field(default_factory=set)
     end_label: str | None = None
-    columns: dict[str, str] = field(default_factory=dict)
 
     @cached_property
     def user_labels(self) -> frozenset[str]:

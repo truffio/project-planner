@@ -141,12 +141,14 @@ def write_atomically(
 
     The bytes go to a temporary file in the same folder, which is then renamed over
     ``path`` with :func:`os.replace`. A read-only ``path`` is made writable first. A
-    ``path`` locked by another program is retried for ``retry_for`` seconds.
+    ``path`` locked by another program is retried for ``retry_for`` seconds. A missing
+    folder is created first (the first ``wbs/`` file of a blank plan, #345).
 
     Raises:
         FileLocked: the file stayed locked; nothing was changed.
-        OSError: any other failure (no permission, folder missing...); nothing was changed.
+        OSError: any other failure (no permission...); nothing was changed.
     """
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}-{next(_counter)}.tmp")
     try:
         with open(tmp, "xb") as handle:

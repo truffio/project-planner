@@ -67,7 +67,7 @@ The planner adds `by` and `date` and writes it as the `provenance` entry of the 
 | conflict | `{ok: false, conflict: {index, item: {id, kind}, reason, yours?, theirs?}}` | nothing saved; the item changed meanwhile |
 | busy | `{ok: false, busy: {retry, reason, file?}}` | nothing saved; a file is locked by another program (the 503 of `/api/edit`), send again after `retry` seconds |
 
-Any tool may answer `{ok: false, refused: {code: "NO_PROJECT", reason}}` when no plan is open. Read tools answer `{ok: true, ...}` with the keys given per tool below (indicative; M06/M13 fix the details within them). The JSON has the schemas (`answers`) and one example of each answer.
+Any tool may answer `{ok: false, refused: {code: "NO_PROJECT", reason}}` when no plan is open, and `{ok: false, refused: {code: "INTERNAL_ERROR", reason}}` when it fails on a bug in the planner (nothing saved; #345). Read tools answer `{ok: true, ...}` with the keys given per tool below (indicative; M06/M13 fix the details within them). The JSON has the schemas (`answers`) and one example of each answer.
 
 **Who made the change.** The service records each write with its author (plan §2); the tools take no author field: M13 derives `assistant` or `owner-chat` from the origins of the call, as its task says.
 

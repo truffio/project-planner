@@ -12,7 +12,7 @@ import type {
 /** Another project was opened (File menu, here or in another tab): the page reloads. */
 export interface ProjectEvent {
   folder: string | null
-  /** Who opened it, when the service says so (not in the contract yet: M12 change request). */
+  /** Who opened it: owner-viewer (File menu) or assistant (contract/events.md). */
   by?: ChangeAuthor
 }
 

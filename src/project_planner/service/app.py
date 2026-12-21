@@ -32,7 +32,7 @@ from starlette.staticfiles import StaticFiles
 
 from .assistant import McpRoute, McpServerFactory, PlanAccess, ProjectAnswer, default_mcp_server
 from .builder import default_build_snapshot
-from .changes import AUTHOR_VIEWER, describe_write
+from .changes import AUTHOR_ASSISTANT, AUTHOR_VIEWER, describe_write
 from .core import BuildSnapshot, PlanService
 from .editing import EditOutcome, EditQueue, PlanEditor, lock_timeout_from_env
 from .guard import (
@@ -243,9 +243,15 @@ def create_app(
             return Response(current.body_gzip, media_type="application/json", headers=headers)
         return Response(current.body, media_type="application/json", headers=headers)
 
+    # Who opened the project shown (the File menu, or the assistant's plans tool): `by` of the
+    # project event, so the pages can say "opened by the assistant" after their reload.
+    opened_by: dict[str, str] = {}
+
     def project_event() -> str:
         project = workspace.project
-        data = {"folder": str(project.folder) if project else None}
+        data: dict[str, Any] = {"folder": str(project.folder) if project else None}
+        if "by" in opened_by:
+            data["by"] = opened_by["by"]
         return f"event: project\ndata: {json.dumps(data)}\n\n"
 
     async def events(request: Request) -> Response:
@@ -342,7 +348,8 @@ def create_app(
             }
         )
 
-    async def switch_to(path: Path) -> ProjectAnswer:
+    async def switch_to(path: Path, by: str) -> ProjectAnswer:
+        opened_by["by"] = by  # before the streams are told
         project = await asyncio.to_thread(workspace.open, path)
         publish(project)
         await asyncio.to_thread(remember, project)
@@ -363,7 +370,7 @@ def create_app(
             )
         return path
 
-    async def open_folder(folder: Any) -> ProjectAnswer:
+    async def open_folder(folder: Any, by: str = AUTHOR_VIEWER) -> ProjectAnswer:
         """Show the plan in ``folder`` (File › Open project, and the ``plans`` tool)."""
         path = folder_field(folder)
         if not isinstance(path, Path):
@@ -376,9 +383,9 @@ def create_app(
                 "or create a project there with New project.",
                 "NO_PLAN",
             )
-        return await switch_to(path.resolve())
+        return await switch_to(path.resolve(), by)
 
-    async def create_project(body: Mapping[str, Any]) -> ProjectAnswer:
+    async def create_project(body: Mapping[str, Any], by: str = AUTHOR_VIEWER) -> ProjectAnswer:
         """Create a plan folder and show it (File › New project, and the ``plans`` tool)."""
         path = folder_field(body.get("folder"))
         if not isinstance(path, Path):
@@ -401,7 +408,7 @@ def create_app(
             created = await asyncio.to_thread(create_plan, plan)
         except PlanCreationError as exc:
             return refused(str(exc), "CANNOT_CREATE")
-        return await switch_to(created)
+        return await switch_to(created, by)
 
     async def recent_list() -> list[dict[str, str]]:
         return await asyncio.to_thread(recent_projects.list)
@@ -452,8 +459,14 @@ def create_app(
     async def placeholder_page(request: Request) -> Response:
         return page(PLACEHOLDER_PAGE.encode("utf-8"))
 
+    async def assistant_opens(folder: str) -> ProjectAnswer:
+        return await open_folder(folder, AUTHOR_ASSISTANT)
+
+    async def assistant_creates(body: Mapping[str, Any]) -> ProjectAnswer:
+        return await create_project(body, AUTHOR_ASSISTANT)
+
     access = PlanAccess(
-        workspace, open_project=open_folder, new_project=create_project, recent=recent_list
+        workspace, open_project=assistant_opens, new_project=assistant_creates, recent=recent_list
     )
     mcp = McpRoute(mcp_server or default_mcp_server, access, assistant_token)
 

@@ -293,8 +293,14 @@ def test_open_pages_are_told_to_reload_when_another_project_opens(
                     headers={"Origin": server.url},
                 )
                 assert answer.status_code == 200, answer.text
-        assert sse.next("project")["data"] == {"folder": str(second.resolve())}
-        assert idle_sse.next("project")["data"] == {"folder": str(first.resolve())}
+        assert sse.next("project")["data"] == {
+            "folder": str(second.resolve()),
+            "by": "owner-viewer",
+        }
+        assert idle_sse.next("project")["data"] == {
+            "folder": str(first.resolve()),
+            "by": "owner-viewer",
+        }
         assert sse.closed.wait(5) and idle_sse.closed.wait(5)
         # A page that reloads follows the new project.
         again = SSEClient(live.url + "/api/events")
@@ -330,3 +336,37 @@ def test_no_home_folder_leaves_the_recent_list_empty_and_still_serves(
         info = client.get("/api/workspace").json()
     assert info["recent"] == []
     assert info["suggested_parent"] == str(tmp_path)
+
+
+def test_a_project_opened_by_the_assistant_says_so_in_the_event(
+    tmp_path: Path, live_server: Any
+) -> None:
+    """The plans tool opens another plan: the project event carries by: assistant (M12)."""
+    import anyio
+    from mcp import Client
+    from mcp.client.streamable_http import streamable_http_client
+    from mcp.shared._httpx_utils import create_mcp_http_client
+
+    first = make_plan(tmp_path / "first", "First")
+    second = make_plan(tmp_path / "second", "Second")
+    app = app_for(first, tmp_path)
+    live = live_server(app)
+    sse = SSEClient(live.url + "/api/events")
+
+    async def open_second() -> dict[str, Any]:
+        headers = {"Authorization": f"Bearer {app.state.mcp_token}"}
+        async with (
+            create_mcp_http_client(headers=headers) as http,
+            Client(streamable_http_client(live.url + "/mcp", http_client=http), mode="legacy") as c,
+        ):
+            result = await c.call_tool("plans", {"action": "open", "folder": str(second)})
+            answer: dict[str, Any] = result.structured_content
+            return answer
+
+    try:
+        sse.next("ready")
+        assert anyio.run(open_second)["ok"] is True
+        assert sse.next("project")["data"] == {"folder": str(second.resolve()), "by": "assistant"}
+    finally:
+        sse.close()
+        live.stop()

@@ -53,6 +53,11 @@ describe('details panel', () => {
     expect(text('details-input-needs')).toContain('Electrician × 1')
     expect(text('details-input-needs')).toContain('from the brief: brief.md §3.2 “licensed electrician”')
     expect(text('details-input-people')).toBe('— none named —')
+    // each value carries data-origin as in the views (italic when proposed); no origin, no mark
+    const origin = (id: string) => wrapper.get(`[data-testid="details-input-${id}"] .v`).attributes('data-origin')
+    expect(origin('sizing')).toBe('proposed')
+    expect(origin('needs')).toBe('source')
+    expect(origin('people')).toBeUndefined()
     // results
     expect(text('details-result-dates')).toContain('—')
     expect(text('details-result-dates')).toContain('Not scheduled — people missing')

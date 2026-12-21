@@ -34,7 +34,7 @@ import anyio
 import httpx
 import pytest
 from jsonschema import Draft202012Validator
-from mcp import Client, StdioServerParameters, types
+from mcp import Client, types
 from mcp.client.streamable_http import streamable_http_client
 from mcp.shared._httpx_utils import create_mcp_http_client
 from mcp.shared.tool_name_validation import validate_tool_name
@@ -57,7 +57,6 @@ REPO = Path(__file__).resolve().parents[2]
 CATALOGUE_PATH = REPO / "contract" / "mcp-tools.json"
 CATALOGUE_MD = REPO / "contract" / "mcp-tools.md"
 FIXTURE = REPO / "tests" / "fixtures" / "plans" / "renovation"
-RELAY = Path(__file__).resolve().parent / "stdio_relay.py"
 SPIKE_SERVER = Path(__file__).resolve().parent / "spike_server.py"
 TOKEN = "test-token-0123456789"
 
@@ -445,30 +444,6 @@ def test_answers_follow_the_plan_files(tmp_path: Path) -> None:
             time.sleep(0.2)
 
 
-@pytest.mark.parametrize("mode", ["legacy", "auto"])
-def test_stdio_relay_round_trip(tmp_path: Path, mode: str) -> None:
-    """An assistant that speaks only stdio reaches the HTTP endpoint through a relay process,
-    which exits by itself when the assistant closes its stdin."""
-    exit_file = tmp_path / "relay-exited"
-
-    async def scenario(url: str) -> tuple[list[types.Tool], types.CallToolResult]:
-        params = StdioServerParameters(
-            command=sys.executable,
-            args=[str(RELAY), url, TOKEN],
-            env={**os.environ, "RELAY_EXIT_FILE": str(exit_file)},
-        )
-        async with Client(params, mode=mode) as client:
-            return await _list_and_overview(client)
-
-    with served(tmp_path) as live:
-        tools, result = anyio.run(scenario, live.url)
-        _check_round_trip(tools, result)
-        deadline = time.monotonic() + 10
-        while not exit_file.exists():  # written by the relay on a clean exit
-            assert time.monotonic() < deadline, "the relay did not exit by itself"
-            time.sleep(0.05)
-
-
 def test_access_is_refused_without_the_token_or_from_a_web_page(tmp_path: Path) -> None:
     initialize = {
         "jsonrpc": "2.0",
@@ -526,8 +501,8 @@ def _stop_process(proc: subprocess.Popen[str], timeout: float = 15.0) -> int | N
 def test_claude_code_setup_end_to_end(tmp_path: Path) -> None:
     """What the coordinator's hands-on check does, with the SDK client in Claude Code's place:
     the spike server runs as its own process (uvicorn in its main thread, as ``planner view``),
-    the client starts the stdio relay as its MCP server, lists the tools, calls plan_overview,
-    closes; the relay exits by itself and the server stops cleanly on Ctrl+Break / Ctrl+C."""
+    the client connects over HTTP, lists the tools, calls plan_overview, closes, and the server
+    stops cleanly on Ctrl+Break / Ctrl+C. The stdio side is ``planner mcp`` (test_bridge)."""
     folder = tmp_path / "plan"
     shutil.copytree(FIXTURE, folder)
     env = {**os.environ, "PYTHONPATH": str(REPO / "src"), "PYTHONUNBUFFERED": "1"}
@@ -548,17 +523,10 @@ def test_claude_code_setup_end_to_end(tmp_path: Path) -> None:
         assert lines and lines[0].startswith("MCP "), (lines, proc.poll())
         _, url, token = lines[0].split()
         assert token == TOKEN
-        exit_file = tmp_path / "relay-exited"
 
         async def scenario() -> tuple[list[types.Tool], types.CallToolResult]:
-            params = StdioServerParameters(
-                command=sys.executable,
-                args=[str(RELAY), url, token],
-                env={**os.environ, "RELAY_EXIT_FILE": str(exit_file)},
-            )
-            async with Client(params, mode="legacy") as client:
-                tools, result = await _list_and_overview(client)
-            return tools, result
+            async with http_client(url, "legacy", token) as client:
+                return await _list_and_overview(client)
 
         deadline = time.monotonic() + 30
         while True:  # the first snapshot may still be building
@@ -568,7 +536,6 @@ def test_claude_code_setup_end_to_end(tmp_path: Path) -> None:
             assert time.monotonic() < deadline, "no snapshot"
             time.sleep(0.2)
         _check_round_trip(tools, result)
-        assert exit_file.exists()
     finally:
         code = _stop_process(proc)
         stderr = proc.stderr.read() if proc.stderr else ""  # type: ignore[union-attr]

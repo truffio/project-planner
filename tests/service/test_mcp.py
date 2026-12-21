@@ -296,7 +296,7 @@ def test_the_mcp_token_is_new_at_every_start_and_differs_from_the_edit_token(
     assert len(a.state.mcp_token) >= 40
 
 
-def test_default_server_is_the_spike_until_m13_and_reads_the_kept_snapshot(
+def test_default_server_serves_the_catalogue_and_reads_the_kept_snapshot(
     tmp_path: Path,
 ) -> None:
     with live(tmp_path, mcp_server=default_mcp_server) as svc:

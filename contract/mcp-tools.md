@@ -24,7 +24,7 @@ Settled by the M02 spike (`src/project_planner/mcp/transport.py`, tests in `test
 - **Stateful (`stateless=False`) also works**, but: the SDK client then opens a standalone `GET` SSE stream, which keeps uvicorn's graceful shutdown waiting (3 s, the service's `graceful_timeout`) unless `sse-starlette`'s watcher sees uvicorn's `should_exit` (it finds the server only through the `SIGTERM` handler, i.e. when uvicorn runs in the main thread as in `planner view`); that watcher is a detached task, one per thread; and sessions die with the service, so a bridge would have to re-initialise after a restart.
 - **Answers.** A tool answers a `CallToolResult` whose `structuredContent` is the answer object and whose only content block is the same object as compact JSON text; `isError` is true exactly when `ok` is false. `tools/list` declares no `outputSchema` (the SDK client would validate answers against it; the answer schemas in the JSON are for the conformance tests).
 - **Snapshot.** `plan_overview` reads `PlanService.current.json()` in a worker thread. That parses the whole snapshot body on every call (about 6.5 MB for 10,000 rows): M09/M13 should keep the parsed snapshot (or the builder's dict) beside the bytes rather than parse per question.
-- **stdio relay.** `tests/mcp/stdio_relay.py` (throwaway) relays at the message level between the SDK's `stdio_server()` and `streamable_http_client()`: an SDK client started it as a stdio server, listed the tools and called `plan_overview`, in both protocol eras, and it exits by itself when stdin closes. Lessons for the real bridge (M10): `stdio_server()` waits for its stdout writer, which ends only when the relay closes its side (`await stdout_write.aclose()`); an HTTP failure arrives as an `Exception` item in the read stream, and the bridge must answer the pending request with a JSON-RPC error rather than drop it (the assistant would wait forever); build the `httpx2.AsyncClient` with the `Authorization` header and MCP timeouts yourself (`create_mcp_http_client` is private to the SDK).
+- **stdio relay.** `tests/mcp/stdio_relay.py` (throwaway, retired in M16: `planner mcp` is the bridge now) relayed at the message level between the SDK's `stdio_server()` and `streamable_http_client()`: an SDK client started it as a stdio server, listed the tools and called `plan_overview`, in both protocol eras, and it exits by itself when stdin closes. Lessons for the real bridge (M10): `stdio_server()` waits for its stdout writer, which ends only when the relay closes its side (`await stdout_write.aclose()`); an HTTP failure arrives as an `Exception` item in the read stream, and the bridge must answer the pending request with a JSON-RPC error rather than drop it (the assistant would wait forever); build the `httpx2.AsyncClient` with the `Authorization` header and MCP timeouts yourself (`create_mcp_http_client` is private to the SDK).
 - **Windows notes.** The SDK's stdio client starts the server in a Job Object and kills the tree on close; `Ctrl+Break` (`CTRL_BREAK_EVENT` to a process started with `CREATE_NEW_PROCESS_GROUP`) stops a uvicorn service cleanly (uvicorn handles `SIGBREAK`). **Never add `tests/mcp/__init__.py`:** the tests are not a package (`tests/` has no `__init__.py`), so it would make `tests/mcp` a top-level package named `mcp` that hides the SDK.
 
 ## 2. Conventions
@@ -882,9 +882,8 @@ $env:PYTHONPATH = "$repo\src"
 & $py tests\mcp\spike_server.py $env:TEMP\planner-spike --port 8799 --token spike-token
 #    prints: MCP http://127.0.0.1:8799/mcp spike-token
 
-# 2a. In another terminal: Claude Code through the stdio relay (what `planner mcp` will do) ...
-claude mcp add planner-spike -- $py "$repo\tests\mcp\stdio_relay.py" http://127.0.0.1:8799/mcp spike-token
-# 2b. ... or directly over HTTP:
+# 2. In another terminal: Claude Code directly over HTTP (the stdio relay of the spike is
+#    retired; `planner mcp` is the bridge):
 claude mcp add --transport http planner-spike http://127.0.0.1:8799/mcp --header "Authorization: Bearer spike-token"
 
 # 3. Start `claude` in any folder, check `/mcp` lists planner-spike as connected with 1 tool,

@@ -9,8 +9,8 @@ without ``Authorization: Bearer <token>``, the token of ``.planner/service.json`
 ``build_server(access: PlanAccess) -> mcp.server.Server``:
 
 * ``create_app(..., mcp_server=factory)`` takes one explicitly (tests);
-* otherwise :func:`default_mcp_server` uses ``project_planner.mcp.server.build_server`` when
-  that module exists (M13 creates it), else the spike server of M02 (``plan_overview`` only).
+* otherwise :func:`default_mcp_server` uses ``project_planner.mcp.server.build_server``, the
+  whole tool catalogue.
 
 The factory is called once per run of the app (the endpoint is single use). Tools reach the plan
 only through :class:`PlanAccess`: the snapshot shown (kept parsed, never parsed per call), the
@@ -19,8 +19,6 @@ one queue of writes shared with ``POST /api/edit``, and the project switch of th
 
 from __future__ import annotations
 
-import importlib
-import importlib.util
 import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
@@ -35,14 +33,12 @@ from starlette.routing import Route
 from starlette.types import Receive, Scope, Send
 
 from project_planner.mcp.transport import MCP_PATH, McpEndpoint
-from project_planner.mcp.transport import build_server as spike_server
 
 from .changes import MCP_AUTHORS
 from .editing import EditOutcome
 from .workspace import Project, Workspace
 
 __all__ = [
-    "M13_SERVER_MODULE",
     "McpRoute",
     "McpServerFactory",
     "PlanAccess",
@@ -51,9 +47,6 @@ __all__ = [
 ]
 
 log = logging.getLogger(__name__)
-
-#: The module whose ``build_server(access)`` builds the full MCP server (M13).
-M13_SERVER_MODULE = "project_planner.mcp.server"
 
 #: ``(status, body)`` of a project operation, as ``POST /api/project/*`` answers it.
 ProjectAnswer = tuple[int, dict[str, Any]]
@@ -153,12 +146,10 @@ McpServerFactory = Callable[[PlanAccess], Server[Any]]
 
 
 def default_mcp_server(access: PlanAccess) -> Server[Any]:
-    """M13's server when ``project_planner.mcp.server`` exists, else M02's spike server."""
-    if importlib.util.find_spec(M13_SERVER_MODULE) is not None:
-        module = importlib.import_module(M13_SERVER_MODULE)
-        server: Server[Any] = module.build_server(access)
-        return server
-    return spike_server(access.snapshot)
+    """The server with the whole tool catalogue (:mod:`project_planner.mcp.server`)."""
+    from project_planner.mcp.server import build_server
+
+    return build_server(access)
 
 
 def _unavailable(message: str) -> Response:

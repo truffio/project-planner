@@ -3,19 +3,9 @@
 :func:`create_mcp_endpoint` builds an :class:`McpEndpoint`: the MCP server (the official SDK's
 low-level :class:`mcp.server.Server`), its Streamable HTTP session manager and the ASGI app to
 route at ``/mcp`` inside the service's own Starlette app, on the service's event loop. The
-service wires it in two places (M09)::
-
-    endpoint = create_mcp_endpoint(lambda: current_snapshot_or_none(), token=token)
-    routes.insert(0, endpoint.route())          # before the catch-all static Mount("/")
-
-    @asynccontextmanager
-    async def lifespan(app):
-        async with endpoint.run():              # the SDK's task group, on this loop
-            ...                                 # the existing lifespan body
-            yield
-
-and ``WriteGuard`` must let ``/mcp`` through (it answers 405 to every POST outside its own
-paths); the endpoint does its own access check (below).
+service builds its own :class:`McpEndpoint` around the full server and runs it in the app's
+lifespan (:class:`project_planner.service.assistant.McpRoute`, M09); ``WriteGuard`` lets
+``/mcp`` through and the endpoint does its own access check (below).
 
 Choices settled by the spike (see ``contract/mcp-tools.md``, "Transport"):
 
@@ -34,8 +24,10 @@ Choices settled by the spike (see ``contract/mcp-tools.md``, "Transport"):
   :meth:`McpEndpoint.run` must be entered in the app's lifespan, once (an endpoint cannot be
   restarted: build a new one with each app).
 
-Only ``plan_overview`` is served here (from the snapshot the viewer shows); the other tools of
-``contract/mcp-tools.json`` come with M13 and M14.
+:func:`build_server` here is M02's spike server, with ``plan_overview`` only: test helpers
+(``tests/mcp/spike_server.py``, the bridge's stand-in service) still use it. The service serves
+the whole catalogue from :func:`project_planner.mcp.server.build_server`
+(:func:`project_planner.service.assistant.default_mcp_server`).
 """
 
 from __future__ import annotations

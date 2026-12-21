@@ -130,12 +130,14 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
     if (syncPanel) syncDetails()
   }
 
-  // The owner clicking or moving in the register ends a wait for the next snapshot's keys.
+  // The owner clicking or moving in the register ends a wait for the next snapshot's keys, also a
+  // Ctrl-click that only deselects the row just added (focus stays on it): else the new row would be
+  // selected again when its snapshot comes in, and + Element would go below it (TO #201).
   scope.run(() =>
     watch(
-      () => selection.focused.value,
-      (focused) => {
-        if (!internal && focused !== null) pending = null
+      () => selection.touched.value,
+      () => {
+        if (!internal) pending = null
       },
       { flush: 'sync' },
     ),

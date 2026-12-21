@@ -11,6 +11,9 @@ export function createRegisterSelection() {
   const anchor = ref<string | null>(null)
   /** The row last clicked or moved to: the one with the keyboard focus. */
   const focused = ref<string | null>(null)
+  /** Counts the owner's own selection actions (click, Ctrl-click, Shift-click, clear); `set` and
+   *  `reconcile` leave it alone. A Ctrl-click on the focused row changes neither anchor nor focus. */
+  const touched = ref(0)
 
   const count = computed(() => selected.value.size)
   /** The single selected row, or null when none or several. */
@@ -23,12 +26,14 @@ export function createRegisterSelection() {
 
   /** Plain click: only this row. */
   function select(key: string): void {
+    touched.value++
     set([key])
     anchor.value = key
     focused.value = key
   }
   /** Ctrl/Cmd-click: add or remove this row. */
   function toggle(key: string): void {
+    touched.value++
     const next = new Set(selected.value)
     if (!next.delete(key)) next.add(key)
     selected.value = next
@@ -37,11 +42,13 @@ export function createRegisterSelection() {
   }
   /** Shift-click: every visible row from the anchor to this one. */
   function extend(key: string, visible: readonly RegisterLine[]): void {
+    touched.value++
     const from = anchor.value ?? focused.value ?? key
     set(rangeKeys(visible, from, key))
     focused.value = key
   }
   function clear(): void {
+    touched.value++
     selected.value = new Set()
     anchor.value = null
     focused.value = null
@@ -58,7 +65,7 @@ export function createRegisterSelection() {
     if (focused.value !== null && !exists(focused.value)) focused.value = null
   }
 
-  return { selected, anchor, focused, count, single, has, select, toggle, extend, clear, set, ordered, reconcile }
+  return { selected, anchor, focused, touched, count, single, has, select, toggle, extend, clear, set, ordered, reconcile }
 }
 
 export type RegisterSelection = ReturnType<typeof createRegisterSelection>

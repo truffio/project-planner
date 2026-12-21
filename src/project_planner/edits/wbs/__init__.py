@@ -68,7 +68,7 @@ def apply_wbs_edit(
         texts, request, author=author, today=today or dt.date.today()
     )
     writes = tuple((path, changes[path]) for path in order)
-    return PlanEditResult(status, answer, writes)  # type: ignore[arg-type]
+    return PlanEditResult(status, answer, writes)
 
 
 def item_fingerprints(texts: Mapping[str, str | None]) -> dict[tuple[str, str], str]:

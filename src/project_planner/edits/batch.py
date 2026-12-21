@@ -604,10 +604,12 @@ _SKIP_FILES = (REQUIREMENTS_FILE, REGISTER_FILE)
 
 
 def _wbs_kind(node: yaml.Node) -> str:
+    """The kind as the loader reads it: an item with ``items`` is a group whatever its
+    ``type``; otherwise ``type`` when it is a kind, else a task."""
+    if get(node, "items") is not None:
+        return "group"
     written = _text_value(get(node, "type"))
-    if written in ("group", "task", "milestone"):
-        return written
-    return "group" if get(node, "items") is not None else "task"
+    return written if written in ("group", "task", "milestone") else "task"
 
 
 def _compose(text: str) -> yaml.Node | None:

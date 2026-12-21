@@ -575,3 +575,21 @@ def test_a_moved_item_is_written_in_its_new_file_first() -> None:
         "wbs/20-b.yaml",
         "wbs/10-a.yaml",
     ]
+
+
+def test_an_item_with_items_is_a_group_whatever_its_type_as_the_loader_reads_it() -> None:
+    import yaml
+
+    text = (
+        "id: G-A\nname: A\ntype: task\nitems:\n  - id: T-B\n    name: B\n"
+        "  - id: M-C\n    name: C\n    type: milestone\n"
+    )
+    found = {i: kind for i, kind, _ in item_nodes("wbs/10-a.yaml", yaml.compose(text))}
+    assert found == {"G-A": "group", "T-B": "task", "M-C": "milestone"}
+    plan = PlanFiles(
+        {
+            "plan.yaml": 'format: "0.2"\nproject:\n  id: P\n  name: P\n  start: 2027-01-04\n',
+            "wbs/10-a.yaml": text,
+        }
+    ).plan()
+    assert {i: str(info.kind.value) for i, info in plan.wbs.items()} == found

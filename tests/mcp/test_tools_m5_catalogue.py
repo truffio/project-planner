@@ -105,3 +105,25 @@ def test_without_a_plan_every_tool_answers_no_project_and_unknown_tools_are_name
     assert unknown.structured_content is not None
     refused = unknown.structured_content["refused"]
     assert refused["code"] == "UNKNOWN_TOOL" and "change_people" in refused["reason"]
+
+
+def test_a_tool_that_fails_on_a_bug_answers_internal_error() -> None:
+    """#345: an exception in a tool comes back as a refusal, not a bare Python message."""
+    from project_planner.mcp.tools import Tool
+
+    async def broken(access: Any, arguments: Mapping[str, Any]) -> Any:
+        return [][0]
+
+    tool = Tool({**M5[0], "name": "broken"}, broken)
+
+    async def call() -> types.CallToolResult:
+        async with Client(build_server(NoPlan(), tools=(tool,)), mode="legacy") as client:  # type: ignore[arg-type]
+            return await client.call_tool("broken", {})
+
+    result = anyio.run(call)
+    assert result.is_error is True
+    assert result.structured_content is not None
+    refused = result.structured_content["refused"]
+    assert refused["code"] == "INTERNAL_ERROR"
+    assert "IndexError: list index out of range" in refused["reason"]
+    assert "Nothing was saved." in refused["reason"]

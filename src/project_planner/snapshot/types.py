@@ -1316,7 +1316,8 @@ ChangeOp: TypeAlias = Literal[
 # A plan item named by its ID (WBS item, sprint series, track, backlog item, person). Inside a batch
 # it may instead be "@label": the item created earlier in the batch by the operation with that
 # label. An ID that is not in the plan is 400 NOT_FOUND, or 409 when the request gave the item's
-# fingerprint (someone else deleted it).
+# fingerprint (someone else deleted it); a delete of an item already gone answers 200 instead (see
+# each delete).
 ItemRef: TypeAlias = str
 
 # A name, local to a batch, for what this operation creates: later operations of the batch write
@@ -1666,7 +1667,7 @@ class SetTag(TypedDict):
     token: NotRequired[str]
     op: Literal["set_tag"]
     row: RowRef
-    # Column id.
+    # Column id; inside a batch, "@label" of an add_column earlier in it.
     column: str
     # Free text; null clears the cell.
     value: str | None
@@ -1928,7 +1929,8 @@ class DeleteItem(TypedDict):
     without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them.
     Deleting removes the item, the items and series under it and every reference to them; nothing
     else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a
-    wbs/ file left without its item is removed. An ID already gone answers 200.
+    wbs/ file left without its item is removed. An ID already gone (retired, or sent with its
+    fingerprint) answers 200 and writes nothing; an ID never in the plan is 400 NOT_FOUND.
     """
 
     # Session token of the viewer page: POST /api/edit refuses a request without the right one

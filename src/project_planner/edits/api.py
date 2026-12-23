@@ -831,7 +831,14 @@ def _register_builtins() -> None:
     }
     for name in OPERATIONS:
         register_operation(
-            Operation(name, _register_step, fingerprint_of=prints.get(name)), replace=True
+            Operation(
+                name,
+                _register_step,
+                fingerprint_of=prints.get(name),
+                # a column added earlier in the batch, as "@label"
+                id_keys=frozenset({"column"}) if name == "set_tag" else frozenset(),
+            ),
+            replace=True,
         )
     for name in sorted(PLAN_OPS):
         register_operation(

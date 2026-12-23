@@ -449,7 +449,7 @@
           "$ref": "#/$defs/RowRef"
         },
         "column": {
-          "description": "Column id.",
+          "description": "Column id; inside a batch, \"@label\" of an add_column earlier in it.",
           "type": "string",
           "minLength": 1
         },
@@ -884,7 +884,7 @@
       ]
     },
     "ItemRef": {
-      "description": "A plan item named by its ID (WBS item, sprint series, track, backlog item, person). Inside a batch it may instead be \"@label\": the item created earlier in the batch by the operation with that label. An ID that is not in the plan is 400 NOT_FOUND, or 409 when the request gave the item's fingerprint (someone else deleted it).",
+      "description": "A plan item named by its ID (WBS item, sprint series, track, backlog item, person). Inside a batch it may instead be \"@label\": the item created earlier in the batch by the operation with that label. An ID that is not in the plan is 400 NOT_FOUND, or 409 when the request gave the item's fingerprint (someone else deleted it); a delete of an item already gone answers 200 instead (see each delete).",
       "type": "string",
       "pattern": "^([A-Za-z0-9][A-Za-z0-9_.-]*|@[A-Za-z0-9_-]{1,40})$"
     },
@@ -1152,7 +1152,7 @@
       }
     },
     "DeleteItem": {
-      "description": "Deletes a group, task or milestone with everything under it. Its dependents are the items under it, the sprint series in it, and every other item, series or deliverable (not deleted with it) that names one of them (a dependency, produced_by, milestone). With dependents and without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting removes the item, the items and series under it and every reference to them; nothing else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/ file left without its item is removed. An ID already gone answers 200.",
+      "description": "Deletes a group, task or milestone with everything under it. Its dependents are the items under it, the sprint series in it, and every other item, series or deliverable (not deleted with it) that names one of them (a dependency, produced_by, milestone). With dependents and without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting removes the item, the items and series under it and every reference to them; nothing else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/ file left without its item is removed. An ID already gone (retired, or sent with its fingerprint) answers 200 and writes nothing; an ID never in the plan is 400 NOT_FOUND.",
       "type": "object",
       "additionalProperties": false,
       "required": [

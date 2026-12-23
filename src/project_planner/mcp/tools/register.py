@@ -16,9 +16,8 @@ read from the register as the call found it.
 ``place_after`` left out of ``add_row`` (and ``add_requirement``) means the end: after the last
 arranged row, or after the row the call added there last (:func:`end_of_register`).
 
-``set_tag`` may name a column added earlier in the call as ``"@label"``: the edit layer
-resolves labels only in ID fields, so the tool works out the ID the planner gives the column
-(its name as a slug, made unique).
+``set_tag`` may name a column added earlier in the call as ``"@label"``; the edit layer
+resolves it (``column`` is one of set_tag's ID fields).
 """
 
 from __future__ import annotations
@@ -26,7 +25,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Final
 
-from project_planner.edits._ops import column_id_for
 from project_planner.mcp.tools import Answer, Call, Refusal, Tool, run_change
 
 if TYPE_CHECKING:
@@ -196,32 +194,6 @@ def _title_or_note(call: Call, index: int, ref: Any, op: str) -> dict[str, Any]:
     return out
 
 
-def _column(call: Call, index: int, column: Any) -> Any:
-    if isinstance(column, str) and column.startswith("@"):
-        made = call.columns.get(column[1:])
-        if made is None:
-            raise Refusal(
-                "INVALID_REQUEST",
-                f'Change {index}: "{column}" names no add_column change earlier in this call. '
-                "Nothing was saved.",
-                index=index,
-            )
-        return made
-    return column
-
-
-def _new_column(call: Call, change: Mapping[str, Any]) -> None:
-    """Note the ID the planner will give a column added in this call (for ``"@label"``)."""
-    name, label = change.get("name"), change.get("label")
-    if not isinstance(name, str) or not isinstance(label, str):
-        return
-    taken = {str(c.get("id")) for c in call.view.register_columns}
-    for row in call.view.register_rows:
-        taken.update(str(k) for k in row.get("tags") or {})
-    taken.update(call.columns.values())
-    call.columns[label] = column_id_for(name, taken)
-
-
 def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
     """One change of ``arrange_register`` as its edit operation."""
     op = str(change["op"])
@@ -246,13 +218,11 @@ def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, An
     elif op == "set_tag":
         out.update(
             row=edit_row(call, index, change["row"], "row"),
-            column=_column(call, index, change["column"]),
+            column=change["column"],
             value=change["value"],
         )
     else:  # the column operations take the tool's fields as they are
         out.update({k: v for k, v in change.items() if k != "op"})
-        if op == "add_column":
-            _new_column(call, change)
     return out
 
 

@@ -90,11 +90,12 @@ _DEFAULT_START = 9 * 60
 
 @dataclass(frozen=True)
 class PlanEditResult:
-    """Status and ``EditAnswer`` body, and ``(file, new text)`` to write (empty unless 200)."""
+    """Status and ``EditAnswer`` body, and ``(file, new text)`` to write (empty unless 200); a
+    text of ``None`` removes the file (a WBS file whose last item was deleted)."""
 
     status: int
     answer: dict[str, Any]
-    writes: tuple[tuple[str, str], ...] = ()
+    writes: tuple[tuple[str, str | None], ...] = ()
 
 
 class _Refused(Exception):

@@ -6,9 +6,17 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import { useEscape } from '../shared/escape'
-import { buildDetails, buildItemDetails } from './details'
+import type { OriginAttrs } from '@/components/provenance'
+import { buildDetails, buildItemDetails, type DetailEntry } from './details'
 import { requirementPanelParts } from './fieldEditor'
 import { buildRequirementDetails } from './requirement'
+
+/** The value's data-origin, as every view marks it (components/provenance): italic when proposed.
+ *  The origin line under it already says it in words, so no tooltip. */
+function valueOrigin(e: DetailEntry): OriginAttrs {
+  const tone = e.source?.tone
+  return tone && tone !== 'none' ? { 'data-origin': tone } : {}
+}
 
 const { commands, snapshot, edits } = useAppContext()
 
@@ -101,7 +109,7 @@ defineExpose({ rowId })
             <dt>{{ line.label }}</dt>
             <dd :data-testid="`details-input-${line.id}`">
               <div v-for="(e, i) in line.entries" :key="i" class="entry">
-                <span class="v">{{ e.text }}</span>
+                <span class="v" v-bind="valueOrigin(e)">{{ e.text }}</span>
                 <span v-if="e.source" class="source" :class="e.source.tone" data-testid="details-source">{{ e.source.text }}</span>
               </div>
             </dd>
@@ -202,7 +210,7 @@ defineExpose({ rowId })
             />
             <template v-else>
               <div v-for="(e, i) in line.entries" :key="i" class="entry">
-                <span class="v">{{ e.text }}</span>
+                <span class="v" v-bind="valueOrigin(e)">{{ e.text }}</span>
                 <span v-if="line.locked" class="lock" role="img" aria-label="locked" data-testid="details-locked">🔒</span>
                 <span v-if="e.source" class="source" :class="e.source.tone" data-testid="details-source">{{ e.source.text }}</span>
               </div>
@@ -365,6 +373,9 @@ dd {
 }
 .source.proposed::before {
   content: '◦ ';
+}
+.source.owner::before {
+  content: '● ';
 }
 .source.source::before {
   content: '▪ ';

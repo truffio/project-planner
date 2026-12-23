@@ -183,6 +183,31 @@ describe('+ Element', () => {
     expect(m.calls[0]).toMatchObject({ op: 'add_requirement', after: { id: 'L1-LIB-012' }, indent: 0, statement: 'Last one' })
   })
 
+  it('a note deselected before its snapshot comes in stays deselected, so the next row goes at the end (TO #201)', async () => {
+    const m = await mountRegister(undefined, () => ({ body: { ok: true, rows: [{ index: 13, fingerprint: 'nn' }] } }))
+    await tb(m, 'register-add-type').setValue('note')
+    await tb(m, 'register-add').trigger('click')
+    await type(m, 'Ask the architect')
+    await m.wrapper.get('[data-testid=register-new-input]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const added = keys(m).at(-1)!
+    expect(selectedKeys(m)).toEqual([added])
+    // the owner Ctrl-clicks the new note (focus stays on it) before the service's snapshot arrives
+    await click(m, added, { ctrlKey: true })
+    expect(selectedKeys(m)).toEqual([])
+    const next = nextBuild(m.ctx.snapshot.snapshot.value!, 2, (s) => {
+      s.register.rows.push({ index: s.register.rows.length, kind: 'note', text: 'Ask the architect', indent: 0, tags: {}, fingerprint: 'nn', arranged: true })
+    })
+    m.service.serve(next)
+    m.service.emit('ready', { snapshot_id: next.meta.snapshot_id, state: 'incomplete' })
+    await flushPromises()
+    expect(selectedKeys(m)).toEqual([])
+    await tb(m, 'register-add').trigger('click')
+    const draft = m.wrapper.get('[data-testid=register-new-row]')
+    expect(draft.element.previousElementSibling?.getAttribute('data-key')).toBe(keys(m).at(-1))
+    expect(draft.attributes('data-indent')).toBe('0')
+  })
+
   it('below the last selected row when several are selected, and below a collapsed title after its rows', async () => {
     const m = await mountRegister()
     await selectRows(m, 'L1-LIB-011', 'L0-LIB-001')

@@ -252,7 +252,7 @@ export interface SetTag {
   token?: string;
   op: "set_tag";
   row: RowRef;
-  /** Column id. */
+  /** Column id; inside a batch, "@label" of an add_column earlier in it. */
   column: string;
   /** Free text; null clears the cell. */
   value: string | null;
@@ -469,7 +469,8 @@ export type ChangeOp = "add_item" | "set_item" | "move_item" | "delete_item" | "
  * A plan item named by its ID (WBS item, sprint series, track, backlog item, person). Inside a
  * batch it may instead be "@label": the item created earlier in the batch by the operation with
  * that label. An ID that is not in the plan is 400 NOT_FOUND, or 409 when the request gave the
- * item's fingerprint (someone else deleted it).
+ * item's fingerprint (someone else deleted it); a delete of an item already gone answers 200
+ * instead (see each delete).
  */
 export type ItemRef = string;
 
@@ -631,7 +632,8 @@ export interface MoveItem {
  * confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting
  * removes the item, the items and series under it and every reference to them; nothing else
  * changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/
- * file left without its item is removed. An ID already gone answers 200.
+ * file left without its item is removed. An ID already gone (retired, or sent with its fingerprint)
+ * answers 200 and writes nothing; an ID never in the plan is 400 NOT_FOUND.
  */
 export interface DeleteItem {
   /**

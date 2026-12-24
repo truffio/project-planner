@@ -251,6 +251,13 @@ def _outline(session: Session, request: Mapping[str, Any], op: str) -> str:
     operation names it (``register``, default the requirements register)."""
     if op == "add_requirement":
         return outline_of_kind(str(request.get("kind"))).name
+    if op == "change_kind":
+        # a record named by its ID is in the outline of its kind; a title or note in the one named
+        row = request.get("row")
+        if isinstance(row, Mapping) and isinstance(row.get("id"), str):
+            named = session.record(row["id"])
+            if named is not None:
+                return outline_of_kind(named.kind).name
     if op in ("set_field", "delete_requirement"):
         record = session.record(str(request.get("id")))
         return REQUIREMENTS_OUTLINE.name if record is None else outline_of_kind(record.kind).name
@@ -372,9 +379,15 @@ def _carry_fingerprints(old: Session, new: Session, request: Mapping[str, Any]) 
         "id" in out
         and "fingerprint" in out
         and out.get("op") in ("set_field", "delete_requirement")
+    ) or (
+        out.get("op") == "change_kind"
+        and isinstance(out.get("row"), dict)
+        and "id" in out["row"]
+        and "fingerprint" in out
     ):
-        before = old.records.by_id.get(out["id"])
-        after = new.records.by_id.get(out["id"])
+        record_id = out["id"] if "id" in out else out["row"]["id"]
+        before = old.records.by_id.get(record_id)
+        after = new.records.by_id.get(record_id)
         if (
             before is not None
             and after is not None

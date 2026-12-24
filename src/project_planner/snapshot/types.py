@@ -34,6 +34,7 @@ __all__ = [
     "ChangeAuthor",
     "ChangeKind",
     "ChangeOp",
+    "ChangeRowKind",
     "ChangedEvent",
     "ChangedItem",
     "ChangedItemKind",
@@ -176,6 +177,7 @@ __all__ = [
     "SprintSeries",
     "SprintState",
     "Sprints",
+    "TargetRowKind",
     "Team",
     "TeamMember",
     "TimeQty",
@@ -1271,6 +1273,7 @@ EditOp: TypeAlias = Literal[
     "add_requirement",
     "set_field",
     "delete_requirement",
+    "change_kind",
     "set_tag",
     "add_column",
     "rename_column",
@@ -1439,6 +1442,11 @@ ConflictItemKind: TypeAlias = Literal[
     "deliverable",
     "settings",
 ]
+
+# The kind a register row can be changed into (#344): title or note (a row of register.yaml only),
+# or the kind of a record of that outline: requirement or assumption in the requirements register,
+# sow in the statement of work, standard in the industry standards.
+TargetRowKind: TypeAlias = Literal["title", "note", "requirement", "assumption", "sow", "standard"]
 
 
 class RowAt(TypedDict):
@@ -1681,6 +1689,37 @@ class DeleteRequirement(TypedDict):
     # Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
     # operation removes, so it never asks.
     confirmed: NotRequired[bool]
+
+
+class ChangeRowKind(TypedDict):
+    """Changes the kind of a register row in place (#344), keeping its position, indent and tags; no
+    confirmation. Title <-> note: only the row changes. Title or note -> a record's kind: a new
+    record is written (new-ID rule, like add_requirement) with the row's text as its statement
+    and the origin as its provenance, no other field; it is returned as created_id. A record ->
+    title or note: the record is deleted, its ID retired (never given again), its statement
+    becomes the row's text; its other fields and provenance are gone. Requirement <-> assumption:
+    the record keeps its ID, fields and provenance; only its kind changes. The row stays in its
+    outline: a kind of another outline answers 400 INVALID_VALUE (the statement of work holds sow
+    items, titles and notes; the industry standards standard records, titles and notes). The same
+    kind answers 200 with nothing written.
+    """
+
+    # Session token of the viewer page: POST /api/edit refuses a request without the right one
+    # (403). Left out by the /mcp tools, which are checked on their own (events.md), and in the
+    # operations of a batch.
+    token: NotRequired[str]
+    op: Literal["change_kind"]
+    # The row: a title or note by index and fingerprint, a record by its ID (arranged or not).
+    row: RowRef
+    kind: TargetRowKind
+    # When the row is a record: its fingerprint from the snapshot (optional); if the record changed
+    # since, the answer is 409.
+    fingerprint: NotRequired[str]
+    # When the change writes a new record (a title or note becoming one): its provenance record.
+    # Ignored otherwise.
+    origin: NotRequired[Origin]
+    label: NotRequired[Label]
+    register: NotRequired[RegisterOutline]
 
 
 class SetTag(TypedDict):
@@ -2542,6 +2581,7 @@ BatchOp: TypeAlias = (
     | AddRequirement
     | SetField
     | DeleteRequirement
+    | ChangeRowKind
     | SetTag
     | AddColumn
     | RenameColumn

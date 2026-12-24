@@ -202,6 +202,23 @@ def _title_or_note(call: Call, index: int, ref: Any, op: str) -> dict[str, Any]:
     return out
 
 
+_RECORD_KINDS = frozenset({"requirement", "assumption", "sow", "standard"})
+
+
+def _origin_for_new_record(index: int, out: Mapping[str, Any]) -> None:
+    """A title or note that becomes a record writes a value: it needs an origin (D59, #344)."""
+    named = out["row"]
+    is_title_or_note = "index" in named or str(named.get("id", "")).startswith("@")
+    if is_title_or_note and out["kind"] in _RECORD_KINDS and "origin" not in out:
+        raise Refusal(
+            "INVALID_REQUEST",
+            f"Change {index} (change_kind) turns a title or note into a record, which writes "
+            'its statement: give the origin ({"kind": "owner"} when the owner asked for it). '
+            "Nothing was saved.",
+            index=index,
+        )
+
+
 def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
     """One change of ``arrange_register`` as its edit operation."""
     op = str(change["op"])
@@ -229,6 +246,10 @@ def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, An
             column=change["column"],
             value=change["value"],
         )
+    elif op == "change_kind":
+        out.update(row=edit_row(call, index, change["row"], "row"), kind=change["kind"])
+        out.update({k: change[k] for k in ("fingerprint", "origin", "label") if k in change})
+        _origin_for_new_record(index, out)
     else:  # the column operations take the tool's fields as they are
         out.update({k: v for k, v in change.items() if k != "op"})
     return out
@@ -269,6 +290,75 @@ async def arrange_register(access: PlanAccess, arguments: Mapping[str, Any]) -> 
 # The tools' entries in contract/mcp-tools.json, word for word (the conformance test of
 # tests/mcp/test_tools_m5_catalogue.py compares tools/list with the JSON).
 
+# A register row and an origin, as the other changes of the catalogue write them.
+ROW_SCHEMA: Final[dict[str, Any]] = {
+    "description": (
+        'A register row: {"id": "REQ-012"} for a '
+        'requirement\'s row (arranged or not), {"id": '
+        '"@label"} for a row added earlier in this call, or '
+        '{"row": 7, "fingerprint": "..."} for a title or '
+        "note (index and fingerprint from get_register)."
+    ),
+    "anyOf": [
+        {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["id"],
+            "properties": {
+                "id": {"type": "string", "minLength": 1},
+            },
+        },
+        {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["row"],
+            "properties": {
+                "row": {"type": "integer", "minimum": 0},
+                "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{12}$",
+                },
+            },
+        },
+    ],
+}
+
+ORIGIN_SCHEMA: Final[dict[str, Any]] = {
+    "description": (
+        "Who the values of this change come from. owner: the "
+        "owner said it in this conversation. source: a document "
+        "states it (ref: file and section, required; quote: the "
+        "words). proposed: you worked it out (note: your "
+        "reasoning, required). The planner adds who wrote it "
+        "and the date. confirmed is never accepted here: only "
+        "confirm_values confirms."
+    ),
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["kind"],
+    "properties": {
+        "kind": {
+            "type": "string",
+            "enum": ["owner", "source", "proposed"],
+        },
+        "ref": {
+            "description": ('source: the document and section, e.g. "brief.md §4".'),
+            "type": "string",
+            "minLength": 1,
+        },
+        "quote": {
+            "description": "source: the words of the document.",
+            "type": "string",
+        },
+        "note": {
+            "description": (
+                "proposed: your reasoning (required). owner, source: an optional remark."
+            ),
+            "type": "string",
+        },
+    },
+}
+
 ARRANGE_REGISTER: Final[dict[str, Any]] = {
     "name": "arrange_register",
     "title": "Arrange the requirements register",
@@ -288,8 +378,19 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
         "place_after (null: the top). indent_rows: delta 1 or -1. A title moved or indented "
         "takes the rows nested under it along. set_tag: a free-text value in a column (null "
         "clears it); tag many rows in one call with one set_tag per row. add_column, "
-        "rename_column, move_column, remove_column (also removes its tags on every row). The "
-        "register's layout carries no origin. All changes of one call are applied together, in "
+        "rename_column, move_column, remove_column (also removes its tags on every row). "
+        "change_kind: a row becomes another kind in place (title, note, requirement or "
+        "assumption; sow in the statement of work, standard in the industry standards), keeping "
+        "its place, indent and tags, with no confirmation: a title or note becoming a record "
+        "gets a new ID and its text as the statement; a record becoming a "
+        "title or note is deleted, its statement kept as the text and its ID retired; "
+        "requirement <-> assumption keeps the ID, fields and origin. The register's layout "
+        "carries no origin, but a title or note becoming a record needs one: "
+        '{"kind": "owner"} when the owner asked for it in this conversation, {"kind": '
+        '"source", "ref": "...", "quote": "..."} when a document states it, {"kind": '
+        '"proposed", "note": "..."} when you decided it, with your reasoning. Never invent a '
+        "value: what no one gave stays a gap. Nothing you write is confirmed: only "
+        "confirm_values does that. All changes of one call are applied together, in "
         "order: either all are saved, or none. A refused call saves nothing and gives the index "
         "(from 0) of the refused change and the reason in plain words: tell the owner the "
         "reason, then fix or leave out that change and send the call again. Changes are saved "
@@ -668,6 +769,48 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
                                 "value": {
                                     "description": "Free text; null clears it.",
                                     "type": ["string", "null"],
+                                },
+                            },
+                        },
+                        {
+                            "description": (
+                                "Changes the kind of a row in place: title, note, requirement or "
+                                "assumption (sow in the statement of work, standard in the "
+                                "industry standards)."
+                            ),
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["op", "row", "kind"],
+                            "properties": {
+                                "op": {"const": "change_kind"},
+                                "row": ROW_SCHEMA,
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "title",
+                                        "note",
+                                        "requirement",
+                                        "assumption",
+                                        "sow",
+                                        "standard",
+                                    ],
+                                },
+                                "fingerprint": {
+                                    "description": (
+                                        "When the row is a requirement: the fingerprint "
+                                        "get_item gave (optional)."
+                                    ),
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{12}$",
+                                },
+                                "origin": ORIGIN_SCHEMA,
+                                "label": {
+                                    "description": (
+                                        "A short name for the record this change creates, local "
+                                        'to this call: a later change refers to it as "@label".'
+                                    ),
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                 },
                             },
                         },

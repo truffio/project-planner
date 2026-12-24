@@ -19,6 +19,8 @@ import { buildLines, collapsibleKeys, countLines, summaryText, type RegisterLine
 import { createRegisterSelection } from './selection'
 import { showSelected } from './details'
 import RowMenu from './RowMenu.vue'
+import { currentKind, kindsFor, submitChangeKind } from './kinds'
+import type { TargetRowKind } from '@/contract/edit'
 
 const props = defineProps<{ viewId?: ViewId }>()
 
@@ -129,6 +131,23 @@ function openRowMenuByKey(line: RegisterLine): void {
 function closeRowMenu(): void {
   rowMenu.value = null
   gridEl.value?.focus()
+}
+
+/** "Change to" (#344): with the edit token, for the one row right-clicked. */
+const menuKinds = computed(() => (editable.value ? kindsFor(outline) : []))
+const menuCurrent = computed(() => {
+  const line = rowMenuLine.value
+  if (!line || selection.count.value > 1) return null
+  return currentKind(line)
+})
+const menuChangeHint = computed(() => (selection.count.value > 1 ? 'Select one row to change its kind' : ''))
+
+/** The row right-clicked becomes `kind` in place; the selection follows it. */
+function changeKind(kind: TargetRowKind): void {
+  const line = rowMenuLine.value
+  rowMenu.value = null
+  gridEl.value?.focus()
+  if (line) void submitChangeKind(edits, line, kind)
 }
 
 /** "Show more info": the details panel on the row right-clicked. */
@@ -406,7 +425,18 @@ function textPad(line: RegisterLine): string {
       </div>
 
       <Teleport to="body">
-        <RowMenu v-if="rowMenu" :x="rowMenu.x" :y="rowMenu.y" :can-show="!!rowMenuLine?.record" @show="showMoreInfo" @close="closeRowMenu" />
+        <RowMenu
+          v-if="rowMenu"
+          :x="rowMenu.x"
+          :y="rowMenu.y"
+          :can-show="!!rowMenuLine?.record"
+          :kinds="menuKinds"
+          :current="menuCurrent"
+          :change-hint="menuChangeHint"
+          @show="showMoreInfo"
+          @change="changeKind"
+          @close="closeRowMenu"
+        />
       </Teleport>
 
       <footer class="foot" data-testid="register-status">

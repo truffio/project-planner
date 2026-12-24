@@ -1910,6 +1910,15 @@ export const editRequests: { [K in EditOp]: Extract<EditRequest, { op: K }> } = 
     "id": "L1-ELC-021",
     "fingerprint": "6a1841063104"
   },
+  "change_kind": {
+    "token": "k7Qd2v9RmX4sT1pZ",
+    "op": "change_kind",
+    "row": {
+      "index": 5,
+      "fingerprint": "29ac24a5581e"
+    },
+    "kind": "note"
+  },
   "set_tag": {
     "token": "k7Qd2v9RmX4sT1pZ",
     "op": "set_tag",

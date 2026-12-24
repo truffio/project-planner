@@ -88,6 +88,11 @@ export function reflectedIn(spec: EditSpec, answer: EditOk, data: EditDraft): bo
     case 'delete_requirement':
       checks.push(!records.has(spec.id))
       break
+    case 'change_kind':
+      // a title or note made a record (#344): the record is there; a record made a title or note: gone
+      if (answer.created_id !== undefined) checks.push(records.has(answer.created_id))
+      else if ('id' in spec.row && (spec.kind === 'title' || spec.kind === 'note')) checks.push(!records.has(spec.row.id))
+      break
     case 'delete_rows':
       checks.push(spec.rows.every((ref) => !rows.some((r) => r.arranged && r.index === ref.index && r.fingerprint === ref.fingerprint)))
       break
@@ -126,6 +131,7 @@ function carriedRows(spec: EditSpec): Map<number, string> {
   switch (spec.op) {
     case 'set_row_text':
     case 'set_tag':
+    case 'change_kind':
       take(spec.row)
       break
     case 'delete_rows':
@@ -159,6 +165,7 @@ export function rowTransform(spec: EditSpec, answer: EditOk): ((ref: RowAt) => R
     case 'set_tag':
     case 'set_row_text':
     case 'indent_rows':
+    case 'change_kind': // the row keeps its place (#344)
       return written.size === 0 ? undefined : (ref) => moved(ref, ref.index)
     case 'move_rows': {
       if (!spec.rows.every(isRowAt) || (spec.after !== null && !isRowAt(spec.after))) return opaque
@@ -435,6 +442,12 @@ export function createEditsStore(options: EditsOptions) {
         return { ...spec, row: fresh(spec.row) }
       case 'set_tag':
         return { ...spec, row: fresh(spec.row) }
+      case 'change_kind': {
+        // a record's row is named by its ID: its fingerprint follows the owner's last saves (#344)
+        if (!('id' in spec.row) || spec.fingerprint === undefined) return { ...spec, row: fresh(spec.row) }
+        const fp = follow(reqSaved.get(spec.row.id), spec.fingerprint)
+        return fp === spec.fingerprint ? spec : { ...spec, fingerprint: fp }
+      }
       case 'delete_rows':
         return { ...spec, rows: spec.rows.map((r) => fresh(r)) }
       case 'move_rows':
@@ -483,6 +496,12 @@ export function createEditsStore(options: EditsOptions) {
       for (const rec of answer.requirements ?? []) {
         if (rec.id === spec.id) record(reqSaved, rec.id, spec.fingerprint, rec.fingerprint)
       }
+    }
+    if (spec.op === 'change_kind' && 'id' in spec.row && spec.fingerprint !== undefined) {
+      const id = spec.row.id
+      const rec = (answer.requirements ?? []).find((r) => r.id === id)
+      if (rec) record(reqSaved, id, spec.fingerprint, rec.fingerprint)
+      else reqSaved.delete(id) // made a title or note: the record is gone
     }
   }
 

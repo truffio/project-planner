@@ -614,6 +614,38 @@ def test_a_moved_or_indented_title_takes_its_rows_along_as_in_the_viewer(svc: Li
     assert rows["REQ-002"] == 0 and rows["REQ-031"] == 1  # REQ-031 was nested under REQ-002
 
 
+def test_arrange_register_changes_kinds_in_place(svc: Live) -> None:
+    """#344: a title becomes a requirement (with an origin), a requirement a note."""
+    shown = svc.call("get_register")["rows"]
+    title = next(r for r in shown if r["kind"] == "title")
+    row = {"row": title["index"], "fingerprint": title["fingerprint"]}
+    before = svc.files()
+    # a title or note becoming a record writes a value: the origin is required
+    reason = refused(
+        svc.call("arrange_register", {"changes": [{"op": "change_kind", "row": row,
+                                                    "kind": "requirement"}]}),
+        "INVALID_REQUEST",
+        0,
+    )  # fmt: skip
+    assert "origin" in reason
+    assert svc.files() == before
+    changes = [
+        {"op": "change_kind", "row": row, "kind": "requirement", "origin": {"kind": "owner"},
+         "label": "made"},
+        {"op": "change_kind", "row": {"id": "REQ-001"}, "kind": "note"},
+    ]  # fmt: skip
+    answer = ok(svc.call("arrange_register", {"changes": changes}))
+    made = answer["created"][0]["id"]
+    assert answer["created"][0]["label"] == "made"
+    record = svc.record(made)
+    assert record["statement"] == title["text"]
+    rows = yaml.safe_load(svc.text("register.yaml"))
+    assert {"req": made} == {k: v for k, v in rows["rows"][title["index"]].items() if k == "req"}
+    assert "REQ-001" in rows["retired_ids"]
+    assert any(r.get("note") for r in rows["rows"])
+    assert svc.last_change()["by"] == "owner-chat"  # the origin of the call
+
+
 # ============================================================================ confirm_values
 
 

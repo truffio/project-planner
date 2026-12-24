@@ -86,4 +86,19 @@ describe('the statement of work view', () => {
     await flushPromises()
     expect(m.sent.at(-1)).toMatchObject({ op: 'set_tag', register: 'sow' })
   })
+
+  it('offers title, note and SOW item in the row menu, and a change goes to the SOW outline (#344)', async () => {
+    const m = await mountSow()
+    await m.wrapper.get('[data-testid=register-row][data-key="r0"]').trigger('contextmenu', { clientX: 40, clientY: 40 })
+    await flushPromises()
+    const kinds = [...document.body.querySelectorAll<HTMLButtonElement>('[data-testid=register-menu-kind]')]
+    expect(kinds.map((b) => [b.dataset.kind, b.disabled])).toEqual([
+      ['title', true],
+      ['note', false],
+      ['sow', false],
+    ])
+    kinds[2]!.click()
+    await flushPromises()
+    expect(m.sent.at(-1)).toMatchObject({ op: 'change_kind', row: { index: 0, fingerprint: 't0' }, kind: 'sow', register: 'sow' })
+  })
 })

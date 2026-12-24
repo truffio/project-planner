@@ -1,19 +1,34 @@
 <script setup lang="ts">
-// The right-click menu of a row in the requirement views (#365). For now its only entry is
-// "Show more info", which opens the details panel on the row; more entries will come. Arrow keys move,
-// Enter chooses, Esc or a click elsewhere closes it.
+// The right-click menu of a row in the requirement views (#365): "Show more info" opens the details
+// panel on the row; with the edit token, "Change to" turns the row into another kind in place (#344).
+// Arrow keys move, Enter chooses, Esc or a click elsewhere closes it.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import type { TargetRowKind } from '@/contract/edit'
 import { useEscape } from '@/dialogs/shared/escape'
+import type { KindChoice } from './kinds'
 
-const props = defineProps<{ x: number; y: number; canShow: boolean }>()
-const emit = defineEmits<{ show: []; close: [] }>()
+const props = withDefaults(
+  defineProps<{
+    x: number
+    y: number
+    canShow: boolean
+    /** The kinds the row can become (empty: no "Change to", e.g. without the edit token). */
+    kinds?: readonly KindChoice[]
+    /** The row's kind now; null when it cannot be changed (several rows selected, an unknown ID). */
+    current?: TargetRowKind | null
+    /** Why "Change to" is disabled, when it is. */
+    changeHint?: string
+  }>(),
+  { kinds: () => [], current: null, changeHint: '' },
+)
+const emit = defineEmits<{ show: []; close: []; change: [kind: TargetRowKind] }>()
 
 const menu = ref<HTMLElement | null>(null)
 const open = ref(true)
 useEscape(open, () => emit('close'))
 
 function items(): HTMLElement[] {
-  return [...(menu.value?.querySelectorAll<HTMLElement>('[role=menuitem]:not([disabled])') ?? [])]
+  return [...(menu.value?.querySelectorAll<HTMLElement>('[role^=menuitem]:not([disabled])') ?? [])]
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -78,6 +93,24 @@ onBeforeUnmount(() => {
     >
       Show more info
     </button>
+    <template v-if="kinds.length">
+      <div class="sep" role="separator" />
+      <div class="group" aria-hidden="true">Change to</div>
+      <button
+        v-for="k in kinds"
+        :key="k.kind"
+        type="button"
+        role="menuitemradio"
+        :aria-checked="k.kind === current"
+        :disabled="current === null || k.kind === current"
+        :title="current === null ? changeHint : undefined"
+        :data-kind="k.kind"
+        data-testid="register-menu-kind"
+        @click="emit('change', k.kind)"
+      >
+        <span class="check" aria-hidden="true">{{ k.kind === current ? '✓' : '' }}</span>{{ k.label }}
+      </button>
+    </template>
   </div>
 </template>
 
@@ -116,5 +149,30 @@ onBeforeUnmount(() => {
 .menu button:disabled {
   color: var(--pp-muted);
   cursor: default;
+}
+.sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--pp-hairline);
+}
+.group {
+  padding: 4px 10px 2px;
+  color: var(--pp-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.check {
+  display: inline-block;
+  width: 16px;
+  color: var(--pp-accent);
+}
+/* The kinds line up under "Show more info" when there is no check mark. */
+.menu button[role='menuitemradio'] {
+  padding-left: 6px;
+}
+.menu button[role='menuitemradio'][aria-checked='true']:disabled {
+  color: var(--pp-text);
 }
 </style>

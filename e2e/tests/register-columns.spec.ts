@@ -16,6 +16,23 @@ test('the owner resizes the register columns, and the widths are kept (#356)', a
   const window = page.viewportSize()!.width
   expect(Math.abs((await width('text')) - window / 4)).toBeLessThan(2)
 
+  // Every edge is drawn as a divider that can be seen (#371): its line has a height and a colour.
+  const line = (column: string) =>
+    edge(column).evaluate((el) => {
+      const after = getComputedStyle(el, '::after')
+      return { height: parseFloat(after.height), width: parseFloat(after.width), color: after.backgroundColor }
+    })
+  for (const column of ['id', 'text']) {
+    const drawn = await line(column)
+    expect(drawn.height, column).toBeGreaterThanOrEqual(14)
+    expect(drawn.width, column).toBeGreaterThanOrEqual(2)
+    expect(drawn.color, column).not.toBe('rgba(0, 0, 0, 0)')
+  }
+  const resting = await line('text')
+  await edge('text').hover()
+  await expect.poll(async () => (await line('text')).width).toBeGreaterThan(resting.width) // the accent bar
+  await page.mouse.move(5, 5)
+
   // 2. Drag the right edge of Text 120 px to the right, and of the first tag column 40 px to the left.
   const drag = async (column: string, dx: number) => {
     const box = (await edge(column).boundingBox())!

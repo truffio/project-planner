@@ -632,6 +632,8 @@ def test_register():
         "retired_ids": [],
         "sow_columns": [],
         "sow_rows": [],
+        "std_columns": [],
+        "std_rows": [],
     }
     with pytest.raises(ValueError):
         Register(rows=(RegisterRow("req", req_id="TEC-031"),))
@@ -682,4 +684,6 @@ def test_loaded_plan_requirement_fields_are_checked_and_serialised():
         "retired_ids": [],
         "sow_columns": [],
         "sow_rows": [],
+        "std_columns": [],
+        "std_rows": [],
     }

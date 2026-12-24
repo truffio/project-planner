@@ -413,7 +413,7 @@
       "required": ["id", "statement"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
-        "kind": {"enum": ["requirement", "assumption", "sow"]},
+        "kind": {"enum": ["requirement", "assumption", "sow", "standard"]},
         "level": {
           "description": "Free text such as L0, L1.",
           "type": ["string", "number"],
@@ -474,7 +474,7 @@
       }
     },
     "registerFile": {
-      "description": "register.yaml: the register's tag columns, its rows in display order (one per line), the statement-of-work outline (sow_columns, sow_rows: the same shape, for the records of kind sow, #359) and the retired IDs (D45, D52).",
+      "description": "register.yaml: the register's tag columns, its rows in display order (one per line), the statement-of-work outline (sow_columns, sow_rows: the same shape, for the records of kind sow, #359), the industry-standards outline (std_columns, std_rows: the same shape, for the records of kind standard, #363) and the retired IDs (D45, D52).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -482,6 +482,8 @@
         "rows": {"type": "array", "items": {"$ref": "#/$defs/registerRow"}},
         "sow_columns": {"type": "array", "items": {"$ref": "#/$defs/registerColumn"}},
         "sow_rows": {"type": "array", "items": {"$ref": "#/$defs/registerRow"}},
+        "std_columns": {"type": "array", "items": {"$ref": "#/$defs/registerColumn"}},
+        "std_rows": {"type": "array", "items": {"$ref": "#/$defs/registerRow"}},
         "retired_ids": {"$ref": "#/$defs/idList"}
       }
     }

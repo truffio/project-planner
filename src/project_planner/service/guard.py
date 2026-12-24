@@ -41,6 +41,8 @@ __all__ = [
     "PROJECT_NEW_PATH",
     "PROJECT_OPEN_PATH",
     "PROJECT_PICK_PATH",
+    "STANDARD_EXPORT_PATH",
+    "STANDARD_IMPORT_PATH",
     "READ_METHODS",
     "TOKEN_META",
     "WriteGuard",
@@ -55,8 +57,19 @@ EDIT_PATH = "/api/edit"
 PROJECT_OPEN_PATH = "/api/project/open"
 PROJECT_NEW_PATH = "/api/project/new"
 PROJECT_PICK_PATH = "/api/project/pick"
+STANDARD_IMPORT_PATH = "/api/standards/import"
+STANDARD_EXPORT_PATH = "/api/standards/export"
 #: The only routes that take a POST (from the viewer's own page, with its token).
-POST_PATHS = frozenset({EDIT_PATH, PROJECT_OPEN_PATH, PROJECT_NEW_PATH, PROJECT_PICK_PATH})
+POST_PATHS = frozenset(
+    {
+        EDIT_PATH,
+        PROJECT_OPEN_PATH,
+        PROJECT_NEW_PATH,
+        PROJECT_PICK_PATH,
+        STANDARD_IMPORT_PATH,
+        STANDARD_EXPORT_PATH,
+    }
+)
 #: The assistant's endpoint: guarded by itself, not by the viewer's origin (M02, M09).
 MCP_PATH = "/mcp"
 READ_METHODS = frozenset({"GET", "HEAD"})

@@ -50,7 +50,12 @@ def test_split_id(record_id: str, expected: NumberedId | None):
 
 
 def test_defaults():
-    assert DEFAULT_ID_PREFIXES == {R: "REQ-", A: "ASM-", RecordKind.SOW: "SOW-"}
+    assert DEFAULT_ID_PREFIXES == {
+        R: "REQ-",
+        A: "ASM-",
+        RecordKind.SOW: "SOW-",
+        RecordKind.STANDARD: "STD-",
+    }
     assert DEFAULT_ID_WIDTH == 3
 
 

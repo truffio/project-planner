@@ -432,7 +432,7 @@ class Label:
     value: str = ""  # the ID
     index: int | None = None  # row: its index in rows now (None once deleted)
     fingerprint: str = ""  # row: its fingerprint when last seen
-    key: str = "rows"  # row: the list it is in, rows or sow_rows (the statement of work, #359)
+    key: str = "rows"  # row: the list it is in: rows, sow_rows (#359) or std_rows (#363)
 
 
 def label_uses(request: Any, id_keys: frozenset[str] = ID_KEYS) -> list[str]:
@@ -535,8 +535,9 @@ def resolve_labels(
     return resolved, isinstance(named, str) and named.startswith("@")
 
 
-ROW_LISTS = ("rows", "sow_rows")
-"""The row lists of register.yaml: the requirements register and the statement of work (#359)."""
+ROW_LISTS = ("rows", "sow_rows", "std_rows")
+"""The row lists of register.yaml: the requirements register, the statement of work (#359) and the
+industry standards (#363)."""
 
 
 def _row_entries(text: str | None, key: str = "rows") -> list[tuple[str, str]]:

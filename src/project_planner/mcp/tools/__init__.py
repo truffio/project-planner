@@ -30,7 +30,7 @@ import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import anyio
 
@@ -56,6 +56,8 @@ __all__ = [
     "no_project",
     "refused",
     "run_change",
+    "OUTLINE_SECTIONS",
+    "outline_snapshot",
     "sow_snapshot",
 ]
 
@@ -249,12 +251,30 @@ Translate = Callable[[Call, int, Mapping[str, Any]], dict[str, Any]]
 """Turns change ``index`` of a call into one edit operation (or raises :class:`Refusal`)."""
 
 
+OUTLINE_SECTIONS: Final[dict[str, str]] = {
+    "requirements": "register",
+    "sow": "sow_register",
+    "standards": "std_register",
+}
+"""The snapshot section of each outline of register.yaml (#359, #363)."""
+
+
+def outline_snapshot(outline: str) -> Callable[[Mapping[str, Any]], Mapping[str, Any]]:
+    """A function giving the snapshot with this outline's section in place of the register, so a
+    tool reads and names its rows as it does those of the register."""
+    section = OUTLINE_SECTIONS[outline]
+
+    def of(snapshot: Mapping[str, Any]) -> Mapping[str, Any]:
+        out = dict(snapshot)
+        out["register"] = snapshot.get(section) or {"columns": [], "rows": []}
+        return out
+
+    return of
+
+
 def sow_snapshot(snapshot: Mapping[str, Any]) -> Mapping[str, Any]:
-    """The snapshot with the statement-of-work outline (#359) in place of the register, so a tool
-    reads and names the SOW rows as it does those of the register."""
-    out = dict(snapshot)
-    out["register"] = snapshot.get("sow_register") or {"columns": [], "rows": []}
-    return out
+    """The snapshot with the statement-of-work outline (#359) in place of the register."""
+    return outline_snapshot("sow")(snapshot)
 
 
 def copy_change(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:

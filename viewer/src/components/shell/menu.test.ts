@@ -40,6 +40,7 @@ describe('menu bar', () => {
     // The views have no shortcut (#364).
     expect(rows).toEqual([
       ['Statement of work (SOW)', ''],
+      ['Industry standards', ''],
       ['Requirements', ''],
       ['WBS', ''],
       ['Gantt', ''],

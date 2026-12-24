@@ -116,8 +116,9 @@ describe('Save standard…', () => {
       createWritable: async () => ({ write: async (data: string) => void written.push(options.suggestedName, data), close: async () => {} }),
     }))
     Object.assign(window, { showSaveFilePicker: picker })
+    mountWithContext(StandardsCommands, ctx) // listens to standards.save
     const wrapper = mountWithContext(SaveStandardDialog, ctx)
-    ctx.run('standards.save')
+    expect(ctx.run('standards.save')).toBe(true)
     await flushPromises()
     const choices = wrapper.findAll('[data-testid=save-standard-choices] label').map((l) => l.text())
     expect(choices).toEqual(['Provincial regulation'])
@@ -134,8 +135,9 @@ describe('Save standard…', () => {
   it('says there is nothing to save when no standard was imported', async () => {
     const { api, calls } = fakeApi()
     const { ctx } = await app(example('renovation'), api)
+    mountWithContext(StandardsCommands, ctx) // listens to standards.save
     const wrapper = mountWithContext(SaveStandardDialog, ctx)
-    ctx.run('standards.save')
+    expect(ctx.run('standards.save')).toBe(true)
     await flushPromises()
     expect(wrapper.find('[data-testid=save-standard-none]').exists()).toBe(true)
     expect(wrapper.find('[data-testid=save-standard-confirm]').exists()).toBe(false)
@@ -147,8 +149,9 @@ describe('Save standard…', () => {
   it('shows the refusal in the dialog', async () => {
     const { api } = fakeApi({ exportStandard: async () => ({ ok: false, message: 'No requirement is tagged with the standard.' }) })
     const { ctx } = await app(withStandard(), api)
+    mountWithContext(StandardsCommands, ctx) // listens to standards.save
     const wrapper = mountWithContext(SaveStandardDialog, ctx)
-    ctx.run('standards.save')
+    expect(ctx.run('standards.save')).toBe(true)
     await flushPromises()
     await wrapper.get('[data-testid=save-standard-dialog]').trigger('submit')
     await flushPromises()

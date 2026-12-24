@@ -429,3 +429,24 @@ test('a panel field edited right after a save in the same record is not refused 
   await expect(page.getByTestId('register-conflict')).toHaveCount(0)
   await expect.poll(() => recordText(plan.read('requirements.yaml'), 'PRJ-004')).toContain('status: Draft')
 })
+
+test('the owner edits a requirement\'s tags in the details panel (#357)', async ({ app, page, plan }) => {
+  const reg = new Register(app)
+  await reg.open()
+  // 1. Open PRJ-004's details: one text box per column, with the row's values.
+  await reg.select('PRJ-004')
+  await expect(reg.panel).toHaveAttribute('data-row', 'PRJ-004')
+  const category = page.getByTestId('tag-editor-category')
+  await expect(category).toHaveValue('Project')
+  await expect(page.getByTestId('tag-editor-origin')).toHaveValue('RFT')
+  // 2. Change Category and leave the box: register.yaml has it and the row shows it.
+  await category.fill('Schedule')
+  await category.press('Tab')
+  await expect.poll(() => plan.read('register.yaml')).toMatch(/req: PRJ-004.*category: Schedule/)
+  await expect(reg.row('PRJ-004').locator('[data-testid="register-tag"][data-column="category"]')).toHaveText('Schedule')
+  // 3. Empty Origin and press Enter: the tag is cleared.
+  const origin = page.getByTestId('tag-editor-origin')
+  await origin.fill('')
+  await origin.press('Enter')
+  await expect.poll(() => plan.read('register.yaml').split('\n').find((l) => l.includes('req: PRJ-004')) ?? '').not.toContain('origin:')
+})

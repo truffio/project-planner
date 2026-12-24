@@ -416,3 +416,82 @@ describe('details panel fields (TO #186, #205, #206)', () => {
     expect((editor(m, 'status').element as HTMLInputElement).value).toBe('Rejected')
   })
 })
+
+describe('details panel tags (#357)', () => {
+  async function openPanel(m: Mounted, id: string): Promise<void> {
+    await m.row(id).trigger('click')
+    await flushPromises()
+  }
+  const tagEditor = (m: Mounted, column: string) => m.panel.get(`[data-testid="tag-editor-${column}"]`).element as HTMLInputElement
+  const rowOf = (m: Mounted, id: string) => m.ctx.snapshot.snapshot.value!.register.rows.find((r) => r.kind === 'req' && r.id === id)!
+
+  it('draws a text box for every column, with the row\'s value', async () => {
+    const m = await mountRegister()
+    await openPanel(m, 'L1-LIB-010')
+    const columns = m.ctx.snapshot.snapshot.value!.register.columns.map((c) => c.id)
+    for (const column of columns) expect(m.panel.find(`[data-testid="tag-editor-${column}"]`).exists()).toBe(true)
+    expect(tagEditor(m, 'origin').value).toBe('Brief')
+  })
+
+  it('saves a changed tag with set_tag when it is left, and the row shows it', async () => {
+    const m = await mountRegister()
+    await openPanel(m, 'L1-LIB-010')
+    const input = tagEditor(m, 'origin')
+    input.dispatchEvent(new FocusEvent('focus'))
+    await type(input, 'Owner review')
+    expect(m.sent).toHaveLength(0) // not while typing
+    await blur(input)
+    const row = rowOf(m, 'L1-LIB-010')
+    expect(m.sent).toEqual([{ op: 'set_tag', row: { index: row.index, fingerprint: row.fingerprint }, column: 'origin', value: 'Owner review', token: 'tok' }])
+    expect(m.row('L1-LIB-010').get('[data-column=origin] [data-testid=tag-cell]').text()).toBe('Owner review')
+  })
+
+  it('Enter saves, Esc puts the value back and keeps the panel open, an emptied box clears the tag', async () => {
+    const m = await mountRegister()
+    await openPanel(m, 'L1-LIB-010')
+    const input = tagEditor(m, 'category')
+    input.dispatchEvent(new FocusEvent('focus'))
+    await type(input, 'Nope')
+    const esc = await press(input, 'Escape')
+    expect(esc.defaultPrevented).toBe(true)
+    expect(input.value).toBe(rowOf(m, 'L1-LIB-010').tags.category ?? '')
+    expect(m.panel.find('[data-testid=details-panel]').exists()).toBe(true)
+    expect(m.sent).toHaveLength(0)
+    const origin = tagEditor(m, 'origin')
+    origin.dispatchEvent(new FocusEvent('focus'))
+    await type(origin, '')
+    await press(origin, 'Enter')
+    expect(m.sent[0]).toMatchObject({ op: 'set_tag', column: 'origin', value: null })
+  })
+
+  it('sends nothing for a tag left unchanged', async () => {
+    const m = await mountRegister()
+    await openPanel(m, 'L1-LIB-010')
+    const input = tagEditor(m, 'origin')
+    input.dispatchEvent(new FocusEvent('focus'))
+    await blur(input)
+    expect(m.sent).toHaveLength(0)
+  })
+
+  it('an unarranged requirement is tagged by its ID', async () => {
+    const m = await mountRegister()
+    await openPanel(m, 'L1-LIB-012')
+    const input = tagEditor(m, 'origin')
+    input.dispatchEvent(new FocusEvent('focus'))
+    await type(input, 'Ana')
+    await blur(input)
+    expect(m.sent[0]).toMatchObject({ op: 'set_tag', row: { id: 'L1-LIB-012' }, column: 'origin', value: 'Ana' })
+  })
+
+  it('follows an edit made in the row', async () => {
+    const m = await mountRegister()
+    await openPanel(m, 'L1-LIB-010')
+    const cell = m.row('L1-LIB-010').get('[data-testid=register-tag][data-column=origin] [data-testid=tag-cell]')
+    await cell.trigger('click')
+    await flushPromises()
+    const input = m.row('L1-LIB-010').get('[data-testid=register-tag][data-column=origin] [data-testid=tag-input]').element as HTMLInputElement
+    await type(input, 'Site visit')
+    await press(input, 'Enter')
+    expect(tagEditor(m, 'origin').value).toBe('Site visit')
+  })
+})

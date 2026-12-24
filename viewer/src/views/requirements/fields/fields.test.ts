@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { example } from '@/app/testing'
 import { tagSuggestions } from './submit'
-import { blur, cleanupRegister, click, inBody, mountRegister, press, type, type Mounted } from './testkit'
+import { blur, cleanupRegister, click, inBody, mountRegister, press, type, type Mounted, showMoreInfo } from './testkit'
 
 cleanupRegister()
 
@@ -154,7 +154,7 @@ describe('a statement written over several lines (#230)', () => {
 
   it('the panel edits the same lines', async () => {
     const m = await mountRegister({ snapshot: folded() })
-    await m.row('L1-LIB-010').trigger('dblclick')
+    await showMoreInfo(m.row('L1-LIB-010'))
     await flushPromises()
     const editor = m.panel.get('[data-testid="field-editor-statement"]').element as HTMLTextAreaElement
     expect(editor.value).toBe(LINES)
@@ -170,13 +170,25 @@ describe('a statement written over several lines (#230)', () => {
 describe('tag cells (TO #183, #207)', () => {
   async function startTag(m: Mounted, key: string, column: string): Promise<HTMLInputElement> {
     const cell = m.row(key).get(`[data-testid=register-tag][data-column=${column}] [data-testid=tag-cell]`)
-    await cell.trigger('click')
+    await cell.trigger('dblclick')
     await flushPromises()
     return m.row(key).get(`[data-testid=register-tag][data-column=${column}] [data-testid=tag-input]`).element as HTMLInputElement
   }
   const rowOf = (m: Mounted, key: string) => m.ctx.snapshot.snapshot.value!.register.rows.find((r) => (r.kind === 'req' ? r.id === key : `r${r.index}` === key))!
 
-  it('click and type, Enter saves with set_tag for the row, and the cell shows it', async () => {
+  it('a single click only selects the row; a double-click or Enter on the focused cell starts the edit (#365)', async () => {
+    const m = await mountRegister()
+    const cell = () => m.row('L1-LIB-010').get('[data-testid=register-tag][data-column=origin] [data-testid=tag-cell]')
+    await cell().trigger('click')
+    await flushPromises()
+    expect(m.row('L1-LIB-010').find('[data-testid=tag-input]').exists()).toBe(false)
+    expect(m.row('L1-LIB-010').attributes('aria-selected')).toBe('true')
+    await cell().trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(m.row('L1-LIB-010').find('[data-testid=tag-input]').exists()).toBe(true)
+  })
+
+  it('double-click and type, Enter saves with set_tag for the row, and the cell shows it', async () => {
     const m = await mountRegister()
     const input = await startTag(m, 'L1-LIB-010', 'origin')
     expect(input.value).toBe('Brief')
@@ -310,7 +322,7 @@ describe('tag cells (TO #183, #207)', () => {
 
 describe('details panel fields (TO #186, #205, #206)', () => {
   async function openPanel(m: Mounted, id: string): Promise<void> {
-    await m.row(id).trigger('dblclick')
+    await showMoreInfo(m.row(id))
     await flushPromises()
   }
   const editor = (m: Mounted, field: string) => m.panel.get(`[data-testid="field-editor-${field}"]`)
@@ -419,7 +431,7 @@ describe('details panel fields (TO #186, #205, #206)', () => {
 
 describe('details panel tags (#357)', () => {
   async function openPanel(m: Mounted, id: string): Promise<void> {
-    await m.row(id).trigger('dblclick')
+    await showMoreInfo(m.row(id))
     await flushPromises()
   }
   const tagEditor = (m: Mounted, column: string) => m.panel.get(`[data-testid="tag-editor-${column}"]`).element as HTMLInputElement
@@ -487,7 +499,7 @@ describe('details panel tags (#357)', () => {
     const m = await mountRegister()
     await openPanel(m, 'L1-LIB-010')
     const cell = m.row('L1-LIB-010').get('[data-testid=register-tag][data-column=origin] [data-testid=tag-cell]')
-    await cell.trigger('click')
+    await cell.trigger('dblclick')
     await flushPromises()
     const input = m.row('L1-LIB-010').get('[data-testid=register-tag][data-column=origin] [data-testid=tag-input]').element as HTMLInputElement
     await type(input, 'Site visit')

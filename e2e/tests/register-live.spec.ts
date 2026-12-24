@@ -34,7 +34,7 @@ test('columns and tags written by an agent appear in the register (TO #185)', as
   // The value can then be edited in the viewer.
   const cell = reg.tagCell(reg.row('COM-001'), 'phase')
   await reg.settled(async () => {
-    await cell.getByTestId('tag-cell').click()
+    await cell.getByTestId('tag-cell').dblclick()
     const input = cell.getByTestId('tag-input')
     await expect(input).toBeFocused()
     await input.fill('B')

@@ -103,7 +103,7 @@ function onInput(): void {
     v-bind="originAttrs(line.record?.provenance, true)"
     title="Double-click to edit"
     data-testid="register-statement"
-    @dblclick="start"
+    @dblclick.stop="start"
   >{{ text }}</span>
   <span v-else class="editor" @click.stop @dblclick.stop>
     <textarea

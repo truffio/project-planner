@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import type { RegisterView } from '../context'
 import { requestRequirementDelete } from '../deleteRequest'
-import { blur, cleanupRegister, click, inBody, mountRegister, press, type, type Mounted } from './testkit'
+import { blur, cleanupRegister, click, inBody, mountRegister, press, type, type Mounted, showMoreInfo } from './testkit'
 
 cleanupRegister()
 
@@ -11,7 +11,7 @@ const records = (m: Mounted) => m.ctx.snapshot.snapshot.value!.requirements.reco
 const ids = (m: Mounted) => m.register.findAll('[data-testid=register-row]').map((r) => r.attributes('data-key'))
 
 async function openPanel(m: Mounted, id: string): Promise<void> {
-  await m.row(id).trigger('dblclick')
+  await showMoreInfo(m.row(id))
   await flushPromises()
 }
 
@@ -198,7 +198,7 @@ describe('conflicts and saving (TO #193, D53)', () => {
       answer: (_s, n) => (n < 2 ? { status: 503, body: { retry: 1, file: 'register.yaml' } } : {}),
     })
     const cell = m.row('L1-LIB-010').get('[data-column=origin] [data-testid=tag-cell]')
-    await cell.trigger('click')
+    await cell.trigger('dblclick')
     await flushPromises()
     const input = m.row('L1-LIB-010').get('[data-testid=tag-input]').element as HTMLInputElement
     await type(input, 'Agent')

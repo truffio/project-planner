@@ -5,7 +5,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { Snapshot } from '@/contract/snapshot'
-import { cleanupRegister, mountRegister, press, type, type Mounted } from './testkit'
+import { cleanupRegister, mountRegister, press, type, type Mounted, showMoreInfo } from './testkit'
 
 cleanupRegister()
 
@@ -47,7 +47,7 @@ describe('saving after an agent changed the same item (TO #193)', () => {
   it('a field in the details panel is saved against the fingerprint from when the owner focused it', async () => {
     const m = await mountRegister()
     const before = recordOf(m, 'L1-LIB-010').fingerprint
-    await m.row('L1-LIB-010').trigger('dblclick')
+    await showMoreInfo(m.row('L1-LIB-010'))
     await flushPromises()
     const field = m.panel.get(`[data-testid="field-editor-statement"]`).element as HTMLTextAreaElement
     field.dispatchEvent(new Event('focus'))
@@ -61,7 +61,7 @@ describe('saving after an agent changed the same item (TO #193)', () => {
 
   it('a field not being edited follows the agent, and a later save uses the new fingerprint', async () => {
     const m = await mountRegister()
-    await m.row('L1-LIB-010').trigger('dblclick')
+    await showMoreInfo(m.row('L1-LIB-010'))
     await flushPromises()
     await agentChanges(m, changeRecord('L1-LIB-010', 'Agent text.'))
     const field = m.panel.get(`[data-testid="field-editor-statement"]`).element as HTMLTextAreaElement
@@ -78,7 +78,7 @@ describe('saving after an agent changed the same item (TO #193)', () => {
     const row = m.ctx.snapshot.snapshot.value!.register.rows.find((r) => r.id === 'L1-LIB-010')!
     const before = row.fingerprint
     const cell = m.row('L1-LIB-010').findAll('[data-testid=tag-cell]')[0]!
-    await cell.trigger('click')
+    await cell.trigger('dblclick')
     await flushPromises()
     const input = m.row('L1-LIB-010').get('[data-testid=tag-input]').element as HTMLInputElement
     await type(input, 'Owner tag')
@@ -99,7 +99,7 @@ describe('saving after an agent changed the same item (TO #193)', () => {
       answer: (_sent, n) => (n === 0 ? { body: { ok: true, requirements: [{ id: 'L1-LIB-010', fingerprint: 'own000000001' }] } } : {}),
     })
     const before = recordOf(m, 'L1-LIB-010').fingerprint
-    await m.row('L1-LIB-010').trigger('dblclick')
+    await showMoreInfo(m.row('L1-LIB-010'))
     await flushPromises()
     await m.row('L1-LIB-010').get('[data-testid=register-statement]').trigger('dblclick')
     await flushPromises()

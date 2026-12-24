@@ -64,6 +64,14 @@ export function inBody<T extends HTMLElement = HTMLElement>(testid: string): T |
   return document.body.querySelector<T>(`[data-testid="${testid}"]`)
 }
 
+/** Open the details panel on a row the way the owner does (#365): right-click, then "Show more info". */
+export async function showMoreInfo(row: { trigger(event: string): Promise<void> }): Promise<void> {
+  await row.trigger('contextmenu')
+  await flushPromises()
+  inBody('register-menu-details')!.click()
+  await flushPromises()
+}
+
 /** Type into an input or text area and tell Vue. */
 export async function type(el: HTMLInputElement | HTMLTextAreaElement, text: string): Promise<void> {
   el.value = text

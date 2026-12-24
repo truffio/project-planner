@@ -193,10 +193,15 @@ export class Register {
   async select(id: string, modifiers: Array<'Shift' | 'Control' | 'Alt' | 'Meta'> = []): Promise<void> {
     await this.pick(this.row(id), modifiers)
   }
-  /** Open the details panel on a requirement: a double-click on its ID cell (a single click only selects, #358). */
+  /** Open the details panel on a requirement: right-click its ID cell, then "Show more info" (#365). */
   async openDetails(id: string): Promise<void> {
-    await this.row(id).dblclick({ position: { x: 60, y: 12 } })
+    await this.row(id).click({ button: 'right', position: { x: 60, y: 12 } })
+    await this.page.getByTestId('register-menu-details').click()
     await expect(this.panel).toHaveAttribute('data-row', id)
+  }
+  /** The toolbar button that opens or closes the details panel (#365). */
+  get detailsButton(): Locator {
+    return this.page.getByTestId('register-details-button')
   }
 
   /** The visible rows as they are drawn, in order. */

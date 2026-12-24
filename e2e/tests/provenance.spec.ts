@@ -74,7 +74,8 @@ test('source column and details (TO #53)', async ({ app, page, plan }) => {
 // in the register. Steps: open View > Requirements on `renovation`, select L0-ASM-001 (proposed by survey-agent).
 test.fail('assumptions and requirements carry the proposed marking in the register (BUG #227: the editable panel hides it)', async ({ app, page }) => {
   await app.open({ view: 'requirements' })
-  await page.locator('[data-testid="register-row"][data-id="L0-ASM-001"]').dblclick({ position: { x: 60, y: 12 } })
+  await page.locator('[data-testid="register-row"][data-id="L0-ASM-001"]').click({ button: 'right', position: { x: 60, y: 12 } })
+  await page.getByTestId('register-menu-details').click()
   await expect(page.getByTestId('details-panel')).toHaveAttribute('data-row', 'L0-ASM-001')
   await expect(page.getByTestId('details-field-source')).toContainText('proposed')
   await page.locator('[data-testid="register-row"][data-id="L1-ELEC-002"]').click({ position: { x: 60, y: 12 } })

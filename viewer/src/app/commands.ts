@@ -6,6 +6,7 @@
 // The shell itself handles view.show, zoom.*, tree.* and deps.toggle (see wiring.ts). Later tasks
 // handle the rest: columns.open, projectInfo.open, notShown.open, details.open / details.close,
 // find.focus, help.formatGuide.
+import type { RegisterOutline } from '@/contract/edit'
 import type { ViewId } from './views'
 
 export interface CommandMap {
@@ -47,6 +48,11 @@ export interface CommandMap {
   'details.open': { id: string }
   /** Close the details panel. */
   'details.close': void
+  /**
+   * Open the details panel of a requirement view empty (#365): its headings and labels with no
+   * values, when no row or several rows are selected (`several`). `outline` gives the tag columns.
+   */
+  'details.openEmpty': { outline: RegisterOutline; several: boolean }
 }
 
 export type CommandId = keyof CommandMap

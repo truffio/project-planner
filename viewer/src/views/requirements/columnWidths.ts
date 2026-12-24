@@ -2,6 +2,7 @@
 // edge of its header. The Text column starts at a quarter of the window; the others have fixed defaults.
 // Widths the owner sets are kept per plan folder and per register (Requirements, Statement of work) in
 // the viewer's preferences (stores/prefs.ts), so they are there the next time the plan is opened.
+import type { RegisterOutline } from '@/contract/edit'
 import { computed, onBeforeUnmount, ref, type ComputedRef } from 'vue'
 import type { RegisterColumn } from '@/contract/snapshot'
 import type { PrefsStore } from '@/stores/prefs'
@@ -21,8 +22,8 @@ export const KEY_STEP = 16
 export type WidthKey = 'id' | 'text' | string
 export type Widths = Record<WidthKey, number>
 
-export function prefsKey(outline: 'requirements' | 'sow'): string {
-  return outline === 'sow' ? 'sowRegisterWidths' : 'registerWidths'
+export function prefsKey(outline: RegisterOutline): string {
+  return outline === 'sow' ? 'sowRegisterWidths' : outline === 'standards' ? 'stdRegisterWidths' : 'registerWidths'
 }
 
 export function defaultWidth(key: WidthKey, screenWidth: number): number {
@@ -53,7 +54,7 @@ export function gridWidth(stored: Widths, columns: readonly RegisterColumn[], ed
 }
 
 /** The widths of one register, kept in the preferences, with the window width they default from. */
-export function useColumnWidths(prefs: Pick<PrefsStore, 'ref'>, outline: 'requirements' | 'sow', columns: ComputedRef<RegisterColumn[]>, editable: ComputedRef<boolean>) {
+export function useColumnWidths(prefs: Pick<PrefsStore, 'ref'>, outline: RegisterOutline, columns: ComputedRef<RegisterColumn[]>, editable: ComputedRef<boolean>) {
   const stored = prefs.ref<Widths>(prefsKey(outline), {})
   const screenWidth = ref(typeof window === 'undefined' ? 1440 : window.innerWidth)
   const onResize = (): void => {

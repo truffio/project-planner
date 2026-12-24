@@ -1223,9 +1223,9 @@ class Snapshot(TypedDict):
     # the register, with its own tag columns (sow_columns, sow_rows of register.yaml).
     # counts.requirements counts the SOW items. Absent from an older service: read as empty.
     sow_register: NotRequired[Register]
-    # The industry-standards outline (#363): the requirements of industry standards (records of
-    # kind standard), arranged like the register with its own tag columns (std_columns, std_rows).
-    # Absent from an older service: read as empty.
+    # The industry-standards outline (#363): the requirements of industry standards (records of kind
+    # standard), arranged like the register with its own tag columns (std_columns, std_rows). Absent
+    # from an older service: read as empty.
     std_register: NotRequired[Register]
     deliverables: list[Deliverable]
     sprints: Sprints

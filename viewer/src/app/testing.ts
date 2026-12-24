@@ -128,7 +128,7 @@ export function memoryStorage(initial: Record<string, string> = {}) {
 /** A started app context on a fake service showing `snapshot`. */
 export async function startedContext(
   snapshot: Snapshot = example('renovation'),
-  extra: Pick<AppContextOptions, 'edits' | 'workspace' | 'onProjectChanged' | 'storage'> & { noProject?: boolean } = {},
+  extra: Pick<AppContextOptions, 'edits' | 'workspace' | 'standards' | 'onProjectChanged' | 'storage'> & { noProject?: boolean } = {},
 ) {
   const { noProject, ...options } = extra
   const service = createFakeService(snapshot)

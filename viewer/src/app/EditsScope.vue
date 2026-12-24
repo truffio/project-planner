@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Gives the components inside it another edit client as `useAppContext().edits` (#359): the
-// statement of work's (`ctx.sowEdits`) in the SOW view and in the details panel of a SOW item, so
+// statement of work's (`ctx.sowEdits`) or the industry standards' (`ctx.stdEdits`, #363) in their
+// views and in the details panel of one of their records, so
 // the register view and its editing parts work on it unchanged.
 import { provide } from 'vue'
 import { APP_CONTEXT, useAppContext, type AppContext } from './context'

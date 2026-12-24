@@ -25,7 +25,7 @@ current plan (D19).
 | `backlog.yaml` | no | `backlog` |
 | `sprints.yaml` | no | `sprint_series` |
 | `requirements.yaml` | no | `requirements`: the requirement and assumption records ([§10](#10-requirements)) |
-| `register.yaml` | no | `columns`, `rows`, `sow_columns`, `sow_rows`, `retired_ids`: how the records are arranged in the register and in the statement of work, and their tag columns ([§10](#the-register-registeryaml)) |
+| `register.yaml` | no | `columns`, `rows`, `sow_columns`, `sow_rows`, `std_columns`, `std_rows`, `retired_ids`: how the records are arranged in the register, the statement of work and the industry standards, and their tag columns ([§10](#the-register-registeryaml)) |
 | `requirements/L*.md` | no | **Old layout (format 0.1) only:** requirement records in ReqViewer level files. Still read and reported; `planner migrate` converts them ([§10](#old-layout-format-01)) |
 
 - Files are read in this order: `plan.yaml`, `wbs/*.yaml` (by file name), `backlog.yaml`,
@@ -434,6 +434,12 @@ The customer's **statement of work** (SOW, #359) is kept the same way: its items
 a row of the requirements register, and a requirement or assumption is never a row of the
 statement of work. Linking SOW items to requirements is not part of the format yet.
 
+The requirements of **industry standards** (#363) are kept the same way again: records with
+`kind: standard`, arranged in a third outline (`std_columns`, `std_rows`), shown in the viewer's
+*Industry standards* view. The viewer adds a standard from a [standard file](#standard-files)
+under a title naming it, and tags every row of it with that name in the tag column `Standard`
+(the column is matched by name, case ignored); that tag says which standard a row belongs to.
+
 ### Records (`requirements.yaml`)
 
 ```yaml
@@ -463,7 +469,7 @@ chose. Comments and blank lines between records are welcome and are kept by ever
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `id` | ID | yes | | Permanent and unique in the plan folder ([§3](#3-general-rules)). Never renamed or reused, also after the record is deleted ([New IDs](#new-ids)). |
-| `kind` | `requirement` \| `assumption` \| `sow` | no | `requirement` | An assumption is a record like any other, marked as an assumption in the register. A `sow` record is an item of the customer's statement of work: it is arranged in `sow_rows`, not in `rows`, and its kind cannot be changed by an edit. |
+| `kind` | `requirement` \| `assumption` \| `sow` \| `standard` | no | `requirement` | An assumption is a record like any other, marked as an assumption in the register. A `sow` record is an item of the customer's statement of work: it is arranged in `sow_rows`, not in `rows`. A `standard` record is a requirement of an industry standard: it is arranged in `std_rows`. The kind of a `sow` or `standard` record cannot be changed by an edit. |
 | `level` | text | no | — | Free text such as `L0`, `L1` (a number is read as its text). Optional: a record without a level is shown with an empty level, not reported. |
 | `requirement_type` | text | no | — | Free text such as `Functional`, `Constraint`, `Feature`; shown as "Requirement type" (D46). |
 | `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines: the viewer and `planner edit` keep those lines as written. |
@@ -501,6 +507,8 @@ retired_ids: [PRJ-006, PRJ-007]
 | `rows` | list of rows | `[]` | The register, in display order. Requirements and assumptions only. |
 | `sow_columns` | list of `{id, name}` | `[]` | The tag columns of the statement of work, as `columns` (their IDs are separate from those of `columns`). |
 | `sow_rows` | list of rows | `[]` | The statement of work, in display order: SOW items (`kind: sow`), titles and notes. Read by the same rules as `rows`, with `sow_columns` as its columns. |
+| `std_columns` | list of `{id, name}` | `[]` | The tag columns of the industry standards, as `columns` (their IDs are separate from those of the other outlines). |
+| `std_rows` | list of rows | `[]` | The industry standards, in display order: requirements of standards (`kind: standard`), titles and notes. Read by the same rules as `rows`, with `std_columns` as its columns. |
 | `retired_ids` | list of IDs | `[]` | IDs of deleted records, of both outlines. Never given again ([New IDs](#new-ids)). |
 
 A **row** is a flow mapping written on **one line**, with exactly one of `req`, `title` or
@@ -574,7 +582,7 @@ A record added in the viewer or with `planner edit` gets its ID by this rule
    display order (titles and notes do not count), without its trailing number: `TEC-` from
    `TEC-013`, `L1-ELEC-` from `L1-ELEC-002`. Records whose ID does not end in a number are
    passed over. With no such record above: `REQ-` for a requirement, `ASM-` for an assumption,
-   `SOW-` for a statement-of-work item.
+   `SOW-` for a statement-of-work item, `STD-` for a requirement of a standard.
 2. **Number:** one more than the highest number ever used with exactly that prefix, counting
    every ID of the plan folder and `retired_ids` (an ID counts when it is the prefix followed by
    digits only; prefixes are case-sensitive). `1` when the prefix has never been used.
@@ -608,6 +616,38 @@ Deleting a WBS item, sprint series, track, backlog item or person through the to
 ID (and those of the items deleted with it) to `retired_ids` in `plan.yaml`, a list of IDs at the
 top level, written on one line (`retired_ids: [T-TILES, G-IT]`). An entry that is not an ID is
 reported (`BAD_VALUE`) and left out.
+
+### Standard files
+
+A standard file holds one industry standard (#363), to import into a plan (*View › Industry
+standards › Import standard…*) or saved from one (*Save standard…*). It is a YAML file, named
+after the standard: its name without the extension is the standard's name
+(`Provincial regulation.yaml`).
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `requirements` | list of records | yes, not empty | The standard's requirements, written as the records of `requirements.yaml` (`statement` required; `id` is how its rows name it; `level`, `requirement_type` and any other field as text). `kind` and `provenance` are not read. |
+| `columns` | list of `{id, name}` | no | The tag columns its rows use. |
+| `rows` | list of rows | no | Its outline, as `rows` of `register.yaml`: titles, notes and rows naming the file's records, with `indent` and `tags`. Rows that cannot be used are left out; records no row names come last, at the first level. |
+
+**Import.** The file is added as one change, all of it or nothing:
+
+- a title naming the standard is added at the end of `std_rows`; a name already used gets
+  ` (2)`, ` (3)`…;
+- the file's rows follow it, one level deeper; every record gets a new `STD-` ID
+  ([New IDs](#new-ids)) and `provenance: {kind: source, ref: <standard name>}`; the file's IDs
+  are not kept;
+- the tag columns are added to `std_columns` when no column has that name (matched by name), and
+  the column `Standard` likewise; every row of the standard but its title is tagged with the
+  standard's name in it.
+
+Importing the same file twice adds a second copy, with new IDs. A file without the
+`requirements` list or with no record, with a record without `statement`, or that is not YAML, is
+refused.
+
+**Save.** The rows tagged with the standard's name in `Standard` are written in order, moved left
+so that the first is at the first level, with the columns they use (not `Standard`) and their
+records as they are in `requirements.yaml`. The plan's title of the standard is not written.
 
 ### New WBS files
 
@@ -666,10 +706,10 @@ the general rule). Errors unless marked as warnings.
 | Record without `id` | `MISSING_KEY` | Record left out |
 | Record without `statement` | `MISSING_KEY` | Record kept with an empty statement |
 | Record ID used before (another record or any plan item) | `DUPLICATE_ID` | The later record left out |
-| `kind` not `requirement`, `assumption` or `sow` | `BAD_VALUE` | `requirement` used |
+| `kind` not `requirement`, `assumption`, `sow` or `standard` | `BAD_VALUE` | `requirement` used |
 | Row without exactly one of `req`, `title`, `note`, or with empty text | `BAD_VALUE` | Row left out |
 | Row names an ID that no record has | `REGISTER_UNKNOWN_ID` | Row left out |
-| A row of `rows` names a SOW item, or a row of `sow_rows` a requirement or assumption | `REGISTER_UNKNOWN_ID` | Row left out (the message says which outline the record belongs to) |
+| A row of one outline (`rows`, `sow_rows`, `std_rows`) names a record of another (a SOW item in `rows`, a requirement in `std_rows`…) | `REGISTER_UNKNOWN_ID` | Row left out (the message says which outline the record belongs to) |
 | Record named by two rows | `DUPLICATE_ENTRY` | The later row left out |
 | `indent` not a whole number ≥ 0 | `BAD_VALUE` | `0` used |
 | `indent` deeper than the row above plus one (or than `0` for the first row) | `OUT_OF_RANGE` | That maximum used |

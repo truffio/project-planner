@@ -299,6 +299,31 @@ The assistant tools edit it (`change_requirements` with kind `sow`; `get_registe
 `arrange_register` with `register: "sow"`). `planner edit` works on the requirements register
 only.
 
+**Industry standards.** The requirements of industry standards (regulations, codes, norms) that
+apply to the project are records too, with `kind: standard` (IDs `STD-001`, `STD-002`…), arranged
+in a third outline of `register.yaml`: `std_columns` and `std_rows`, read like `columns` and
+`rows`. The viewer shows them in the *Industry standards* view, the second of the View menu. Each
+standard is a title naming it, with its rows below, and every row of it carries the standard's
+name in the tag column `Standard`:
+
+```yaml
+std_columns:
+  - {id: standard, name: Standard}
+std_rows:
+  - {title: Provincial regulation}
+  - {req: STD-001, indent: 1, tags: {standard: Provincial regulation}}
+```
+
+The owner adds a standard with *View › Industry standards › Import standard…* and saves one with
+*Save standard…*. A **standard file** is a YAML file named after the standard
+(`Provincial regulation.yaml`), with the records under `requirements` (as in `requirements.yaml`,
+without `kind`) and, optionally, their outline under `rows` and its tag columns under `columns`
+(as in `register.yaml`). The IDs of the file are only used to place its rows: an import gives
+every record a new `STD-` ID, and importing the same file twice adds a second copy. Do not import
+or write standards yourself unless the owner asks; the assistant tools edit their records as the
+others (`change_requirements` with kind `standard`; `get_register` and `arrange_register` with
+`register: "standards"`).
+
 **No links.** A requirement does not point to a parent, and a task has no `requirements:` list
 (it is an unknown link and is ignored with a warning, `LINK_NOT_USED`). Which task implements
 which requirement will come later, in its own traceability file; until then, do not record it.

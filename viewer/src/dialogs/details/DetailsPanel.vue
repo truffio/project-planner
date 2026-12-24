@@ -19,7 +19,7 @@ function valueOrigin(e: DetailEntry): OriginAttrs {
   return tone && tone !== 'none' ? { 'data-origin': tone } : {}
 }
 
-const { snapshot, edits: mainEdits, sowEdits, detailsId } = useAppContext()
+const { snapshot, edits: mainEdits, sowEdits, stdEdits, detailsId } = useAppContext()
 
 // The id shown is kept in the app context (details.open / details.close set it), so the views can tell
 // whether the panel is open.
@@ -38,12 +38,13 @@ const model = computed(() => {
   return buildDetails(snap, id, (rid) => snapshot.rowsById.value.get(rid)) ?? buildItemDetails(snap, id)
 })
 
-// A statement-of-work item (#359) is shown and edited through the SOW edit client, which reads its
-// outline (sow_register) as the register; the panel's editing parts get it through EditsScope.
+// A statement-of-work item (#359) or a requirement of a standard (#363) is shown and edited through
+// the edit client of its outline, which reads that outline (sow_register, std_register) as the
+// register; the panel's editing parts get it through EditsScope.
 const edits = computed(() => {
   const id = rowId.value
-  const sow = snapshot.snapshot.value?.requirements.records.some((r) => r.id === id && r.kind === 'sow')
-  return sow ? sowEdits : mainEdits
+  const kind = snapshot.snapshot.value?.requirements.records.find((r) => r.id === id)?.kind
+  return kind === 'sow' ? sowEdits : kind === 'standard' ? stdEdits : mainEdits
 })
 
 // A requirement or assumption (the register's panel), shown with the edits not yet reflected.

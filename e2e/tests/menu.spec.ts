@@ -2,6 +2,7 @@ import { expect, test, type ViewId } from '../helpers/fixtures'
 
 const VIEWS: { id: ViewId; label: string; marker: string }[] = [
   { id: 'sow', label: 'Statement of work (SOW)', marker: 'requirements-view' },
+  { id: 'standards', label: 'Industry standards', marker: 'requirements-view' },
   { id: 'requirements', label: 'Requirements', marker: 'requirements-view' },
   { id: 'wbs-only', label: 'WBS', marker: 'wbs-row' },
   { id: 'wbs-gantt', label: 'Gantt', marker: 'gantt' },

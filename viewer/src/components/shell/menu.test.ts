@@ -37,16 +37,17 @@ describe('menu bar', () => {
       b.find('.label').text(),
       b.find('.shortcut').exists() ? b.find('.shortcut').text() : '',
     ])
+    // The views have no shortcut (#364).
     expect(rows).toEqual([
-      ['Statement of work (SOW)', 'Ctrl+1'],
-      ['Requirements', 'Ctrl+2'],
-      ['WBS', 'Ctrl+3'],
-      ['Gantt', 'Ctrl+4'],
-      ['Sprint board', 'Ctrl+5'],
-      ['Working calendar', 'Ctrl+6'],
-      ['Resources', 'Ctrl+7'],
-      ['Loading per person', 'Ctrl+8'],
-      ['Team loading', 'Ctrl+9'],
+      ['Statement of work (SOW)', ''],
+      ['Requirements', ''],
+      ['WBS', ''],
+      ['Gantt', ''],
+      ['Sprint board', ''],
+      ['Working calendar', ''],
+      ['Resources', ''],
+      ['Loading per person', ''],
+      ['Team loading', ''],
       ['Columns…', ''],
       ['Zoom in (time)', 'Ctrl+='],
       ['Zoom out (time)', 'Ctrl+−'],
@@ -186,17 +187,19 @@ describe('keyboard shortcuts', () => {
     return event
   }
 
-  it.each(VIEWS.map((v, i) => [String(i + 1), v.id] as [string, ViewId]))('Ctrl+%s shows %s', async (digit, id) => {
+  it.each(['1', '2', '3', '4', '5', '6', '7', '8', '9'])('Ctrl+%s and Cmd+%s switch no view, and leave the browser alone (#364)', async (digit) => {
     const { ctx } = await startedContext()
-    const event = key(ctx, { key: digit, ctrlKey: true })
-    expect(ctx.view.current.value).toBe(id)
-    expect(event.defaultPrevented).toBe(true)
+    for (const init of [{ key: digit, ctrlKey: true }, { key: digit, metaKey: true }]) {
+      expect(key(ctx, init).defaultPrevented).toBe(false)
+    }
+    expect(ctx.view.current.value).toBe('wbs-gantt')
   })
 
   it('works with Cmd on a Mac', async () => {
     const { ctx } = await startedContext()
-    key(ctx, { key: '9', metaKey: true })
-    expect(ctx.view.current.value).toBe('team-loading')
+    ctx.viewport.setVisibleWidth(840)
+    key(ctx, { key: '=', metaKey: true })
+    expect(ctx.viewport.scale.value).toBe('day')
   })
 
   it('ignores plain keys, Alt combinations and other Ctrl keys', async () => {

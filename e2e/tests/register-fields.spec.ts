@@ -11,10 +11,10 @@ async function headerColumns(reg: Register): Promise<string[]> {
   return reg.page.getByTestId('register-column').evaluateAll((els) => els.map((e) => e.getAttribute('data-column') ?? ''))
 }
 
-/** Set a tag in a cell: click it, type, Enter. */
+/** Set a tag in a cell: double-click it (#365), type, Enter. */
 async function setTag(reg: Register, row: ReturnType<Register['row']>, column: string, value: string): Promise<void> {
   const cell = reg.tagCell(row, column)
-  await cell.getByTestId('tag-cell').click()
+  await cell.getByTestId('tag-cell').dblclick()
   const input = cell.getByTestId('tag-input')
   await expect(input).toBeFocused()
   await input.fill(value)
@@ -365,7 +365,7 @@ test('tag cells suggest the values already used in their column (TO #207)', asyn
   const suggestions = page.getByTestId('tag-suggestions')
   const cell = (id: string, column: string) => reg.tagCell(reg.row(id), column)
   const open = async (id: string, column: string) => {
-    await cell(id, column).getByTestId('tag-cell').click()
+    await cell(id, column).getByTestId('tag-cell').dblclick()
     const input = cell(id, column).getByTestId('tag-input')
     await expect(input).toBeFocused()
     return input

@@ -33,7 +33,7 @@ test('the owner adds a SOW item in the statement of work, apart from the require
   await expect.poll(() => plan.read('register.yaml')).toMatch(/sow_rows:\r?\n {2}- \{req: SOW-001\}/)
   expect(reg.fileShape()).toEqual(rowsBefore) // the requirements register is untouched
 
-  // 4. A double-click opens its details panel.
+  // 4. The row menu's "Show more info" opens its details panel (#365).
   await reg.openDetails('SOW-001')
   await expect(reg.panelField('statement')).toHaveValue('The teams meet the provincial regulation for underage players.')
 

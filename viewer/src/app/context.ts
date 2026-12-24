@@ -15,6 +15,9 @@ import { createViewportStore } from '@/stores/viewport'
 import { createStandardsApi, type StandardsApi } from '@/stores/standards'
 import { createWorkspaceApi, type WorkspaceApi } from '@/stores/workspace'
 
+/** The detailsId of the details panel open empty (#365): no row or plan item has this id. */
+export const EMPTY_DETAILS = ''
+
 export interface AppContextOptions {
   api?: SnapshotApi
   storage?: PrefsOptions['storage']
@@ -114,8 +117,21 @@ export function createAppContext(options: AppContextOptions = {}) {
     // its ✕ or Esc). Views read it to know whether the panel is open, e.g. the register, where a single
     // click switches an open panel to the clicked row but never opens a closed one (#358).
     const detailsId = ref<string | null>(null)
-    commands.on('details.open', (p) => (detailsId.value = p.id))
-    commands.on('details.close', () => (detailsId.value = null))
+    // The panel open with nothing to show (#365): detailsId is EMPTY_DETAILS (no row has that id), and
+    // this says whose labels to show and why it is empty.
+    const detailsEmpty = ref<CommandMap['details.openEmpty'] | null>(null)
+    commands.on('details.open', (p) => {
+      detailsEmpty.value = null
+      detailsId.value = p.id
+    })
+    commands.on('details.openEmpty', (p) => {
+      detailsEmpty.value = { ...p }
+      detailsId.value = EMPTY_DETAILS
+    })
+    commands.on('details.close', () => {
+      detailsEmpty.value = null
+      detailsId.value = null
+    })
 
     /**
      * Run a command; when nobody handles it yet (a placeholder, until its task lands) say so in a
@@ -142,6 +158,7 @@ export function createAppContext(options: AppContextOptions = {}) {
       workspace,
       standards,
       detailsId,
+      detailsEmpty,
       projectChanged,
       run,
       /** Connect to the service: event stream and first snapshot. */

@@ -51,7 +51,7 @@ test.describe('register fixture', () => {
     await expect(reg.rows).toHaveCount(before)
     await expect(reg.row('TEC-006')).toBeVisible()
 
-    // 3. Double-clicking PRJ-004 opens its details: ID, Level, Requirement type, Statement, Source, Status, Rationale.
+    // 3. "Show more info" on PRJ-004 opens its details: ID, Level, Requirement type, Statement, Source, Status, Rationale.
     await reg.openDetails('PRJ-004')
     await expect(reg.row('PRJ-004')).toHaveAttribute('aria-selected', 'true')
     await expect(reg.panel).toBeVisible()
@@ -69,7 +69,7 @@ test.describe('register fixture', () => {
   test('the requirement type has its own plain name (TO #195)', async ({ app, page, plan }) => {
     const reg = new Register(app)
     await reg.open()
-    // A single click only selects (#358); a double-click opens the panel.
+    // A single click only selects (#358); the row menu opens the panel (#365).
     await reg.select('COM-001')
     await expect(reg.row('COM-001')).toHaveAttribute('aria-selected', 'true')
     await expect(reg.panel).toHaveCount(0)

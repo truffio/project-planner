@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The task details panel (S3, wireframe main-pc-details.svg). Opens on a double-click of a row
+// The task details panel (S3, wireframe main-pc-details.svg). Opens on a double-click of a WBS row
 // (`details.open` with the row id), or of a sprint backlog item on the sprint board (its id); ✕ or Esc closes it; hidden otherwise. A single click only selects.
 // Read-only: it names the file to edit and changes nothing. It follows the snapshot, so a recalculation
 // refreshes it, and it closes by itself when the row is gone.
 import { computed, onBeforeUnmount, watch } from 'vue'
-import { useAppContext } from '@/app/context'
+import { EMPTY_DETAILS, useAppContext } from '@/app/context'
 import EditsScope from '@/app/EditsScope.vue'
 import { useEscape } from '../shared/escape'
 import type { OriginAttrs } from '@/components/provenance'
@@ -19,7 +19,7 @@ function valueOrigin(e: DetailEntry): OriginAttrs {
   return tone && tone !== 'none' ? { 'data-origin': tone } : {}
 }
 
-const { snapshot, edits: mainEdits, sowEdits, stdEdits, detailsId } = useAppContext()
+const { snapshot, edits: mainEdits, sowEdits, stdEdits, detailsId, detailsEmpty } = useAppContext()
 
 // The id shown is kept in the app context (details.open / details.close set it), so the views can tell
 // whether the panel is open.
@@ -34,7 +34,7 @@ useEscape(open, close)
 const model = computed(() => {
   const snap = snapshot.snapshot.value
   const id = rowId.value
-  if (!snap || id === null) return null
+  if (!snap || id === null || id === EMPTY_DETAILS) return null
   return buildDetails(snap, id, (rid) => snapshot.rowsById.value.get(rid)) ?? buildItemDetails(snap, id)
 })
 
@@ -51,15 +51,27 @@ const edits = computed(() => {
 const reqModel = computed(() => {
   const snap = snapshot.snapshot.value
   const id = rowId.value
-  if (!snap || id === null || model.value) return null
+  if (!snap || id === null || id === EMPTY_DETAILS || model.value) return null
   const shown = edits.value.view.value
   return buildRequirementDetails(shown?.requirements ?? snap.requirements, shown?.register ?? snap.register, id)
 })
 const parts = requirementPanelParts
 
+// The panel of a requirement view open with nothing to show (#365): no row, several rows, or a title
+// or note selected. It shows the headings and labels of a requirement's panel, with no values; the
+// tags are the columns of the view's outline.
+const EMPTY_LABELS = ['ID', 'Level', 'Requirement type', 'Statement', 'Source', 'Status', 'Rationale']
+const empty = computed(() => {
+  const e = detailsEmpty.value
+  if (!e || rowId.value !== EMPTY_DETAILS) return null
+  const client = e.outline === 'sow' ? sowEdits : e.outline === 'standards' ? stdEdits : mainEdits
+  const columns = client.view.value?.register.columns ?? []
+  return { several: e.several, labels: EMPTY_LABELS, tags: columns.map((c) => ({ id: c.id, name: c.name })) }
+})
+
 // The row vanished from a newer snapshot (or the folder changed): nothing to show any more.
 watch([model, reqModel], ([m, r]) => {
-  if (m === null && r === null && rowId.value !== null) close()
+  if (m === null && r === null && rowId.value !== null && rowId.value !== EMPTY_DETAILS) close()
 })
 
 // The register makes room for the panel instead of lying under it.
@@ -249,6 +261,39 @@ defineExpose({ rowId })
     </div>
   </aside>
   </EditsScope>
+
+  <aside
+    v-else-if="empty"
+    class="panel"
+    role="complementary"
+    aria-label="Details: nothing to show"
+    data-testid="details-panel"
+    data-kind="empty"
+    :data-several="empty.several"
+  >
+    <header class="head">
+      <h2 class="none" data-testid="details-title">{{ empty.several ? 'Several rows selected' : 'No requirement selected' }}</h2>
+      <button type="button" class="x" aria-label="Close details" data-testid="details-close" @click="close">✕</button>
+    </header>
+    <div class="scroll">
+      <p class="hint" data-testid="details-empty-hint">Select one requirement to see its details here.</p>
+      <dl data-testid="details-fields" class="fields">
+        <template v-for="label in empty.labels" :key="label">
+          <dt>{{ label }}</dt>
+          <dd class="blank" />
+        </template>
+      </dl>
+      <template v-if="empty.tags.length">
+        <h3>Tags</h3>
+        <dl data-testid="details-tags">
+          <template v-for="t in empty.tags" :key="t.id">
+            <dt>{{ t.name }}</dt>
+            <dd class="blank" />
+          </template>
+        </dl>
+      </template>
+    </div>
+  </aside>
 </template>
 
 <style scoped>
@@ -284,6 +329,19 @@ h2 {
   letter-spacing: -0.015em;
   line-height: 24px;
   overflow-wrap: anywhere;
+}
+/* The empty panel (#365): its title says why there is nothing to show. */
+h2.none {
+  color: var(--pp-muted);
+  font-size: 17px;
+}
+.hint {
+  margin: 0 0 12px;
+  color: var(--pp-muted);
+  font-size: 13px;
+}
+dd.blank {
+  min-height: 20px;
 }
 .wbs {
   font-family: var(--pp-font-mono);

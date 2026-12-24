@@ -19,7 +19,7 @@ One procedure per test objective (#174–#207), grouped by feature. They use the
 - *Steps:*
   1. Read the row order and indents.
   2. Collapse *Reading room*, then expand it.
-  3. Select PRJ-004.
+  3. Right-click PRJ-004 and choose *Show more info* (#365).
 - *Expected:*
   - The rows match `register.yaml` in order and indent (aria-level).
   - Titles are bold with a toggle, notes are marked, and requirements show their ID.
@@ -382,7 +382,7 @@ One procedure per test objective (#174–#207), grouped by feature. They use the
 - *Steps:*
   1. Double-click PRJ-004's text, type, then press Esc.
   2. Do it again and press Enter.
-  3. Select the row, change Status in the panel and Tab out.
+  3. Open the row's details (right-click, *Show more info*), change Status in the panel and Tab out.
   4. Press ✕.
 - *Expected:*
   - Esc restores the text, and Enter saves it.
@@ -390,6 +390,21 @@ One procedure per test objective (#174–#207), grouped by feature. They use the
   - ✕ closes the panel.
   - The panel offers *Delete requirement…*.
 - *Execution:* automated, Playwright `register-fields.spec.ts`.
+- *Run by:* R14.
+
+**#365 — Opening the details panel**
+- *Preconditions:* `register` fixture; viewer open on View ▸ Requirements.
+- *Steps:*
+  1. Double-click PRJ-004's ID, then its statement (Esc), then click and double-click one of its tags (Esc).
+  2. Right-click PRJ-010 and choose *Show more info*; press Esc; right-click the *Reading room* title.
+  3. With the title selected, press the toolbar's *Details* button; select PRJ-004, then Ctrl-click PRJ-010.
+  4. Press *Details* again, then click PRJ-004.
+- *Expected:*
+  - A double-click edits the field in place and never opens the panel; a single click on a tag only selects the row.
+  - The row menu has *Show more info*, which opens the panel on the row; on a title it is disabled.
+  - The *Details* button opens the panel empty (its labels, no values) with no requirement selected; it then shows PRJ-004, and is empty again with several rows selected.
+  - Pressed again, *Details* closes the panel, and a click then only selects.
+- *Execution:* automated, Playwright `register-details.spec.ts`.
 - *Run by:* R14.
 
 **TO #206 — The row and the details panel always agree**

@@ -17,6 +17,8 @@ import { useColumnWidths, type WidthKey } from './columnWidths'
 import { REGISTER_VIEW, type RegisterView } from './context'
 import { buildLines, collapsibleKeys, countLines, summaryText, type RegisterLine } from './model'
 import { createRegisterSelection } from './selection'
+import { showSelected } from './details'
+import RowMenu from './RowMenu.vue'
 
 const props = defineProps<{ viewId?: ViewId }>()
 
@@ -76,16 +78,65 @@ provide(REGISTER_VIEW, view)
 
 // --- selection and the details panel -------------------------------------------------------------
 
-/**
- * While the panel is open it follows the selection: one requirement or assumption selected shows it,
- * else it closes. While it is closed a click only selects: a double-click opens it (#358).
- */
-function syncDetails(): void {
-  if (app.detailsId.value === null) return
+/** Show the selection in the panel, opening it (#365): one requirement selected shows it; no row,
+ *  several rows, or a title or note shows it empty. */
+function showDetails(): void {
   const key = selection.single.value
-  const line = key === null ? undefined : lines.value.byKey.get(key)
-  if (line?.record) commands.run('details.open', { id: line.record.id })
-  else commands.run('details.close')
+  showSelected(app, outline, key === null ? undefined : lines.value.byKey.get(key), selection.count.value)
+}
+
+/** While the panel is open it follows the selection (#358). While it is closed a click only selects;
+ *  the row menu's "Show more info" or the toolbar button opens it (#365). */
+function syncDetails(): void {
+  if (app.detailsId.value !== null) showDetails()
+}
+
+const detailsOpen = computed(() => app.detailsId.value !== null)
+
+/** The toolbar button (#365): opens the panel on the selection, or closes it when open. */
+function toggleDetails(): void {
+  if (detailsOpen.value) commands.run('details.close')
+  else showDetails()
+}
+
+// --- the row menu (right-click, #365) ---------------------------------------------------------------
+
+const rowMenu = ref<{ key: string; x: number; y: number } | null>(null)
+const rowMenuLine = computed(() => (rowMenu.value ? lines.value.byKey.get(rowMenu.value.key) : undefined))
+
+/** A right-click selects the row (unless it is one of several selected) and opens its menu. */
+function onRowContextMenu(line: RegisterLine, event: MouseEvent): void {
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select')) return
+  event.preventDefault()
+  if (!selection.has(line.key)) {
+    selection.select(line.key)
+    syncDetails()
+  }
+  rowMenu.value = { key: line.key, x: event.clientX, y: event.clientY }
+}
+
+/** The menu key (or Shift+F10) on the grid: the menu of the focused row, under it. */
+function openRowMenuByKey(line: RegisterLine): void {
+  const el = gridEl.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(line.key)}"]`)
+  const box = el?.getBoundingClientRect()
+  if (!selection.has(line.key)) {
+    selection.select(line.key)
+    syncDetails()
+  }
+  rowMenu.value = { key: line.key, x: (box?.left ?? 0) + 120, y: (box?.bottom ?? 0) }
+}
+
+function closeRowMenu(): void {
+  rowMenu.value = null
+  gridEl.value?.focus()
+}
+
+/** "Show more info": the details panel on the row right-clicked. */
+function showMoreInfo(): void {
+  const line = rowMenuLine.value
+  rowMenu.value = null
+  if (line && !selection.has(line.key)) selection.select(line.key)
+  showDetails()
 }
 
 function onRowClick(line: RegisterLine, event: MouseEvent): void {
@@ -95,12 +146,6 @@ function onRowClick(line: RegisterLine, event: MouseEvent): void {
   syncDetails()
 }
 
-/** A double-click on a requirement or assumption opens the panel on it (#358). */
-function onRowDblClick(line: RegisterLine, event: MouseEvent): void {
-  if (!line.record || event.shiftKey || event.ctrlKey || event.metaKey) return
-  selection.select(line.key)
-  commands.run('details.open', { id: line.record.id })
-}
 
 watch(lines, (l) => selection.reconcile((key) => l.byKey.has(key)))
 
@@ -157,6 +202,13 @@ function onKey(event: KeyboardEvent): void {
     case 'ArrowLeft':
       if (current?.collapsible && !current.collapsed) toggleCollapse(current.collapseKey!)
       break
+    case 'ContextMenu':
+      if (current) openRowMenuByKey(current)
+      break
+    case 'F10':
+      if (!event.shiftKey || !current) return
+      openRowMenuByKey(current)
+      break
     default:
       return
   }
@@ -198,8 +250,25 @@ function textPad(line: RegisterLine): string {
         <code>planner migrate</code> to convert the plan.
       </p>
 
-      <div v-if="editable && $slots.toolbar" class="toolbar" role="toolbar" aria-label="Edit the register" data-testid="register-toolbar">
-        <slot name="toolbar" :view="view" />
+      <div class="toolbar" role="toolbar" aria-label="Edit the register" data-testid="register-toolbar">
+        <slot v-if="editable && $slots.toolbar" name="toolbar" :view="view" />
+        <span v-else class="spacer" />
+        <button
+          type="button"
+          class="details-btn"
+          :class="{ on: detailsOpen }"
+          :aria-pressed="detailsOpen"
+          title="Show more info about the selected row (the details panel)"
+          data-testid="register-details-button"
+          @mousedown.prevent
+          @click="toggleDetails"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+            <path d="M10 2.5v11" stroke="currentColor" stroke-width="1.3" />
+          </svg>
+          Details
+        </button>
       </div>
 
       <ConflictBanner :edits="edits" prefix="register" />
@@ -280,7 +349,7 @@ function textPad(line: RegisterLine): string {
             :data-indent="line.indent"
             v-bind="changeAttrs(line.record?.id)"
             @click="onRowClick(line, $event)"
-            @dblclick="onRowDblClick(line, $event)"
+            @contextmenu="onRowContextMenu(line, $event)"
           >
             <span class="cell handle" role="gridcell">
               <slot v-if="editable" name="handle" :line="line" :view="view" />
@@ -336,6 +405,10 @@ function textPad(line: RegisterLine): string {
         </div>
       </div>
 
+      <Teleport to="body">
+        <RowMenu v-if="rowMenu" :x="rowMenu.x" :y="rowMenu.y" :can-show="!!rowMenuLine?.record" @show="showMoreInfo" @close="closeRowMenu" />
+      </Teleport>
+
       <footer class="foot" data-testid="register-status">
         <span data-testid="register-counts">{{ summary }}</span>
         <template v-if="edits.saving.value">
@@ -373,6 +446,33 @@ function textPad(line: RegisterLine): string {
   padding: 0 12px;
   background: var(--pp-chrome);
   border-bottom: 1px solid var(--pp-border);
+}
+.toolbar .spacer {
+  flex: 1;
+}
+/* Opens the details panel on the selection, or closes it (#365); pressed while the panel is open. */
+.details-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.details-btn:hover {
+  background: var(--pp-hover);
+}
+.details-btn.on {
+  border-color: var(--pp-accent);
+  background: var(--pp-accent-tint);
+  color: var(--pp-accent);
 }
 .scroll {
   flex: 1;

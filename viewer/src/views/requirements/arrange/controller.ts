@@ -13,6 +13,7 @@ import type { RegisterRow, Requirement } from '@/contract/snapshot'
 import type { EditDraft, EditResult, EditSpec, SubmitOptions } from '@/stores/edits'
 import type { RegisterView } from '../context'
 import { requestRequirementDelete } from '../deleteRequest'
+import { showSelected } from '../details'
 import type { RegisterLine } from '../model'
 import * as plan from './plan'
 
@@ -139,13 +140,13 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
   let pending: { expect: Expect[]; baseId: string | null; lastId: string | null; tries: number } | null = null
   const snapshotId = (): string | null => app.snapshot.snapshot.value?.meta.snapshot_id ?? null
 
-  /** Only an open panel follows the selection; a closed one stays closed (#358). */
+  /** Only an open panel follows the selection; a closed one stays closed (#358). With no single
+   *  requirement selected it shows empty (#365); a row not saved yet counts as none. */
   function syncDetails(): void {
     if (app.detailsId.value === null) return
     const key = selection.single.value
     const line = key === null ? undefined : lines.value.byKey.get(key)
-    if (line?.record && !tempKeys.has(line.key)) app.commands.run('details.open', { id: line.record.id })
-    else app.commands.run('details.close')
+    showSelected(app, view.outline, line && !tempKeys.has(line.key) ? line : undefined, line && tempKeys.has(line.key) ? 0 : selection.count.value)
   }
 
   /** Select exactly these rows, as the keys of the rows shown now. */

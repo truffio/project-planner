@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// One tag cell of a row (S8 wireframe state b): click and type; Enter saves (set_tag), Esc cancels, an
+// One tag cell of a row (S8 wireframe state b): double-click (or Enter, F2, or type on the focused cell)
+// to edit, as every cell of the requirement views (#365; a click only selects the row); Enter saves (set_tag), Esc cancels, an
 // empty value clears the tag. Values already used in this column are suggested while typing; any
 // other text is accepted as typed. Tab leaves the cell to the next field and saves.
 import { computed, nextTick, ref } from 'vue'
@@ -114,6 +115,11 @@ function onKeydown(event: KeyboardEvent): void {
 /** On the cell's button: Tab moves on (it does not indent the row); a character starts typing. */
 function onButtonKey(event: KeyboardEvent): void {
   if (event.key === 'Tab') event.stopPropagation()
+  else if (event.key === 'Enter' || event.key === 'F2') {
+    event.preventDefault()
+    event.stopPropagation()
+    start()
+  }
   else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && event.key !== ' ') {
     event.preventDefault()
     start(event.key)
@@ -123,7 +129,7 @@ function onButtonKey(event: KeyboardEvent): void {
 
 <template>
   <span v-if="!row" class="static">{{ value }}</span>
-  <button v-else-if="!editing" ref="button" type="button" class="cell-btn" :aria-label="`Edit ${label}`" data-testid="tag-cell" @click="start()" @keydown="onButtonKey">
+  <button v-else-if="!editing" ref="button" type="button" class="cell-btn" :aria-label="`Edit ${label}`" title="Double-click to edit" data-testid="tag-cell" @dblclick.stop="start()" @keydown="onButtonKey">
     {{ value }}
   </button>
   <span v-else class="editor" @click.stop @dblclick.stop>

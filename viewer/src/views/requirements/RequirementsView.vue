@@ -417,13 +417,15 @@ function textPad(line: RegisterLine): string {
 }
 /* The right edge of a header cell: drag it to resize the column (#356). It is always drawn as a
    divider between the headers, so it can be found (#371); under the pointer, focused or dragged it
-   turns into a wider accent bar over the header's height. */
+   turns into a wider accent bar. The header cell is only as tall as its text, so the handle has a
+   height of its own, centred on the cell: inset from a 14 px cell, the divider had no height. */
 .resizer {
   position: absolute;
-  top: 0;
+  top: 50%;
   right: -5px;
-  bottom: 0;
   width: 10px;
+  height: 28px;
+  margin-top: -14px;
   z-index: 2;
   cursor: col-resize;
   touch-action: none;
@@ -431,8 +433,8 @@ function textPad(line: RegisterLine): string {
 .resizer::after {
   content: '';
   position: absolute;
-  top: 8px;
-  bottom: 8px;
+  top: 5px;
+  bottom: 5px;
   left: 4px;
   width: 2px;
   border-radius: 1px;
@@ -442,8 +444,8 @@ function textPad(line: RegisterLine): string {
 .resizer:hover::after,
 .resizer:focus-visible::after,
 .resizer.dragging::after {
-  top: 3px;
-  bottom: 3px;
+  top: 0;
+  bottom: 0;
   left: 3px;
   width: 4px;
   border-radius: 2px;

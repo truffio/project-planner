@@ -59,8 +59,8 @@ describe('menu bar', () => {
     ])
     expect(wrapper.findAll('[role="separator"]')).toHaveLength(7)
     const separatorAbove = wrapper.findAll('[data-testid="menu-view-list"] > *').map((el) => (el.attributes('role') === 'separator' ? 'separator' : el.find('.label').text()))
-    // The statement of work first (#359), then the industry standards (#363), with a separator under them.
-    expect(separatorAbove.slice(0, 14)).toEqual(['Statement of work (SOW)', 'Industry standards', 'separator', 'Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
+    // The statement of work first (#359), then the industry standards (#363), each set apart (#370).
+    expect(separatorAbove.slice(0, 15)).toEqual(['Statement of work (SOW)', 'separator', 'Industry standards', 'separator', 'Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
   })
 
   it('marks the current view and dependency lines with a check', async () => {

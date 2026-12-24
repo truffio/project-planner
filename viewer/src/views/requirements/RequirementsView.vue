@@ -23,6 +23,8 @@ const props = defineProps<{ viewId?: ViewId }>()
 const app = useAppContext()
 const { snapshot, commands, edits } = app
 const changeAttrs = useChangeAttrs()
+/** The tooltip of a column's resize handle (#371). */
+const RESIZE_HINT = 'Drag to resize the column · double-click for its default width'
 
 const emptyRegister: Register = { columns: [], rows: [], counts: { requirements: 0, assumptions: 0, titles: 0, notes: 0 } }
 const emptyRequirements: Requirements = { layout: 'none', files: [], records: [] }
@@ -220,9 +222,11 @@ function textPad(line: RegisterLine): string {
               {{ key === 'id' ? 'ID' : 'Text' }}
               <span
                 class="resizer"
+                :class="{ dragging: widths.dragging.value === key }"
                 role="separator"
                 aria-orientation="vertical"
                 tabindex="0"
+                :title="RESIZE_HINT"
                 :aria-label="`Resize the ${columnLabel(key)} column`"
                 :aria-valuenow="widths.width(key)"
                 data-testid="column-resizer"
@@ -238,9 +242,11 @@ function textPad(line: RegisterLine): string {
               <template v-else>{{ col.name }}</template>
               <span
                 class="resizer"
+                :class="{ dragging: widths.dragging.value === col.id }"
                 role="separator"
                 aria-orientation="vertical"
                 tabindex="0"
+                :title="RESIZE_HINT"
                 :aria-label="`Resize the ${col.name} column`"
                 :aria-valuenow="widths.width(col.id)"
                 data-testid="column-resizer"
@@ -409,13 +415,15 @@ function textPad(line: RegisterLine): string {
 .cell.sized {
   position: relative;
 }
-/* The right edge of a header cell: drag it to resize the column (#356). */
+/* The right edge of a header cell: drag it to resize the column (#356). It is always drawn as a
+   divider between the headers, so it can be found (#371); under the pointer, focused or dragged it
+   turns into a wider accent bar over the header's height. */
 .resizer {
   position: absolute;
   top: 0;
-  right: -4px;
+  right: -5px;
   bottom: 0;
-  width: 8px;
+  width: 10px;
   z-index: 2;
   cursor: col-resize;
   touch-action: none;
@@ -423,14 +431,22 @@ function textPad(line: RegisterLine): string {
 .resizer::after {
   content: '';
   position: absolute;
-  top: 25%;
-  bottom: 25%;
-  left: 3px;
+  top: 8px;
+  bottom: 8px;
+  left: 4px;
   width: 2px;
-  background: transparent;
+  border-radius: 1px;
+  background: var(--pp-border);
+  transition: background-color 0.1s, top 0.1s, bottom 0.1s;
 }
 .resizer:hover::after,
-.resizer:focus-visible::after {
+.resizer:focus-visible::after,
+.resizer.dragging::after {
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: 4px;
+  border-radius: 2px;
   background: var(--pp-accent, #1e5a44);
 }
 .resizer:focus-visible {

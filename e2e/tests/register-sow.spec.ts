@@ -35,7 +35,7 @@ test('the owner adds a SOW item in the statement of work, apart from the require
 
   // 4. A double-click opens its details panel.
   await reg.openDetails('SOW-001')
-  await expect(reg.panel).toContainText('The teams meet the provincial regulation')
+  await expect(reg.panelField('statement')).toHaveValue('The teams meet the provincial regulation for underage players.')
 
   // 5. The requirements register does not show it.
   await app.open({ view: 'requirements' })

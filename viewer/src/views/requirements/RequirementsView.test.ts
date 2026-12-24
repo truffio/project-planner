@@ -249,10 +249,11 @@ describe('selection and the details panel', () => {
     await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
     expect(m.empties).toEqual(['none', 'several'])
     expect(m.ctx.detailsId.value).not.toBeNull()
+    expect(m.opened).toEqual(['L1-LIB-010', 'L1-LIB-011', 'L1-LIB-010'])
     // closed: clicks only select again
     await detailsButton(m).trigger('click')
-    await row(m, 'L1-LIB-010').trigger('click')
-    expect(m.opened).toEqual(['L1-LIB-010', 'L1-LIB-011'])
+    await row(m, 'L1-LIB-011').trigger('click')
+    expect(m.opened).toEqual(['L1-LIB-010', 'L1-LIB-011', 'L1-LIB-010'])
   })
 
   it('selects a range with Shift-click and moves with the arrow keys; an open panel follows the keys', async () => {

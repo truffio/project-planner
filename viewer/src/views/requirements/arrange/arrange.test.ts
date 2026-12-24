@@ -83,7 +83,7 @@ describe('the toolbar', () => {
   it('is shown with the edit token, in the order of the wireframe, with "0 selected"', async () => {
     const m = await mountRegister()
     const bar = m.wrapper.get('[data-testid=register-toolbar]')
-    expect(bar.findAll('button, select').map((e) => e.attributes('aria-label') || e.text())).toEqual(['+ Element', 'Type of the new element', '⇤ Outdent', '⇥ Indent', 'Move up', 'Move down', 'Delete'])
+    expect(bar.findAll('button, select').map((e) => e.attributes('aria-label') || e.text())).toEqual(['+ Element', 'Type of the new element', '⇤ Outdent', '⇥ Indent', 'Move up', 'Move down', 'Delete', 'Details'])
     expect(tb(m, 'register-selected-count').text()).toBe('0 selected')
     expect(tb(m, 'register-indent').attributes('disabled')).toBeDefined()
     expect(tb(m, 'register-delete').attributes('disabled')).toBeDefined()

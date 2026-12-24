@@ -32,8 +32,13 @@ function onKey(event: KeyboardEvent): void {
 function onDocumentMouseDown(event: MouseEvent): void {
   if (menu.value && !menu.value.contains(event.target as Node)) emit('close')
 }
+// A scroll closes the menu, but not one that was already on its way when it opened: the browser sends a
+// scroll event a frame after the scroll, so bringing the row into view just before the right-click would
+// close it at once.
+let armed = false
+let arming = 0
 function onScroll(): void {
-  emit('close')
+  if (armed) emit('close')
 }
 
 // Kept inside the window: a menu opened near the right or bottom edge moves left or up.
@@ -42,6 +47,7 @@ onMounted(async () => {
   document.addEventListener('mousedown', onDocumentMouseDown, true)
   window.addEventListener('scroll', onScroll, true)
   window.addEventListener('resize', onScroll)
+  arming = window.setTimeout(() => (armed = true), 200)
   await nextTick()
   const box = menu.value?.getBoundingClientRect()
   if (box) {
@@ -52,6 +58,7 @@ onMounted(async () => {
   ;(items()[0] ?? menu.value)?.focus()
 })
 onBeforeUnmount(() => {
+  window.clearTimeout(arming)
   open.value = false
   document.removeEventListener('mousedown', onDocumentMouseDown, true)
   window.removeEventListener('scroll', onScroll, true)

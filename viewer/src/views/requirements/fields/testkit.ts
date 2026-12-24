@@ -53,7 +53,7 @@ export function cleanupRegister(): void {
   afterEach(() => {
     mounted.splice(0).forEach((w) => w.unmount())
     disposeDeleteDialog()
-    registerRequirementPanelParts({ fieldEditor: null, footer: null })
+    registerRequirementPanelParts({ fieldEditor: null, tagEditor: null, footer: null })
     onRequirementDeleteRequest(null)
     document.body.innerHTML = ''
   })

@@ -54,7 +54,7 @@ export type RegisterOutline = "requirements" | "sow" | "standards";
 export type IndentDelta = 1 | -1;
 
 /** Names of the operations. */
-export type EditOp = "add_row" | "set_row_text" | "delete_rows" | "move_rows" | "indent_rows" | "add_requirement" | "set_field" | "delete_requirement" | "set_tag" | "add_column" | "rename_column" | "move_column" | "remove_column";
+export type EditOp = "add_row" | "set_row_text" | "delete_rows" | "move_rows" | "indent_rows" | "add_requirement" | "set_field" | "delete_requirement" | "change_kind" | "set_tag" | "add_column" | "rename_column" | "move_column" | "remove_column";
 
 /** Adds a title or a note below after. One new line in register.yaml. */
 export interface AddRow {
@@ -258,6 +258,43 @@ export interface DeleteRequirement {
    * operation removes, so it never asks.
    */
   confirmed?: boolean;
+}
+
+/**
+ * Changes the kind of a register row in place (#344), keeping its position, indent and tags; no
+ * confirmation. Title <-> note: only the row changes. Title or note -> a record's kind: a new
+ * record is written (new-ID rule, like add_requirement) with the row's text as its statement and
+ * the origin as its provenance, no other field; it is returned as created_id. A record -> title or
+ * note: the record is deleted, its ID retired (never given again), its statement becomes the row's
+ * text; its other fields and provenance are gone. Requirement <-> assumption: the record keeps its
+ * ID, fields and provenance; only its kind changes. The row stays in its outline: a kind of another
+ * outline answers 400 INVALID_VALUE (the statement of work holds sow items, titles and notes; the
+ * industry standards standard records, titles and notes). The same kind answers 200 with nothing
+ * written.
+ */
+export interface ChangeRowKind {
+  /**
+   * Session token of the viewer page: POST /api/edit refuses a request without the right one (403).
+   * Left out by the /mcp tools, which are checked on their own (events.md), and in the operations
+   * of a batch.
+   */
+  token?: string;
+  op: "change_kind";
+  /** The row: a title or note by index and fingerprint, a record by its ID (arranged or not). */
+  row: RowRef;
+  kind: TargetRowKind;
+  /**
+   * When the row is a record: its fingerprint from the snapshot (optional); if the record changed
+   * since, the answer is 409.
+   */
+  fingerprint?: string;
+  /**
+   * When the change writes a new record (a title or note becoming one): its provenance record.
+   * Ignored otherwise.
+   */
+  origin?: Origin;
+  label?: Label;
+  register?: RegisterOutline;
 }
 
 /** Sets or clears one tag of a row of any kind. register.yaml only. */
@@ -1360,7 +1397,7 @@ export interface Batch {
 }
 
 /** One operation of a batch: any operation but batch. */
-export type BatchOp = AddRow | SetRowText | DeleteRows | MoveRows | IndentRows | AddRequirement | SetField | DeleteRequirement | SetTag | AddColumn | RenameColumn | MoveColumn | RemoveColumn | SetCalendar | SetCalendarDays | AddPerson | SetPerson | DeletePerson | AddItem | SetItem | MoveItem | DeleteItem | SetSizing | ClearSizing | AddDependency | SetDependency | RemoveDependency | SetAssignment | RemoveAssignment | SetNeed | RemoveNeed | AddSeries | SetSeries | RemoveSeries | AddTrack | SetTrack | RemoveTrack | AddBacklogItem | SetBacklogItem | MoveBacklogItem | DeleteBacklogItem | PlaceItem | UnplaceItem | SetSetting | ConfirmValues;
+export type BatchOp = AddRow | SetRowText | DeleteRows | MoveRows | IndentRows | AddRequirement | SetField | DeleteRequirement | ChangeRowKind | SetTag | AddColumn | RenameColumn | MoveColumn | RemoveColumn | SetCalendar | SetCalendarDays | AddPerson | SetPerson | DeletePerson | AddItem | SetItem | MoveItem | DeleteItem | SetSizing | ClearSizing | AddDependency | SetDependency | RemoveDependency | SetAssignment | RemoveAssignment | SetNeed | RemoveNeed | AddSeries | SetSeries | RemoveSeries | AddTrack | SetTrack | RemoveTrack | AddBacklogItem | SetBacklogItem | MoveBacklogItem | DeleteBacklogItem | PlaceItem | UnplaceItem | SetSetting | ConfirmValues;
 
 /** An ID the write made. */
 export interface CreatedId {
@@ -1576,6 +1613,13 @@ export interface EditRetryAnswer {
  * answers from these bodies (contract/mcp-tools.md).
  */
 export type EditAnswer = EditOk | EditProblemAnswer | EditConflictAnswer | EditRetryAnswer;
+
+/**
+ * The kind a register row can be changed into (#344): title or note (a row of register.yaml only),
+ * or the kind of a record of that outline: requirement or assumption in the requirements register,
+ * sow in the statement of work, standard in the industry standards.
+ */
+export type TargetRowKind = "title" | "note" | "requirement" | "assumption" | "sow" | "standard";
 
 /**
  * Body of POST /api/edit, and of the changes the /mcp tools make (D44, D52, D66): one operation,

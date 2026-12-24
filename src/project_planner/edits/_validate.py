@@ -163,6 +163,14 @@ _OPERATIONS: dict[str, tuple[dict[str, Check], dict[str, Check]]] = {
         {},
     ),
     "delete_requirement": ({"id": _text, "fingerprint": _fingerprint}, {}),
+    # #344: a row becomes another kind in place
+    "change_kind": (
+        {
+            "row": _row_ref,
+            "kind": _enum("title", "note", "requirement", "assumption", "sow", "standard"),
+        },
+        {"fingerprint": _fingerprint},
+    ),
     "set_tag": (
         {"row": _row_ref, "column": _text, "value": _nonempty_text_or_null},
         {},
@@ -220,7 +228,7 @@ def _bool(value: Any, path: str) -> None:
         _fail(path, "true or false")
 
 
-for _name in ("add_row", "add_requirement", "add_column", "add_person"):
+for _name in ("add_row", "add_requirement", "add_column", "add_person", "change_kind"):
     _OPERATIONS[_name][1]["label"] = _label
 for _name in ("delete_rows", "delete_requirement", "remove_column", "delete_person"):
     _OPERATIONS[_name][1]["confirmed"] = _bool
@@ -406,6 +414,7 @@ REGISTER_OUTLINE_OPS = (
     "rename_column",
     "move_column",
     "remove_column",
+    "change_kind",
 )
 for _name in REGISTER_OUTLINE_OPS:
     _OPERATIONS[_name][1]["register"] = _enum("requirements", "sow", "standards")
@@ -418,7 +427,7 @@ _OPERATIONS["add_requirement"][1].update(
         "origin": _m04_origin,
     }
 )
-for _name in ("set_field", "add_person", "set_person"):
+for _name in ("set_field", "add_person", "set_person", "change_kind"):
     _OPERATIONS[_name][1]["origin"] = _m04_origin
 
 

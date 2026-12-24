@@ -64,7 +64,12 @@ from project_planner.edits._yaml import (
     text_value,
 )
 from project_planner.planfiles.ids import new_record_id
-from project_planner.planfiles.model import REGISTER_FILE, REQUIREMENTS_FILE
+from project_planner.planfiles.model import (
+    REGISTER_FILE,
+    REQUIREMENTS_FILE,
+    REQUIREMENTS_OUTLINE,
+    outline_named,
+)
 from project_planner.planfiles.yamlsource import fold, folded_block
 
 PROVENANCE_KEYS = ("kind", "ref", "quote", "by", "date", "note")
@@ -1014,6 +1019,123 @@ def _field_check(
     return check
 
 
+# ------------------------------------------------------------- change_kind (#344)
+
+_ROW_TEXT_KINDS = ("title", "note")
+_KIND_NAMES = {
+    "title": "a title",
+    "note": "a note",
+    REQUIREMENT: "a requirement",
+    ASSUMPTION: "an assumption",
+    SOW: "a statement-of-work item",
+    STANDARD: "a requirement of a standard",
+}
+
+
+def change_kind(s: Session, req: Mapping[str, Any]) -> dict[str, Any] | None:
+    """A row becomes another kind in place: its position, indent and tags stay (#344).
+
+    Title <-> note changes the row only. A title or note becoming a record writes a new record
+    (new-ID rule) with the row's text as its statement; a record becoming a title or note is
+    deleted (its ID retired) and its statement becomes the row's text. Requirement <->
+    assumption changes the record's kind only (ID, fields and provenance stay).
+    """
+    kind = str(req["kind"])
+    outline = outline_named(s.outline) or REQUIREMENTS_OUTLINE
+    record_kinds = (REQUIREMENT, ASSUMPTION, SOW, STANDARD)
+    allowed = (*_ROW_TEXT_KINDS, *(k for k in record_kinds if k in outline.kinds))
+    if kind not in allowed:
+        names = ", ".join(_KIND_NAMES[k] for k in allowed[:-1]) + f" or {_KIND_NAMES[allowed[-1]]}"
+        raise Refused(
+            "INVALID_VALUE",
+            f"A row of {outline.title} can be {names}; not {_KIND_NAMES.get(kind, kind)}.",
+        )
+    row = s.row_ref(req["row"], kind)
+    record: Record | None = None
+    if row.kind == "req":
+        record = s.record(str(row.value))
+        if record is None:  # pragma: no cover - row_ref only gives rows of existing records
+            raise Conflict({"kind": "row", "id": str(row.value)}, kind, None)
+        given = req.get("fingerprint")
+        if given is not None and record.entry.fingerprint != given:
+            raise Conflict({"kind": "requirement", "id": record.id}, kind, record.kind)
+        current = record.kind
+    else:
+        current = str(row.kind)
+    if kind == current:
+        return None  # already that kind: nothing to write
+    if record is None and kind in _ROW_TEXT_KINDS:
+        row.kind = kind
+        row.dirty = True
+        return {}
+    if record is None:
+        return _row_to_record(s, row, kind)
+    if kind in _ROW_TEXT_KINDS:
+        return _record_to_row(s, row, record, kind)
+    # requirement <-> assumption: only the record's kind key (a requirement writes none)
+    flow = None if kind == REQUIREMENT else kind
+    _write_key(s, record, "kind", _line_renderer(key_src("kind"), flow))
+    s.written_records.append(record.id)
+    s.check(_field_check(record.id, "kind", None, flow))
+    return {}
+
+
+def _row_to_record(s: Session, row: Row, kind: str) -> dict[str, Any]:
+    """A title or note becomes a record of ``kind`` with its text as the statement."""
+    statement = str(row.value)
+    register, records = s.register, s.records
+    display = register.display()
+    position = display.index(row)
+    used = set(records.written_ids) | set(register.retired) | set(s.other_ids)
+    for entry in register.rows_part.entries:
+        named = text_value(get(entry.node, "req"))
+        if named is not None:
+            used.add(named)
+    record_id = new_record_id(kind, records_above(display, position, records), used)
+    above, below = nearest_records(display, position, records)
+    lines = new_record_lines(
+        record_id, kind, statement, records.dash_column(), provenance=s.provenance
+    )
+    insert_record(
+        records,
+        s.req_edits,
+        lines,
+        above,
+        below,
+        lambda: s.top_anchor(s.req, s.req_edits, records.part, ("requirements",)),
+        ("record", record_id),
+    )
+    row.kind = "req"
+    row.value = record_id
+    row.value_src = scalar(record_id, flow=True)
+    row.dirty = True
+    s.known_ids.add(record_id)
+    s.created_id = record_id
+    s.written_records.append(record_id)
+    return {}
+
+
+def _record_to_row(s: Session, row: Row, record: Record, kind: str) -> dict[str, Any]:
+    """A record becomes a title or note: deleted, its ID retired, its statement the row's text."""
+    text = string_value(get(record.entry.node, "statement")) or record.id
+    s.materialize([row])
+    delete_record(s.records, s.req_edits, record)
+    if len(s.records.part.entries) == 1 and s.records.part.is_block:
+        s.empty_list(s.req, s.req_edits, s.records.part)
+    register = s.register
+    for other in register.rows:
+        if other is not row and other.kind == "req" and other.value == record.id:
+            other.deleted = True  # rows the loader leaves out (the record shown twice)
+    row.kind = kind
+    row.value = text
+    row.value_src = scalar(text, flow=True)
+    row.dirty = True
+    s.retire(record.id)
+    s.known_ids.discard(record.id)
+    s.register_first = True
+    return {}
+
+
 OPERATIONS: dict[str, Callable[[Session, Mapping[str, Any]], dict[str, Any] | None]] = {
     "add_row": add_row,
     "set_row_text": set_row_text,
@@ -1023,6 +1145,7 @@ OPERATIONS: dict[str, Callable[[Session, Mapping[str, Any]], dict[str, Any] | No
     "add_requirement": add_requirement,
     "set_field": set_field,
     "delete_requirement": delete_requirement,
+    "change_kind": change_kind,
     "set_tag": set_tag,
     "add_column": add_column,
     "rename_column": rename_column,
@@ -1041,6 +1164,7 @@ LISTS_WRITTEN: dict[str, tuple[str, ...]] = {
     "add_requirement": ("requirements", "rows"),
     "set_field": ("requirements",),
     "delete_requirement": ("requirements", "rows"),
+    "change_kind": ("requirements", "rows"),
     "add_column": ("columns",),
     "rename_column": ("columns",),
     "move_column": ("columns",),

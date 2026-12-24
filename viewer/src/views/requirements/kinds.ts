@@ -48,10 +48,12 @@ export function submitChangeKind(edits: Pick<EditsStore, 'submit'>, line: Regist
   const row = rowRefOf(line)
   if (from === null || from === kind || row === null) return null
   const record = line.record
-  const spec = record ? { op: 'change_kind' as const, row, kind, fingerprint: record.fingerprint } : { op: 'change_kind' as const, row, kind }
+  // A record's row by its ID, so the record's fingerprint can follow earlier saves not yet shown.
+  const spec = record ? { op: 'change_kind' as const, row: { id: record.id }, kind, fingerprint: record.fingerprint } : { op: 'change_kind' as const, row, kind }
   return edits.submit(spec, {
     optimistic: (draft: EditDraft) => {
-      const target = draft.register.rows.find((r) => ('index' in row ? r.arranged && r.index === row.index : r.kind === 'req' && r.id === row.id))
+      const ref = spec.row
+      const target = draft.register.rows.find((r) => ('index' in ref ? r.arranged && r.index === ref.index : r.kind === 'req' && r.id === ref.id))
       if (!target) return
       if (!record && isRowText(kind)) {
         target.kind = kind

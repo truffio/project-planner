@@ -441,8 +441,13 @@ export function createEditsStore(options: EditsOptions) {
       case 'set_row_text':
         return { ...spec, row: fresh(spec.row) }
       case 'set_tag':
-      case 'change_kind':
         return { ...spec, row: fresh(spec.row) }
+      case 'change_kind': {
+        // a record's row is named by its ID: its fingerprint follows the owner's last saves (#344)
+        if (!('id' in spec.row) || spec.fingerprint === undefined) return { ...spec, row: fresh(spec.row) }
+        const fp = follow(reqSaved.get(spec.row.id), spec.fingerprint)
+        return fp === spec.fingerprint ? spec : { ...spec, fingerprint: fp }
+      }
       case 'delete_rows':
         return { ...spec, rows: spec.rows.map((r) => fresh(r)) }
       case 'move_rows':
@@ -491,6 +496,12 @@ export function createEditsStore(options: EditsOptions) {
       for (const rec of answer.requirements ?? []) {
         if (rec.id === spec.id) record(reqSaved, rec.id, spec.fingerprint, rec.fingerprint)
       }
+    }
+    if (spec.op === 'change_kind' && 'id' in spec.row && spec.fingerprint !== undefined) {
+      const id = spec.row.id
+      const rec = (answer.requirements ?? []).find((r) => r.id === id)
+      if (rec) record(reqSaved, id, spec.fingerprint, rec.fingerprint)
+      else reqSaved.delete(id) // made a title or note: the record is gone
     }
   }
 

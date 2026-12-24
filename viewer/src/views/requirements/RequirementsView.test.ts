@@ -250,7 +250,7 @@ describe('selection and the details panel', () => {
     await rightClick(m, 'L1-LIB-010')
     kinds().find((b) => b.dataset.kind === 'assumption')!.click()
     await flushPromises()
-    expect(sent.at(-1)).toMatchObject({ op: 'change_kind', kind: 'assumption', fingerprint: rec.fingerprint })
+    expect(sent.at(-1)).toMatchObject({ op: 'change_kind', row: { id: 'L1-LIB-010' }, kind: 'assumption', fingerprint: rec.fingerprint })
     expect(row(m, 'L1-LIB-010').attributes('data-kind')).toBe('assumption')
   })
 

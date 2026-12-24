@@ -387,6 +387,16 @@ describe('fingerprints from 200 answers', () => {
     expect(reqs).toEqual(['R1', 'R2', 'R2'])
   })
 
+  it('a record changed kind twice before the snapshot shows the first change sends its new fingerprint (#344)', async () => {
+    const answers = ['R2', 'R3']
+    const s = await setup((_req, n) => ({ status: 200, body: { ok: true, requirements: [{ id: 'L1-LIB-010', fingerprint: answers[n - 1] ?? 'X' }] } }))
+    await s.edits.submit({ op: 'change_kind', row: { id: 'L1-LIB-010' }, kind: 'assumption', fingerprint: 'R1' })
+    await s.edits.submit({ op: 'change_kind', row: { id: 'L1-LIB-010' }, kind: 'requirement', fingerprint: 'R1' })
+    await s.edits.submit({ op: 'set_field', id: 'L1-LIB-010', fingerprint: 'R1', field: 'status', value: 'Draft' })
+    const sent = s.fetcher.calls.map((r) => ('fingerprint' in r ? r.fingerprint : null))
+    expect(sent).toEqual(['R1', 'R2', 'R3'])
+  })
+
   it('does not rewrite a fingerprint that is not the one the answer replaced', async () => {
     const s = await setup(() => ({ status: 200, body: { ok: true, rows: [{ index: 6, fingerprint: 'B' }] } }))
     await s.edits.submit(tagSpec(6, 'A', 'one'))

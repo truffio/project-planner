@@ -696,13 +696,13 @@ def find_place(
             )
         return list_place(ix, sub, parent.file, after, sibs)
     # top level
-    nxt = (
-        sibs[0]
-        if after is None
-        else next((s for s in sibs[sibs.index(after) + 1 :]), None)
-        if after in sibs
-        else None
-    )
+    # A blank plan has no top-level item yet: the first one gets a new wbs/ file (#345).
+    if after is None:
+        nxt = sibs[0] if sibs else None
+    elif after in sibs:
+        nxt = next((s for s in sibs[sibs.index(after) + 1 :]), None)
+    else:
+        nxt = None
     if (after is not None and after.file == PLAN_FILE) or (
         after is None and nxt is not None and nxt.file == PLAN_FILE
     ):

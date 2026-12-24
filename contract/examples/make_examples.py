@@ -2044,6 +2044,7 @@ def edit_requests() -> J:
             "value": "Approved",
         },
         "delete_requirement": {**t, "op": "delete_requirement", **ident("L1-ELC-021")},
+        "change_kind": {**t, "op": "change_kind", "row": at(5), "kind": "note"},
         "set_tag": {**t, "op": "set_tag", "row": at(6), "column": "origin", "value": "Brief"},
         "add_column": {**t, "op": "add_column", "name": "Owner", "at": 1},
         "rename_column": {**t, "op": "rename_column", "id": "category", "name": "Theme"},

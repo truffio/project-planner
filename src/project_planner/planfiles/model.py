@@ -106,6 +106,13 @@ __all__ = [
     "ProblemCode",
     "Provenance",
     "ProvenanceKind",
+    "OUTLINES",
+    "Outline",
+    "REQUIREMENTS_OUTLINE",
+    "SOW_OUTLINE",
+    "STANDARDS_OUTLINE",
+    "outline_named",
+    "outline_of_kind",
     "RecordKind",
     "Register",
     "RegisterColumn",
@@ -933,10 +940,76 @@ class BacklogItem:
 
 
 class RecordKind(StrEnum):
-    """Kind of a record of ``requirements.yaml`` (``kind:``; default ``requirement``, D53)."""
+    """Kind of a record of ``requirements.yaml`` (``kind:``; default ``requirement``, D53).
+
+    ``sow`` is an item of the customer's statement of work (#359): a record like the others,
+    shown in its own outline (``sow_rows`` of ``register.yaml``), never in the requirements
+    register. ``standard`` is a requirement of an industry standard (#363), shown in the
+    industry-standards outline (``std_rows``).
+    """
 
     REQUIREMENT = "requirement"
     ASSUMPTION = "assumption"
+    SOW = "sow"
+    STANDARD = "standard"
+
+
+@dataclass(frozen=True, slots=True)
+class Outline:
+    """One outline of ``register.yaml`` (#359, #363): its tag columns, its rows and the record
+    kinds it shows. Each record kind is shown in exactly one outline.
+
+    Attributes:
+        name: ``requirements``, ``sow`` or ``standards``: the ``register`` of an edit and of
+            ``get_register``.
+        columns_key: Its key of tag columns in ``register.yaml``.
+        rows_key: Its key of rows in ``register.yaml``.
+        kinds: The record kinds whose rows it holds.
+        title: What it is called in a message ("the requirements register").
+    """
+
+    name: str
+    columns_key: str
+    rows_key: str
+    kinds: frozenset[RecordKind]
+    title: str
+
+
+REQUIREMENTS_OUTLINE = Outline(
+    "requirements",
+    "columns",
+    "rows",
+    frozenset({RecordKind.REQUIREMENT, RecordKind.ASSUMPTION}),
+    "the requirements register",
+)
+SOW_OUTLINE = Outline(
+    "sow", "sow_columns", "sow_rows", frozenset({RecordKind.SOW}), "the statement of work"
+)
+STANDARDS_OUTLINE = Outline(
+    "standards",
+    "std_columns",
+    "std_rows",
+    frozenset({RecordKind.STANDARD}),
+    "the industry standards",
+)
+OUTLINES: tuple[Outline, ...] = (REQUIREMENTS_OUTLINE, SOW_OUTLINE, STANDARDS_OUTLINE)
+"""Every outline of ``register.yaml``, in the order of its keys."""
+
+
+def outline_named(name: str) -> Outline | None:
+    """The outline called ``name`` (``requirements``, ``sow``, ``standards``), or ``None``."""
+    for outline in OUTLINES:
+        if outline.name == name:
+            return outline
+    return None
+
+
+def outline_of_kind(kind: RecordKind | str) -> Outline:
+    """The outline that shows records of this kind (an unknown kind: the requirements register)."""
+    for outline in OUTLINES:
+        if kind in outline.kinds:
+            return outline
+    return REQUIREMENTS_OUTLINE
 
 
 @dataclass(frozen=True, slots=True)
@@ -1126,18 +1199,32 @@ class Register:
             deeper than allowed are clamped. Every row here is arranged.
         retired_ids: IDs of deleted records, in written order, duplicates removed.
             They are never given to a new record (reference "New IDs").
+        sow_columns: Tag columns of the statement-of-work outline (``sow_columns``, #359).
+        sow_rows: Usable rows of the statement-of-work outline (``sow_rows``): the same rules
+            as ``rows``, for the records of kind ``sow``.
+        std_columns: Tag columns of the industry-standards outline (``std_columns``, #363).
+        std_rows: Usable rows of the industry-standards outline (``std_rows``), for the records
+            of kind ``standard``.
     """
 
     file: str | None = None
     columns: tuple[RegisterColumn, ...] = ()
     rows: tuple[RegisterRow, ...] = ()
     retired_ids: tuple[str, ...] = ()
+    sow_columns: tuple[RegisterColumn, ...] = ()
+    sow_rows: tuple[RegisterRow, ...] = ()
+    std_columns: tuple[RegisterColumn, ...] = ()
+    std_rows: tuple[RegisterRow, ...] = ()
 
     def __post_init__(self) -> None:
         _set(self, "columns", _freeze_tuple(self.columns, "columns"))
         _set(self, "rows", _freeze_tuple(self.rows, "rows"))
         _set(self, "retired_ids", _freeze_tuple(self.retired_ids, "retired_ids"))
-        for row in self.rows:
+        _set(self, "sow_columns", _freeze_tuple(self.sow_columns, "sow_columns"))
+        _set(self, "sow_rows", _freeze_tuple(self.sow_rows, "sow_rows"))
+        _set(self, "std_columns", _freeze_tuple(self.std_columns, "std_columns"))
+        _set(self, "std_rows", _freeze_tuple(self.std_rows, "std_rows"))
+        for row in self.rows + self.sow_rows + self.std_rows:
             if not row.arranged:
                 raise ValueError("Register.rows holds arranged rows only (index set)")
 
@@ -1150,8 +1237,23 @@ class Register:
 
     @property
     def arranged_ids(self) -> frozenset[str]:
-        """IDs of the records that have a row."""
+        """IDs of the records that have a row in the requirements register."""
         return frozenset(r.req_id for r in self.rows if r.req_id is not None)
+
+    @property
+    def sow_arranged_ids(self) -> frozenset[str]:
+        """IDs of the statement-of-work items that have a row in the SOW outline."""
+        return frozenset(r.req_id for r in self.sow_rows if r.req_id is not None)
+
+    def columns_of(self, outline: Outline) -> tuple[RegisterColumn, ...]:
+        """The tag columns of one outline."""
+        columns: tuple[RegisterColumn, ...] = getattr(self, outline.columns_key)
+        return columns
+
+    def rows_of(self, outline: Outline) -> tuple[RegisterRow, ...]:
+        """The usable rows of one outline, in written order."""
+        rows: tuple[RegisterRow, ...] = getattr(self, outline.rows_key)
+        return rows
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready dict."""
@@ -1457,14 +1559,28 @@ class LoadedPlan:
         The arranged rows of :attr:`register` (``register.yaml``) as loaded, then
         one unarranged ``req`` row per record that no row names: unindented,
         without tags, in the order of :attr:`requirement_records`.
+        Statement-of-work items and standard requirements are not in it: see
+        :meth:`outline_rows`.
         """
-        arranged = self.register.arranged_ids
+        return self.outline_rows(REQUIREMENTS_OUTLINE)
+
+    def sow_register_rows(self) -> tuple[RegisterRow, ...]:
+        """The statement-of-work outline in display order (#359): the arranged ``sow_rows``,
+        then one unarranged row per ``sow`` record that no row names, in file order."""
+        return self.outline_rows(SOW_OUTLINE)
+
+    def outline_rows(self, outline: Outline) -> tuple[RegisterRow, ...]:
+        """One outline in display order (#359, #363): its arranged rows as loaded, then one
+        unarranged ``req`` row per record of its kinds that no row names, unindented, without
+        tags, in the order of :attr:`requirement_records`."""
+        rows = self.register.rows_of(outline)
+        arranged = frozenset(r.req_id for r in rows if r.req_id is not None)
         extra = tuple(
             RegisterRow(RegisterRowKind.REQ, 0, req_id=r.id)
             for r in self.requirement_records
-            if r.id not in arranged
+            if r.id not in arranged and r.kind in outline.kinds
         )
-        return self.register.rows + extra
+        return rows + extra
 
     def needs_for(self, task_id: str) -> tuple[StaffingNeed, ...]:
         """Staffing needs of one task, in file order."""

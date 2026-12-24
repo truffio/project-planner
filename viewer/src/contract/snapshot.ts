@@ -509,10 +509,13 @@ export interface Team {
 export type Fingerprint = string;
 
 /**
- * requirement (the default when the record has no kind) or assumption (D53). Both are records of
- * requirements.yaml with an ID; an assumption is shown with the assumption marker.
+ * requirement (the default when the record has no kind), assumption (D53) or sow (an item of the
+ * customer's statement of work, #359). All are records of requirements.yaml with an ID; an
+ * assumption is shown with the assumption marker; a sow item is shown in the statement-of-work view
+ * (sow_register), never in the register; a standard record (a requirement of an industry standard,
+ * #363) is shown in the industry-standards view (std_register).
  */
-export type RequirementKind = "requirement" | "assumption";
+export type RequirementKind = "requirement" | "assumption" | "sow" | "standard";
 
 /**
  * Where the requirements were read from. yaml: requirements.yaml at the plan root. legacy: old
@@ -1002,6 +1005,18 @@ export interface Snapshot {
   team: Team;
   requirements: Requirements;
   register: Register;
+  /**
+   * The statement-of-work outline (#359): the customer's items (records of kind sow) arranged like
+   * the register, with its own tag columns (sow_columns, sow_rows of register.yaml).
+   * counts.requirements counts the SOW items. Absent from an older service: read as empty.
+   */
+  sow_register?: Register;
+  /**
+   * The industry-standards outline (#363): the requirements of industry standards (records of kind
+   * standard), arranged like the register with its own tag columns (std_columns, std_rows). Absent
+   * from an older service: read as empty.
+   */
+  std_register?: Register;
   deliverables: Deliverable[];
   sprints: Sprints;
   /** Entries not used as written (D35): left out or replaced by a default. Never blocks the view. */

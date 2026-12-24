@@ -5,6 +5,7 @@
 // and is undone when the service refuses it. Keys of titles and notes (`r<index>`) change when rows
 // move, so after an edit the selection is set again from the keys of the next snapshot (see
 // `expectSelection`).
+import type { RegisterOutline } from '@/contract/edit'
 import { effectScope, reactive, ref, shallowRef, watch } from 'vue'
 import type { AppContext } from '@/app/context'
 import type { RowAt, RowRef } from '@/contract/edit'
@@ -12,10 +13,11 @@ import type { RegisterRow, Requirement } from '@/contract/snapshot'
 import type { EditDraft, EditResult, EditSpec, SubmitOptions } from '@/stores/edits'
 import type { RegisterView } from '../context'
 import { requestRequirementDelete } from '../deleteRequest'
+import { showSelected } from '../details'
 import type { RegisterLine } from '../model'
 import * as plan from './plan'
 
-export type NewElementType = 'requirement' | 'assumption' | 'title' | 'note'
+export type NewElementType = 'requirement' | 'assumption' | 'sow' | 'standard' | 'title' | 'note'
 
 export const NEW_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: string }> = [
   { value: 'requirement', label: 'Requirement' },
@@ -24,8 +26,35 @@ export const NEW_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: st
   { value: 'note', label: 'Note' },
 ]
 
-/** The type last chosen for + Element; it stays for as long as the page is open (S8 panel d). */
-const lastType = ref<NewElementType>('requirement')
+/** The statement of work (#359) holds SOW items, titles and notes. */
+export const NEW_SOW_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: string }> = [
+  { value: 'sow', label: 'SOW item' },
+  { value: 'title', label: 'Title' },
+  { value: 'note', label: 'Note' },
+]
+
+/** The industry standards (#363) hold requirements of a standard, titles and notes. */
+export const NEW_STANDARD_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: string }> = [
+  { value: 'standard', label: 'Requirement of a standard' },
+  { value: 'title', label: 'Title' },
+  { value: 'note', label: 'Note' },
+]
+
+/** The types + Element offers in an outline. */
+export function elementTypesFor(outline: RegisterOutline): ReadonlyArray<{ value: NewElementType; label: string }> {
+  return outline === 'sow' ? NEW_SOW_ELEMENT_TYPES : outline === 'standards' ? NEW_STANDARD_ELEMENT_TYPES : NEW_ELEMENT_TYPES
+}
+
+/** The record kinds + Element adds (the other types are rows). */
+const RECORD_TYPES: ReadonlySet<NewElementType> = new Set(['requirement', 'assumption', 'sow', 'standard'])
+
+/** The type last chosen for + Element; it stays for as long as the page is open (S8 panel d). One per
+ *  outline. */
+const lastTypes = {
+  requirements: ref<NewElementType>('requirement'),
+  sow: ref<NewElementType>('sow'),
+  standards: ref<NewElementType>('standard'),
+}
 
 /** A row being typed: it exists only on screen until Enter sends it. */
 export interface Draft {
@@ -71,9 +100,10 @@ const DRAG_DISTANCE = 4
 
 export type Controller = ReturnType<typeof createController>
 
-export function createController(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot'>) {
+export function createController(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot' | 'detailsId'>) {
   const { selection, edits } = view
   const lines = view.lines
+  const lastType = lastTypes[view.outline ?? 'requirements']
   // The watchers belong to the controller, not to the component that happened to create it.
   const scope = effectScope(true)
 
@@ -110,11 +140,13 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
   let pending: { expect: Expect[]; baseId: string | null; lastId: string | null; tries: number } | null = null
   const snapshotId = (): string | null => app.snapshot.snapshot.value?.meta.snapshot_id ?? null
 
+  /** Only an open panel follows the selection; a closed one stays closed (#358). With no single
+   *  requirement selected it shows empty (#365); a row not saved yet counts as none. */
   function syncDetails(): void {
+    if (app.detailsId.value === null) return
     const key = selection.single.value
     const line = key === null ? undefined : lines.value.byKey.get(key)
-    if (line?.record && !tempKeys.has(line.key)) app.commands.run('details.open', { id: line.record.id })
-    else app.commands.run('details.close')
+    showSelected(app, view.outline, line && !tempKeys.has(line.key) ? line : undefined, line && tempKeys.has(line.key) ? 0 : selection.count.value)
   }
 
   /** Select exactly these rows, as the keys of the rows shown now. */
@@ -130,12 +162,14 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
     if (syncPanel) syncDetails()
   }
 
-  // The owner clicking or moving in the register ends a wait for the next snapshot's keys.
+  // The owner clicking or moving in the register ends a wait for the next snapshot's keys, also a
+  // Ctrl-click that only deselects the row just added (focus stays on it): else the new row would be
+  // selected again when its snapshot comes in, and + Element would go below it (TO #201).
   scope.run(() =>
     watch(
-      () => selection.focused.value,
-      (focused) => {
-        if (!internal && focused !== null) pending = null
+      () => selection.touched.value,
+      () => {
+        if (!internal) pending = null
       },
       { flush: 'sync' },
     ),
@@ -313,7 +347,7 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
   async function addElement(d: Draft, text: string): Promise<void> {
     const afterLine = d.afterKey === null ? null : (lines.value.byKey.get(realIds.get(d.afterKey)?.id ?? d.afterKey) ?? lines.value.all[lines.value.all.length - 1] ?? null)
     const n = ++tempCounter
-    const isRequirement = d.type === 'requirement' || d.type === 'assumption'
+    const isRequirement = RECORD_TYPES.has(d.type)
     const tempKey = isRequirement ? `new-${n}` : `r${-n}`
     tempKeys.add(tempKey)
 
@@ -326,7 +360,7 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
       let spec: EditSpec
       let optimistic: (draft: EditDraft) => void
       if (isRequirement) {
-        const kind = d.type as 'requirement' | 'assumption'
+        const kind = d.type as 'requirement' | 'assumption' | 'sow' | 'standard'
         spec = { op: 'add_requirement', kind, after, indent: d.indent, statement: text }
         optimistic = (draft) => {
           const real = realIds.get(tempKey)
@@ -340,7 +374,8 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
         optimistic = (draft) => plan.applyInsert(draft.register.rows, afterLoc, { index: -n, kind, text, indent: d.indent, tags: {}, fingerprint: null, arranged: true })
       }
       const mine = isRequirement ? null : expectSelection([{ position, kind: d.type as 'title' | 'note', text }])
-      const submitted = run(spec, optimistic, `Added ${isRequirement ? d.type : `${d.type} “${text}”`}`, mine)
+      const what = d.type === 'sow' ? 'SOW item' : d.type === 'standard' ? 'requirement of a standard' : d.type
+      const submitted = run(spec, optimistic, `Added ${isRequirement ? what : `${what} “${text}”`}`, mine)
       setSelection([tempKey], false)
       const result = await submitted
       if (result.status === 'ok') {
@@ -554,7 +589,7 @@ function newRecord(id: string, kind: Requirement['kind'], statement: string, fin
 // One controller per register view (the toolbar, the handles and the cells share it).
 let controllers = new WeakMap<RegisterView, Controller>()
 
-export function arrangeFor(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot'>): Controller {
+export function arrangeFor(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot' | 'detailsId'>): Controller {
   let controller = controllers.get(view)
   if (!controller) {
     controller = createController(view, app)
@@ -571,7 +606,9 @@ export function disposeArrange(view: RegisterView): void {
 
 /** For tests: forget the remembered type and every controller. */
 export function resetArrangeState(): void {
-  lastType.value = 'requirement'
+  lastTypes.requirements.value = 'requirement'
+  lastTypes.sow.value = 'sow'
+  lastTypes.standards.value = 'standard'
   controllers = new WeakMap()
 }
 

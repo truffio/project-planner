@@ -193,6 +193,16 @@ export class Register {
   async select(id: string, modifiers: Array<'Shift' | 'Control' | 'Alt' | 'Meta'> = []): Promise<void> {
     await this.pick(this.row(id), modifiers)
   }
+  /** Open the details panel on a requirement: right-click its ID cell, then "Show more info" (#365). */
+  async openDetails(id: string): Promise<void> {
+    await this.row(id).click({ button: 'right', position: { x: 60, y: 12 } })
+    await this.page.getByTestId('register-menu-details').click()
+    await expect(this.panel).toHaveAttribute('data-row', id)
+  }
+  /** The toolbar button that opens or closes the details panel (#365). */
+  get detailsButton(): Locator {
+    return this.page.getByTestId('register-details-button')
+  }
 
   /** The visible rows as they are drawn, in order. */
   async lines(): Promise<Line[]> {
@@ -261,13 +271,13 @@ export class Register {
   }
 
   /**
-   * Double-click a statement in its row to edit it. The row is selected first and the details panel waited
+   * Double-click a statement in its row to edit it. The details panel is opened on the row first and waited
    * for: the panel narrows the register and re-wraps the rows, which would move the row between the two
    * clicks of a double-click (the browser then sends no dblclick).
    */
   async openStatementEditor(id: string): Promise<Locator> {
-    if ((await this.row(id).getAttribute('aria-selected')) !== 'true' || (await this.selectedCount.innerText()) !== '1 selected') await this.select(id)
-    await expect(this.panel).toHaveAttribute('data-row', id)
+    const shown = (await this.panel.count()) > 0 ? await this.panel.getAttribute('data-row') : null
+    if (shown !== id || (await this.selectedCount.innerText()) !== '1 selected') await this.openDetails(id)
     await this.statement(id).dblclick()
     const input = this.row(id).getByTestId('statement-input')
     await expect(input).toBeFocused()

@@ -54,7 +54,7 @@ def test_plan_results_equal_the_snapshot(assistant_snapshot: dict[str, Any]) -> 
     for key in ("start", "finish", "finish_complete", "effort_days", "cost", "cost_complete"):
         assert r[key] == t[key], key
     assert (r["finish"], r["cost"], r["effort_days"]) == ("2027-05-05T16:00", "20280", "50.5")
-    assert r["currency"] == "EUR"
+    assert r["currency"] == "USD"
     assert r["missing"] == [] and r["gaps"] == []
     assert [p["id"] for p in r["people"]] == [p["id"] for p in assistant_snapshot["people"]]
     by_id = {p["person"]: p for p in assistant_snapshot["loading"]["people"]}

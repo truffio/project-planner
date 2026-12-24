@@ -16,7 +16,7 @@ brief.md                  the cited project definition (not a plan file)
 ```
 
 Calendar: Mon–Fri, 8 h from **08:00**, 220 d/y; holiday Mon 2027-04-05; working Saturday
-2027-04-10 (exception). Start Mon 2027-03-01. Currency EUR. **No problems**, no gaps, no overloads.
+2027-04-10 (exception). Start Mon 2027-03-01. Currency USD. **No problems**, no gaps, no overloads.
 
 ## Schedule (engine-checked)
 
@@ -39,7 +39,7 @@ Calendar: Mon–Fri, 8 h from **08:00**, 220 d/y; holiday Mon 2027-04-05; workin
 | 3.4 | M-HANDOVER | Handover | | | 04-28 16:00 | | |
 
 Project: finish **Wed 2027-04-28 16:00**, working span 43 d, elapsed 59 calendar days,
-effort 31.5 pd, cost **12,800.00 EUR** (complete). T-REWIRE counts the working Saturday 04-10 and
+effort 31.5 pd, cost **$12,800.00** (complete). T-REWIRE counts the working Saturday 04-10 and
 skips the holiday 04-05.
 
 ## Metadata

@@ -432,6 +432,7 @@ class Label:
     value: str = ""  # the ID
     index: int | None = None  # row: its index in rows now (None once deleted)
     fingerprint: str = ""  # row: its fingerprint when last seen
+    key: str = "rows"  # row: the list it is in: rows, sow_rows (#359) or std_rows (#363)
 
 
 def label_uses(request: Any, id_keys: frozenset[str] = ID_KEYS) -> list[str]:
@@ -495,10 +496,12 @@ def resolve_labels(
         LabelError: a label that names a row where an item is expected (or the reverse), or a
             row deleted earlier in the batch.
     """
-    rows = _row_entries(files.text(REGISTER_FILE))
+    register_text = files.text(REGISTER_FILE)
+    lists = {key: _row_entries(register_text, key) for key in ROW_LISTS}
 
     def row_ref(name: str) -> dict[str, Any]:
         label = labels[name]
+        rows = lists[label.key]
         if label.index is None or label.index >= len(rows):
             raise LabelError(f'The row "@{name}" was deleted earlier in the batch.')
         return {"index": label.index, "fingerprint": rows[label.index][1]}
@@ -532,24 +535,29 @@ def resolve_labels(
     return resolved, isinstance(named, str) and named.startswith("@")
 
 
-def _row_entries(text: str | None) -> list[tuple[str, str]]:
-    """``(line text, fingerprint)`` of each entry of ``rows`` in register.yaml."""
+ROW_LISTS = ("rows", "sow_rows", "std_rows")
+"""The row lists of register.yaml: the requirements register, the statement of work (#359) and the
+industry standards (#363)."""
+
+
+def _row_entries(text: str | None, key: str = "rows") -> list[tuple[str, str]]:
+    """``(line text, fingerprint)`` of each entry of ``key`` (``rows``) in register.yaml."""
     if not text:
         return []
     try:
         doc = parse_doc(REGISTER_FILE, text)
-        part = doc.list_part("rows")
+        part = doc.list_part(key)
     except NotReadable:
         return []
     lines = doc.tf.lines
     return [("\n".join(lines[e.first - 1 : e.last]), e.fingerprint) for e in part.entries]
 
 
-def follow_rows(before: str | None, after: str | None) -> list[int | None]:
+def follow_rows(before: str | None, after: str | None, key: str = "rows") -> list[int | None]:
     """For each row index of ``before``, its index in ``after`` (``None``: deleted or rewritten
     beyond recognition). Rows that only moved, or were rewritten in place, are followed."""
-    old = _row_entries(before)
-    new = _row_entries(after)
+    old = _row_entries(before, key)
+    new = _row_entries(after, key)
     out: list[int | None] = [None] * len(old)
     matcher = difflib.SequenceMatcher(
         None, [t for t, _ in old], [t for t, _ in new], autojunk=False
@@ -569,10 +577,12 @@ def follow_rows(before: str | None, after: str | None) -> list[int | None]:
     return out
 
 
-def new_row_index(before: str | None, after: str | None, kind: str, text: str) -> int | None:
+def new_row_index(
+    before: str | None, after: str | None, kind: str, text: str, key: str = "rows"
+) -> int | None:
     """The index of the title or note row ``{kind: text}`` an ``add_row`` wrote, or ``None``."""
-    old = _row_entries(before)
-    new = _row_entries(after)
+    old = _row_entries(before, key)
+    new = _row_entries(after, key)
     matcher = difflib.SequenceMatcher(
         None, [t for t, _ in old], [t for t, _ in new], autojunk=False
     )
@@ -604,10 +614,12 @@ _SKIP_FILES = (REQUIREMENTS_FILE, REGISTER_FILE)
 
 
 def _wbs_kind(node: yaml.Node) -> str:
+    """The kind as the loader reads it: an item with ``items`` is a group whatever its
+    ``type``; otherwise ``type`` when it is a kind, else a task."""
+    if get(node, "items") is not None:
+        return "group"
     written = _text_value(get(node, "type"))
-    if written in ("group", "task", "milestone"):
-        return written
-    return "group" if get(node, "items") is not None else "task"
+    return written if written in ("group", "task", "milestone") else "task"
 
 
 def _compose(text: str) -> yaml.Node | None:

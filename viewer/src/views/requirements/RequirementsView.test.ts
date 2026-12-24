@@ -15,16 +15,27 @@ async function mountView(snap: Snapshot = example('renovation'), options: { toke
   const env = await startedContext(snap, { edits: { token: () => (options.token ? 'tok' : null), ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}) } })
   const opened: string[] = []
   env.ctx.commands.on('details.open', (p) => opened.push(p.id))
+  // The panel opened empty (#365): 'none' for no requirement, 'several' for several rows.
+  const empties: string[] = []
+  env.ctx.commands.on('details.openEmpty', (p) => empties.push(p.several ? 'several' : 'none'))
   let closed = 0
   env.ctx.commands.on('details.close', () => closed++)
   const wrapper = mountWithContext(RequirementsView, env.ctx, { viewId: 'requirements' }, options.slots ?? {})
   await flushPromises()
-  return { ...env, wrapper, opened, closes: () => closed }
+  return { ...env, wrapper, opened, empties, closes: () => closed }
 }
 type Mounted = Awaited<ReturnType<typeof mountView>>
 const rowEls = (m: Mounted) => m.wrapper.findAll('[data-testid=register-row]')
 const keys = (m: Mounted) => rowEls(m).map((r) => r.attributes('data-key'))
 const row = (m: Mounted, key: string) => m.wrapper.get(`[data-testid=register-row][data-key="${key}"]`)
+const detailsButton = (m: Mounted) => m.wrapper.get('[data-testid=register-details-button]')
+const menuItem = () => document.body.querySelector<HTMLButtonElement>('[data-testid=register-menu-details]')
+
+/** Right-click a row: its menu opens (#365). */
+async function rightClick(m: Mounted, key: string): Promise<void> {
+  await row(m, key).trigger('contextmenu', { clientX: 40, clientY: 40 })
+  await flushPromises()
+}
 
 describe('registration', () => {
   it('registers the requirements view', () => {
@@ -146,23 +157,151 @@ describe('tag columns', () => {
 })
 
 describe('selection and the details panel', () => {
-  it('opens the panel for a selected requirement, closes it for a title, a note or several rows', async () => {
+  it('a single click only selects: the closed panel stays closed (#358)', async () => {
     const m = await mountView()
     await row(m, 'L1-LIB-010').trigger('click')
-    expect(m.opened).toEqual(['L1-LIB-010'])
     expect(row(m, 'L1-LIB-010').attributes('aria-selected')).toBe('true')
     expect(row(m, 'L1-LIB-010').classes()).toContain('selected')
-    const closesBefore = m.closes()
-    await row(m, 'r0').trigger('click')
-    expect(m.closes()).toBeGreaterThan(closesBefore)
-    await row(m, 'L1-LIB-010').trigger('click', { ctrlKey: true })
-    await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
-    // Shift-click replaces the selection with the range from the last clicked row
-    expect(m.wrapper.findAll('[aria-selected=true]').map((r) => r.attributes('data-key'))).toEqual(['L1-LIB-010', 'L1-LIB-011'])
+    expect(m.opened).toEqual([])
+    expect(m.ctx.detailsId.value).toBeNull()
+  })
+
+  it('a double-click on a row no longer opens the panel (#365)', async () => {
+    const m = await mountView()
+    await row(m, 'L1-LIB-010').trigger('click')
+    await row(m, 'L1-LIB-010').trigger('dblclick')
+    expect(m.opened).toEqual([])
+    expect(m.ctx.detailsId.value).toBeNull()
+  })
+
+  it('a right-click selects the row and opens its menu; "Show more info" opens the panel on it (#365)', async () => {
+    const m = await mountView()
+    await rightClick(m, 'L1-LIB-010')
+    expect(row(m, 'L1-LIB-010').attributes('aria-selected')).toBe('true')
+    expect(m.opened).toEqual([])
+    const item = menuItem()!
+    expect(item.textContent?.trim()).toBe('Show more info')
+    expect(document.activeElement).toBe(item)
+    item.click()
+    await flushPromises()
+    expect(m.opened).toEqual(['L1-LIB-010'])
+    expect(menuItem()).toBeNull()
+  })
+
+  it('the row menu of a title cannot show more info; Esc closes the menu (#365)', async () => {
+    const m = await mountView()
+    await rightClick(m, 'r0')
+    expect(menuItem()!.disabled).toBe(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(menuItem()).toBeNull()
+    expect(m.opened).toEqual([])
+  })
+
+  it('the menu key opens the menu of the focused row (#365)', async () => {
+    const m = await mountView()
+    await row(m, 'L1-LIB-010').trigger('click')
+    await m.wrapper.get('[data-testid=register-grid]').trigger('keydown', { key: 'ContextMenu' })
+    await flushPromises()
+    expect(menuItem()).not.toBeNull()
+    menuItem()!.click()
+    await flushPromises()
     expect(m.opened).toEqual(['L1-LIB-010'])
   })
 
-  it('selects a range with Shift-click and moves with the arrow keys', async () => {
+  it('a right-click on one of several selected rows keeps them selected (#365)', async () => {
+    const m = await mountView()
+    await row(m, 'L1-LIB-010').trigger('click')
+    await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
+    await rightClick(m, 'L1-LIB-011')
+    expect(m.wrapper.findAll('[aria-selected=true]').map((r) => r.attributes('data-key'))).toEqual(['L1-LIB-010', 'L1-LIB-011'])
+    menuItem()!.click()
+    await flushPromises()
+    expect(m.empties).toEqual(['several'])
+  })
+
+  it('without the edit token the row menu offers no change of kind (#344)', async () => {
+    const m = await mountView()
+    await rightClick(m, 'r0')
+    expect(document.body.querySelectorAll('[data-testid=register-menu-kind]')).toHaveLength(0)
+  })
+
+  it('"Change to" turns the row into another kind: its kind is checked, a change is sent and shown at once (#344)', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }) as unknown as typeof fetch
+    const m = await mountView(example('renovation'), { token: true, fetchImpl })
+    const kinds = () => [...document.body.querySelectorAll<HTMLButtonElement>('[data-testid=register-menu-kind]')]
+    await rightClick(m, 'r0')
+    expect(kinds().map((b) => [b.dataset.kind, b.getAttribute('aria-checked'), b.disabled])).toEqual([
+      ['title', 'true', true],
+      ['note', 'false', false],
+      ['requirement', 'false', false],
+      ['assumption', 'false', false],
+    ])
+    kinds()[1]!.click()
+    await flushPromises()
+    expect(sent.at(-1)).toMatchObject({ op: 'change_kind', row: { index: 0 }, kind: 'note' })
+    expect(row(m, 'r0').attributes('data-kind')).toBe('note')
+
+    const rec = m.ctx.snapshot.snapshot.value!.requirements.records.find((r) => r.id === 'L1-LIB-010')!
+    await rightClick(m, 'L1-LIB-010')
+    kinds().find((b) => b.dataset.kind === 'assumption')!.click()
+    await flushPromises()
+    expect(sent.at(-1)).toMatchObject({ op: 'change_kind', row: { id: 'L1-LIB-010' }, kind: 'assumption', fingerprint: rec.fingerprint })
+    expect(row(m, 'L1-LIB-010').attributes('data-kind')).toBe('assumption')
+  })
+
+  it('with several rows selected the kinds are disabled (#344)', async () => {
+    const m = await mountView(example('renovation'), { token: true })
+    await row(m, 'L1-LIB-010').trigger('click')
+    await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
+    await rightClick(m, 'L1-LIB-011')
+    const kinds = [...document.body.querySelectorAll<HTMLButtonElement>('[data-testid=register-menu-kind]')]
+    expect(kinds.length).toBe(4)
+    expect(kinds.every((b) => b.disabled)).toBe(true)
+    expect(kinds[0]!.title).toBe('Select one row to change its kind')
+  })
+
+  it('the toolbar button opens the panel on the selected requirement, empty with none or several, and closes it when pressed again (#365)', async () => {
+    const m = await mountView()
+    expect(detailsButton(m).attributes('aria-pressed')).toBe('false')
+    await detailsButton(m).trigger('click')
+    expect(m.empties).toEqual(['none'])
+    expect(detailsButton(m).attributes('aria-pressed')).toBe('true')
+    await detailsButton(m).trigger('click')
+    expect(m.ctx.detailsId.value).toBeNull()
+    await row(m, 'L1-LIB-010').trigger('click')
+    await detailsButton(m).trigger('click')
+    expect(m.opened).toEqual(['L1-LIB-010'])
+    await detailsButton(m).trigger('click')
+    await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
+    await detailsButton(m).trigger('click')
+    expect(m.empties).toEqual(['none', 'several'])
+  })
+
+  it('while the panel is open, a click on another requirement switches it; a title or several rows show it empty (#358, #365)', async () => {
+    const m = await mountView()
+    await row(m, 'L1-LIB-010').trigger('click')
+    await detailsButton(m).trigger('click')
+    await row(m, 'L1-LIB-011').trigger('click')
+    expect(m.opened).toEqual(['L1-LIB-010', 'L1-LIB-011'])
+    await row(m, 'r0').trigger('click')
+    expect(m.empties).toEqual(['none'])
+    await row(m, 'L1-LIB-010').trigger('click')
+    await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
+    expect(m.empties).toEqual(['none', 'several'])
+    expect(m.ctx.detailsId.value).not.toBeNull()
+    expect(m.opened).toEqual(['L1-LIB-010', 'L1-LIB-011', 'L1-LIB-010'])
+    // closed: clicks only select again
+    await detailsButton(m).trigger('click')
+    await row(m, 'L1-LIB-011').trigger('click')
+    expect(m.opened).toEqual(['L1-LIB-010', 'L1-LIB-011', 'L1-LIB-010'])
+  })
+
+  it('selects a range with Shift-click and moves with the arrow keys; an open panel follows the keys', async () => {
     const m = await mountView()
     await row(m, 'L0-LIB-001').trigger('click')
     await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
@@ -170,7 +309,10 @@ describe('selection and the details panel', () => {
     await row(m, 'L0-LIB-001').trigger('click')
     await m.wrapper.get('[data-testid=register-grid]').trigger('keydown', { key: 'ArrowDown' })
     expect(row(m, 'L1-LIB-010').attributes('aria-selected')).toBe('true')
-    expect(m.opened.at(-1)).toBe('L1-LIB-010')
+    expect(m.opened).toEqual([])
+    await detailsButton(m).trigger('click')
+    await m.wrapper.get('[data-testid=register-grid]').trigger('keydown', { key: 'ArrowDown' })
+    expect(m.opened.at(-1)).toBe('L1-LIB-011')
   })
 
   it('does not touch the shared task selection', async () => {

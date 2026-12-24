@@ -53,7 +53,7 @@ export function cleanupRegister(): void {
   afterEach(() => {
     mounted.splice(0).forEach((w) => w.unmount())
     disposeDeleteDialog()
-    registerRequirementPanelParts({ fieldEditor: null, footer: null })
+    registerRequirementPanelParts({ fieldEditor: null, tagEditor: null, footer: null })
     onRequirementDeleteRequest(null)
     document.body.innerHTML = ''
   })
@@ -62,6 +62,14 @@ export function cleanupRegister(): void {
 /** The first element in the document (dialogs and menus are drawn on <body>). */
 export function inBody<T extends HTMLElement = HTMLElement>(testid: string): T | null {
   return document.body.querySelector<T>(`[data-testid="${testid}"]`)
+}
+
+/** Open the details panel on a row the way the owner does (#365): right-click, then "Show more info". */
+export async function showMoreInfo(row: { trigger(event: string): Promise<void> }): Promise<void> {
+  await row.trigger('contextmenu')
+  await flushPromises()
+  inBody('register-menu-details')!.click()
+  await flushPromises()
 }
 
 /** Type into an input or text area and tell Vue. */

@@ -27,6 +27,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, NamedTuple
 
+from project_planner.planfiles.model import OUTLINES
+
 __all__ = ["RuleError", "rule_errors"]
 
 
@@ -94,32 +96,44 @@ def _usable_row(row: Any) -> bool:
 
 
 def _register(data: Any, known: set[str] | None) -> list[RuleError]:
+    """Every outline of ``register.yaml``: the requirements register (``columns``, ``rows``),
+    the statement of work (``sow_columns``, ``sow_rows``, #359) and the industry standards
+    (``std_columns``, ``std_rows``, #363), each checked on its own."""
+    errors: list[RuleError] = []
+    for outline in OUTLINES:
+        errors += _outline(data, known, outline.columns_key, outline.rows_key)
+    return errors
+
+
+def _outline(data: Any, known: set[str] | None, columns_key: str, rows_key: str) -> list[RuleError]:
     errors: list[RuleError] = []
     columns: dict[str, int] = {}
-    for i, column in enumerate(_list(data, "columns")):
+    for i, column in enumerate(_list(data, columns_key)):
         if not isinstance(column, dict) or not isinstance(column.get("id"), str):
             continue
         cid = column["id"]
         if cid in columns:
             errors.append(
-                RuleError(f"columns/{i}/id", f"column {cid!r} is already declared ({columns[cid]})")
+                RuleError(
+                    f"{columns_key}/{i}/id", f"column {cid!r} is already declared ({columns[cid]})"
+                )
             )
         else:
             columns[cid] = i
 
     rows_of: dict[str, int] = {}
     previous = -1  # indent of the row above; the first row may have indent 0 only
-    for i, row in enumerate(_list(data, "rows")):
+    for i, row in enumerate(_list(data, rows_key)):
         if not _usable_row(row):
             continue
         req = row.get("req")
         if isinstance(req, str):
             if known is not None and req not in known:
-                errors.append(RuleError(f"rows/{i}/req", f"no record has the ID {req!r}"))
+                errors.append(RuleError(f"{rows_key}/{i}/req", f"no record has the ID {req!r}"))
                 continue
             if req in rows_of:
                 errors.append(
-                    RuleError(f"rows/{i}/req", f"{req!r} already has a row ({rows_of[req]})")
+                    RuleError(f"{rows_key}/{i}/req", f"{req!r} already has a row ({rows_of[req]})")
                 )
                 continue
             rows_of[req] = i
@@ -128,7 +142,7 @@ def _register(data: Any, known: set[str] | None) -> list[RuleError]:
             for key in tags:
                 if key not in columns:
                     errors.append(
-                        RuleError(f"rows/{i}/tags/{key}", f"no column has the id {key!r}")
+                        RuleError(f"{rows_key}/{i}/tags/{key}", f"no column has the id {key!r}")
                     )
         indent = row.get("indent", 0)
         if isinstance(indent, bool) or not isinstance(indent, int) or indent < 0:
@@ -136,7 +150,7 @@ def _register(data: Any, known: set[str] | None) -> list[RuleError]:
         if indent > previous + 1:
             errors.append(
                 RuleError(
-                    f"rows/{i}/indent",
+                    f"{rows_key}/{i}/indent",
                     f"indent {indent} is more than one level deeper than the row above "
                     f"(at most {previous + 1})",
                 )

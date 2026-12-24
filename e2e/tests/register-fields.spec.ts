@@ -11,10 +11,10 @@ async function headerColumns(reg: Register): Promise<string[]> {
   return reg.page.getByTestId('register-column').evaluateAll((els) => els.map((e) => e.getAttribute('data-column') ?? ''))
 }
 
-/** Set a tag in a cell: click it, type, Enter. */
+/** Set a tag in a cell: double-click it (#365), type, Enter. */
 async function setTag(reg: Register, row: ReturnType<Register['row']>, column: string, value: string): Promise<void> {
   const cell = reg.tagCell(row, column)
-  await cell.getByTestId('tag-cell').click()
+  await cell.getByTestId('tag-cell').dblclick()
   const input = cell.getByTestId('tag-input')
   await expect(input).toBeFocused()
   await input.fill(value)
@@ -181,7 +181,7 @@ test('the owner corrects a requirement in the register (TO #186)', async ({ app,
   await page.reload()
   await app.waitLoaded()
   await expect(reg.statement('PRJ-004')).toHaveText(statement)
-  await reg.select('PRJ-004')
+  await reg.openDetails('PRJ-004')
   await expect(reg.panelField('status')).toHaveValue('Draft')
   await expect(reg.panelField('requirement_type')).toHaveValue('Performance')
   await expect(reg.panelField('statement')).toHaveValue(statement)
@@ -209,8 +209,7 @@ test('a requirement\'s ID cannot be changed (TO #187)', async ({ app, page, plan
   const registerBefore = plan.read('register.yaml')
 
   // 1. In the row: a double-click on the ID or the click-through to the tag cells never opens an editor on it.
-  await reg.select('PRJ-004')
-  await expect(reg.panel).toHaveAttribute('data-row', 'PRJ-004')
+  await reg.openDetails('PRJ-004')
   await reg.row('PRJ-004').getByTestId('register-id').dblclick()
   await expect(reg.row('PRJ-004').locator('input, textarea')).toHaveCount(0)
   await page.keyboard.type('X')
@@ -244,15 +243,15 @@ test('the owner writes a new requirement where it belongs (TO #189)', async ({ a
   const reg = new Register(app)
   await reg.open()
 
-  // Select TEC-013, choose Requirement, + Element, type a statement, Enter: TEC-033 (TEC-031 and TEC-032 exist).
+  // Open TEC-013's details, choose Requirement, + Element, type a statement, Enter: TEC-033 (TEC-031 and TEC-032 exist).
   const statement = 'Bicycle parking shall be provided for twenty bicycles.'
-  await reg.select('TEC-013')
+  await reg.openDetails('TEC-013')
   await reg.addElement('requirement', statement)
   const created = reg.rows.filter({ hasText: statement })
   await expect(created.getByTestId('register-id')).toHaveText('TEC-033')
   await expect(reg.row('TEC-013').locator('xpath=following-sibling::*[1]')).toHaveAttribute('data-id', 'TEC-033')
   await expect(reg.row('TEC-033')).toHaveAttribute('data-indent', '1')
-  // The panel opens on it: set its level there.
+  // The open panel moves to it: set its level there.
   await expect(reg.panel).toHaveAttribute('data-row', 'TEC-033')
   const level = reg.panelField('level')
   await level.fill('L1')
@@ -293,8 +292,7 @@ test('the owner deletes a requirement after confirming (TO #190)', async ({ app,
   const dialog = page.getByTestId('delete-dialog')
 
   // Select PRJ-010 and click "Delete requirement…": the dialog names it; Cancel changes nothing.
-  await reg.select('PRJ-010')
-  await expect(reg.panel).toHaveAttribute('data-row', 'PRJ-010')
+  await reg.openDetails('PRJ-010')
   await page.getByTestId('details-delete').click()
   await expect(dialog).toBeVisible()
   await expect(page.getByTestId('delete-title')).toHaveText('Delete PRJ-010?')
@@ -367,7 +365,7 @@ test('tag cells suggest the values already used in their column (TO #207)', asyn
   const suggestions = page.getByTestId('tag-suggestions')
   const cell = (id: string, column: string) => reg.tagCell(reg.row(id), column)
   const open = async (id: string, column: string) => {
-    await cell(id, column).getByTestId('tag-cell').click()
+    await cell(id, column).getByTestId('tag-cell').dblclick()
     const input = cell(id, column).getByTestId('tag-input')
     await expect(input).toBeFocused()
     return input
@@ -428,4 +426,24 @@ test('a panel field edited right after a save in the same record is not refused 
   // Expected: saved, no message. Actual: the conflict banner names PRJ-004 and the file keeps `status: Approved`.
   await expect(page.getByTestId('register-conflict')).toHaveCount(0)
   await expect.poll(() => recordText(plan.read('requirements.yaml'), 'PRJ-004')).toContain('status: Draft')
+})
+
+test('the owner edits a requirement\'s tags in the details panel (#357)', async ({ app, page, plan }) => {
+  const reg = new Register(app)
+  await reg.open()
+  // 1. Open PRJ-004's details: one text box per column, with the row's values.
+  await reg.openDetails('PRJ-004')
+  const category = page.getByTestId('tag-editor-category')
+  await expect(category).toHaveValue('Project')
+  await expect(page.getByTestId('tag-editor-origin')).toHaveValue('RFT')
+  // 2. Change Category and leave the box: register.yaml has it and the row shows it.
+  await category.fill('Schedule')
+  await category.press('Tab')
+  await expect.poll(() => plan.read('register.yaml')).toMatch(/req: PRJ-004.*category: Schedule/)
+  await expect(reg.row('PRJ-004').locator('[data-testid="register-tag"][data-column="category"]')).toHaveText('Schedule')
+  // 3. Empty Origin and press Enter: the tag is cleared.
+  const origin = page.getByTestId('tag-editor-origin')
+  await origin.fill('')
+  await origin.press('Enter')
+  await expect.poll(() => plan.read('register.yaml').split('\n').find((l) => l.includes('req: PRJ-004')) ?? '').not.toContain('origin:')
 })

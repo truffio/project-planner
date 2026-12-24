@@ -1,17 +1,22 @@
 // The application context: every store, the command bus and the wiring between them, created once
 // (main.ts) and provided to the component tree. Tests build their own with a fake api.
-import { effectScope, inject, watch, type InjectionKey } from 'vue'
+import { effectScope, inject, ref, watch, type InjectionKey } from 'vue'
 import { createCommandBus, type CommandBus, type CommandId, type CommandMap } from './commands'
 import { createHttpApi, type SnapshotApi } from '@/stores/api'
 import { createChangesStore } from '@/stores/changes'
 import { createEditsStore, type EditsOptions } from '@/stores/edits'
+import { createOutlineEditsStore } from '@/stores/outlineEdits'
 import { createPrefsStore, type PrefsOptions } from '@/stores/prefs'
 import { createSelectionStore } from '@/stores/selection'
 import { createSnapshotStore } from '@/stores/snapshot'
 import { browserScheduler, createToastStore, type Scheduler } from '@/stores/toasts'
 import { createViewStore } from '@/stores/view'
 import { createViewportStore } from '@/stores/viewport'
+import { createStandardsApi, type StandardsApi } from '@/stores/standards'
 import { createWorkspaceApi, type WorkspaceApi } from '@/stores/workspace'
+
+/** The detailsId of the details panel open empty (#365): no row or plan item has this id. */
+export const EMPTY_DETAILS = ''
 
 export interface AppContextOptions {
   api?: SnapshotApi
@@ -21,6 +26,8 @@ export interface AppContextOptions {
   edits?: Pick<EditsOptions, 'fetchImpl' | 'url' | 'token'>
   /** The File menu's client (tests). */
   workspace?: WorkspaceApi
+  /** Import and save industry standards (#363); the service's by default. */
+  standards?: StandardsApi
   /** Another project was opened: default, reload the page (tests). */
   onProjectChanged?: () => void
 }
@@ -53,8 +60,13 @@ export function createAppContext(options: AppContextOptions = {}) {
       onChanged: (event) => changes.onChanged(event),
     })
     const workspace = options.workspace ?? createWorkspaceApi()
+    const standards = options.standards ?? createStandardsApi()
     const selection = createSelectionStore()
     const edits = createEditsStore({ snapshot, toasts, schedule, ...options.edits })
+    // The statement of work (#359) and the industry standards (#363): a client each, reading
+    // sow_register or std_register as its register.
+    const sowEdits = createOutlineEditsStore('sow', { snapshot, toasts, schedule, ...options.edits })
+    const stdEdits = createOutlineEditsStore('standards', { snapshot, toasts, schedule, ...options.edits })
     const view = createViewStore(prefs)
     const viewport = createViewportStore({
       range: () => {
@@ -101,6 +113,26 @@ export function createAppContext(options: AppContextOptions = {}) {
     commands.on('tree.collapseAll', () => viewport.collapseAll())
     commands.on('deps.toggle', () => view.toggleDependencyLines())
 
+    // What the details panel shows: the id given to details.open, null once it is closed (details.close,
+    // its ✕ or Esc). Views read it to know whether the panel is open, e.g. the register, where a single
+    // click switches an open panel to the clicked row but never opens a closed one (#358).
+    const detailsId = ref<string | null>(null)
+    // The panel open with nothing to show (#365): detailsId is EMPTY_DETAILS (no row has that id), and
+    // this says whose labels to show and why it is empty.
+    const detailsEmpty = ref<CommandMap['details.openEmpty'] | null>(null)
+    commands.on('details.open', (p) => {
+      detailsEmpty.value = null
+      detailsId.value = p.id
+    })
+    commands.on('details.openEmpty', (p) => {
+      detailsEmpty.value = { ...p }
+      detailsId.value = EMPTY_DETAILS
+    })
+    commands.on('details.close', () => {
+      detailsEmpty.value = null
+      detailsId.value = null
+    })
+
     /**
      * Run a command; when nobody handles it yet (a placeholder, until its task lands) say so in a
      * brief notice instead of doing nothing silently.
@@ -119,9 +151,14 @@ export function createAppContext(options: AppContextOptions = {}) {
       changes,
       selection,
       edits,
+      sowEdits,
+      stdEdits,
       view,
       viewport,
       workspace,
+      standards,
+      detailsId,
+      detailsEmpty,
       projectChanged,
       run,
       /** Connect to the service: event stream and first snapshot. */
@@ -130,6 +167,8 @@ export function createAppContext(options: AppContextOptions = {}) {
       stop: () => {
         snapshot.stop()
         edits.stop()
+        sowEdits.stop()
+        stdEdits.stop()
         changes.stop()
         toasts.clear()
         scope.stop()

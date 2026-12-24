@@ -48,10 +48,18 @@ from project_planner.edits._yaml import (
     string_value,
     text_value,
 )
+from project_planner.planfiles.model import OUTLINES, REQUIREMENTS_OUTLINE, outline_named
 
 ROW_KINDS = ("req", "title", "note")
 
-REGISTER_KEYS = ("columns", "rows", "retired_ids")
+REGISTER_KEYS = tuple(k for o in OUTLINES for k in (o.columns_key, o.rows_key)) + ("retired_ids",)
+"""Top-level keys of ``register.yaml``, in the order new keys are written."""
+SOW = "sow"
+STANDARD = "standard"
+"""The kind of the records of the industry-standards outline (#363)."""
+STANDARDS = "standards"
+"""The industry-standards outline (#363)."""
+"""The statement-of-work outline (#359) and the kind of its records."""
 """Canonical order of the top-level keys of ``register.yaml``."""
 
 
@@ -174,13 +182,21 @@ class Register:
     Args:
         doc: The parsed file.
         records: The records of ``requirements.yaml``.
+        outline: ``"requirements"`` (``columns``, ``rows``: requirements and assumptions),
+            ``"sow"`` (``sow_columns``, ``sow_rows``: the statement-of-work items, #359) or
+            ``"standards"`` (``std_columns``, ``std_rows``: requirements of standards, #363).
     """
 
-    def __init__(self, doc: Doc, records: Records) -> None:
+    def __init__(self, doc: Doc, records: Records, outline: str = "requirements") -> None:
         self.doc = doc
         self.records = records
-        self.rows_part: ListPart = doc.list_part("rows")
-        self.columns_part: ListPart = doc.list_part("columns")
+        self.outline = outline
+        table = outline_named(outline) or REQUIREMENTS_OUTLINE
+        self.rows_key = table.rows_key
+        self.columns_key = table.columns_key
+        mine = [r for r in records.records if r.kind in table.kinds]
+        self.rows_part: ListPart = doc.list_part(self.rows_key)
+        self.columns_part: ListPart = doc.list_part(self.columns_key)
         self.retired_part: ListPart = doc.list_part("retired_ids")
         self.rows: list[Row] = [_row_from_entry(doc, e) for e in self.rows_part.entries]
         self.original: list[Row] = list(self.rows)
@@ -200,7 +216,7 @@ class Register:
         self.retired: list[str] = [
             text for e in self.retired_part.entries if (text := text_value(e.node)) is not None
         ]
-        known = set(records.by_id)
+        known = {r.id for r in mine}
         arranged: set[str] = set()
         previous = -1
         for row in self.rows:
@@ -216,7 +232,7 @@ class Register:
             previous = row.shown
         self.virtual: list[Row] = [
             Row(None, "req", r.id, virtual=True, usable=True, shown=0)
-            for r in records.records
+            for r in mine
             if r.id not in arranged
         ]
 

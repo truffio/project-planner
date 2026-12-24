@@ -34,6 +34,7 @@ __all__ = [
     "ChangeAuthor",
     "ChangeKind",
     "ChangeOp",
+    "ChangeRowKind",
     "ChangedEvent",
     "ChangedItem",
     "ChangedItemKind",
@@ -118,6 +119,7 @@ __all__ = [
     "Register",
     "RegisterColumn",
     "RegisterCounts",
+    "RegisterOutline",
     "RegisterRow",
     "RegisterRowKind",
     "RemoveAssignment",
@@ -175,6 +177,7 @@ __all__ = [
     "SprintSeries",
     "SprintState",
     "Sprints",
+    "TargetRowKind",
     "Team",
     "TeamMember",
     "TimeQty",
@@ -264,9 +267,12 @@ DailySeries: TypeAlias = list[DecimalString | None]
 # another author's change is detected.
 Fingerprint: TypeAlias = str
 
-# requirement (the default when the record has no kind) or assumption (D53). Both are records of
-# requirements.yaml with an ID; an assumption is shown with the assumption marker.
-RequirementKind: TypeAlias = Literal["requirement", "assumption"]
+# requirement (the default when the record has no kind), assumption (D53) or sow (an item of the
+# customer's statement of work, #359). All are records of requirements.yaml with an ID; an
+# assumption is shown with the assumption marker; a sow item is shown in the statement-of-work view
+# (sow_register), never in the register; a standard record (a requirement of an industry standard,
+# #363) is shown in the industry-standards view (std_register).
+RequirementKind: TypeAlias = Literal["requirement", "assumption", "sow", "standard"]
 
 # Where the requirements were read from. yaml: requirements.yaml at the plan root. legacy: old
 # requirements/L*.md level files (REQ_LEGACY_LEVEL_FILES is reported); the register is read-only
@@ -1215,6 +1221,14 @@ class Snapshot(TypedDict):
     team: Team
     requirements: Requirements
     register: Register
+    # The statement-of-work outline (#359): the customer's items (records of kind sow) arranged like
+    # the register, with its own tag columns (sow_columns, sow_rows of register.yaml).
+    # counts.requirements counts the SOW items. Absent from an older service: read as empty.
+    sow_register: NotRequired[Register]
+    # The industry-standards outline (#363): the requirements of industry standards (records of kind
+    # standard), arranged like the register with its own tag columns (std_columns, std_rows). Absent
+    # from an older service: read as empty.
+    std_register: NotRequired[Register]
     deliverables: list[Deliverable]
     sprints: Sprints
     # Entries not used as written (D35): left out or replaced by a default. Never blocks the view.
@@ -1235,8 +1249,16 @@ class Snapshot(TypedDict):
 # Kinds of row add_row creates (requirements use add_requirement).
 NewRowKind: TypeAlias = Literal["title", "note"]
 
-# Kind of the new record (D53): requirement or assumption.
-NewRequirementKind: TypeAlias = Literal["requirement", "assumption"]
+# Kind of the new record (D53): requirement, assumption, or sow (an item of the customer's statement
+# of work, #359: it gets a SOW- ID and its row goes in the statement-of-work outline, sow_rows), or
+# standard (a requirement of an industry standard, #363: an STD- ID, its row in std_rows).
+NewRequirementKind: TypeAlias = Literal["requirement", "assumption", "sow", "standard"]
+
+# Which outline of register.yaml a row or column operation changes (#359): requirements (columns,
+# rows: the requirements register, the default) or sow (sow_columns, sow_rows: the statement of
+# work) or standards (std_columns, std_rows: the industry standards, #363). Row references and
+# column IDs are those of that outline.
+RegisterOutline: TypeAlias = Literal["requirements", "sow", "standards"]
 
 # +1 indents (Tab), -1 outdents (Shift+Tab).
 IndentDelta: TypeAlias = Literal[1, -1]
@@ -1251,6 +1273,7 @@ EditOp: TypeAlias = Literal[
     "add_requirement",
     "set_field",
     "delete_requirement",
+    "change_kind",
     "set_tag",
     "add_column",
     "rename_column",
@@ -1316,7 +1339,8 @@ ChangeOp: TypeAlias = Literal[
 # A plan item named by its ID (WBS item, sprint series, track, backlog item, person). Inside a batch
 # it may instead be "@label": the item created earlier in the batch by the operation with that
 # label. An ID that is not in the plan is 400 NOT_FOUND, or 409 when the request gave the item's
-# fingerprint (someone else deleted it).
+# fingerprint (someone else deleted it); a delete of an item already gone answers 200 instead (see
+# each delete).
 ItemRef: TypeAlias = str
 
 # A name, local to a batch, for what this operation creates: later operations of the batch write
@@ -1419,6 +1443,11 @@ ConflictItemKind: TypeAlias = Literal[
     "settings",
 ]
 
+# The kind a register row can be changed into (#344): title or note (a row of register.yaml only),
+# or the kind of a record of that outline: requirement or assumption in the requirements register,
+# sow in the statement of work, standard in the industry standards.
+TargetRowKind: TypeAlias = Literal["title", "note", "requirement", "assumption", "sow", "standard"]
+
 
 class RowAt(TypedDict):
     """A row of register.yaml as the snapshot gave it (register.rows[].index and .fingerprint). The
@@ -1468,6 +1497,7 @@ class AddRow(TypedDict):
     # new row writes nothing).
     text: str
     label: NotRequired[Label]
+    register: NotRequired[RegisterOutline]
 
 
 class SetRowText(TypedDict):
@@ -1482,6 +1512,7 @@ class SetRowText(TypedDict):
     op: Literal["set_row_text"]
     row: RowAt
     text: str
+    register: NotRequired[RegisterOutline]
 
 
 class DeleteRows(TypedDict):
@@ -1499,6 +1530,7 @@ class DeleteRows(TypedDict):
     # Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
     # operation removes, so it never asks.
     confirmed: NotRequired[bool]
+    register: NotRequired[RegisterOutline]
 
 
 class MoveRows(TypedDict):
@@ -1517,6 +1549,7 @@ class MoveRows(TypedDict):
     # The row they go directly below; null for the top. Naming one of the moved rows answers 400
     # NOT_ALLOWED.
     after: RowRef | None
+    register: NotRequired[RegisterOutline]
 
 
 class IndentRows(TypedDict):
@@ -1533,6 +1566,7 @@ class IndentRows(TypedDict):
     op: Literal["indent_rows"]
     rows: list[RowRef]
     delta: IndentDelta
+    register: NotRequired[RegisterOutline]
 
 
 class OriginOwner(TypedDict):
@@ -1657,6 +1691,37 @@ class DeleteRequirement(TypedDict):
     confirmed: NotRequired[bool]
 
 
+class ChangeRowKind(TypedDict):
+    """Changes the kind of a register row in place (#344), keeping its position, indent and tags; no
+    confirmation. Title <-> note: only the row changes. Title or note -> a record's kind: a new
+    record is written (new-ID rule, like add_requirement) with the row's text as its statement
+    and the origin as its provenance, no other field; it is returned as created_id. A record ->
+    title or note: the record is deleted, its ID retired (never given again), its statement
+    becomes the row's text; its other fields and provenance are gone. Requirement <-> assumption:
+    the record keeps its ID, fields and provenance; only its kind changes. The row stays in its
+    outline: a kind of another outline answers 400 INVALID_VALUE (the statement of work holds sow
+    items, titles and notes; the industry standards standard records, titles and notes). The same
+    kind answers 200 with nothing written.
+    """
+
+    # Session token of the viewer page: POST /api/edit refuses a request without the right one
+    # (403). Left out by the /mcp tools, which are checked on their own (events.md), and in the
+    # operations of a batch.
+    token: NotRequired[str]
+    op: Literal["change_kind"]
+    # The row: a title or note by index and fingerprint, a record by its ID (arranged or not).
+    row: RowRef
+    kind: TargetRowKind
+    # When the row is a record: its fingerprint from the snapshot (optional); if the record changed
+    # since, the answer is 409.
+    fingerprint: NotRequired[str]
+    # When the change writes a new record (a title or note becoming one): its provenance record.
+    # Ignored otherwise.
+    origin: NotRequired[Origin]
+    label: NotRequired[Label]
+    register: NotRequired[RegisterOutline]
+
+
 class SetTag(TypedDict):
     """Sets or clears one tag of a row of any kind. register.yaml only."""
 
@@ -1666,10 +1731,11 @@ class SetTag(TypedDict):
     token: NotRequired[str]
     op: Literal["set_tag"]
     row: RowRef
-    # Column id.
+    # Column id; inside a batch, "@label" of an add_column earlier in it.
     column: str
     # Free text; null clears the cell.
     value: str | None
+    register: NotRequired[RegisterOutline]
 
 
 class AddColumn(TypedDict):
@@ -1686,6 +1752,7 @@ class AddColumn(TypedDict):
     # 0-based position among the columns; absent: last.
     at: NotRequired[int]
     label: NotRequired[Label]
+    register: NotRequired[RegisterOutline]
 
 
 class RenameColumn(TypedDict):
@@ -1698,6 +1765,7 @@ class RenameColumn(TypedDict):
     op: Literal["rename_column"]
     id: str
     name: str
+    register: NotRequired[RegisterOutline]
 
 
 class MoveColumn(TypedDict):
@@ -1711,6 +1779,7 @@ class MoveColumn(TypedDict):
     id: str
     # 0-based position after the move; past the end means last.
     to: int
+    register: NotRequired[RegisterOutline]
 
 
 class RemoveColumn(TypedDict):
@@ -1727,6 +1796,7 @@ class RemoveColumn(TypedDict):
     # Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
     # operation removes, so it never asks.
     confirmed: NotRequired[bool]
+    register: NotRequired[RegisterOutline]
 
 
 class CalendarDay(TypedDict):
@@ -1928,7 +1998,8 @@ class DeleteItem(TypedDict):
     without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them.
     Deleting removes the item, the items and series under it and every reference to them; nothing
     else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a
-    wbs/ file left without its item is removed. An ID already gone answers 200.
+    wbs/ file left without its item is removed. An ID already gone (retired, or sent with its
+    fingerprint) answers 200 and writes nothing; an ID never in the plan is 400 NOT_FOUND.
     """
 
     # Session token of the viewer page: POST /api/edit refuses a request without the right one
@@ -2510,6 +2581,7 @@ BatchOp: TypeAlias = (
     | AddRequirement
     | SetField
     | DeleteRequirement
+    | ChangeRowKind
     | SetTag
     | AddColumn
     | RenameColumn

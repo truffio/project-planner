@@ -38,7 +38,7 @@ Standard Server-Sent Events, consumed with `EventSource`. Each message has an `e
 | `ready` | `ReadyEvent` `{snapshot_id, state}` | A new snapshot is available at `GET /api/snapshot`. `state` is its `meta.state`. |
 | `branch` | `BranchEvent` `{branch, previous}` | The checked-out branch changed (`null` = not a Git repository or detached HEAD). Always followed by `recalculating` (`reason: branch_changed`). |
 | `error` | `ErrorEvent` `{message, detail}` | The build failed unexpectedly (a bug, not a bad plan entry: bad entries are listed in `problems`). The last snapshot stays valid and on screen. |
-| `project` | `{folder}` (no `id:`) | Another project was opened (`POST /api/project/open` or `/new`, from any page). It is the last message of the stream; the viewer reloads the page. Without a project, the stream sends only pings until this message. |
+| `project` | `{folder, by}` (no `id:`) | Another project was opened (`POST /api/project/open` or `/new`, from any page, or the assistant's `plans` tool). `by` is who opened it: `owner-viewer` (File menu) or `assistant`. It is the last message of the stream; the viewer reloads the page and, when it was not opened from that window, says who opened it. Without a project, the stream sends only pings until this message. |
 
 Example:
 

@@ -30,7 +30,7 @@ import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import anyio
 
@@ -56,6 +56,9 @@ __all__ = [
     "no_project",
     "refused",
     "run_change",
+    "OUTLINE_SECTIONS",
+    "outline_snapshot",
+    "sow_snapshot",
 ]
 
 Answer = dict[str, Any]
@@ -218,7 +221,6 @@ class Call:
         ops: The edit operations built so far, one per change.
         synthetic: Labels the tool gave to changes itself (left out of the answer).
         end_label: The label of the last row added at the end of the register in this call.
-        columns: Column IDs that ``add_column`` changes of this call will make, by label.
     """
 
     snapshot: Mapping[str, Any]
@@ -227,7 +229,6 @@ class Call:
     ops: list[dict[str, Any]] = field(default_factory=list)
     synthetic: set[str] = field(default_factory=set)
     end_label: str | None = None
-    columns: dict[str, str] = field(default_factory=dict)
 
     @cached_property
     def user_labels(self) -> frozenset[str]:
@@ -248,6 +249,32 @@ class Call:
 
 Translate = Callable[[Call, int, Mapping[str, Any]], dict[str, Any]]
 """Turns change ``index`` of a call into one edit operation (or raises :class:`Refusal`)."""
+
+
+OUTLINE_SECTIONS: Final[dict[str, str]] = {
+    "requirements": "register",
+    "sow": "sow_register",
+    "standards": "std_register",
+}
+"""The snapshot section of each outline of register.yaml (#359, #363)."""
+
+
+def outline_snapshot(outline: str) -> Callable[[Mapping[str, Any]], Mapping[str, Any]]:
+    """A function giving the snapshot with this outline's section in place of the register, so a
+    tool reads and names its rows as it does those of the register."""
+    section = OUTLINE_SECTIONS[outline]
+
+    def of(snapshot: Mapping[str, Any]) -> Mapping[str, Any]:
+        out = dict(snapshot)
+        out["register"] = snapshot.get(section) or {"columns": [], "rows": []}
+        return out
+
+    return of
+
+
+def sow_snapshot(snapshot: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The snapshot with the statement-of-work outline (#359) in place of the register."""
+    return outline_snapshot("sow")(snapshot)
 
 
 def copy_change(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
@@ -271,18 +298,22 @@ async def run_change(
     *,
     request_of: Callable[[list[dict[str, Any]]], dict[str, Any]] | None = None,
     author: str | None = None,
+    options: tuple[str, ...] = (),
+    snapshot_of: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
 ) -> Answer:
     """Check, translate and write the changes of one call as one batch; the tool's answer.
 
     ``request_of`` builds the edit request from the operations (default: a ``batch``);
-    ``author`` overrides :func:`author_of`.
+    ``author`` overrides :func:`author_of`. ``options`` are the arguments the tool takes besides
+    ``changes`` (checked by the tool itself); ``snapshot_of`` gives the snapshot the changes are
+    read against (the statement-of-work outline as the register, #359).
     """
     tool = str(definition["name"])
     shapes = _SHAPES.get(tool)
     if shapes is None:
         shapes = _SHAPES[tool] = change_shapes(definition)
     try:
-        changes = _changes_of(tool, arguments)
+        changes = _changes_of(tool, arguments, options)
         for index, change in enumerate(changes):
             _check_change(tool, shapes, index, change)
     except Refusal as refusal:
@@ -290,6 +321,8 @@ async def run_change(
     snapshot = await access.fresh_snapshot()
     if snapshot is None:
         return no_project()
+    if snapshot_of is not None:
+        snapshot = snapshot_of(snapshot)
     try:
         view = await anyio.to_thread.run_sync(view_of, snapshot)
     except Refused as exc:
@@ -312,8 +345,10 @@ def _batch(ops: list[dict[str, Any]]) -> dict[str, Any]:
     return {"op": "batch", "ops": ops}
 
 
-def _changes_of(tool: str, arguments: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    unknown = [k for k in arguments if k != "changes"]
+def _changes_of(
+    tool: str, arguments: Mapping[str, Any], options: tuple[str, ...] = ()
+) -> list[Mapping[str, Any]]:
+    unknown = [k for k in arguments if k != "changes" and k not in options]
     if unknown:
         raise Refusal(
             "INVALID_REQUEST", f"{tool} takes only changes, not {_names(unknown)}. {_NOTHING}"

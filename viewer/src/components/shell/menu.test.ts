@@ -37,15 +37,18 @@ describe('menu bar', () => {
       b.find('.label').text(),
       b.find('.shortcut').exists() ? b.find('.shortcut').text() : '',
     ])
+    // The views have no shortcut (#364).
     expect(rows).toEqual([
-      ['Requirements', 'Ctrl+1'],
-      ['WBS', 'Ctrl+2'],
-      ['Gantt', 'Ctrl+3'],
-      ['Sprint board', 'Ctrl+4'],
-      ['Working calendar', 'Ctrl+5'],
-      ['Resources', 'Ctrl+6'],
-      ['Loading per person', 'Ctrl+7'],
-      ['Team loading', 'Ctrl+8'],
+      ['Statement of work (SOW)', ''],
+      ['Industry standards', ''],
+      ['Requirements', ''],
+      ['WBS', ''],
+      ['Gantt', ''],
+      ['Sprint board', ''],
+      ['Working calendar', ''],
+      ['Resources', ''],
+      ['Loading per person', ''],
+      ['Team loading', ''],
       ['Columns…', ''],
       ['Zoom in (time)', 'Ctrl+='],
       ['Zoom out (time)', 'Ctrl+−'],
@@ -54,9 +57,10 @@ describe('menu bar', () => {
       ['Collapse all groups', ''],
       ['Show dependency lines', ''],
     ])
-    expect(wrapper.findAll('[role="separator"]')).toHaveLength(6)
+    expect(wrapper.findAll('[role="separator"]')).toHaveLength(8) // one more after the statement of work (#370)
     const separatorAbove = wrapper.findAll('[data-testid="menu-view-list"] > *').map((el) => (el.attributes('role') === 'separator' ? 'separator' : el.find('.label').text()))
-    expect(separatorAbove.slice(0, 11)).toEqual(['Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
+    // The statement of work first (#359), then the industry standards (#363), each set apart (#370).
+    expect(separatorAbove.slice(0, 15)).toEqual(['Statement of work (SOW)', 'separator', 'Industry standards', 'separator', 'Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
   })
 
   it('marks the current view and dependency lines with a check', async () => {
@@ -74,6 +78,8 @@ describe('menu bar', () => {
     ctx.view.setView(id === 'wbs-only' ? 'wbs-gantt' : 'wbs-only')
     await openView(wrapper)
     await wrapper.get(`[data-testid="menu-item-view-${id}"]`).trigger('click')
+    // Industry standards opens its submenu (#363): Show switches the view.
+    if (id === 'standards') await wrapper.get('[data-testid="menu-item-standards-show"]').trigger('click')
     expect(ctx.view.current.value).toBe(id)
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false) // closed
   })
@@ -154,9 +160,9 @@ describe('menu bar', () => {
     await title.trigger('keydown', { key: 'ArrowDown' })
     await flushPromises()
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true)
-    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-requirements')
+    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-sow')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'ArrowDown' })
-    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-wbs-only')
+    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-standards')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'Escape' })
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false)
   })
@@ -167,6 +173,67 @@ describe('menu bar', () => {
     document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
     await flushPromises()
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false)
+  })
+
+  describe('the Industry standards submenu (#363)', () => {
+    const submenu = (wrapper: Awaited<ReturnType<typeof setup>>['wrapper']) => wrapper.find('[data-testid="submenu-view-standards-list"]')
+    const labels = (wrapper: Awaited<ReturnType<typeof setup>>['wrapper']) => submenu(wrapper).findAll('.label').map((l) => l.text())
+
+    it('opens on hover and on click, to the right of its entry, and runs its commands', async () => {
+      const { wrapper, ctx } = await setup()
+      const seen: string[] = []
+      ctx.commands.on('standards.import', () => void seen.push('import'))
+      ctx.commands.on('standards.save', () => void seen.push('save'))
+      await openView(wrapper)
+      const entry = wrapper.get('[data-testid="menu-item-view-standards"]')
+      expect(entry.attributes('aria-haspopup')).toBe('menu')
+      expect(entry.attributes('aria-expanded')).toBe('false')
+      await entry.trigger('mouseenter')
+      expect(labels(wrapper)).toEqual(['Show', 'Import standard…', 'Save standard…'])
+      expect(entry.attributes('aria-expanded')).toBe('true')
+      await wrapper.get('[data-testid="menu-item-view-requirements"]').trigger('mouseenter')
+      expect(submenu(wrapper).exists()).toBe(false)
+      await entry.trigger('click')
+      expect(submenu(wrapper).exists()).toBe(true)
+      expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true) // the click opens, it does not run
+      await wrapper.get('[data-testid="menu-item-standards-import"]').trigger('click')
+      expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false)
+      await openView(wrapper)
+      await wrapper.get('[data-testid="menu-item-view-standards"]').trigger('mouseenter')
+      await wrapper.get('[data-testid="menu-item-standards-save"]').trigger('click')
+      expect(seen).toEqual(['import', 'save'])
+      expect(ctx.view.current.value).toBe('wbs-gantt')
+    })
+
+    it('opens with the right arrow and closes with the left arrow or Escape', async () => {
+      const { wrapper } = await setup()
+      await wrapper.get('[data-testid="menu-view"]').trigger('keydown', { key: 'ArrowDown' })
+      await flushPromises()
+      const list = wrapper.get('[data-testid="menu-view-list"]')
+      await list.trigger('keydown', { key: 'ArrowDown' })
+      expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-standards')
+      await list.trigger('keydown', { key: 'ArrowRight' })
+      await flushPromises()
+      expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-standards-show')
+      await submenu(wrapper).trigger('keydown', { key: 'ArrowDown' })
+      expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-standards-import')
+      await submenu(wrapper).trigger('keydown', { key: 'ArrowLeft' })
+      expect(submenu(wrapper).exists()).toBe(false)
+      expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true)
+      expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-standards')
+      await list.trigger('keydown', { key: 'ArrowRight' })
+      await flushPromises()
+      await submenu(wrapper).trigger('keydown', { key: 'Escape' })
+      expect(submenu(wrapper).exists()).toBe(false)
+      expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true) // only the submenu closed
+    })
+
+    it('marks the entry when the standards are shown', async () => {
+      const { wrapper, ctx } = await setup()
+      ctx.view.setView('standards')
+      await openView(wrapper)
+      expect(wrapper.get('[data-testid="menu-item-view-standards"]').attributes('data-checked')).toBe('true')
+    })
   })
 
   it('defines every view exactly once in the View menu', () => {
@@ -184,22 +251,24 @@ describe('keyboard shortcuts', () => {
     return event
   }
 
-  it.each(VIEWS.map((v, i) => [String(i + 1), v.id] as [string, ViewId]))('Ctrl+%s shows %s', async (digit, id) => {
+  it.each(['1', '2', '3', '4', '5', '6', '7', '8', '9'])('Ctrl+%s and Cmd+%s switch no view, and leave the browser alone (#364)', async (digit) => {
     const { ctx } = await startedContext()
-    const event = key(ctx, { key: digit, ctrlKey: true })
-    expect(ctx.view.current.value).toBe(id)
-    expect(event.defaultPrevented).toBe(true)
+    for (const init of [{ key: digit, ctrlKey: true }, { key: digit, metaKey: true }]) {
+      expect(key(ctx, init).defaultPrevented).toBe(false)
+    }
+    expect(ctx.view.current.value).toBe('wbs-gantt')
   })
 
   it('works with Cmd on a Mac', async () => {
     const { ctx } = await startedContext()
-    key(ctx, { key: '8', metaKey: true })
-    expect(ctx.view.current.value).toBe('team-loading')
+    ctx.viewport.setVisibleWidth(840)
+    key(ctx, { key: '=', metaKey: true })
+    expect(ctx.viewport.scale.value).toBe('day')
   })
 
   it('ignores plain keys, Alt combinations and other Ctrl keys', async () => {
     const { ctx } = await startedContext()
-    for (const init of [{ key: '2' }, { key: '2', ctrlKey: true, altKey: true }, { key: 'q', ctrlKey: true }, { key: '9', ctrlKey: true }]) {
+    for (const init of [{ key: '2' }, { key: '2', ctrlKey: true, altKey: true }, { key: 'q', ctrlKey: true }, { key: 'j', ctrlKey: true }]) {
       expect(key(ctx, init).defaultPrevented).toBe(false)
     }
     expect(ctx.view.current.value).toBe('wbs-gantt')

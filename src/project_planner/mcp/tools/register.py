@@ -16,18 +16,24 @@ read from the register as the call found it.
 ``place_after`` left out of ``add_row`` (and ``add_requirement``) means the end: after the last
 arranged row, or after the row the call added there last (:func:`end_of_register`).
 
-``set_tag`` may name a column added earlier in the call as ``"@label"``: the edit layer
-resolves labels only in ID fields, so the tool works out the ID the planner gives the column
-(its name as a slug, made unique).
+``set_tag`` may name a column added earlier in the call as ``"@label"``; the edit layer
+resolves it (``column`` is one of set_tag's ID fields).
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, Final
 
-from project_planner.edits._ops import column_id_for
-from project_planner.mcp.tools import Answer, Call, Refusal, Tool, run_change
+from project_planner.mcp.tools import (
+    OUTLINE_SECTIONS,
+    Answer,
+    Call,
+    Refusal,
+    Tool,
+    outline_snapshot,
+    run_change,
+)
 
 if TYPE_CHECKING:
     from project_planner.service.assistant import PlanAccess
@@ -196,30 +202,21 @@ def _title_or_note(call: Call, index: int, ref: Any, op: str) -> dict[str, Any]:
     return out
 
 
-def _column(call: Call, index: int, column: Any) -> Any:
-    if isinstance(column, str) and column.startswith("@"):
-        made = call.columns.get(column[1:])
-        if made is None:
-            raise Refusal(
-                "INVALID_REQUEST",
-                f'Change {index}: "{column}" names no add_column change earlier in this call. '
-                "Nothing was saved.",
-                index=index,
-            )
-        return made
-    return column
+_RECORD_KINDS = frozenset({"requirement", "assumption", "sow", "standard"})
 
 
-def _new_column(call: Call, change: Mapping[str, Any]) -> None:
-    """Note the ID the planner will give a column added in this call (for ``"@label"``)."""
-    name, label = change.get("name"), change.get("label")
-    if not isinstance(name, str) or not isinstance(label, str):
-        return
-    taken = {str(c.get("id")) for c in call.view.register_columns}
-    for row in call.view.register_rows:
-        taken.update(str(k) for k in row.get("tags") or {})
-    taken.update(call.columns.values())
-    call.columns[label] = column_id_for(name, taken)
+def _origin_for_new_record(index: int, out: Mapping[str, Any]) -> None:
+    """A title or note that becomes a record writes a value: it needs an origin (D59, #344)."""
+    named = out["row"]
+    is_title_or_note = "index" in named or str(named.get("id", "")).startswith("@")
+    if is_title_or_note and out["kind"] in _RECORD_KINDS and "origin" not in out:
+        raise Refusal(
+            "INVALID_REQUEST",
+            f"Change {index} (change_kind) turns a title or note into a record, which writes "
+            'its statement: give the origin ({"kind": "owner"} when the owner asked for it). '
+            "Nothing was saved.",
+            index=index,
+        )
 
 
 def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
@@ -246,31 +243,131 @@ def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, An
     elif op == "set_tag":
         out.update(
             row=edit_row(call, index, change["row"], "row"),
-            column=_column(call, index, change["column"]),
+            column=change["column"],
             value=change["value"],
         )
+    elif op == "change_kind":
+        out.update(row=edit_row(call, index, change["row"], "row"), kind=change["kind"])
+        out.update({k: change[k] for k in ("fingerprint", "origin", "label") if k in change})
+        _origin_for_new_record(index, out)
     else:  # the column operations take the tool's fields as they are
         out.update({k: v for k, v in change.items() if k != "op"})
-        if op == "add_column":
-            _new_column(call, change)
     return out
 
 
+def _in_outline(outline: str) -> Callable[[Call, int, Mapping[str, Any]], dict[str, Any]]:
+    def of(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
+        out = translate(call, index, change)
+        out["register"] = outline
+        return out
+
+    return of
+
+
 async def arrange_register(access: PlanAccess, arguments: Mapping[str, Any]) -> Answer:
-    """Apply the register changes of one call as one batch."""
-    return await run_change(access, arguments, ARRANGE_REGISTER, translate)
+    """Apply the register changes of one call as one batch; ``register: "sow"`` arranges the
+    statement-of-work outline instead (#359), ``register: "standards"`` the industry standards
+    (#363)."""
+    outline = arguments.get("register", "requirements")
+    if outline not in OUTLINE_SECTIONS:
+        return Refusal(
+            "INVALID_REQUEST",
+            "register is requirements (the default), sow or standards. Nothing was saved.",
+        ).answer()
+    if outline != "requirements":
+        return await run_change(
+            access,
+            arguments,
+            ARRANGE_REGISTER,
+            _in_outline(str(outline)),
+            options=("register",),
+            snapshot_of=outline_snapshot(str(outline)),
+        )
+    return await run_change(access, arguments, ARRANGE_REGISTER, translate, options=("register",))
 
 
 # ============================================================================ catalogue entries
 # The tools' entries in contract/mcp-tools.json, word for word (the conformance test of
 # tests/mcp/test_tools_m5_catalogue.py compares tools/list with the JSON).
 
+# A register row and an origin, as the other changes of the catalogue write them.
+ROW_SCHEMA: Final[dict[str, Any]] = {
+    "description": (
+        'A register row: {"id": "REQ-012"} for a '
+        'requirement\'s row (arranged or not), {"id": '
+        '"@label"} for a row added earlier in this call, or '
+        '{"row": 7, "fingerprint": "..."} for a title or '
+        "note (index and fingerprint from get_register)."
+    ),
+    "anyOf": [
+        {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["id"],
+            "properties": {
+                "id": {"type": "string", "minLength": 1},
+            },
+        },
+        {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["row"],
+            "properties": {
+                "row": {"type": "integer", "minimum": 0},
+                "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{12}$",
+                },
+            },
+        },
+    ],
+}
+
+ORIGIN_SCHEMA: Final[dict[str, Any]] = {
+    "description": (
+        "Who the values of this change come from. owner: the "
+        "owner said it in this conversation. source: a document "
+        "states it (ref: file and section, required; quote: the "
+        "words). proposed: you worked it out (note: your "
+        "reasoning, required). The planner adds who wrote it "
+        "and the date. confirmed is never accepted here: only "
+        "confirm_values confirms."
+    ),
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["kind"],
+    "properties": {
+        "kind": {
+            "type": "string",
+            "enum": ["owner", "source", "proposed"],
+        },
+        "ref": {
+            "description": ('source: the document and section, e.g. "brief.md §4".'),
+            "type": "string",
+            "minLength": 1,
+        },
+        "quote": {
+            "description": "source: the words of the document.",
+            "type": "string",
+        },
+        "note": {
+            "description": (
+                "proposed: your reasoning (required). owner, source: an optional remark."
+            ),
+            "type": "string",
+        },
+    },
+}
+
 ARRANGE_REGISTER: Final[dict[str, Any]] = {
     "name": "arrange_register",
     "title": "Arrange the requirements register",
     "description": (
         "Arranges the requirements register as the viewer does: titles and notes, order, "
-        'indents, tag columns and tags. Rows are named {"id": "REQ-012"} for a requirement '
+        'indents, tag columns and tags. With register "sow" it arranges the statement of work '
+        '(the customer\'s items, kind sow), and with register "standards" the industry '
+        "standards (kind standard), the same way, each with its own rows and columns. Rows are "
+        'named {"id": "REQ-012"} for a requirement '
         '(arranged or not), {"row": 7, "fingerprint": "..."} for a title or note (index '
         "and fingerprint from get_register; the index is read after the earlier changes of the "
         'call, and the fingerprint finds a row that moved), or {"id": "@label"} for a row '
@@ -281,8 +378,19 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
         "place_after (null: the top). indent_rows: delta 1 or -1. A title moved or indented "
         "takes the rows nested under it along. set_tag: a free-text value in a column (null "
         "clears it); tag many rows in one call with one set_tag per row. add_column, "
-        "rename_column, move_column, remove_column (also removes its tags on every row). The "
-        "register's layout carries no origin. All changes of one call are applied together, in "
+        "rename_column, move_column, remove_column (also removes its tags on every row). "
+        "change_kind: a row becomes another kind in place (title, note, requirement or "
+        "assumption; sow in the statement of work, standard in the industry standards), keeping "
+        "its place, indent and tags, with no confirmation: a title or note becoming a record "
+        "gets a new ID and its text as the statement; a record becoming a "
+        "title or note is deleted, its statement kept as the text and its ID retired; "
+        "requirement <-> assumption keeps the ID, fields and origin. The register's layout "
+        "carries no origin, but a title or note becoming a record needs one: "
+        '{"kind": "owner"} when the owner asked for it in this conversation, {"kind": '
+        '"source", "ref": "...", "quote": "..."} when a document states it, {"kind": '
+        '"proposed", "note": "..."} when you decided it, with your reasoning. Never invent a '
+        "value: what no one gave stays a gap. Nothing you write is confirmed: only "
+        "confirm_values does that. All changes of one call are applied together, in "
         "order: either all are saved, or none. A refused call saves nothing and gives the index "
         "(from 0) of the refused change and the reason in plain words: tell the owner the "
         "reason, then fix or leave out that change and send the call again. Changes are saved "
@@ -303,6 +411,15 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
         "additionalProperties": False,
         "required": ["changes"],
         "properties": {
+            "register": {
+                "description": (
+                    "requirements (default): the requirements register. sow: the statement of "
+                    "work. standards: the industry standards. Every change of the call is in "
+                    "that outline."
+                ),
+                "type": "string",
+                "enum": ["requirements", "sow", "standards"],
+            },
             "changes": {
                 "description": (
                     "The register changes to make, applied in order as one batch: all saved, or "
@@ -652,6 +769,48 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
                                 "value": {
                                     "description": "Free text; null clears it.",
                                     "type": ["string", "null"],
+                                },
+                            },
+                        },
+                        {
+                            "description": (
+                                "Changes the kind of a row in place: title, note, requirement or "
+                                "assumption (sow in the statement of work, standard in the "
+                                "industry standards)."
+                            ),
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["op", "row", "kind"],
+                            "properties": {
+                                "op": {"const": "change_kind"},
+                                "row": ROW_SCHEMA,
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "title",
+                                        "note",
+                                        "requirement",
+                                        "assumption",
+                                        "sow",
+                                        "standard",
+                                    ],
+                                },
+                                "fingerprint": {
+                                    "description": (
+                                        "When the row is a requirement: the fingerprint "
+                                        "get_item gave (optional)."
+                                    ),
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{12}$",
+                                },
+                                "origin": ORIGIN_SCHEMA,
+                                "label": {
+                                    "description": (
+                                        "A short name for the record this change creates, local "
+                                        'to this call: a later change refers to it as "@label".'
+                                    ),
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                 },
                             },
                         },

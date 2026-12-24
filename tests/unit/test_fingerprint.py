@@ -68,7 +68,7 @@ def test_schedule_inputs_change_both(change: dict[str, object]) -> None:
 
 def test_working_days_per_year_and_currency_change_neither() -> None:
     assert fps(base()) == fps(base(per_year=200))
-    assert fps(base()) == fps(base(currency="EUR"))
+    assert fps(base()) == fps(base(currency="CAD"))
 
 
 def test_cost_report_unit_changes_neither() -> None:

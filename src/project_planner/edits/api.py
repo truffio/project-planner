@@ -49,6 +49,7 @@ from project_planner.edits._yaml import (
 )
 from project_planner.edits.batch import (
     ID_KEYS,
+    ROW_LISTS,
     Context,
     Label,
     LabelError,
@@ -81,7 +82,15 @@ from project_planner.edits.plan_settings import (
     person_fingerprints,
 )
 from project_planner.edits.sprints.schema import SPRINT_OPS  # M05
-from project_planner.planfiles.model import PLAN_FILE, REGISTER_FILE, REQUIREMENTS_FILE
+from project_planner.planfiles.model import (
+    PLAN_FILE,
+    REGISTER_FILE,
+    REQUIREMENTS_FILE,
+    REQUIREMENTS_OUTLINE,
+    Outline,
+    outline_named,
+    outline_of_kind,
+)
 
 __all__ = [
     "ChangeResult",
@@ -208,6 +217,9 @@ def apply(
         )
     try:
         session = Session(files.requirements, files.register, files.other_ids)
+        outline = _outline(session, request, op)
+        if outline != session.outline:
+            session = Session(files.requirements, files.register, files.other_ids, outline)
         session, request = _normalised(session, request, op)
     except NotReadable as exc:
         return _problem(files, "FILE_NOT_READABLE", f"{exc}. Fix the file first.")
@@ -231,6 +243,30 @@ def apply(
     if op == "set_field" and session.provenance is not None:
         result = _then_provenance(result, str(request["id"]), session.provenance)
     return result
+
+
+def _outline(session: Session, request: Mapping[str, Any], op: str) -> str:
+    """The outline an operation changes (#359, #363): a record's follows its kind (``sow`` items
+    are in the statement of work, ``standard`` records in the industry standards); a row or column
+    operation names it (``register``, default the requirements register)."""
+    if op == "add_requirement":
+        return outline_of_kind(str(request.get("kind"))).name
+    if op == "change_kind":
+        # a record named by its ID is in the outline of its kind; a title or note in the one named
+        row = request.get("row")
+        if isinstance(row, Mapping) and isinstance(row.get("id"), str):
+            named = session.record(row["id"])
+            if named is not None:
+                return outline_of_kind(named.kind).name
+    if op in ("set_field", "delete_requirement"):
+        record = session.record(str(request.get("id")))
+        return REQUIREMENTS_OUTLINE.name if record is None else outline_of_kind(record.kind).name
+    return _outline_of_request(request).name
+
+
+def _outline_of_request(request: Mapping[str, Any]) -> Outline:
+    """The outline a row or column operation names (``register``; default the requirements)."""
+    return outline_named(str(request.get("register", ""))) or REQUIREMENTS_OUTLINE
 
 
 def _then_provenance(result: EditResult, record_id: str, provenance: str) -> EditResult:
@@ -275,20 +311,22 @@ def _normalised(
     lines (rows by position, records by ID) when they matched before.
     """
     wanted = LISTS_WRITTEN[op]
+    keys = {"rows": session.register.rows_key, "columns": session.register.columns_key}
     req_text = _block_lists(session.req, [k for k in wanted if k == "requirements"])
-    reg_text = _block_lists(session.reg, [k for k in wanted if k in ("rows", "columns")])
+    reg_text = _block_lists(session.reg, [keys[k] for k in wanted if k in keys])
     if req_text is None and reg_text is None:
         return session, request
     new = Session(
         req_text if req_text is not None else session.requirements_text,
         reg_text if reg_text is not None else session.register_text,
         session.other_ids,
+        session.outline,
     )
     # the texts to compare with are still the original ones
     new.requirements_text = session.requirements_text
     new.register_text = session.register_text
     new.rewrote_records = req_text is not None
-    new.rewrote_rows = reg_text is not None and _was_flow(session.reg, "rows")
+    new.rewrote_rows = reg_text is not None and _was_flow(session.reg, session.register.rows_key)
     return new, _carry_fingerprints(session, new, request)
 
 
@@ -341,9 +379,15 @@ def _carry_fingerprints(old: Session, new: Session, request: Mapping[str, Any]) 
         "id" in out
         and "fingerprint" in out
         and out.get("op") in ("set_field", "delete_requirement")
+    ) or (
+        out.get("op") == "change_kind"
+        and isinstance(out.get("row"), dict)
+        and "id" in out["row"]
+        and "fingerprint" in out
     ):
-        before = old.records.by_id.get(out["id"])
-        after = new.records.by_id.get(out["id"])
+        record_id = out["id"] if "id" in out else out["row"]["id"]
+        before = old.records.by_id.get(record_id)
+        after = new.records.by_id.get(record_id)
         if (
             before is not None
             and after is not None
@@ -509,11 +553,13 @@ class _Run:
         self.answers.append(step.answer)
         reg_before, reg_after = before.text(REGISTER_FILE), after.text(REGISTER_FILE)
         if reg_before != reg_after:
-            moves = follow_rows(reg_before, reg_after)
-            self.row_map = [None if i is None else moves[i] for i in self.row_map]
-            for label in self.labels.values():
-                if label.kind == "row" and label.index is not None:
-                    label.index = moves[label.index] if label.index < len(moves) else None
+            for key in ROW_LISTS:
+                moves = follow_rows(reg_before, reg_after, key)
+                if key == "rows":
+                    self.row_map = [None if i is None else moves[i] for i in self.row_map]
+                for label in self.labels.values():
+                    if label.kind == "row" and label.key == key and label.index is not None:
+                        label.index = moves[label.index] if label.index < len(moves) else None
         made = self._made(found, request, step, before, after)
         name = raw.get("label")
         if made is not None:
@@ -545,12 +591,13 @@ class _Run:
     ) -> Label | None:
         if found.name == "add_row":
             reg = after.text(REGISTER_FILE)
+            key = _outline_of_request(request).rows_key
             at = new_row_index(
-                before.text(REGISTER_FILE), reg, str(request["kind"]), str(request["text"])
+                before.text(REGISTER_FILE), reg, str(request["kind"]), str(request["text"]), key
             )
             if at is None:
                 return None
-            return Label("row", index=at, fingerprint=_row_prints(reg)[at])
+            return Label("row", index=at, fingerprint=_row_prints(reg, key)[at], key=key)
         made = step.answer.get("created_id")
         if made is None and step.answer.get("created"):
             made = step.answer["created"][0].get("id")
@@ -689,11 +736,11 @@ def _apply_one(
     return Step(step.status, step.answer, {**step.changes, **extra}, step.order)
 
 
-def _row_prints(text: str | None) -> list[str]:
+def _row_prints(text: str | None, key: str = "rows") -> list[str]:
     if not text:
         return []
     try:
-        return [e.fingerprint for e in parse_doc(REGISTER_FILE, text).list_part("rows").entries]
+        return [e.fingerprint for e in parse_doc(REGISTER_FILE, text).list_part(key).entries]
     except NotReadable:
         return []
 
@@ -831,7 +878,14 @@ def _register_builtins() -> None:
     }
     for name in OPERATIONS:
         register_operation(
-            Operation(name, _register_step, fingerprint_of=prints.get(name)), replace=True
+            Operation(
+                name,
+                _register_step,
+                fingerprint_of=prints.get(name),
+                # a column added earlier in the batch, as "@label"
+                id_keys=frozenset({"column"}) if name == "set_tag" else frozenset(),
+            ),
+            replace=True,
         )
     for name in sorted(PLAN_OPS):
         register_operation(

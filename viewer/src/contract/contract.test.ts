@@ -31,6 +31,7 @@ const OPS: EditOp[] = [
   'add_requirement',
   'set_field',
   'delete_requirement',
+  'change_kind',
   'set_tag',
   'add_column',
   'rename_column',

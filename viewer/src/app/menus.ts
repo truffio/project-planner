@@ -41,6 +41,11 @@ export interface MenuEntry {
   separatorBefore?: boolean
   /** Works without an open project too (File, Help). */
   anyTime?: boolean
+  /**
+   * A submenu (#363): the entry opens it (hover, click, Enter or the right arrow) instead of
+   * running its command; its entries are chosen as any other.
+   */
+  submenu?: MenuEntry[]
 }
 
 /** Whether an entry can be chosen now. */
@@ -60,12 +65,12 @@ const ctrl = (key: string, display = `Ctrl+${key.toUpperCase()}`, extra: KeySpec
   keys: [{ key }, ...extra],
 })
 
-const viewEntry = (id: ViewId, digit: number, separatorBefore = false): MenuEntry => ({
+// The views have no keyboard shortcut (#364): they are chosen from this menu.
+const viewEntry = (id: ViewId, separatorBefore = false): MenuEntry => ({
   id: `view-${id}`,
   label: viewInfo(id).label,
   command: 'view.show',
   payload: { view: id },
-  shortcut: ctrl(String(digit)),
   checked: (s) => s.view === id,
   separatorBefore,
 })
@@ -87,14 +92,31 @@ export const MENUS: Menu[] = [
     id: 'view',
     label: 'View',
     entries: [
-      viewEntry('requirements', 1),
-      viewEntry('wbs-only', 2, true),
-      viewEntry('wbs-gantt', 3),
-      viewEntry('sprint-board', 4, true),
-      viewEntry('calendar', 5, true),
-      viewEntry('resources', 6),
-      viewEntry('loading-person', 7),
-      viewEntry('team-loading', 8),
+      // The statement of work first (#359), then the industry standards (#363), each on its own
+      // (#370): one entry whose submenu shows the view, imports a standard from a file and saves
+      // one to a file.
+      viewEntry('sow'),
+      {
+        id: 'view-standards',
+        label: viewInfo('standards').label,
+        command: 'view.show',
+        payload: { view: 'standards' },
+        checked: (s) => s.view === 'standards',
+        separatorBefore: true,
+        submenu: [
+          { id: 'standards-show', label: 'Show', command: 'view.show', payload: { view: 'standards' } },
+          { id: 'standards-import', label: 'Import standard…', command: 'standards.import' },
+          { id: 'standards-save', label: 'Save standard…', command: 'standards.save' },
+        ],
+      },
+      viewEntry('requirements', true),
+      viewEntry('wbs-only', true),
+      viewEntry('wbs-gantt'),
+      viewEntry('sprint-board', true),
+      viewEntry('calendar', true),
+      viewEntry('resources'),
+      viewEntry('loading-person'),
+      viewEntry('team-loading'),
       { id: 'columns', label: 'Columns…', command: 'columns.open', enabled: caps('columns'), separatorBefore: true },
       {
         id: 'zoom-in',
@@ -138,4 +160,5 @@ export const MENUS: Menu[] = [
   },
 ]
 
-export const ALL_ENTRIES: MenuEntry[] = MENUS.flatMap((m) => m.entries)
+/** Every entry that runs a command: those of the menus and of their submenus. */
+export const ALL_ENTRIES: MenuEntry[] = MENUS.flatMap((m) => m.entries.flatMap((e) => (e.submenu ? e.submenu : [e])))

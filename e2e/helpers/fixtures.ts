@@ -8,21 +8,12 @@ export type ViewId =
   | 'wbs-only'
   | 'loading-person'
   | 'team-loading'
+  | 'sow'
+  | 'standards'
   | 'requirements'
   | 'sprint-board'
   | 'calendar'
   | 'resources'
-
-export const VIEW_SHORTCUT: Record<ViewId, string> = {
-  'requirements': '1',
-  'wbs-only': '2',
-  'wbs-gantt': '3',
-  'sprint-board': '4',
-  'calendar': '5',
-  'resources': '6',
-  'loading-person': '7',
-  'team-loading': '8',
-}
 
 /** A drawn Gantt item as published by the test hook (`window.__planner.gantt`). */
 export interface GanttItem {
@@ -115,6 +106,8 @@ export class App {
 
   async showView(view: ViewId): Promise<void> {
     await this.menu('view', `view-${view}`)
+    // View > Industry standards opens its submenu (#363): Show switches the view.
+    if (view === 'standards') await this.page.getByTestId('menu-item-standards-show').click()
     await expect(this.body).toHaveAttribute('data-view', view)
   }
 

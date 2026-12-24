@@ -85,9 +85,16 @@ def pid_alive(pid: int) -> bool:
         return False
     except PermissionError:
         return True
-    with contextlib.suppress(OSError):  # a zombie has ended
-        stat = Path(f"/proc/{pid}/stat").read_text()
-        return stat.rsplit(")", 1)[1].split()[0] != "Z"
+    # A zombie has ended, but only once every thread has: the main thread of a process with
+    # threads can be a zombie while the others still exit and its sockets are still open
+    # (#369: a request then reached the dying service and was reset).
+    with contextlib.suppress(OSError):
+        threads = list(Path(f"/proc/{pid}/task").iterdir()) or [Path(f"/proc/{pid}")]
+        states = []
+        for thread in threads:
+            with contextlib.suppress(OSError):
+                states.append((thread / "stat").read_text().rsplit(")", 1)[1].split()[0])
+        return any(state != "Z" for state in states)
     return True
 
 
@@ -188,6 +195,8 @@ class RawBridge:
     def overview(self, request_id: int = 2) -> dict[str, Any]:
         answer = self.ask(overview_call(request_id))
         assert answer["id"] == request_id, answer
+        # the whole answer and the bridge's log when it is an error (#369)
+        assert "result" in answer, (answer, "".join(self.stderr))
         assert answer["result"]["isError"] is False, answer
         return dict(answer["result"]["structuredContent"])
 

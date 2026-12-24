@@ -2,6 +2,8 @@
 
 `RequirementsView.vue` draws the register: rows in the order of `register.rows` with their `indent`, titles (bold, collapsible, `(n)` when closed), notes (✎), requirements and assumptions (ID, assumption marker), the tag columns from `register.columns`, and a status bar with the counts. It is **read-only**. Everything that edits (R09 arranging, R10 fields, tags, columns) plugs in through the extension points below and sends its edits with the edit client; nothing in this folder's base files writes.
 
+**Statement of work (#359).** The same view, mounted as the `sow` view (`SowRegister.vue`, first in the View menu), shows the customer's SOW items (`kind: sow`) from the snapshot's `sow_register`. It gets the SOW edit client (`ctx.sowEdits`, `stores/sowEdits.ts`) as `useAppContext().edits` through `app/EditsScope.vue`. That client reads `sow_register` as the register and adds `register: "sow"` to every row and column operation, so the view and its editing parts work unchanged. `RegisterView.outline` says which outline is shown: + Element then offers *SOW item*, *Title* and *Note*. The details panel uses the SOW client for a SOW item.
+
 Old layout: when `requirements.layout` is `legacy` the register is shown read-only with a notice that `planner migrate` converts the plan, and no slot is rendered.
 
 ## Files
@@ -12,6 +14,8 @@ Old layout: when `requirements.layout` is `legacy` the register is shown read-on
 | `model.ts` | Pure: `buildLines(register, requirements, collapsed)` gives `RegisterLine`s (`all`, `visible`, `byKey`), counts, `rangeKeys`. |
 | `selection.ts` | `createRegisterSelection()`: the selected row keys (multi-select). |
 | `context.ts` | `RegisterView` (what slots receive), `useRegisterView()`. |
+| `columnWidths.ts` | Resizable columns (#356): drag (or arrow keys on) a header's right edge, double-click it for the default. Text starts at a quarter of the window. Widths are kept per folder and per register in the preferences (`registerWidths`, `sowRegisterWidths`). |
+| `SowRegister.vue` | The statement of work: this view on `sow_register`, with the SOW edit client. |
 | `../../stores/edits.ts` | The edit client (`ctx.edits`). |
 | `../../dialogs/details/fieldEditor.ts` | Where field editors plug into the details panel. |
 
@@ -46,7 +50,7 @@ A slot component receives focus and key handling itself: the view's keyboard han
 
 ### Details panel (R10 fields)
 
-`dialogs/details/DetailsPanel.vue` shows a requirement or assumption when `details.open` is run with its ID; the view runs it when exactly one requirement or assumption is selected and `details.close` otherwise. The panel shows ID (locked), Level, Requirement type, Statement, Source, Status, Rationale, the other fields and the tags, all as text. To make them editable call `registerRequirementPanelParts({ fieldEditor, footer })` from `dialogs/details/fieldEditor.ts`: `fieldEditor` is drawn in place of the text of every field except the ID with props `{id, field, label, value, fingerprint, multiline}` (`field` is the `set_field` name: `level`, `requirement_type`, `statement`, `provenance.ref`, `status`, ...); `footer` is drawn below the fields with `{id, fingerprint, kind, statement}` (for *Delete requirement…*). Without them the panel says it is read-only. While the panel is open it sets `--pp-details-width` on `<html>`; the register leaves that room on the right.
+`dialogs/details/DetailsPanel.vue` shows a requirement or assumption when `details.open` is run with its ID; a double-click on a requirement or assumption runs it. A single click only selects; while the panel is open (`ctx.detailsId` is not null) it follows the selection: exactly one requirement or assumption selected shows it, anything else runs `details.close` (#358). The panel shows ID (locked), Level, Requirement type, Statement, Source, Status, Rationale, the other fields and the tags, all as text. To make them editable call `registerRequirementPanelParts({ fieldEditor, tagEditor, footer })` from `dialogs/details/fieldEditor.ts`: `fieldEditor` is drawn in place of the text of every field except the ID with props `{id, field, label, value, fingerprint, multiline}` (`field` is the `set_field` name: `level`, `requirement_type`, `statement`, `provenance.ref`, `status`, ...); `tagEditor` is drawn in place of the text of every tag with props `{id, column, label, value}` (`column` is the column id for `set_tag`; #357); `footer` is drawn below the fields with `{id, fingerprint, kind, statement}` (for *Delete requirement…*). Without them the panel says it is read-only. While the panel is open it sets `--pp-details-width` on `<html>`; the register leaves that room on the right.
 
 ## Edit client (`ctx.edits`, `stores/edits.ts`)
 

@@ -79,7 +79,7 @@ The header (project name, branch, status), the menu bar (View, Project, Help) an
 
 ![View menu](wireframes/menu-view-pc.svg)
 
-There are three layouts: **WBS + Gantt**, **WBS only** and **Gantt only**. Then the loading views, **Columns…**, time zoom (in / out / fit whole project), expand/collapse all, and show or hide dependency lines. Each has a keyboard shortcut.
+There are three layouts: **WBS + Gantt**, **WBS only** and **Gantt only**. Then the loading views, **Columns…**, time zoom (in / out / fit whole project), expand/collapse all, and show or hide dependency lines. The zoom entries have keyboard shortcuts; the views have none (#364).
 
 ### S1b — WBS only
 

@@ -67,7 +67,7 @@ def test_help_lists_every_operation(capsys: pytest.CaptureFixture[str]) -> None:
     out = capsys.readouterr().out
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     operations = schema["$defs"]["EditOp"]["enum"]
-    assert len(operations) == 13
+    assert len(operations) == 14
     for op in operations:
         assert op.replace("_", "-") in out, op
     assert "exit codes" in out
@@ -101,6 +101,7 @@ OK_CASES: list[tuple[str, list[str], str]] = [
         "Done",
     ),
     ("delete_requirement", ["delete-requirement", "--id", "PRJ-010"], "Done"),
+    ("change_kind", ["change-kind", "--row", "3", "--kind", "title"], "Done"),
     ("set_tag", ["set-tag", "--row", "1", "--column", "origin", "--value", "Design"], "Done"),
     ("add_column", ["add-column", "--name", "Due date"], "created_id: due_date"),
     ("rename_column", ["rename-column", "--id", "origin", "--name", "Source"], "Done"),

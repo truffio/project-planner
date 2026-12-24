@@ -83,7 +83,7 @@ describe('the toolbar', () => {
   it('is shown with the edit token, in the order of the wireframe, with "0 selected"', async () => {
     const m = await mountRegister()
     const bar = m.wrapper.get('[data-testid=register-toolbar]')
-    expect(bar.findAll('button, select').map((e) => e.attributes('aria-label') || e.text())).toEqual(['+ Element', 'Type of the new element', '⇤ Outdent', '⇥ Indent', 'Move up', 'Move down', 'Delete'])
+    expect(bar.findAll('button, select').map((e) => e.attributes('aria-label') || e.text())).toEqual(['+ Element', 'Type of the new element', '⇤ Outdent', '⇥ Indent', 'Move up', 'Move down', 'Delete', 'Details'])
     expect(tb(m, 'register-selected-count').text()).toBe('0 selected')
     expect(tb(m, 'register-indent').attributes('disabled')).toBeDefined()
     expect(tb(m, 'register-delete').attributes('disabled')).toBeDefined()
@@ -181,6 +181,31 @@ describe('+ Element', () => {
     await m.wrapper.get('[data-testid=register-new-input]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(m.calls[0]).toMatchObject({ op: 'add_requirement', after: { id: 'L1-LIB-012' }, indent: 0, statement: 'Last one' })
+  })
+
+  it('a note deselected before its snapshot comes in stays deselected, so the next row goes at the end (TO #201)', async () => {
+    const m = await mountRegister(undefined, () => ({ body: { ok: true, rows: [{ index: 13, fingerprint: 'nn' }] } }))
+    await tb(m, 'register-add-type').setValue('note')
+    await tb(m, 'register-add').trigger('click')
+    await type(m, 'Ask the architect')
+    await m.wrapper.get('[data-testid=register-new-input]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const added = keys(m).at(-1)!
+    expect(selectedKeys(m)).toEqual([added])
+    // the owner Ctrl-clicks the new note (focus stays on it) before the service's snapshot arrives
+    await click(m, added, { ctrlKey: true })
+    expect(selectedKeys(m)).toEqual([])
+    const next = nextBuild(m.ctx.snapshot.snapshot.value!, 2, (s) => {
+      s.register.rows.push({ index: s.register.rows.length, kind: 'note', text: 'Ask the architect', indent: 0, tags: {}, fingerprint: 'nn', arranged: true })
+    })
+    m.service.serve(next)
+    m.service.emit('ready', { snapshot_id: next.meta.snapshot_id, state: 'incomplete' })
+    await flushPromises()
+    expect(selectedKeys(m)).toEqual([])
+    await tb(m, 'register-add').trigger('click')
+    const draft = m.wrapper.get('[data-testid=register-new-row]')
+    expect(draft.element.previousElementSibling?.getAttribute('data-key')).toBe(keys(m).at(-1))
+    expect(draft.attributes('data-indent')).toBe('0')
   })
 
   it('below the last selected row when several are selected, and below a collapsed title after its rows', async () => {
@@ -676,7 +701,9 @@ describe('without the edit token', () => {
     const env = await startedContext(example('renovation'), { edits: { token: () => null } })
     const wrapper = mountWithContext(RequirementsView, env.ctx, { viewId: 'requirements' }, SLOTS)
     await flushPromises()
-    for (const id of ['register-toolbar', 'register-handle', 'register-selected-count']) expect(wrapper.find(`[data-testid=${id}]`).exists(), id).toBe(false)
+    for (const id of ['register-add', 'register-handle', 'register-selected-count']) expect(wrapper.find(`[data-testid=${id}]`).exists(), id).toBe(false)
+    // the details panel can still be read: its toolbar button stays (#365)
+    expect(wrapper.find('[data-testid=register-details-button]').exists()).toBe(true)
     expect(wrapper.get('[data-testid=register-title]').element.tagName).toBe('STRONG')
   })
 })

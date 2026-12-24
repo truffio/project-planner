@@ -97,6 +97,7 @@ def _fixed(text: str) -> Callable[[int], str]:
 
 _PLURALS = {
     "group": "groups",
+    "register row": "register rows",
     "task": "tasks",
     "milestone": "milestones",
     "item": "items",
@@ -152,6 +153,7 @@ _SIMPLE: dict[str, tuple[str, str]] = {
     "rename_column": ("column", "changed"),
     "move_column": ("column", "changed"),
     "remove_column": ("column", "changed"),
+    "change_kind": ("register row", "changed kind"),  # #344: a row became another kind
 }
 
 #: Operations described by one phrase without a count.

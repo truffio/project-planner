@@ -128,12 +128,14 @@ export function memoryStorage(initial: Record<string, string> = {}) {
 /** A started app context on a fake service showing `snapshot`. */
 export async function startedContext(
   snapshot: Snapshot = example('renovation'),
-  extra: Pick<AppContextOptions, 'edits' | 'workspace' | 'onProjectChanged'> & { noProject?: boolean } = {},
+  extra: Pick<AppContextOptions, 'edits' | 'workspace' | 'standards' | 'onProjectChanged' | 'storage'> & { noProject?: boolean } = {},
 ) {
   const { noProject, ...options } = extra
   const service = createFakeService(snapshot)
   if (noProject) service.noProject()
   const scheduler = manualScheduler()
+  // a test may pass its own storage (it wins: `...options` comes last), to open the plan again with the
+  // preferences kept
   const storage = memoryStorage()
   const ctx = createAppContext({ api: service.api, storage, schedule: scheduler.schedule, onProjectChanged: () => {}, ...options })
   ctx.start()

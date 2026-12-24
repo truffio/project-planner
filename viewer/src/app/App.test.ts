@@ -117,11 +117,14 @@ describe('App shell', () => {
 
   it('handles keyboard shortcuts while mounted, and stops after unmount', async () => {
     const { wrapper, ctx } = await app()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', ctrlKey: true }))
-    expect(ctx.view.current.value).toBe('requirements')
+    ctx.viewport.setVisibleWidth(840)
+    const before = ctx.viewport.scale.value
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '=', ctrlKey: true }))
+    const zoomed = ctx.viewport.scale.value
+    expect(zoomed).not.toBe(before)
     wrapper.unmount()
     mounted.pop()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', ctrlKey: true }))
-    expect(ctx.view.current.value).toBe('requirements')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '-', ctrlKey: true }))
+    expect(ctx.viewport.scale.value).toBe(zoomed)
   })
 })

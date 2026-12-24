@@ -4,6 +4,7 @@
 // assumptions), the outline level, and for a title whether it can be collapsed and how many rows it
 // hides. Indentation is layout only (D45): a title "contains" the rows after it that are indented
 // deeper, up to the next row at its own level or higher.
+import type { RegisterOutline } from '@/contract/edit'
 import type { Register, RegisterRow, Requirement, Requirements } from '@/contract/snapshot'
 
 export type LineKind = 'requirement' | 'assumption' | 'title' | 'note'
@@ -125,8 +126,16 @@ export function countLines(lines: RegisterLines): RegisterCounts {
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
-/** "41 requirements · 2 assumptions · 6 titles · 1 note": nothing about tasks or coverage (D48). */
-export function summaryText(c: RegisterCounts): string {
+/** "41 requirements · 2 assumptions · 6 titles · 1 note": nothing about tasks or coverage (D48). The
+ *  statement of work (#359) holds only SOW items: "12 SOW items · 3 titles · 0 notes"; the industry
+ *  standards (#363) only requirements of standards: "30 requirements · 4 titles · 0 notes". */
+export function summaryText(c: RegisterCounts, outline: RegisterOutline = 'requirements'): string {
+  if (outline === 'sow') {
+    return [plural(c.requirements, 'SOW item', 'SOW items'), plural(c.titles, 'title', 'titles'), plural(c.notes, 'note', 'notes')].join(' · ')
+  }
+  if (outline === 'standards') {
+    return [plural(c.requirements, 'requirement', 'requirements'), plural(c.titles, 'title', 'titles'), plural(c.notes, 'note', 'notes')].join(' · ')
+  }
   return [
     plural(c.requirements, 'requirement', 'requirements'),
     plural(c.assumptions, 'assumption', 'assumptions'),

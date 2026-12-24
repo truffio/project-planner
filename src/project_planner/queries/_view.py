@@ -145,6 +145,12 @@ class PlanView:
         self.register_rows: list[Mapping[str, Any]] = list(register.get("rows", ()))
         self.register_columns: list[Mapping[str, Any]] = list(register.get("columns", ()))
         self.register_row_of = {r["id"]: r for r in self.register_rows if r.get("kind") == "req"}
+        sow = snapshot.get("sow_register") or {}
+        self.sow_register_rows: list[Mapping[str, Any]] = list(sow.get("rows", ()))
+        self.sow_register_columns: list[Mapping[str, Any]] = list(sow.get("columns", ()))
+        std = snapshot.get("std_register") or {}
+        self.std_register_rows: list[Mapping[str, Any]] = list(std.get("rows", ()))
+        self.std_register_columns: list[Mapping[str, Any]] = list(std.get("columns", ()))
         loading = snapshot.get("loading") or {}
         self.loading_by_person = {p["person"]: p for p in loading.get("people", ())}
         self.totals: Mapping[str, Any] = snapshot.get("totals") or {}

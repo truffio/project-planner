@@ -67,11 +67,22 @@
       ]
     },
     "NewRequirementKind": {
-      "description": "Kind of the new record (D53): requirement or assumption.",
+      "description": "Kind of the new record (D53): requirement, assumption, or sow (an item of the customer's statement of work, #359: it gets a SOW- ID and its row goes in the statement-of-work outline, sow_rows), or standard (a requirement of an industry standard, #363: an STD- ID, its row in std_rows).",
       "type": "string",
       "enum": [
         "requirement",
-        "assumption"
+        "assumption",
+        "sow",
+        "standard"
+      ]
+    },
+    "RegisterOutline": {
+      "description": "Which outline of register.yaml a row or column operation changes (#359): requirements (columns, rows: the requirements register, the default) or sow (sow_columns, sow_rows: the statement of work) or standards (std_columns, std_rows: the industry standards, #363). Row references and column IDs are those of that outline.",
+      "type": "string",
+      "enum": [
+        "requirements",
+        "sow",
+        "standards"
       ]
     },
     "IndentDelta": {
@@ -94,6 +105,7 @@
         "add_requirement",
         "set_field",
         "delete_requirement",
+        "change_kind",
         "set_tag",
         "add_column",
         "rename_column",
@@ -147,6 +159,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -174,6 +189,9 @@
         "text": {
           "type": "string",
           "minLength": 1
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -204,6 +222,9 @@
         "confirmed": {
           "description": "Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this operation removes, so it never asks.",
           "type": "boolean"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -242,6 +263,9 @@
               "type": "null"
             }
           ]
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -272,6 +296,9 @@
         },
         "delta": {
           "$ref": "#/$defs/IndentDelta"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -426,6 +453,48 @@
         }
       }
     },
+    "ChangeRowKind": {
+      "description": "Changes the kind of a register row in place (#344), keeping its position, indent and tags; no confirmation. Title <-> note: only the row changes. Title or note -> a record's kind: a new record is written (new-ID rule, like add_requirement) with the row's text as its statement and the origin as its provenance, no other field; it is returned as created_id. A record -> title or note: the record is deleted, its ID retired (never given again), its statement becomes the row's text; its other fields and provenance are gone. Requirement <-> assumption: the record keeps its ID, fields and provenance; only its kind changes. The row stays in its outline: a kind of another outline answers 400 INVALID_VALUE (the statement of work holds sow items, titles and notes; the industry standards standard records, titles and notes). The same kind answers 200 with nothing written.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "row",
+        "kind"
+      ],
+      "properties": {
+        "token": {
+          "description": "Session token of the viewer page: POST /api/edit refuses a request without the right one (403). Left out by the /mcp tools, which are checked on their own (events.md), and in the operations of a batch.",
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "change_kind"
+        },
+        "row": {
+          "description": "The row: a title or note by index and fingerprint, a record by its ID (arranged or not).",
+          "$ref": "#/$defs/RowRef"
+        },
+        "kind": {
+          "$ref": "#/$defs/TargetRowKind"
+        },
+        "fingerprint": {
+          "description": "When the row is a record: its fingerprint from the snapshot (optional); if the record changed since, the answer is 409.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "origin": {
+          "description": "When the change writes a new record (a title or note becoming one): its provenance record. Ignored otherwise.",
+          "$ref": "#/$defs/Origin"
+        },
+        "label": {
+          "$ref": "#/$defs/Label"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
+        }
+      }
+    },
     "SetTag": {
       "description": "Sets or clears one tag of a row of any kind. register.yaml only.",
       "type": "object",
@@ -449,7 +518,7 @@
           "$ref": "#/$defs/RowRef"
         },
         "column": {
-          "description": "Column id.",
+          "description": "Column id; inside a batch, \"@label\" of an add_column earlier in it.",
           "type": "string",
           "minLength": 1
         },
@@ -464,6 +533,9 @@
               "type": "null"
             }
           ]
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -495,6 +567,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -523,6 +598,9 @@
         "name": {
           "type": "string",
           "minLength": 1
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -552,6 +630,9 @@
           "description": "0-based position after the move; past the end means last.",
           "type": "integer",
           "minimum": 0
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -579,6 +660,9 @@
         "confirmed": {
           "description": "Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this operation removes, so it never asks.",
           "type": "boolean"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -884,7 +968,7 @@
       ]
     },
     "ItemRef": {
-      "description": "A plan item named by its ID (WBS item, sprint series, track, backlog item, person). Inside a batch it may instead be \"@label\": the item created earlier in the batch by the operation with that label. An ID that is not in the plan is 400 NOT_FOUND, or 409 when the request gave the item's fingerprint (someone else deleted it).",
+      "description": "A plan item named by its ID (WBS item, sprint series, track, backlog item, person). Inside a batch it may instead be \"@label\": the item created earlier in the batch by the operation with that label. An ID that is not in the plan is 400 NOT_FOUND, or 409 when the request gave the item's fingerprint (someone else deleted it); a delete of an item already gone answers 200 instead (see each delete).",
       "type": "string",
       "pattern": "^([A-Za-z0-9][A-Za-z0-9_.-]*|@[A-Za-z0-9_-]{1,40})$"
     },
@@ -1152,7 +1236,7 @@
       }
     },
     "DeleteItem": {
-      "description": "Deletes a group, task or milestone with everything under it. Its dependents are the items under it, the sprint series in it, and every other item, series or deliverable (not deleted with it) that names one of them (a dependency, produced_by, milestone). With dependents and without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting removes the item, the items and series under it and every reference to them; nothing else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/ file left without its item is removed. An ID already gone answers 200.",
+      "description": "Deletes a group, task or milestone with everything under it. Its dependents are the items under it, the sprint series in it, and every other item, series or deliverable (not deleted with it) that names one of them (a dependency, produced_by, milestone). With dependents and without confirmed, nothing is written and the answer is 400 NEEDS_CONFIRMATION listing them. Deleting removes the item, the items and series under it and every reference to them; nothing else changes. The IDs deleted go to retired_ids in plan.yaml and are never given out again; a wbs/ file left without its item is removed. An ID already gone (retired, or sent with its fingerprint) answers 200 and writes nothing; an ID never in the plan is 400 NOT_FOUND.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2306,6 +2390,9 @@
           "$ref": "#/$defs/DeleteRequirement"
         },
         {
+          "$ref": "#/$defs/ChangeRowKind"
+        },
+        {
           "$ref": "#/$defs/SetTag"
         },
         {
@@ -2828,6 +2915,18 @@
         {
           "$ref": "#/$defs/EditRetryAnswer"
         }
+      ]
+    },
+    "TargetRowKind": {
+      "description": "The kind a register row can be changed into (#344): title or note (a row of register.yaml only), or the kind of a record of that outline: requirement or assumption in the requirements register, sow in the statement of work, standard in the industry standards.",
+      "type": "string",
+      "enum": [
+        "title",
+        "note",
+        "requirement",
+        "assumption",
+        "sow",
+        "standard"
       ]
     }
   }

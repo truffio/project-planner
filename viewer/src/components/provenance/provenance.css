@@ -3,12 +3,3 @@
 [data-origin='proposed'] {
   font-style: italic;
 }
-
-/* The details panel's inputs (dialogs/details) draw a value with its origin line under it; a value whose
-   origin line says "proposed" is italic like in the views, and "yours" gets its own marker. */
-[data-testid='details-panel'] .entry:has(> .source.proposed) > .v {
-  font-style: italic;
-}
-[data-testid='details-panel'] .source.owner::before {
-  content: '● ';
-}

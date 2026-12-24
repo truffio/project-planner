@@ -23,7 +23,7 @@ indent steps, declared tag columns) are those of
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Protocol
 
 from project_planner.engine.errors import Severity
@@ -34,8 +34,13 @@ from project_planner.planfiles.fingerprint import (
     split_lines,
 )
 from project_planner.planfiles.model import (
+    OUTLINES,
     REGISTER_FILE,
+    REQUIREMENTS_OUTLINE,
+    SOW_OUTLINE,
+    STANDARDS_OUTLINE,
     Fallback,
+    Outline,
     ProblemCode,
     Provenance,
     RecordKind,
@@ -75,7 +80,15 @@ RECORD_KEYS = (
 )
 """Keys of a record with a meaning; every other key is kept as written (``other_fields``)."""
 _OLD_RECORD_KEYS = ("type", "parents", "Parent(s)")
-REGISTER_KEYS = ("columns", "rows", "retired_ids")
+REGISTER_KEYS = (
+    "columns",
+    "rows",
+    "sow_columns",
+    "sow_rows",
+    "std_columns",
+    "std_rows",
+    "retired_ids",
+)
 """Top-level keys of ``register.yaml``."""
 ROW_KEYS = ("req", "title", "note", "indent", "tags")
 """Keys of a register row."""
@@ -344,7 +357,7 @@ def _record(
                 "kind",
                 ProblemCode.BAD_VALUE,
                 f"kind {describe(kind_node)} is not known; {rid} is read as a requirement",
-                "kind: requirement | assumption",
+                "kind: requirement | assumption | sow | standard",
                 _DEFAULT,
             )
     if not claim_record(host, rid, kind, file, node.key_line("id")):
@@ -439,7 +452,12 @@ def _record(
 
 
 def read_register_file(
-    host: Host, pf: ParsedFile, text: str | None, known_ids: Iterable[str]
+    host: Host,
+    pf: ParsedFile,
+    text: str | None,
+    known_ids: Iterable[str],
+    sow_ids: Iterable[str] = (),
+    std_ids: Iterable[str] = (),
 ) -> Register:
     """The register as loaded from ``register.yaml`` (reference "The register").
 
@@ -447,8 +465,12 @@ def read_register_file(
         host: Where problems are reported.
         pf: The parsed file.
         text: The file's text (for fingerprints), or ``None``.
-        known_ids: IDs of the plan's records; a row naming another ID is left out
-            (``REGISTER_UNKNOWN_ID``).
+        known_ids: IDs of the plan's requirements and assumptions; a row of ``rows`` naming
+            another ID is left out (``REGISTER_UNKNOWN_ID``).
+        sow_ids: IDs of the statement-of-work items (kind ``sow``, #359): the records the rows
+            of ``sow_rows`` may name.
+        std_ids: IDs of the requirements of industry standards (kind ``standard``, #363): the
+            records the rows of ``std_rows`` may name.
     """
     file = pf.path
     if pf.root is None and pf.problems:
@@ -459,14 +481,32 @@ def read_register_file(
         return Register(file=REGISTER_FILE)
     host.unknown_keys(root, REGISTER_KEYS, file, None, file)
     lines = split_lines(text) if text is not None else []
-    columns = _columns(host, root, file)
-    rows = _rows(host, root, file, lines, {c.id for c in columns}, set(known_ids))
+    ids = {
+        REQUIREMENTS_OUTLINE.name: set(known_ids),
+        SOW_OUTLINE.name: set(sow_ids),
+        STANDARDS_OUTLINE.name: set(std_ids),
+    }
+    found: dict[str, tuple[RegisterColumn, ...] | tuple[RegisterRow, ...]] = {}
+    for outline in OUTLINES:
+        columns = _columns(host, root, file, outline.columns_key)
+        others = {i: o for o in OUTLINES if o is not outline for i in ids[o.name]}
+        found[outline.columns_key] = columns
+        found[outline.rows_key] = _rows(
+            host,
+            root,
+            file,
+            lines,
+            {c.id for c in columns},
+            ids[outline.name],
+            outline.rows_key,
+            others,
+        )
     retired = _retired(host, root, file)
-    return Register(file=REGISTER_FILE, columns=columns, rows=rows, retired_ids=retired)
+    return Register(file=REGISTER_FILE, retired_ids=retired, **found)  # type: ignore[arg-type]
 
 
-def _columns(host: Host, root: YMap, file: str) -> tuple[RegisterColumn, ...]:
-    seq = _list(host, root, "columns", file)
+def _columns(host: Host, root: YMap, file: str, key: str = "columns") -> tuple[RegisterColumn, ...]:
+    seq = _list(host, root, key, file)
     if seq is None:
         return ()
     out: list[RegisterColumn] = []
@@ -477,9 +517,9 @@ def _columns(host: Host, root: YMap, file: str) -> tuple[RegisterColumn, ...]:
                 file,
                 node.line,
                 None,
-                "columns",
+                key,
                 ProblemCode.BAD_VALUE,
-                f"an entry of columns is {describe(node)}, not a column; it is left out",
+                f"an entry of {key} is {describe(node)}, not a column; it is left out",
                 "{id: ..., name: ...}",
                 _LEFT,
             )
@@ -552,11 +592,17 @@ def _rows(
     lines: list[str],
     columns: set[str],
     known: set[str],
+    key: str = "rows",
+    other: Mapping[str, Outline] | None = None,
 ) -> tuple[RegisterRow, ...]:
-    seq = _list(host, root, "rows", file)
+    """The usable rows of one outline: ``rows`` (requirements and assumptions), ``sow_rows``
+    (statement-of-work items, #359) or ``std_rows`` (requirements of industry standards, #363).
+    ``other`` gives, for the IDs of the other outlines' records, the outline each belongs to: a
+    row here naming one of them is left out with a message that says where it belongs."""
+    seq = _list(host, root, key, file)
     if seq is None:
         return ()
-    spans = _spans(lines, root, "rows", seq)
+    spans = _spans(lines, root, key, seq)
     out: list[RegisterRow] = []
     shown: dict[str, int] = {}
     previous = -1  # indent of the row kept before; the first row may have indent 0 only
@@ -567,7 +613,7 @@ def _rows(
                 file,
                 line,
                 None,
-                "rows",
+                key,
                 ProblemCode.BAD_VALUE,
                 f"row {index} is {describe(node)}, not a row; it is left out",
                 "{req: ID}, {title: text} or {note: text}, with optional indent and tags",
@@ -581,7 +627,7 @@ def _rows(
                 file,
                 line,
                 None,
-                "rows",
+                key,
                 ProblemCode.BAD_VALUE,
                 f"row {index} must have exactly one of req, title or note (it has {found}); "
                 f"it is left out",
@@ -609,6 +655,21 @@ def _rows(
                 )
                 continue
             item = ref
+            if other is not None and ref in other:
+                where = other[ref].rows_key
+                what = f"shown in {other[ref].title}"
+                host.report(
+                    file,
+                    line,
+                    ref,
+                    "req",
+                    ProblemCode.REGISTER_UNKNOWN_ID,
+                    f"row {index} of {key} names {ref}, which is {what}; its row belongs in "
+                    f"{where}, so this row is left out",
+                    f"a row in {where}",
+                    _LEFT,
+                )
+                continue
             if ref not in known:
                 host.report(
                     file,

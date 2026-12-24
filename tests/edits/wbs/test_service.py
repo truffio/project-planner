@@ -66,3 +66,36 @@ def test_add_item_and_add_dependency_in_one_batch_with_a_label(tmp_path: Path) -
             assert time.monotonic() < deadline, "no snapshot with the new task"
             time.sleep(0.05)
         assert rows["T-001"]["fingerprint"] == item["fingerprint"]
+
+
+def test_the_first_item_of_a_blank_plan_creates_the_wbs_folder(tmp_path: Path) -> None:
+    """#345: a plan made by Create project has no wbs/ folder; the first item makes it."""
+    import datetime as dt
+
+    from project_planner.service.projects import NewPlan, create_plan
+
+    folder = create_plan(
+        NewPlan(tmp_path / "blank", "Blank", "BLANK", dt.date(2026, 12, 15), False)
+    )
+    with TestClient(create_app(folder)) as client:
+        app = client.app
+        service = app.state.service  # type: ignore[attr-defined]
+        deadline = time.monotonic() + 30
+        while service.current.build_number == 0:
+            assert time.monotonic() < deadline, "first build did not finish"
+            time.sleep(0.02)
+        body = {
+            "op": "add_item",
+            "token": app.state.edit_token,  # type: ignore[attr-defined]
+            "kind": "task",
+            "parent": None,
+            "name": "Create the team roster",
+            "origin": {"kind": "owner"},
+        }
+        response = client.post("/api/edit", json=body, headers={"Origin": "http://testserver"})
+        assert response.status_code == 200, response.text
+        [written] = list((folder / "wbs").glob("*.yaml"))
+        assert (
+            yaml.safe_load(written.read_text(encoding="utf-8"))["name"] == "Create the team roster"
+        )
+        assert not [p for p in (folder / "wbs").iterdir() if p.suffix == ".tmp"]

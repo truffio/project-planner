@@ -30,9 +30,18 @@ from starlette.responses import JSONResponse, PlainTextResponse, Response, Strea
 from starlette.routing import BaseRoute, Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from project_planner.planfiles.loader import load_folder
+from project_planner.planfiles.model import REQUIREMENTS_FILE
+from project_planner.standards import (
+    StandardFileError,
+    export_standard,
+    file_name_for,
+    import_batch,
+)
+
 from .assistant import McpRoute, McpServerFactory, PlanAccess, ProjectAnswer, default_mcp_server
 from .builder import default_build_snapshot
-from .changes import AUTHOR_VIEWER, describe_write
+from .changes import AUTHOR_ASSISTANT, AUTHOR_VIEWER, describe_write
 from .core import BuildSnapshot, PlanService
 from .editing import EditOutcome, EditQueue, PlanEditor, lock_timeout_from_env
 from .guard import (
@@ -40,6 +49,8 @@ from .guard import (
     PROJECT_NEW_PATH,
     PROJECT_OPEN_PATH,
     PROJECT_PICK_PATH,
+    STANDARD_EXPORT_PATH,
+    STANDARD_IMPORT_PATH,
     WriteGuard,
     forbidden,
     inject_token,
@@ -73,6 +84,9 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 #: Largest ``POST /api/edit`` body accepted (an edit is a few hundred bytes).
 MAX_EDIT_BYTES = 1 << 20
+
+#: Largest ``POST /api/standards/import`` body accepted: the text of a standard file (#363).
+MAX_STANDARD_BYTES = 8 << 20
 
 PLACEHOLDER_PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Project planner</title></head>
@@ -243,9 +257,15 @@ def create_app(
             return Response(current.body_gzip, media_type="application/json", headers=headers)
         return Response(current.body, media_type="application/json", headers=headers)
 
+    # Who opened the project shown (the File menu, or the assistant's plans tool): `by` of the
+    # project event, so the pages can say "opened by the assistant" after their reload.
+    opened_by: dict[str, str] = {}
+
     def project_event() -> str:
         project = workspace.project
-        data = {"folder": str(project.folder) if project else None}
+        data: dict[str, Any] = {"folder": str(project.folder) if project else None}
+        if "by" in opened_by:
+            data["by"] = opened_by["by"]
         return f"event: project\ndata: {json.dumps(data)}\n\n"
 
     async def events(request: Request) -> Response:
@@ -327,6 +347,60 @@ def create_app(
         headers = {"Cache-Control": "no-store", **outcome.headers}
         return JSONResponse(outcome.answer, status_code=outcome.status, headers=headers)
 
+    async def import_standard(request: Request) -> Response:
+        """View > Industry standards > Import standard (#363): ``{token, name, text}``, the
+        standard's name (its file's) and the file's text. The standard is added as one batch
+        through the edit queue, as an edit of the viewer: all of it, or nothing."""
+        body = await read_post(request, MAX_STANDARD_BYTES)
+        if isinstance(body, Response):
+            return body
+        project = workspace.project
+        if project is None:
+            return _invalid("No project is open.", "NO_PROJECT")
+        name, text = body.get("name"), body.get("text")
+        if not isinstance(name, str) or not isinstance(text, str):
+            return _invalid("Give the standard's name and the text of its file.")
+        try:
+            plan = await asyncio.to_thread(load_folder, project.folder)
+            batch = import_batch(plan, name, text)
+        except StandardFileError as exc:
+            return _invalid(str(exc), "INVALID_VALUE")
+        try:
+            outcome = await project.queue.submit(batch, AUTHOR_VIEWER)
+        except Exception:
+            log.exception("POST /api/standards/import failed")
+            return PlainTextResponse(
+                "The import failed unexpectedly; nothing was written.", status_code=500
+            )
+        headers = {"Cache-Control": "no-store", **outcome.headers}
+        return JSONResponse(outcome.answer, status_code=outcome.status, headers=headers)
+
+    async def export_standard_file(request: Request) -> Response:
+        """View > Industry standards > Save standard (#363): ``{token, name}`` gives
+        ``{ok, name, file_name, text}``, the standard file of that standard; nothing is
+        written (the page saves the file where the owner chooses)."""
+        body = await read_post(request, 64 * 1024)
+        if isinstance(body, Response):
+            return body
+        project = workspace.project
+        if project is None:
+            return _invalid("No project is open.", "NO_PROJECT")
+        name = body.get("name")
+        if not isinstance(name, str) or not name.strip():
+            return _invalid("Give the name of the standard to save.")
+
+        def build() -> str:
+            plan = load_folder(project.folder)
+            path = Path(project.folder) / REQUIREMENTS_FILE
+            text = path.read_text(encoding="utf-8-sig") if path.is_file() else ""
+            return export_standard(plan, name, text)
+
+        try:
+            text = await asyncio.to_thread(build)
+        except StandardFileError as exc:
+            return _invalid(str(exc), "NOT_FOUND")
+        return _no_store({"ok": True, "name": name, "file_name": file_name_for(name), "text": text})
+
     async def workspace_info(request: Request) -> Response:
         project = workspace.project
         current = project.folder if project else None
@@ -342,7 +416,8 @@ def create_app(
             }
         )
 
-    async def switch_to(path: Path) -> ProjectAnswer:
+    async def switch_to(path: Path, by: str) -> ProjectAnswer:
+        opened_by["by"] = by  # before the streams are told
         project = await asyncio.to_thread(workspace.open, path)
         publish(project)
         await asyncio.to_thread(remember, project)
@@ -363,7 +438,7 @@ def create_app(
             )
         return path
 
-    async def open_folder(folder: Any) -> ProjectAnswer:
+    async def open_folder(folder: Any, by: str = AUTHOR_VIEWER) -> ProjectAnswer:
         """Show the plan in ``folder`` (File › Open project, and the ``plans`` tool)."""
         path = folder_field(folder)
         if not isinstance(path, Path):
@@ -376,9 +451,9 @@ def create_app(
                 "or create a project there with New project.",
                 "NO_PLAN",
             )
-        return await switch_to(path.resolve())
+        return await switch_to(path.resolve(), by)
 
-    async def create_project(body: Mapping[str, Any]) -> ProjectAnswer:
+    async def create_project(body: Mapping[str, Any], by: str = AUTHOR_VIEWER) -> ProjectAnswer:
         """Create a plan folder and show it (File › New project, and the ``plans`` tool)."""
         path = folder_field(body.get("folder"))
         if not isinstance(path, Path):
@@ -401,7 +476,7 @@ def create_app(
             created = await asyncio.to_thread(create_plan, plan)
         except PlanCreationError as exc:
             return refused(str(exc), "CANNOT_CREATE")
-        return await switch_to(created)
+        return await switch_to(created, by)
 
     async def recent_list() -> list[dict[str, str]]:
         return await asyncio.to_thread(recent_projects.list)
@@ -452,8 +527,14 @@ def create_app(
     async def placeholder_page(request: Request) -> Response:
         return page(PLACEHOLDER_PAGE.encode("utf-8"))
 
+    async def assistant_opens(folder: str) -> ProjectAnswer:
+        return await open_folder(folder, AUTHOR_ASSISTANT)
+
+    async def assistant_creates(body: Mapping[str, Any]) -> ProjectAnswer:
+        return await create_project(body, AUTHOR_ASSISTANT)
+
     access = PlanAccess(
-        workspace, open_project=open_folder, new_project=create_project, recent=recent_list
+        workspace, open_project=assistant_opens, new_project=assistant_creates, recent=recent_list
     )
     mcp = McpRoute(mcp_server or default_mcp_server, access, assistant_token)
 
@@ -466,6 +547,8 @@ def create_app(
         Route(PROJECT_OPEN_PATH, open_project, methods=["POST"]),
         Route(PROJECT_NEW_PATH, new_project, methods=["POST"]),
         Route(PROJECT_PICK_PATH, pick, methods=["POST"]),
+        Route(STANDARD_IMPORT_PATH, import_standard, methods=["POST"]),
+        Route(STANDARD_EXPORT_PATH, export_standard_file, methods=["POST"]),
     ]
     if (static_path / "index.html").is_file():
         routes.append(Route("/", viewer_page, methods=["GET"]))

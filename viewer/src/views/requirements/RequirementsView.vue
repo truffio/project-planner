@@ -11,16 +11,24 @@ import type { ViewId } from '@/app/views'
 import { originAttrs } from '@/components/provenance/origin'
 import { useChangeAttrs } from '@/components/shell/changeMarks'
 import ConflictBanner from '@/components/shell/ConflictBanner.vue'
+import type { RegisterOutline } from '@/contract/edit'
 import type { Register, Requirements } from '@/contract/snapshot'
+import { useColumnWidths, type WidthKey } from './columnWidths'
 import { REGISTER_VIEW, type RegisterView } from './context'
 import { buildLines, collapsibleKeys, countLines, summaryText, type RegisterLine } from './model'
 import { createRegisterSelection } from './selection'
+import { showSelected } from './details'
+import RowMenu from './RowMenu.vue'
+import { currentKind, kindsFor, submitChangeKind } from './kinds'
+import type { TargetRowKind } from '@/contract/edit'
 
-defineProps<{ viewId?: ViewId }>()
+const props = defineProps<{ viewId?: ViewId }>()
 
 const app = useAppContext()
 const { snapshot, commands, edits } = app
 const changeAttrs = useChangeAttrs()
+/** The tooltip of a column's resize handle (#371). */
+const RESIZE_HINT = 'Drag to resize the column · double-click for its default width'
 
 const emptyRegister: Register = { columns: [], rows: [], counts: { requirements: 0, assumptions: 0, titles: 0, notes: 0 } }
 const emptyRequirements: Requirements = { layout: 'none', files: [], records: [] }
@@ -38,7 +46,13 @@ const editable = computed(() => hasToken && !legacy.value)
 const collapsed = ref<ReadonlySet<string>>(new Set())
 const lines = computed(() => buildLines(register.value, requirements.value, collapsed.value))
 const counts = computed(() => countLines(lines.value))
-const summary = computed(() => summaryText(counts.value))
+const outline: RegisterOutline = props.viewId === 'sow' || props.viewId === 'standards' ? props.viewId : 'requirements'
+const summary = computed(() => summaryText(counts.value, outline))
+const emptyText = computed(() => {
+  if (outline === 'sow') return 'No statement-of-work items yet.'
+  if (outline === 'standards') return 'No industry standards yet. Import one with View › Industry standards › Import standard…'
+  return layout.value === 'none' ? 'No requirements yet.' : 'The register is empty.'
+})
 const visible = computed(() => lines.value.visible)
 
 function toggleCollapse(key: string): void {
@@ -52,6 +66,7 @@ const selection = createRegisterSelection()
 const view: RegisterView = {
   selection,
   edits,
+  outline,
   register,
   requirements,
   columns,
@@ -65,12 +80,82 @@ provide(REGISTER_VIEW, view)
 
 // --- selection and the details panel -------------------------------------------------------------
 
-/** The panel follows the selection: one requirement or assumption selected shows it, else it closes. */
-function syncDetails(): void {
+/** Show the selection in the panel, opening it (#365): one requirement selected shows it; no row,
+ *  several rows, or a title or note shows it empty. */
+function showDetails(): void {
   const key = selection.single.value
-  const line = key === null ? undefined : lines.value.byKey.get(key)
-  if (line?.record) commands.run('details.open', { id: line.record.id })
-  else commands.run('details.close')
+  showSelected(app, outline, key === null ? undefined : lines.value.byKey.get(key), selection.count.value)
+}
+
+/** While the panel is open it follows the selection (#358). While it is closed a click only selects;
+ *  the row menu's "Show more info" or the toolbar button opens it (#365). */
+function syncDetails(): void {
+  if (app.detailsId.value !== null) showDetails()
+}
+
+const detailsOpen = computed(() => app.detailsId.value !== null)
+
+/** The toolbar button (#365): opens the panel on the selection, or closes it when open. */
+function toggleDetails(): void {
+  if (detailsOpen.value) commands.run('details.close')
+  else showDetails()
+}
+
+// --- the row menu (right-click, #365) ---------------------------------------------------------------
+
+const rowMenu = ref<{ key: string; x: number; y: number } | null>(null)
+const rowMenuLine = computed(() => (rowMenu.value ? lines.value.byKey.get(rowMenu.value.key) : undefined))
+
+/** A right-click selects the row (unless it is one of several selected) and opens its menu. */
+function onRowContextMenu(line: RegisterLine, event: MouseEvent): void {
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select')) return
+  event.preventDefault()
+  if (!selection.has(line.key)) {
+    selection.select(line.key)
+    syncDetails()
+  }
+  rowMenu.value = { key: line.key, x: event.clientX, y: event.clientY }
+}
+
+/** The menu key (or Shift+F10) on the grid: the menu of the focused row, under it. */
+function openRowMenuByKey(line: RegisterLine): void {
+  const el = gridEl.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(line.key)}"]`)
+  const box = el?.getBoundingClientRect()
+  if (!selection.has(line.key)) {
+    selection.select(line.key)
+    syncDetails()
+  }
+  rowMenu.value = { key: line.key, x: (box?.left ?? 0) + 120, y: (box?.bottom ?? 0) }
+}
+
+function closeRowMenu(): void {
+  rowMenu.value = null
+  gridEl.value?.focus()
+}
+
+/** "Change to" (#344): with the edit token, for the one row right-clicked. */
+const menuKinds = computed(() => (editable.value ? kindsFor(outline) : []))
+const menuCurrent = computed(() => {
+  const line = rowMenuLine.value
+  if (!line || selection.count.value > 1) return null
+  return currentKind(line)
+})
+const menuChangeHint = computed(() => (selection.count.value > 1 ? 'Select one row to change its kind' : ''))
+
+/** The row right-clicked becomes `kind` in place; the selection follows it. */
+function changeKind(kind: TargetRowKind): void {
+  const line = rowMenuLine.value
+  rowMenu.value = null
+  gridEl.value?.focus()
+  if (line) void submitChangeKind(edits, line, kind)
+}
+
+/** "Show more info": the details panel on the row right-clicked. */
+function showMoreInfo(): void {
+  const line = rowMenuLine.value
+  rowMenu.value = null
+  if (line && !selection.has(line.key)) selection.select(line.key)
+  showDetails()
 }
 
 function onRowClick(line: RegisterLine, event: MouseEvent): void {
@@ -79,6 +164,7 @@ function onRowClick(line: RegisterLine, event: MouseEvent): void {
   else selection.select(line.key)
   syncDetails()
 }
+
 
 watch(lines, (l) => selection.reconcile((key) => l.byKey.has(key)))
 
@@ -135,6 +221,13 @@ function onKey(event: KeyboardEvent): void {
     case 'ArrowLeft':
       if (current?.collapsible && !current.collapsed) toggleCollapse(current.collapseKey!)
       break
+    case 'ContextMenu':
+      if (current) openRowMenuByKey(current)
+      break
+    case 'F10':
+      if (!event.shiftKey || !current) return
+      openRowMenuByKey(current)
+      break
     default:
       return
   }
@@ -156,13 +249,11 @@ onBeforeUnmount(() => {
 
 // --- layout ------------------------------------------------------------------------------------------
 
-const HANDLE = 28
-const ID_COL = 104
-const TEXT_MIN = 280
-const TAG_COL = 150
-const END_COL = 36
-const template = computed(() => `${HANDLE}px ${ID_COL}px minmax(${TEXT_MIN}px, 1fr)${columns.value.map(() => ` ${TAG_COL}px`).join('')}${editable.value ? ` ${END_COL}px` : ''}`)
-const minWidth = computed(() => HANDLE + ID_COL + TEXT_MIN + columns.value.length * TAG_COL + (editable.value ? END_COL : 0))
+// Resizable columns (#356): drag a header's right edge; the widths are kept in the preferences.
+const widths = useColumnWidths(app.prefs, outline, columns, editable)
+const template = widths.template
+const minWidth = widths.minWidth
+const columnLabel = (key: WidthKey): string => (key === 'id' ? 'ID' : key === 'text' ? 'Text' : (columns.value.find((c) => c.id === key)?.name ?? key))
 
 function textPad(line: RegisterLine): string {
   return `${line.indent * 24}px`
@@ -178,8 +269,25 @@ function textPad(line: RegisterLine): string {
         <code>planner migrate</code> to convert the plan.
       </p>
 
-      <div v-if="editable && $slots.toolbar" class="toolbar" role="toolbar" aria-label="Edit the register" data-testid="register-toolbar">
-        <slot name="toolbar" :view="view" />
+      <div class="toolbar" role="toolbar" aria-label="Edit the register" data-testid="register-toolbar">
+        <slot v-if="editable && $slots.toolbar" name="toolbar" :view="view" />
+        <span v-else class="spacer" />
+        <button
+          type="button"
+          class="details-btn"
+          :class="{ on: detailsOpen }"
+          :aria-pressed="detailsOpen"
+          title="Show more info about the selected row (the details panel)"
+          data-testid="register-details-button"
+          @mousedown.prevent
+          @click="toggleDetails"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+            <path d="M10 2.5v11" stroke="currentColor" stroke-width="1.3" />
+          </svg>
+          Details
+        </button>
       </div>
 
       <ConflictBanner :edits="edits" prefix="register" />
@@ -198,11 +306,44 @@ function textPad(line: RegisterLine): string {
         >
           <div class="row head" role="row" :style="{ gridTemplateColumns: template }" data-testid="register-header">
             <span class="cell" role="columnheader" aria-label="Move" />
-            <span class="cell" role="columnheader">ID</span>
-            <span class="cell" role="columnheader">Text</span>
-            <span v-for="col in columns" :key="col.id" class="cell" role="columnheader" :data-column="col.id" data-testid="register-column">
+            <span v-for="key in ['id', 'text']" :key="key" class="cell sized" role="columnheader">
+              {{ key === 'id' ? 'ID' : 'Text' }}
+              <span
+                class="resizer"
+                :class="{ dragging: widths.dragging.value === key }"
+                role="separator"
+                aria-orientation="vertical"
+                tabindex="0"
+                :title="RESIZE_HINT"
+                :aria-label="`Resize the ${columnLabel(key)} column`"
+                :aria-valuenow="widths.width(key)"
+                data-testid="column-resizer"
+                :data-column="key"
+                @pointerdown="widths.startDrag(key, $event)"
+                @keydown="widths.onKey(key, $event)"
+                @dblclick.stop="widths.reset(key)"
+                @click.stop
+              />
+            </span>
+            <span v-for="col in columns" :key="col.id" class="cell sized" role="columnheader" :data-column="col.id" data-testid="register-column">
               <slot v-if="editable && $slots['column-header']" name="column-header" :column="col" :view="view" />
               <template v-else>{{ col.name }}</template>
+              <span
+                class="resizer"
+                :class="{ dragging: widths.dragging.value === col.id }"
+                role="separator"
+                aria-orientation="vertical"
+                tabindex="0"
+                :title="RESIZE_HINT"
+                :aria-label="`Resize the ${col.name} column`"
+                :aria-valuenow="widths.width(col.id)"
+                data-testid="column-resizer"
+                :data-column="col.id"
+                @pointerdown="widths.startDrag(col.id, $event)"
+                @keydown="widths.onKey(col.id, $event)"
+                @dblclick.stop="widths.reset(col.id)"
+                @click.stop
+              />
             </span>
             <span v-if="editable" class="cell end" role="columnheader" aria-label="Add column">
               <slot name="header-end" :view="view" />
@@ -227,6 +368,7 @@ function textPad(line: RegisterLine): string {
             :data-indent="line.indent"
             v-bind="changeAttrs(line.record?.id)"
             @click="onRowClick(line, $event)"
+            @contextmenu="onRowContextMenu(line, $event)"
           >
             <span class="cell handle" role="gridcell">
               <slot v-if="editable" name="handle" :line="line" :view="view" />
@@ -277,10 +419,25 @@ function textPad(line: RegisterLine): string {
           </div>
 
           <p v-if="visible.length === 0" class="empty" data-testid="register-empty">
-            {{ layout === 'none' ? 'No requirements yet.' : 'The register is empty.' }}
+            {{ emptyText }}
           </p>
         </div>
       </div>
+
+      <Teleport to="body">
+        <RowMenu
+          v-if="rowMenu"
+          :x="rowMenu.x"
+          :y="rowMenu.y"
+          :can-show="!!rowMenuLine?.record"
+          :kinds="menuKinds"
+          :current="menuCurrent"
+          :change-hint="menuChangeHint"
+          @show="showMoreInfo"
+          @change="changeKind"
+          @close="closeRowMenu"
+        />
+      </Teleport>
 
       <footer class="foot" data-testid="register-status">
         <span data-testid="register-counts">{{ summary }}</span>
@@ -320,6 +477,33 @@ function textPad(line: RegisterLine): string {
   background: var(--pp-chrome);
   border-bottom: 1px solid var(--pp-border);
 }
+.toolbar .spacer {
+  flex: 1;
+}
+/* Opens the details panel on the selection, or closes it (#365); pressed while the panel is open. */
+.details-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.details-btn:hover {
+  background: var(--pp-hover);
+}
+.details-btn.on {
+  border-color: var(--pp-accent);
+  background: var(--pp-accent-tint);
+  color: var(--pp-accent);
+}
 .scroll {
   flex: 1;
   min-height: 0;
@@ -357,6 +541,48 @@ function textPad(line: RegisterLine): string {
 .cell {
   min-width: 0;
   padding: 0 8px;
+}
+.cell.sized {
+  position: relative;
+}
+/* The right edge of a header cell: drag it to resize the column (#356). It is always drawn as a
+   divider between the headers, so it can be found (#371); under the pointer, focused or dragged it
+   turns into a wider accent bar. The header cell is only as tall as its text, so the handle has a
+   height of its own, centred on the cell: inset from a 14 px cell, the divider had no height. */
+.resizer {
+  position: absolute;
+  top: 50%;
+  right: -5px;
+  width: 10px;
+  height: 28px;
+  margin-top: -14px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+.resizer::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--pp-border);
+  transition: background-color 0.1s, top 0.1s, bottom 0.1s;
+}
+.resizer:hover::after,
+.resizer:focus-visible::after,
+.resizer.dragging::after {
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--pp-accent, #1e5a44);
+}
+.resizer:focus-visible {
+  outline: none;
 }
 .cell.handle {
   padding: 0 4px;

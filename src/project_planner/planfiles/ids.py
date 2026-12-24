@@ -6,7 +6,9 @@ this rule (``docs/format/reference.md`` section 10, "New IDs"):
 1. **Prefix.** The ID of the nearest record *of the same kind* above the
    insertion point, minus its trailing number: ``TEC-`` from ``TEC-013``. Records
    whose ID does not end in a number are passed over. With no such record above,
-   the prefix is ``REQ-`` for a requirement and ``ASM-`` for an assumption.
+   the prefix is ``REQ-`` for a requirement, ``ASM-`` for an assumption,
+   ``SOW-`` for a statement-of-work item and ``STD-`` for a requirement of an
+   industry standard.
 2. **Number.** One more than the highest number ever used with that prefix,
    counting the IDs in use and the retired IDs (``retired_ids`` of
    ``register.yaml``), so a deleted ID is never handed out again.
@@ -38,6 +40,8 @@ __all__ = [
 DEFAULT_ID_PREFIXES: dict[RecordKind, str] = {
     RecordKind.REQUIREMENT: "REQ-",
     RecordKind.ASSUMPTION: "ASM-",
+    RecordKind.SOW: "SOW-",
+    RecordKind.STANDARD: "STD-",
 }
 """Prefix of a new record when no record of its kind is above it."""
 

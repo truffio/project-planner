@@ -32,7 +32,6 @@ from project_planner.edits._yaml import (
     flow_mapping,
     get,
     inline,
-    is_null,
     key_text,
     pairs,
     quoted,
@@ -40,12 +39,10 @@ from project_planner.edits._yaml import (
     text_value,
 )
 from project_planner.edits.sprints._lines import (
-    content_end,
     indent_of,
     key_column,
     key_spans,
     line_of,
-    value_end,
 )
 from project_planner.edits.sprints._model import Item, ListRef, Model
 from project_planner.planfiles.fingerprint import entry_spans, entry_start
@@ -259,6 +256,7 @@ class Session:
         self._edits: dict[str, LineEdits] = {}
         self._changes: dict[int, _Change] = {}
         self._deferred: list[Callable[[], None]] = []
+        self.retiring: list[str] = []  # IDs for retired_ids (retire_ids)
 
     def edits(self, file: str) -> LineEdits:
         """The line edits of ``file``."""
@@ -312,6 +310,16 @@ class Session:
             old = self.model.doc(file).tf
             if new.text != old.text:
                 out[file] = new.text
+        if self.retiring:
+            from project_planner.edits.dependents import CannotRemove, retire
+
+            plan = out.get(PLAN_FILE, self.model.doc(PLAN_FILE).tf.text)
+            try:
+                retired = retire(plan, self.retiring)
+            except CannotRemove as exc:
+                raise Unwritable(str(exc)) from None
+            if retired != self.model.doc(PLAN_FILE).tf.text:
+                out[PLAN_FILE] = retired
         return out
 
 
@@ -670,49 +678,9 @@ def delete_entry(session: Session, item: Item) -> None:
 
 
 def retire_ids(session: Session, ids: Sequence[str]) -> None:
-    """Add IDs to ``retired_ids`` of ``plan.yaml`` (once each), written on one line."""
-    model = session.model
-    new = [i for i in dict.fromkeys(ids) if i not in model.retired_plan]
-    if not new:
-        return
-    doc = model.doc(PLAN_FILE)
-    edits = session.edits(PLAN_FILE)
-    found = doc.key("retired_ids")
-    if found is None:
-        count = len(doc.tf.lines)
-        end = content_end(doc.tf, 1, count) if count else 0
-        text = f"retired_ids: [{', '.join(scalar(i, flow=True) for i in new)}]"
-        edits.insert_after(end, ["", text] if count else [text])
-        return
-    key_node, value = found
-    first = line_of(key_node)
-    if isinstance(value, yaml.SequenceNode) and value.flow_style:
-        existing = [inline(doc, n) for n in value.value]
-        last = value_end(doc.tf, first, value, doc.next_key_line("retired_ids"))
-        line = doc.tf.line(first)
-        comment = ""
-        if first == last:
-            colon = line.index(":", int(key_node.end_mark.column))
-            close = line.rfind("]")
-            tail = line[close + 1 :] if close > colon else ""
-            comment = tail
-        head = " " * indent_of(line) + "retired_ids"
-        body = ", ".join([*existing, *(scalar(i, flow=True) for i in new)])
-        edits.replace(first, last, [f"{head}: [{body}]{comment}"])
-        return
-    if isinstance(value, yaml.SequenceNode):
-        last = value_end(doc.tf, first, value, doc.next_key_line("retired_ids"))
-        column = indent_of(doc.tf.line(line_of(value.value[0]))) if value.value else 2
-        lines = [" " * column + "- " + scalar(i, flow=False) for i in new]
-        edits.insert_after(last, lines)
-        return
-    last = (
-        value_end(doc.tf, first, value, doc.next_key_line("retired_ids"))
-        if not is_null(value)
-        else first
-    )
-    text = f"retired_ids: [{', '.join(scalar(i, flow=True) for i in new)}]"
-    edits.replace(first, last, [text])
+    """Retire IDs in ``plan.yaml`` when the session is flushed, with M07's writer
+    (:func:`project_planner.edits.dependents.retire`), the one every other deletion uses."""
+    session.retiring.extend(ids)
 
 
 __all__ += ["flow_provenance", "provenance_lines", "quoted", "render_entry", "target_of"]

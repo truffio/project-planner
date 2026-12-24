@@ -41,7 +41,7 @@ test.describe('renovation', () => {
     await expect(page.getByTestId('details-result-dates')).toContainText('Thu 15 Apr 2027')
     await expect(page.getByTestId('details-result-duration')).toContainText('12.00 working days')
     await expect(page.getByTestId('details-result-effort')).toContainText('12.00 person-days')
-    await expect(page.getByTestId('details-result-cost')).toContainText('€5,280.00')
+    await expect(page.getByTestId('details-result-cost')).toContainText('$5,280.00')
     // links: deliverables (a task holds no requirement links any more, D48)
     await expect(page.getByTestId('details-requirements')).toHaveCount(0)
     await expect(page.getByTestId('details-deliverables')).toContainText('D-ELEC-CERT')

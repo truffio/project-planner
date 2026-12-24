@@ -7,6 +7,8 @@ export type ViewId =
   | 'wbs-only'
   | 'loading-person'
   | 'team-loading'
+  | 'sow'
+  | 'standards'
   | 'requirements'
   | 'sprint-board'
   | 'calendar'
@@ -37,6 +39,9 @@ const none: ViewCapabilities = { timeAxis: false, tree: false, columns: false, d
 
 /** In View-menu order. "Gantt" is the WBS beside the Gantt, with a divider the owner drags. */
 export const VIEWS: readonly ViewInfo[] = [
+  // The customer's statement of work (#359): the same register as Requirements, for the SOW items.
+  { id: 'sow', label: 'Statement of work (SOW)', milestone: 'M3', capabilities: { ...none, tree: true } },
+  { id: 'standards', label: 'Industry standards', milestone: 'M3', capabilities: { ...none, tree: true } },
   { id: 'requirements', label: 'Requirements', milestone: 'M3', capabilities: { ...none, tree: true } },
   { id: 'wbs-only', label: 'WBS', milestone: 'M1', capabilities: { ...none, tree: true, columns: true } },
   { id: 'wbs-gantt', label: 'Gantt', milestone: 'M1', capabilities: { timeAxis: true, tree: true, columns: true, dependencies: true } },

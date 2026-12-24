@@ -217,7 +217,10 @@ defineExpose({ rowId })
         <dl data-testid="details-tags">
           <template v-for="t in reqModel.tags" :key="t.column">
             <dt>{{ t.name }}</dt>
-            <dd :data-testid="`details-tag-${t.column}`">{{ t.value || '—' }}</dd>
+            <dd :data-testid="`details-tag-${t.column}`">
+              <component :is="parts.tagEditor" v-if="parts.tagEditor" :id="reqModel.id" :column="t.column" :label="t.name" :value="t.value" />
+              <template v-else>{{ t.value || '—' }}</template>
+            </dd>
           </template>
         </dl>
       </template>

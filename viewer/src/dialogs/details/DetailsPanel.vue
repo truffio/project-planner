@@ -3,7 +3,7 @@
 // (`details.open` with the row id), or of a sprint backlog item on the sprint board (its id); ✕ or Esc closes it; hidden otherwise. A single click only selects.
 // Read-only: it names the file to edit and changes nothing. It follows the snapshot, so a recalculation
 // refreshes it, and it closes by itself when the row is gone.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import { useEscape } from '../shared/escape'
 import type { OriginAttrs } from '@/components/provenance'
@@ -18,19 +18,12 @@ function valueOrigin(e: DetailEntry): OriginAttrs {
   return tone && tone !== 'none' ? { 'data-origin': tone } : {}
 }
 
-const { commands, snapshot, edits } = useAppContext()
+const { snapshot, edits, detailsId } = useAppContext()
 
-const rowId = ref<string | null>(null)
+// The id shown is kept in the app context (details.open / details.close set it), so the views can tell
+// whether the panel is open.
+const rowId = detailsId
 const open = computed(() => rowId.value !== null)
-
-const offOpen = commands.on('details.open', (payload) => {
-  rowId.value = payload.id
-})
-const offClose = commands.on('details.close', () => close())
-onBeforeUnmount(() => {
-  offOpen()
-  offClose()
-})
 
 function close(): void {
   rowId.value = null

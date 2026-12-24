@@ -1,6 +1,6 @@
 // The application context: every store, the command bus and the wiring between them, created once
 // (main.ts) and provided to the component tree. Tests build their own with a fake api.
-import { effectScope, inject, watch, type InjectionKey } from 'vue'
+import { effectScope, inject, ref, watch, type InjectionKey } from 'vue'
 import { createCommandBus, type CommandBus, type CommandId, type CommandMap } from './commands'
 import { createHttpApi, type SnapshotApi } from '@/stores/api'
 import { createChangesStore } from '@/stores/changes'
@@ -101,6 +101,13 @@ export function createAppContext(options: AppContextOptions = {}) {
     commands.on('tree.collapseAll', () => viewport.collapseAll())
     commands.on('deps.toggle', () => view.toggleDependencyLines())
 
+    // What the details panel shows: the id given to details.open, null once it is closed (details.close,
+    // its ✕ or Esc). Views read it to know whether the panel is open, e.g. the register, where a single
+    // click switches an open panel to the clicked row but never opens a closed one (#358).
+    const detailsId = ref<string | null>(null)
+    commands.on('details.open', (p) => (detailsId.value = p.id))
+    commands.on('details.close', () => (detailsId.value = null))
+
     /**
      * Run a command; when nobody handles it yet (a placeholder, until its task lands) say so in a
      * brief notice instead of doing nothing silently.
@@ -122,6 +129,7 @@ export function createAppContext(options: AppContextOptions = {}) {
       view,
       viewport,
       workspace,
+      detailsId,
       projectChanged,
       run,
       /** Connect to the service: event stream and first snapshot. */

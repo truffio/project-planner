@@ -11,7 +11,7 @@ const records = (m: Mounted) => m.ctx.snapshot.snapshot.value!.requirements.reco
 const ids = (m: Mounted) => m.register.findAll('[data-testid=register-row]').map((r) => r.attributes('data-key'))
 
 async function openPanel(m: Mounted, id: string): Promise<void> {
-  await m.row(id).trigger('click')
+  await m.row(id).trigger('dblclick')
   await flushPromises()
 }
 

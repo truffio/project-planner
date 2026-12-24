@@ -193,6 +193,11 @@ export class Register {
   async select(id: string, modifiers: Array<'Shift' | 'Control' | 'Alt' | 'Meta'> = []): Promise<void> {
     await this.pick(this.row(id), modifiers)
   }
+  /** Open the details panel on a requirement: a double-click on its ID cell (a single click only selects, #358). */
+  async openDetails(id: string): Promise<void> {
+    await this.row(id).dblclick({ position: { x: 60, y: 12 } })
+    await expect(this.panel).toHaveAttribute('data-row', id)
+  }
 
   /** The visible rows as they are drawn, in order. */
   async lines(): Promise<Line[]> {
@@ -261,13 +266,13 @@ export class Register {
   }
 
   /**
-   * Double-click a statement in its row to edit it. The row is selected first and the details panel waited
+   * Double-click a statement in its row to edit it. The details panel is opened on the row first and waited
    * for: the panel narrows the register and re-wraps the rows, which would move the row between the two
    * clicks of a double-click (the browser then sends no dblclick).
    */
   async openStatementEditor(id: string): Promise<Locator> {
-    if ((await this.row(id).getAttribute('aria-selected')) !== 'true' || (await this.selectedCount.innerText()) !== '1 selected') await this.select(id)
-    await expect(this.panel).toHaveAttribute('data-row', id)
+    const shown = (await this.panel.count()) > 0 ? await this.panel.getAttribute('data-row') : null
+    if (shown !== id || (await this.selectedCount.innerText()) !== '1 selected') await this.openDetails(id)
     await this.statement(id).dblclick()
     const input = this.row(id).getByTestId('statement-input')
     await expect(input).toBeFocused()

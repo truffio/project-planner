@@ -47,7 +47,7 @@ describe('saving after an agent changed the same item (TO #193)', () => {
   it('a field in the details panel is saved against the fingerprint from when the owner focused it', async () => {
     const m = await mountRegister()
     const before = recordOf(m, 'L1-LIB-010').fingerprint
-    await m.row('L1-LIB-010').trigger('click')
+    await m.row('L1-LIB-010').trigger('dblclick')
     await flushPromises()
     const field = m.panel.get(`[data-testid="field-editor-statement"]`).element as HTMLTextAreaElement
     field.dispatchEvent(new Event('focus'))
@@ -61,7 +61,7 @@ describe('saving after an agent changed the same item (TO #193)', () => {
 
   it('a field not being edited follows the agent, and a later save uses the new fingerprint', async () => {
     const m = await mountRegister()
-    await m.row('L1-LIB-010').trigger('click')
+    await m.row('L1-LIB-010').trigger('dblclick')
     await flushPromises()
     await agentChanges(m, changeRecord('L1-LIB-010', 'Agent text.'))
     const field = m.panel.get(`[data-testid="field-editor-statement"]`).element as HTMLTextAreaElement
@@ -99,7 +99,7 @@ describe('saving after an agent changed the same item (TO #193)', () => {
       answer: (_sent, n) => (n === 0 ? { body: { ok: true, requirements: [{ id: 'L1-LIB-010', fingerprint: 'own000000001' }] } } : {}),
     })
     const before = recordOf(m, 'L1-LIB-010').fingerprint
-    await m.row('L1-LIB-010').trigger('click')
+    await m.row('L1-LIB-010').trigger('dblclick')
     await flushPromises()
     await m.row('L1-LIB-010').get('[data-testid=register-statement]').trigger('dblclick')
     await flushPromises()

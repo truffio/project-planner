@@ -71,7 +71,7 @@ const DRAG_DISTANCE = 4
 
 export type Controller = ReturnType<typeof createController>
 
-export function createController(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot'>) {
+export function createController(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot' | 'detailsId'>) {
   const { selection, edits } = view
   const lines = view.lines
   // The watchers belong to the controller, not to the component that happened to create it.
@@ -110,7 +110,9 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
   let pending: { expect: Expect[]; baseId: string | null; lastId: string | null; tries: number } | null = null
   const snapshotId = (): string | null => app.snapshot.snapshot.value?.meta.snapshot_id ?? null
 
+  /** Only an open panel follows the selection; a closed one stays closed (#358). */
   function syncDetails(): void {
+    if (app.detailsId.value === null) return
     const key = selection.single.value
     const line = key === null ? undefined : lines.value.byKey.get(key)
     if (line?.record && !tempKeys.has(line.key)) app.commands.run('details.open', { id: line.record.id })
@@ -556,7 +558,7 @@ function newRecord(id: string, kind: Requirement['kind'], statement: string, fin
 // One controller per register view (the toolbar, the handles and the cells share it).
 let controllers = new WeakMap<RegisterView, Controller>()
 
-export function arrangeFor(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot'>): Controller {
+export function arrangeFor(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot' | 'detailsId'>): Controller {
   let controller = controllers.get(view)
   if (!controller) {
     controller = createController(view, app)

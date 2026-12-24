@@ -154,7 +154,7 @@ describe('a statement written over several lines (#230)', () => {
 
   it('the panel edits the same lines', async () => {
     const m = await mountRegister({ snapshot: folded() })
-    await m.row('L1-LIB-010').trigger('click')
+    await m.row('L1-LIB-010').trigger('dblclick')
     await flushPromises()
     const editor = m.panel.get('[data-testid="field-editor-statement"]').element as HTMLTextAreaElement
     expect(editor.value).toBe(LINES)
@@ -310,7 +310,7 @@ describe('tag cells (TO #183, #207)', () => {
 
 describe('details panel fields (TO #186, #205, #206)', () => {
   async function openPanel(m: Mounted, id: string): Promise<void> {
-    await m.row(id).trigger('click')
+    await m.row(id).trigger('dblclick')
     await flushPromises()
   }
   const editor = (m: Mounted, field: string) => m.panel.get(`[data-testid="field-editor-${field}"]`)

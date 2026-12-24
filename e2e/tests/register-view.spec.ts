@@ -51,8 +51,8 @@ test.describe('register fixture', () => {
     await expect(reg.rows).toHaveCount(before)
     await expect(reg.row('TEC-006')).toBeVisible()
 
-    // 3. Selecting PRJ-004 opens its details: ID, Level, Requirement type, Statement, Source, Status, Rationale.
-    await reg.select('PRJ-004')
+    // 3. Double-clicking PRJ-004 opens its details: ID, Level, Requirement type, Statement, Source, Status, Rationale.
+    await reg.openDetails('PRJ-004')
     await expect(reg.row('PRJ-004')).toHaveAttribute('aria-selected', 'true')
     await expect(reg.panel).toBeVisible()
     await expect(reg.panel).toHaveAttribute('data-row', 'PRJ-004')
@@ -69,8 +69,11 @@ test.describe('register fixture', () => {
   test('the requirement type has its own plain name (TO #195)', async ({ app, page, plan }) => {
     const reg = new Register(app)
     await reg.open()
+    // A single click only selects (#358); a double-click opens the panel.
     await reg.select('COM-001')
-    await expect(reg.panel).toBeVisible()
+    await expect(reg.row('COM-001')).toHaveAttribute('aria-selected', 'true')
+    await expect(reg.panel).toHaveCount(0)
+    await reg.openDetails('COM-001')
     // The panel label reads "Requirement type", never "Type" (the field of a requirement is requirement_type).
     const labels = await reg.panel.locator('dl[data-testid="details-fields"] > dt').allInnerTexts()
     expect(labels).toContain('Requirement type')
@@ -101,8 +104,7 @@ test.describe('renovation plan', () => {
     const text = (await view.innerText()).toLowerCase()
     for (const word of ['no task', 'without task', 'coverage', 'tasks without requirement', 'uncovered']) expect(text, word).not.toContain(word)
     // Selecting a requirement does not list implementing tasks in the panel either.
-    await reg.select('L1-ELEC-001')
-    await expect(reg.panel).toBeVisible()
+    await reg.openDetails('L1-ELEC-001')
     const panel = (await reg.panel.innerText()).toLowerCase()
     for (const word of ['implemented by', 'tasks', 'parent', 'coverage']) expect(panel, word).not.toContain(word)
 

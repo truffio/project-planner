@@ -146,23 +146,43 @@ describe('tag columns', () => {
 })
 
 describe('selection and the details panel', () => {
-  it('opens the panel for a selected requirement, closes it for a title, a note or several rows', async () => {
+  it('a single click only selects: the closed panel stays closed (#358)', async () => {
     const m = await mountView()
     await row(m, 'L1-LIB-010').trigger('click')
-    expect(m.opened).toEqual(['L1-LIB-010'])
     expect(row(m, 'L1-LIB-010').attributes('aria-selected')).toBe('true')
     expect(row(m, 'L1-LIB-010').classes()).toContain('selected')
+    expect(m.opened).toEqual([])
+    expect(m.ctx.detailsId.value).toBeNull()
+  })
+
+  it('a double-click on a requirement opens the panel on it; on a title it does not (#358)', async () => {
+    const m = await mountView()
+    await row(m, 'r0').trigger('dblclick')
+    expect(m.opened).toEqual([])
+    await row(m, 'L1-LIB-010').trigger('click')
+    await row(m, 'L1-LIB-010').trigger('dblclick')
+    expect(m.opened).toEqual(['L1-LIB-010'])
+    expect(m.ctx.detailsId.value).toBe('L1-LIB-010')
+    expect(row(m, 'L1-LIB-010').attributes('aria-selected')).toBe('true')
+  })
+
+  it('while the panel is open, a click on another requirement switches it; a title or several rows close it (#358)', async () => {
+    const m = await mountView()
+    await row(m, 'L1-LIB-010').trigger('dblclick')
+    await row(m, 'L1-LIB-011').trigger('click')
+    expect(m.opened).toEqual(['L1-LIB-010', 'L1-LIB-011'])
     const closesBefore = m.closes()
     await row(m, 'r0').trigger('click')
     expect(m.closes()).toBeGreaterThan(closesBefore)
-    await row(m, 'L1-LIB-010').trigger('click', { ctrlKey: true })
+    expect(m.ctx.detailsId.value).toBeNull()
+    // closed now: clicks only select again
+    await row(m, 'L1-LIB-010').trigger('click')
     await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
-    // Shift-click replaces the selection with the range from the last clicked row
     expect(m.wrapper.findAll('[aria-selected=true]').map((r) => r.attributes('data-key'))).toEqual(['L1-LIB-010', 'L1-LIB-011'])
-    expect(m.opened).toEqual(['L1-LIB-010'])
+    expect(m.opened).toEqual(['L1-LIB-010', 'L1-LIB-011'])
   })
 
-  it('selects a range with Shift-click and moves with the arrow keys', async () => {
+  it('selects a range with Shift-click and moves with the arrow keys; an open panel follows the keys', async () => {
     const m = await mountView()
     await row(m, 'L0-LIB-001').trigger('click')
     await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
@@ -170,7 +190,10 @@ describe('selection and the details panel', () => {
     await row(m, 'L0-LIB-001').trigger('click')
     await m.wrapper.get('[data-testid=register-grid]').trigger('keydown', { key: 'ArrowDown' })
     expect(row(m, 'L1-LIB-010').attributes('aria-selected')).toBe('true')
-    expect(m.opened.at(-1)).toBe('L1-LIB-010')
+    expect(m.opened).toEqual([])
+    await row(m, 'L1-LIB-010').trigger('dblclick')
+    await m.wrapper.get('[data-testid=register-grid]').trigger('keydown', { key: 'ArrowDown' })
+    expect(m.opened.at(-1)).toBe('L1-LIB-011')
   })
 
   it('does not touch the shared task selection', async () => {

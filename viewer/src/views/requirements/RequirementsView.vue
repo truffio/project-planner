@@ -12,6 +12,7 @@ import { originAttrs } from '@/components/provenance/origin'
 import { useChangeAttrs } from '@/components/shell/changeMarks'
 import ConflictBanner from '@/components/shell/ConflictBanner.vue'
 import type { Register, Requirements } from '@/contract/snapshot'
+import { useColumnWidths, type WidthKey } from './columnWidths'
 import { REGISTER_VIEW, type RegisterView } from './context'
 import { buildLines, collapsibleKeys, countLines, summaryText, type RegisterLine } from './model'
 import { createRegisterSelection } from './selection'
@@ -169,13 +170,11 @@ onBeforeUnmount(() => {
 
 // --- layout ------------------------------------------------------------------------------------------
 
-const HANDLE = 28
-const ID_COL = 104
-const TEXT_MIN = 280
-const TAG_COL = 150
-const END_COL = 36
-const template = computed(() => `${HANDLE}px ${ID_COL}px minmax(${TEXT_MIN}px, 1fr)${columns.value.map(() => ` ${TAG_COL}px`).join('')}${editable.value ? ` ${END_COL}px` : ''}`)
-const minWidth = computed(() => HANDLE + ID_COL + TEXT_MIN + columns.value.length * TAG_COL + (editable.value ? END_COL : 0))
+// Resizable columns (#356): drag a header's right edge; the widths are kept in the preferences.
+const widths = useColumnWidths(app.prefs, outline, columns, editable)
+const template = widths.template
+const minWidth = widths.minWidth
+const columnLabel = (key: WidthKey): string => (key === 'id' ? 'ID' : key === 'text' ? 'Text' : (columns.value.find((c) => c.id === key)?.name ?? key))
 
 function textPad(line: RegisterLine): string {
   return `${line.indent * 24}px`
@@ -211,11 +210,40 @@ function textPad(line: RegisterLine): string {
         >
           <div class="row head" role="row" :style="{ gridTemplateColumns: template }" data-testid="register-header">
             <span class="cell" role="columnheader" aria-label="Move" />
-            <span class="cell" role="columnheader">ID</span>
-            <span class="cell" role="columnheader">Text</span>
-            <span v-for="col in columns" :key="col.id" class="cell" role="columnheader" :data-column="col.id" data-testid="register-column">
+            <span v-for="key in ['id', 'text']" :key="key" class="cell sized" role="columnheader">
+              {{ key === 'id' ? 'ID' : 'Text' }}
+              <span
+                class="resizer"
+                role="separator"
+                aria-orientation="vertical"
+                tabindex="0"
+                :aria-label="`Resize the ${columnLabel(key)} column`"
+                :aria-valuenow="widths.width(key)"
+                data-testid="column-resizer"
+                :data-column="key"
+                @pointerdown="widths.startDrag(key, $event)"
+                @keydown="widths.onKey(key, $event)"
+                @dblclick.stop="widths.reset(key)"
+                @click.stop
+              />
+            </span>
+            <span v-for="col in columns" :key="col.id" class="cell sized" role="columnheader" :data-column="col.id" data-testid="register-column">
               <slot v-if="editable && $slots['column-header']" name="column-header" :column="col" :view="view" />
               <template v-else>{{ col.name }}</template>
+              <span
+                class="resizer"
+                role="separator"
+                aria-orientation="vertical"
+                tabindex="0"
+                :aria-label="`Resize the ${col.name} column`"
+                :aria-valuenow="widths.width(col.id)"
+                data-testid="column-resizer"
+                :data-column="col.id"
+                @pointerdown="widths.startDrag(col.id, $event)"
+                @keydown="widths.onKey(col.id, $event)"
+                @dblclick.stop="widths.reset(col.id)"
+                @click.stop
+              />
             </span>
             <span v-if="editable" class="cell end" role="columnheader" aria-label="Add column">
               <slot name="header-end" :view="view" />
@@ -371,6 +399,36 @@ function textPad(line: RegisterLine): string {
 .cell {
   min-width: 0;
   padding: 0 8px;
+}
+.cell.sized {
+  position: relative;
+}
+/* The right edge of a header cell: drag it to resize the column (#356). */
+.resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 8px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+.resizer::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+}
+.resizer:hover::after,
+.resizer:focus-visible::after {
+  background: var(--pp-accent, #1e5a44);
+}
+.resizer:focus-visible {
+  outline: none;
 }
 .cell.handle {
   padding: 0 4px;

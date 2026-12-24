@@ -41,6 +41,11 @@ export interface MenuEntry {
   separatorBefore?: boolean
   /** Works without an open project too (File, Help). */
   anyTime?: boolean
+  /**
+   * A submenu (#363): the entry opens it (hover, click, Enter or the right arrow) instead of
+   * running its command; its entries are chosen as any other.
+   */
+  submenu?: MenuEntry[]
 }
 
 /** Whether an entry can be chosen now. */
@@ -87,8 +92,21 @@ export const MENUS: Menu[] = [
     id: 'view',
     label: 'View',
     entries: [
-      // The statement of work stands on its own, first (#359).
+      // The statement of work first (#359), then the industry standards (#363): one entry whose
+      // submenu shows the view, imports a standard from a file and saves one to a file.
       viewEntry('sow'),
+      {
+        id: 'view-standards',
+        label: viewInfo('standards').label,
+        command: 'view.show',
+        payload: { view: 'standards' },
+        checked: (s) => s.view === 'standards',
+        submenu: [
+          { id: 'standards-show', label: 'Show', command: 'view.show', payload: { view: 'standards' } },
+          { id: 'standards-import', label: 'Import standard…', command: 'standards.import' },
+          { id: 'standards-save', label: 'Save standard…', command: 'standards.save' },
+        ],
+      },
       viewEntry('requirements', true),
       viewEntry('wbs-only', true),
       viewEntry('wbs-gantt'),
@@ -140,4 +158,5 @@ export const MENUS: Menu[] = [
   },
 ]
 
-export const ALL_ENTRIES: MenuEntry[] = MENUS.flatMap((m) => m.entries)
+/** Every entry that runs a command: those of the menus and of their submenus. */
+export const ALL_ENTRIES: MenuEntry[] = MENUS.flatMap((m) => m.entries.flatMap((e) => (e.submenu ? e.submenu : [e])))

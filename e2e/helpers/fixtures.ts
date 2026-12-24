@@ -9,6 +9,7 @@ export type ViewId =
   | 'loading-person'
   | 'team-loading'
   | 'sow'
+  | 'standards'
   | 'requirements'
   | 'sprint-board'
   | 'calendar'
@@ -105,6 +106,8 @@ export class App {
 
   async showView(view: ViewId): Promise<void> {
     await this.menu('view', `view-${view}`)
+    // View > Industry standards opens its submenu (#363): Show switches the view.
+    if (view === 'standards') await this.page.getByTestId('menu-item-standards-show').click()
     await expect(this.body).toHaveAttribute('data-view', view)
   }
 

@@ -23,7 +23,7 @@ indent steps, declared tag columns) are those of
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Protocol
 
 from project_planner.engine.errors import Severity
@@ -34,8 +34,13 @@ from project_planner.planfiles.fingerprint import (
     split_lines,
 )
 from project_planner.planfiles.model import (
+    OUTLINES,
     REGISTER_FILE,
+    REQUIREMENTS_OUTLINE,
+    SOW_OUTLINE,
+    STANDARDS_OUTLINE,
     Fallback,
+    Outline,
     ProblemCode,
     Provenance,
     RecordKind,
@@ -75,7 +80,15 @@ RECORD_KEYS = (
 )
 """Keys of a record with a meaning; every other key is kept as written (``other_fields``)."""
 _OLD_RECORD_KEYS = ("type", "parents", "Parent(s)")
-REGISTER_KEYS = ("columns", "rows", "sow_columns", "sow_rows", "retired_ids")
+REGISTER_KEYS = (
+    "columns",
+    "rows",
+    "sow_columns",
+    "sow_rows",
+    "std_columns",
+    "std_rows",
+    "retired_ids",
+)
 """Top-level keys of ``register.yaml``."""
 ROW_KEYS = ("req", "title", "note", "indent", "tags")
 """Keys of a register row."""
@@ -344,7 +357,7 @@ def _record(
                 "kind",
                 ProblemCode.BAD_VALUE,
                 f"kind {describe(kind_node)} is not known; {rid} is read as a requirement",
-                "kind: requirement | assumption | sow",
+                "kind: requirement | assumption | sow | standard",
                 _DEFAULT,
             )
     if not claim_record(host, rid, kind, file, node.key_line("id")):
@@ -444,6 +457,7 @@ def read_register_file(
     text: str | None,
     known_ids: Iterable[str],
     sow_ids: Iterable[str] = (),
+    std_ids: Iterable[str] = (),
 ) -> Register:
     """The register as loaded from ``register.yaml`` (reference "The register").
 
@@ -455,6 +469,8 @@ def read_register_file(
             another ID is left out (``REGISTER_UNKNOWN_ID``).
         sow_ids: IDs of the statement-of-work items (kind ``sow``, #359): the records the rows
             of ``sow_rows`` may name.
+        std_ids: IDs of the requirements of industry standards (kind ``standard``, #363): the
+            records the rows of ``std_rows`` may name.
     """
     file = pf.path
     if pf.root is None and pf.problems:
@@ -465,20 +481,28 @@ def read_register_file(
         return Register(file=REGISTER_FILE)
     host.unknown_keys(root, REGISTER_KEYS, file, None, file)
     lines = split_lines(text) if text is not None else []
-    known, sow = set(known_ids), set(sow_ids)
-    columns = _columns(host, root, file)
-    rows = _rows(host, root, file, lines, {c.id for c in columns}, known, "rows", sow)
-    sow_columns = _columns(host, root, file, "sow_columns")
-    sow_rows = _rows(host, root, file, lines, {c.id for c in sow_columns}, sow, "sow_rows", known)
+    ids = {
+        REQUIREMENTS_OUTLINE.name: set(known_ids),
+        SOW_OUTLINE.name: set(sow_ids),
+        STANDARDS_OUTLINE.name: set(std_ids),
+    }
+    found: dict[str, tuple[RegisterColumn, ...] | tuple[RegisterRow, ...]] = {}
+    for outline in OUTLINES:
+        columns = _columns(host, root, file, outline.columns_key)
+        others = {i: o for o in OUTLINES if o is not outline for i in ids[o.name]}
+        found[outline.columns_key] = columns
+        found[outline.rows_key] = _rows(
+            host,
+            root,
+            file,
+            lines,
+            {c.id for c in columns},
+            ids[outline.name],
+            outline.rows_key,
+            others,
+        )
     retired = _retired(host, root, file)
-    return Register(
-        file=REGISTER_FILE,
-        columns=columns,
-        rows=rows,
-        retired_ids=retired,
-        sow_columns=sow_columns,
-        sow_rows=sow_rows,
-    )
+    return Register(file=REGISTER_FILE, retired_ids=retired, **found)  # type: ignore[arg-type]
 
 
 def _columns(host: Host, root: YMap, file: str, key: str = "columns") -> tuple[RegisterColumn, ...]:
@@ -569,10 +593,11 @@ def _rows(
     columns: set[str],
     known: set[str],
     key: str = "rows",
-    other: set[str] | None = None,
+    other: Mapping[str, Outline] | None = None,
 ) -> tuple[RegisterRow, ...]:
-    """The usable rows of one outline: ``rows`` (requirements and assumptions) or ``sow_rows``
-    (statement-of-work items, #359). ``other`` holds the IDs of the other outline's records: a
+    """The usable rows of one outline: ``rows`` (requirements and assumptions), ``sow_rows``
+    (statement-of-work items, #359) or ``std_rows`` (requirements of industry standards, #363).
+    ``other`` gives, for the IDs of the other outlines' records, the outline each belongs to: a
     row here naming one of them is left out with a message that says where it belongs."""
     seq = _list(host, root, key, file)
     if seq is None:
@@ -631,10 +656,8 @@ def _rows(
                 continue
             item = ref
             if other is not None and ref in other:
-                where = "sow_rows" if key == "rows" else "rows"
-                what = (
-                    "a statement-of-work item" if key == "rows" else "not a statement-of-work item"
-                )
+                where = other[ref].rows_key
+                what = f"shown in {other[ref].title}"
                 host.report(
                     file,
                     line,

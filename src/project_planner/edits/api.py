@@ -36,7 +36,6 @@ from project_planner.edits._ops import (
 )
 from project_planner.edits._provenance import by_for, flow_text, provenance_entry
 from project_planner.edits._records import Records, record_block_lines
-from project_planner.edits._register import SOW
 from project_planner.edits._text import LineEdits
 from project_planner.edits._validate import InvalidRequest, validate_request
 from project_planner.edits._yaml import (
@@ -83,7 +82,15 @@ from project_planner.edits.plan_settings import (
     person_fingerprints,
 )
 from project_planner.edits.sprints.schema import SPRINT_OPS  # M05
-from project_planner.planfiles.model import PLAN_FILE, REGISTER_FILE, REQUIREMENTS_FILE
+from project_planner.planfiles.model import (
+    PLAN_FILE,
+    REGISTER_FILE,
+    REQUIREMENTS_FILE,
+    REQUIREMENTS_OUTLINE,
+    Outline,
+    outline_named,
+    outline_of_kind,
+)
 
 __all__ = [
     "ChangeResult",
@@ -239,15 +246,20 @@ def apply(
 
 
 def _outline(session: Session, request: Mapping[str, Any], op: str) -> str:
-    """The outline an operation changes (#359): a record's follows its kind (``sow`` items are in
-    the statement of work); a row or column operation names it (``register``, default the
-    requirements register)."""
+    """The outline an operation changes (#359, #363): a record's follows its kind (``sow`` items
+    are in the statement of work, ``standard`` records in the industry standards); a row or column
+    operation names it (``register``, default the requirements register)."""
     if op == "add_requirement":
-        return SOW if request.get("kind") == SOW else "requirements"
+        return outline_of_kind(str(request.get("kind"))).name
     if op in ("set_field", "delete_requirement"):
         record = session.record(str(request.get("id")))
-        return SOW if record is not None and record.kind == SOW else "requirements"
-    return SOW if request.get("register") == SOW else "requirements"
+        return REQUIREMENTS_OUTLINE.name if record is None else outline_of_kind(record.kind).name
+    return _outline_of_request(request).name
+
+
+def _outline_of_request(request: Mapping[str, Any]) -> Outline:
+    """The outline a row or column operation names (``register``; default the requirements)."""
+    return outline_named(str(request.get("register", ""))) or REQUIREMENTS_OUTLINE
 
 
 def _then_provenance(result: EditResult, record_id: str, provenance: str) -> EditResult:
@@ -566,7 +578,7 @@ class _Run:
     ) -> Label | None:
         if found.name == "add_row":
             reg = after.text(REGISTER_FILE)
-            key = "sow_rows" if request.get("register") == SOW else "rows"
+            key = _outline_of_request(request).rows_key
             at = new_row_index(
                 before.text(REGISTER_FILE), reg, str(request["kind"]), str(request["text"]), key
             )

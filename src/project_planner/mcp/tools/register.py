@@ -22,10 +22,18 @@ resolves it (``column`` is one of set_tag's ID fields).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, Final
 
-from project_planner.mcp.tools import Answer, Call, Refusal, Tool, run_change, sow_snapshot
+from project_planner.mcp.tools import (
+    OUTLINE_SECTIONS,
+    Answer,
+    Call,
+    Refusal,
+    Tool,
+    outline_snapshot,
+    run_change,
+)
 
 if TYPE_CHECKING:
     from project_planner.service.assistant import PlanAccess
@@ -226,29 +234,33 @@ def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, An
     return out
 
 
-def _sow_translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
-    out = translate(call, index, change)
-    out["register"] = "sow"
-    return out
+def _in_outline(outline: str) -> Callable[[Call, int, Mapping[str, Any]], dict[str, Any]]:
+    def of(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
+        out = translate(call, index, change)
+        out["register"] = outline
+        return out
+
+    return of
 
 
 async def arrange_register(access: PlanAccess, arguments: Mapping[str, Any]) -> Answer:
     """Apply the register changes of one call as one batch; ``register: "sow"`` arranges the
-    statement-of-work outline instead (#359)."""
+    statement-of-work outline instead (#359), ``register: "standards"`` the industry standards
+    (#363)."""
     outline = arguments.get("register", "requirements")
-    if outline not in ("requirements", "sow"):
+    if outline not in OUTLINE_SECTIONS:
         return Refusal(
             "INVALID_REQUEST",
-            "register is requirements (the default) or sow. Nothing was saved.",
+            "register is requirements (the default), sow or standards. Nothing was saved.",
         ).answer()
-    if outline == "sow":
+    if outline != "requirements":
         return await run_change(
             access,
             arguments,
             ARRANGE_REGISTER,
-            _sow_translate,
+            _in_outline(str(outline)),
             options=("register",),
-            snapshot_of=sow_snapshot,
+            snapshot_of=outline_snapshot(str(outline)),
         )
     return await run_change(access, arguments, ARRANGE_REGISTER, translate, options=("register",))
 
@@ -263,7 +275,8 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
     "description": (
         "Arranges the requirements register as the viewer does: titles and notes, order, "
         'indents, tag columns and tags. With register "sow" it arranges the statement of work '
-        "(the customer's items, kind sow) the same way, with its own rows and columns. Rows are "
+        '(the customer\'s items, kind sow), and with register "standards" the industry '
+        "standards (kind standard), the same way, each with its own rows and columns. Rows are "
         'named {"id": "REQ-012"} for a requirement '
         '(arranged or not), {"row": 7, "fingerprint": "..."} for a title or note (index '
         "and fingerprint from get_register; the index is read after the earlier changes of the "
@@ -300,10 +313,11 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
             "register": {
                 "description": (
                     "requirements (default): the requirements register. sow: the statement of "
-                    "work. Every change of the call is in that outline."
+                    "work. standards: the industry standards. Every change of the call is in "
+                    "that outline."
                 ),
                 "type": "string",
-                "enum": ["requirements", "sow"],
+                "enum": ["requirements", "sow", "standards"],
             },
             "changes": {
                 "description": (

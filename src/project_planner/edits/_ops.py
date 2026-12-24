@@ -39,6 +39,7 @@ from project_planner.edits._records import (
 from project_planner.edits._register import (
     REGISTER_KEYS,
     SOW,
+    STANDARD,
     Register,
     Row,
     nearest_records,
@@ -117,7 +118,8 @@ class Session:
     register_text: str | None
     other_ids: frozenset[str] = frozenset()
     outline: str = "requirements"
-    """The outline the row and column operations change: ``requirements`` or ``sow`` (#359)."""
+    """The outline the row and column operations change: ``requirements``, ``sow`` (#359) or
+    ``standards`` (#363)."""
     req: Doc = field(init=False)
     reg: Doc = field(init=False)
     records: Records = field(init=False)
@@ -790,8 +792,8 @@ def check_field(field_name: str, value: str | None) -> tuple[str, str | None]:
         if value not in (REQUIREMENT, ASSUMPTION):
             raise Refused(
                 "INVALID_VALUE",
-                "The kind is requirement or assumption (a statement-of-work item is added as "
-                "one and stays one).",
+                "The kind is requirement or assumption (a statement-of-work item or a "
+                "requirement of a standard is added as one and stays one).",
             )
     elif field_name in NOT_EMPTY_FIELDS:
         if value is not None and not value.strip():
@@ -830,11 +832,12 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
     if record.entry.fingerprint != req["fingerprint"]:
         theirs = current_field(s.req, record, key, sub)
         raise Conflict({"kind": "requirement", "id": record_id}, value, theirs)
-    if key == "kind" and record.kind == SOW:
+    if key == "kind" and record.kind in (SOW, STANDARD):
+        what = "a statement-of-work item" if record.kind == SOW else "a requirement of a standard"
         raise Refused(
             "INVALID_VALUE",
-            f"{record_id} is a statement-of-work item; its kind cannot be changed (add a "
-            "requirement in the register instead).",
+            f"{record_id} is {what}; its kind cannot be changed (add a requirement in the "
+            "register instead).",
         )
     doc = s.req
     render: Callable[[int], list[str] | None]

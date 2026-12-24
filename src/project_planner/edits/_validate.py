@@ -151,7 +151,7 @@ _OPERATIONS: dict[str, tuple[dict[str, Check], dict[str, Check]]] = {
     "indent_rows": ({"rows": _list_of(_row_ref), "delta": _enum(1, -1)}, {}),
     "add_requirement": (
         {
-            "kind": _enum("requirement", "assumption", "sow"),
+            "kind": _enum("requirement", "assumption", "sow", "standard"),
             "after": _row_ref_or_null,
             "indent": _whole,
             "statement": _text,
@@ -392,8 +392,9 @@ def _field_texts(value: Any, path: str) -> None:
         _text(text, f"{path}.{name}")
 
 
-# #359: the row and column operations name the outline they change: the requirements register
-# (the default) or the statement of work (register: "sow"). A record's outline follows its kind.
+# #359, #363: the row and column operations name the outline they change: the requirements register
+# (the default), the statement of work (register: "sow") or the industry standards ("standards").
+# A record's outline follows its kind.
 REGISTER_OUTLINE_OPS = (
     "add_row",
     "set_row_text",
@@ -407,7 +408,7 @@ REGISTER_OUTLINE_OPS = (
     "remove_column",
 )
 for _name in REGISTER_OUTLINE_OPS:
-    _OPERATIONS[_name][1]["register"] = _enum("requirements", "sow")
+    _OPERATIONS[_name][1]["register"] = _enum("requirements", "sow", "standards")
 
 _OPERATIONS["add_requirement"][1].update(
     {

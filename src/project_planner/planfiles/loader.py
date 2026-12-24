@@ -110,6 +110,7 @@ from project_planner.planfiles.model import (
     REGISTER_FILE,
     REQUIREMENTS_DIR,
     REQUIREMENTS_FILE,
+    REQUIREMENTS_OUTLINE,
     SPRINTS_FILE,
     SUPPORTED_FORMAT_VERSIONS,
     WBS_DIR,
@@ -1714,8 +1715,9 @@ class _Build:
                 self,
                 register,
                 self.texts.get(REGISTER_FILE),
-                {r.id for r in self.records if r.kind is not RecordKind.SOW},
+                {r.id for r in self.records if r.kind in REQUIREMENTS_OUTLINE.kinds},
                 {r.id for r in self.records if r.kind is RecordKind.SOW},
+                {r.id for r in self.records if r.kind is RecordKind.STANDARD},
             )
         elif any(pf.path == REGISTER_FILE for pf in self.files):  # unreadable: reported
             self.register = Register(file=REGISTER_FILE)

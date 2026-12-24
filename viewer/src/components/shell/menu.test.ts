@@ -40,6 +40,7 @@ describe('menu bar', () => {
     // The views have no shortcut (#364).
     expect(rows).toEqual([
       ['Statement of work (SOW)', ''],
+      ['Industry standards', ''],
       ['Requirements', ''],
       ['WBS', ''],
       ['Gantt', ''],
@@ -58,8 +59,8 @@ describe('menu bar', () => {
     ])
     expect(wrapper.findAll('[role="separator"]')).toHaveLength(7)
     const separatorAbove = wrapper.findAll('[data-testid="menu-view-list"] > *').map((el) => (el.attributes('role') === 'separator' ? 'separator' : el.find('.label').text()))
-    // The statement of work stands on its own, first, with a separator under it (#359).
-    expect(separatorAbove.slice(0, 13)).toEqual(['Statement of work (SOW)', 'separator', 'Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
+    // The statement of work first (#359), then the industry standards (#363), with a separator under them.
+    expect(separatorAbove.slice(0, 14)).toEqual(['Statement of work (SOW)', 'Industry standards', 'separator', 'Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
   })
 
   it('marks the current view and dependency lines with a check', async () => {
@@ -77,6 +78,8 @@ describe('menu bar', () => {
     ctx.view.setView(id === 'wbs-only' ? 'wbs-gantt' : 'wbs-only')
     await openView(wrapper)
     await wrapper.get(`[data-testid="menu-item-view-${id}"]`).trigger('click')
+    // Industry standards opens its submenu (#363): Show switches the view.
+    if (id === 'standards') await wrapper.get('[data-testid="menu-item-standards-show"]').trigger('click')
     expect(ctx.view.current.value).toBe(id)
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false) // closed
   })
@@ -159,7 +162,7 @@ describe('menu bar', () => {
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true)
     expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-sow')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'ArrowDown' })
-    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-requirements')
+    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-standards')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'Escape' })
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false)
   })
@@ -170,6 +173,67 @@ describe('menu bar', () => {
     document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
     await flushPromises()
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false)
+  })
+
+  describe('the Industry standards submenu (#363)', () => {
+    const submenu = (wrapper: Awaited<ReturnType<typeof setup>>['wrapper']) => wrapper.find('[data-testid="submenu-view-standards-list"]')
+    const labels = (wrapper: Awaited<ReturnType<typeof setup>>['wrapper']) => submenu(wrapper).findAll('.label').map((l) => l.text())
+
+    it('opens on hover and on click, to the right of its entry, and runs its commands', async () => {
+      const { wrapper, ctx } = await setup()
+      const seen: string[] = []
+      ctx.commands.on('standards.import', () => void seen.push('import'))
+      ctx.commands.on('standards.save', () => void seen.push('save'))
+      await openView(wrapper)
+      const entry = wrapper.get('[data-testid="menu-item-view-standards"]')
+      expect(entry.attributes('aria-haspopup')).toBe('menu')
+      expect(entry.attributes('aria-expanded')).toBe('false')
+      await entry.trigger('mouseenter')
+      expect(labels(wrapper)).toEqual(['Show', 'Import standard…', 'Save standard…'])
+      expect(entry.attributes('aria-expanded')).toBe('true')
+      await wrapper.get('[data-testid="menu-item-view-requirements"]').trigger('mouseenter')
+      expect(submenu(wrapper).exists()).toBe(false)
+      await entry.trigger('click')
+      expect(submenu(wrapper).exists()).toBe(true)
+      expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true) // the click opens, it does not run
+      await wrapper.get('[data-testid="menu-item-standards-import"]').trigger('click')
+      expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false)
+      await openView(wrapper)
+      await wrapper.get('[data-testid="menu-item-view-standards"]').trigger('mouseenter')
+      await wrapper.get('[data-testid="menu-item-standards-save"]').trigger('click')
+      expect(seen).toEqual(['import', 'save'])
+      expect(ctx.view.current.value).toBe('wbs-gantt')
+    })
+
+    it('opens with the right arrow and closes with the left arrow or Escape', async () => {
+      const { wrapper } = await setup()
+      await wrapper.get('[data-testid="menu-view"]').trigger('keydown', { key: 'ArrowDown' })
+      await flushPromises()
+      const list = wrapper.get('[data-testid="menu-view-list"]')
+      await list.trigger('keydown', { key: 'ArrowDown' })
+      expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-standards')
+      await list.trigger('keydown', { key: 'ArrowRight' })
+      await flushPromises()
+      expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-standards-show')
+      await submenu(wrapper).trigger('keydown', { key: 'ArrowDown' })
+      expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-standards-import')
+      await submenu(wrapper).trigger('keydown', { key: 'ArrowLeft' })
+      expect(submenu(wrapper).exists()).toBe(false)
+      expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true)
+      expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-standards')
+      await list.trigger('keydown', { key: 'ArrowRight' })
+      await flushPromises()
+      await submenu(wrapper).trigger('keydown', { key: 'Escape' })
+      expect(submenu(wrapper).exists()).toBe(false)
+      expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true) // only the submenu closed
+    })
+
+    it('marks the entry when the standards are shown', async () => {
+      const { wrapper, ctx } = await setup()
+      ctx.view.setView('standards')
+      await openView(wrapper)
+      expect(wrapper.get('[data-testid="menu-item-view-standards"]').attributes('data-checked')).toBe('true')
+    })
   })
 
   it('defines every view exactly once in the View menu', () => {

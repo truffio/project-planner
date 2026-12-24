@@ -34,6 +34,10 @@ export interface CommandMap {
   'project.openDialog': void
   /** File > New project…: the dialog to create a plan folder from scratch. */
   'project.newDialog': void
+  /** View > Industry standards > Import standard…: choose a standard file and add it (#363). */
+  'standards.import': void
+  /** View > Industry standards > Save standard…: choose a standard and save it to a file (#363). */
+  'standards.save': void
   /** The "Work with AI" page: how to change the plan with an AI assistant. */
   'ai.guide': void
   /**

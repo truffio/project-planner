@@ -27,6 +27,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, NamedTuple
 
+from project_planner.planfiles.model import OUTLINES
+
 __all__ = ["RuleError", "rule_errors"]
 
 
@@ -94,11 +96,13 @@ def _usable_row(row: Any) -> bool:
 
 
 def _register(data: Any, known: set[str] | None) -> list[RuleError]:
-    """Both outlines of ``register.yaml``: the requirements register (``columns``, ``rows``) and
-    the statement of work (``sow_columns``, ``sow_rows``, #359), each checked on its own."""
-    return _outline(data, known, "columns", "rows") + _outline(
-        data, known, "sow_columns", "sow_rows"
-    )
+    """Every outline of ``register.yaml``: the requirements register (``columns``, ``rows``),
+    the statement of work (``sow_columns``, ``sow_rows``, #359) and the industry standards
+    (``std_columns``, ``std_rows``, #363), each checked on its own."""
+    errors: list[RuleError] = []
+    for outline in OUTLINES:
+        errors += _outline(data, known, outline.columns_key, outline.rows_key)
+    return errors
 
 
 def _outline(data: Any, known: set[str] | None, columns_key: str, rows_key: str) -> list[RuleError]:

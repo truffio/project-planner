@@ -1,6 +1,7 @@
 // What the register view shares with the components plugged into its slots (toolbar, editable cells):
 // provided by RequirementsView, passed to every slot as the prop `view`, and available with
 // `useRegisterView()` in any component below the view.
+import type { RegisterOutline } from '@/contract/edit'
 import { inject, type ComputedRef, type InjectionKey } from 'vue'
 import type { RegisterColumn, Register, Requirements, RequirementsLayout } from '@/contract/snapshot'
 import type { EditsStore } from '@/stores/edits'
@@ -12,8 +13,9 @@ export interface RegisterView {
   selection: RegisterSelection
   /** The edit client: send edits with `edits.submit(...)`. */
   edits: EditsStore
-  /** Which outline is shown: the requirements register, or the statement of work (#359). */
-  outline: 'requirements' | 'sow'
+  /** Which outline is shown: the requirements register, the statement of work (#359) or the
+   *  industry standards (#363). */
+  outline: RegisterOutline
   /** The register as shown: the snapshot's, with the edits not yet reflected applied (edits.view). */
   register: ComputedRef<Register>
   requirements: ComputedRef<Requirements>

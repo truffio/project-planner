@@ -32,6 +32,7 @@ from project_planner.edits._yaml import (
 REQUIREMENT = "requirement"
 ASSUMPTION = "assumption"
 SOW = "sow"
+STANDARD = "standard"
 
 KEY_ORDER = (
     "id",
@@ -53,8 +54,8 @@ class Record:
     Attributes:
         entry: Its list entry (lines and fingerprint).
         id: Its ID.
-        kind: ``requirement``, ``assumption`` or ``sow`` (``requirement`` when ``kind`` is
-            missing or not one of the two, as the loader reads it).
+        kind: ``requirement``, ``assumption``, ``sow`` or ``standard`` (``requirement`` when
+            ``kind`` is missing or not one of them, as the loader reads it).
     """
 
     entry: Entry
@@ -101,7 +102,8 @@ class Records:
             if ID_PATTERN.fullmatch(record_id) is None or record_id in self.by_id:
                 continue
             kind = string_value(get(entry.node, "kind"))
-            record = Record(entry, record_id, kind if kind in (ASSUMPTION, SOW) else REQUIREMENT)
+            known = kind if kind in (ASSUMPTION, SOW, STANDARD) else None
+            record = Record(entry, record_id, known or REQUIREMENT)
             self.records.append(record)
             self.by_id[record_id] = record
 
@@ -174,7 +176,7 @@ def new_record_lines(
     fields: Sequence[tuple[str, str]] = (),
     provenance: str | None = None,
 ) -> list[str]:
-    """A new record in canonical block style (``kind`` written for assumptions and SOW items only).
+    """A new record in canonical block style (``kind`` written for every kind but requirements).
 
     Keys in the order of ``contract/edit.schema.json`` ``AddRequirement``: id, kind, level,
     requirement_type, statement, the ``fields`` (key as written, value), then
@@ -184,7 +186,7 @@ def new_record_lines(
     prefix = " " * dash + "- "
     pad = " " * column
     lines = value_lines(prefix, "id", record_id, column)
-    if kind in (ASSUMPTION, SOW):
+    if kind in (ASSUMPTION, SOW, STANDARD):
         lines.append(f"{pad}kind: {kind}")
     if level is not None:
         lines += value_lines(pad, "level", level, column)

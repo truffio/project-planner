@@ -5,13 +5,14 @@ import { createCommandBus, type CommandBus, type CommandId, type CommandMap } fr
 import { createHttpApi, type SnapshotApi } from '@/stores/api'
 import { createChangesStore } from '@/stores/changes'
 import { createEditsStore, type EditsOptions } from '@/stores/edits'
-import { createSowEditsStore } from '@/stores/sowEdits'
+import { createOutlineEditsStore } from '@/stores/outlineEdits'
 import { createPrefsStore, type PrefsOptions } from '@/stores/prefs'
 import { createSelectionStore } from '@/stores/selection'
 import { createSnapshotStore } from '@/stores/snapshot'
 import { browserScheduler, createToastStore, type Scheduler } from '@/stores/toasts'
 import { createViewStore } from '@/stores/view'
 import { createViewportStore } from '@/stores/viewport'
+import { createStandardsApi, type StandardsApi } from '@/stores/standards'
 import { createWorkspaceApi, type WorkspaceApi } from '@/stores/workspace'
 
 export interface AppContextOptions {
@@ -22,6 +23,8 @@ export interface AppContextOptions {
   edits?: Pick<EditsOptions, 'fetchImpl' | 'url' | 'token'>
   /** The File menu's client (tests). */
   workspace?: WorkspaceApi
+  /** Import and save industry standards (#363); the service's by default. */
+  standards?: StandardsApi
   /** Another project was opened: default, reload the page (tests). */
   onProjectChanged?: () => void
 }
@@ -54,10 +57,13 @@ export function createAppContext(options: AppContextOptions = {}) {
       onChanged: (event) => changes.onChanged(event),
     })
     const workspace = options.workspace ?? createWorkspaceApi()
+    const standards = options.standards ?? createStandardsApi()
     const selection = createSelectionStore()
     const edits = createEditsStore({ snapshot, toasts, schedule, ...options.edits })
-    // The statement of work (#359): its own client, reading sow_register as its register.
-    const sowEdits = createSowEditsStore({ snapshot, toasts, schedule, ...options.edits })
+    // The statement of work (#359) and the industry standards (#363): a client each, reading
+    // sow_register or std_register as its register.
+    const sowEdits = createOutlineEditsStore('sow', { snapshot, toasts, schedule, ...options.edits })
+    const stdEdits = createOutlineEditsStore('standards', { snapshot, toasts, schedule, ...options.edits })
     const view = createViewStore(prefs)
     const viewport = createViewportStore({
       range: () => {
@@ -130,9 +136,11 @@ export function createAppContext(options: AppContextOptions = {}) {
       selection,
       edits,
       sowEdits,
+      stdEdits,
       view,
       viewport,
       workspace,
+      standards,
       detailsId,
       projectChanged,
       run,
@@ -143,6 +151,7 @@ export function createAppContext(options: AppContextOptions = {}) {
         snapshot.stop()
         edits.stop()
         sowEdits.stop()
+        stdEdits.stop()
         changes.stop()
         toasts.clear()
         scope.stop()

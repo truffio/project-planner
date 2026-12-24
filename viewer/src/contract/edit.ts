@@ -37,16 +37,18 @@ export type NewRowKind = "title" | "note";
 /**
  * Kind of the new record (D53): requirement, assumption, or sow (an item of the customer's
  * statement of work, #359: it gets a SOW- ID and its row goes in the statement-of-work outline,
- * sow_rows).
+ * sow_rows), or standard (a requirement of an industry standard, #363: an STD- ID, its row in
+ * std_rows).
  */
-export type NewRequirementKind = "requirement" | "assumption" | "sow";
+export type NewRequirementKind = "requirement" | "assumption" | "sow" | "standard";
 
 /**
  * Which outline of register.yaml a row or column operation changes (#359): requirements (columns,
  * rows: the requirements register, the default) or sow (sow_columns, sow_rows: the statement of
- * work). Row references and column IDs are those of that outline.
+ * work) or standards (std_columns, std_rows: the industry standards, #363). Row references and
+ * column IDs are those of that outline.
  */
-export type RegisterOutline = "requirements" | "sow";
+export type RegisterOutline = "requirements" | "sow" | "standards";
 
 /** +1 indents (Tab), -1 outdents (Shift+Tab). */
 export type IndentDelta = 1 | -1;

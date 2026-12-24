@@ -268,8 +268,9 @@ Fingerprint: TypeAlias = str
 # requirement (the default when the record has no kind), assumption (D53) or sow (an item of the
 # customer's statement of work, #359). All are records of requirements.yaml with an ID; an
 # assumption is shown with the assumption marker; a sow item is shown in the statement-of-work view
-# (sow_register), never in the register.
-RequirementKind: TypeAlias = Literal["requirement", "assumption", "sow"]
+# (sow_register), never in the register; a standard record (a requirement of an industry standard,
+# #363) is shown in the industry-standards view (std_register).
+RequirementKind: TypeAlias = Literal["requirement", "assumption", "sow", "standard"]
 
 # Where the requirements were read from. yaml: requirements.yaml at the plan root. legacy: old
 # requirements/L*.md level files (REQ_LEGACY_LEVEL_FILES is reported); the register is read-only
@@ -1222,6 +1223,10 @@ class Snapshot(TypedDict):
     # the register, with its own tag columns (sow_columns, sow_rows of register.yaml).
     # counts.requirements counts the SOW items. Absent from an older service: read as empty.
     sow_register: NotRequired[Register]
+    # The industry-standards outline (#363): the requirements of industry standards (records of kind
+    # standard), arranged like the register with its own tag columns (std_columns, std_rows). Absent
+    # from an older service: read as empty.
+    std_register: NotRequired[Register]
     deliverables: list[Deliverable]
     sprints: Sprints
     # Entries not used as written (D35): left out or replaced by a default. Never blocks the view.
@@ -1243,13 +1248,15 @@ class Snapshot(TypedDict):
 NewRowKind: TypeAlias = Literal["title", "note"]
 
 # Kind of the new record (D53): requirement, assumption, or sow (an item of the customer's statement
-# of work, #359: it gets a SOW- ID and its row goes in the statement-of-work outline, sow_rows).
-NewRequirementKind: TypeAlias = Literal["requirement", "assumption", "sow"]
+# of work, #359: it gets a SOW- ID and its row goes in the statement-of-work outline, sow_rows), or
+# standard (a requirement of an industry standard, #363: an STD- ID, its row in std_rows).
+NewRequirementKind: TypeAlias = Literal["requirement", "assumption", "sow", "standard"]
 
 # Which outline of register.yaml a row or column operation changes (#359): requirements (columns,
 # rows: the requirements register, the default) or sow (sow_columns, sow_rows: the statement of
-# work). Row references and column IDs are those of that outline.
-RegisterOutline: TypeAlias = Literal["requirements", "sow"]
+# work) or standards (std_columns, std_rows: the industry standards, #363). Row references and
+# column IDs are those of that outline.
+RegisterOutline: TypeAlias = Literal["requirements", "sow", "standards"]
 
 # +1 indents (Tab), -1 outdents (Shift+Tab).
 IndentDelta: TypeAlias = Literal[1, -1]

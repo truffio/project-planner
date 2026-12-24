@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // The menu bar: File, View, Project, Help (S1, S1a), then the "Work with AI" button. Entries come
-// from app/menus.ts; the same table drives the keyboard shortcuts. The `end` slot is the right end
-// of the bar (the Find box, T11).
+// from app/menus.ts; the same table drives the keyboard shortcuts. An entry with a submenu (View >
+// Industry standards, #363) opens it to its right on hover, click, Enter or the right arrow; the left
+// arrow or Esc closes it again. The `end` slot is the right end of the bar (the Find box, T11).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import { isEntryEnabled, MENUS, type MenuEntry } from '@/app/menus'
 
 const ctx = useAppContext()
 const open = ref<string | null>(null)
+/** The entry whose submenu is open. */
+const sub = ref<string | null>(null)
 const root = ref<HTMLElement | null>(null)
 
 const state = computed(() => ({
@@ -26,6 +29,7 @@ const isChecked = (entry: MenuEntry): boolean => !!entry.checked && entry.checke
 
 function close(): void {
   open.value = null
+  sub.value = null
 }
 
 function toggle(id: string): void {
@@ -33,11 +37,29 @@ function toggle(id: string): void {
 }
 
 function hover(id: string): void {
-  if (open.value !== null) open.value = id
+  if (open.value !== null && open.value !== id) {
+    open.value = id
+    sub.value = null
+  }
+}
+
+function hoverEntry(entry: MenuEntry): void {
+  sub.value = entry.submenu && isEnabled(entry) ? entry.id : null
+}
+
+async function openSub(entry: MenuEntry): Promise<void> {
+  if (!isEnabled(entry)) return
+  sub.value = entry.id
+  await nextTick()
+  subItems(entry.id)[0]?.focus()
 }
 
 function activate(entry: MenuEntry): void {
   if (!isEnabled(entry)) return
+  if (entry.submenu) {
+    void openSub(entry)
+    return
+  }
   close()
   ctx.run(entry.command, entry.payload as never, entry.label)
 }
@@ -47,6 +69,7 @@ function onOutside(event: MouseEvent): void {
 }
 
 watch(open, (id) => {
+  if (id === null) sub.value = null
   if (id === null) document.removeEventListener('mousedown', onOutside)
   else document.addEventListener('mousedown', onOutside)
 })
@@ -55,7 +78,31 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside))
 // --- keyboard: arrows move, Esc closes, Enter activates (native button) ---
 function items(menuId: string): HTMLButtonElement[] {
   const list = root.value?.querySelector(`[data-testid="menu-${menuId}-list"]`)
-  return list ? [...list.querySelectorAll<HTMLButtonElement>('button:not([disabled])')] : []
+  return list ? [...list.querySelectorAll<HTMLButtonElement>(':scope > li > button:not([disabled])')] : []
+}
+
+function subItems(entryId: string): HTMLButtonElement[] {
+  const list = root.value?.querySelector(`[data-testid="submenu-${entryId}-list"]`)
+  return list ? [...list.querySelectorAll<HTMLButtonElement>(':scope > li > button:not([disabled])')] : []
+}
+
+function onSubKey(event: KeyboardEvent, entryId: string): void {
+  const list = subItems(entryId)
+  const at = list.indexOf(document.activeElement as HTMLButtonElement)
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    const step = event.key === 'ArrowDown' ? 1 : list.length - 1
+    list[(at + step) % list.length]?.focus()
+  } else if (event.key === 'ArrowLeft' || event.key === 'Escape') {
+    event.preventDefault()
+    sub.value = null
+    root.value?.querySelector<HTMLButtonElement>(`[data-testid="menu-item-${entryId}"]`)?.focus()
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault() // a submenu has no submenu: nothing to the right
+  } else {
+    return
+  }
+  event.stopPropagation()
 }
 
 async function onTitleKey(event: KeyboardEvent, id: string): Promise<void> {
@@ -76,6 +123,13 @@ async function onTitleKey(event: KeyboardEvent, id: string): Promise<void> {
 async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   const list = items(menuId)
   const at = list.indexOf(document.activeElement as HTMLButtonElement)
+  const focused = MENUS.find((m) => m.id === menuId)?.entries.find((e) => list[at]?.dataset.testid === `menu-item-${e.id}`)
+  if (event.key === 'ArrowRight' && focused?.submenu) {
+    event.preventDefault()
+    await openSub(focused)
+    return
+  }
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') sub.value = null
   if (event.key === 'ArrowDown') {
     event.preventDefault()
     list[(at + 1) % list.length]?.focus()
@@ -124,21 +178,48 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
       >
         <template v-for="entry in menu.entries" :key="entry.id">
           <li v-if="entry.separatorBefore" class="separator" role="separator" />
-          <li role="none">
+          <li role="none" class="item">
             <button
               type="button"
               class="entry"
-              :role="entry.checked ? 'menuitemcheckbox' : 'menuitem'"
-              :aria-checked="entry.checked ? isChecked(entry) : undefined"
+              :class="{ active: sub === entry.id }"
+              :role="entry.checked && !entry.submenu ? 'menuitemcheckbox' : 'menuitem'"
+              :aria-checked="entry.checked && !entry.submenu ? isChecked(entry) : undefined"
+              :aria-haspopup="entry.submenu ? 'menu' : undefined"
+              :aria-expanded="entry.submenu ? sub === entry.id : undefined"
               :disabled="!isEnabled(entry)"
               :data-testid="`menu-item-${entry.id}`"
               :data-checked="entry.checked ? isChecked(entry) : undefined"
               @click="activate(entry)"
+              @mouseenter="hoverEntry(entry)"
             >
               <span class="check" aria-hidden="true">{{ isChecked(entry) ? '✓' : '' }}</span>
               <span class="label">{{ entry.label }}</span>
               <span v-if="entry.shortcut" class="shortcut">{{ entry.shortcut.display }}</span>
+              <span v-if="entry.submenu" class="arrow" aria-hidden="true">›</span>
             </button>
+            <ul
+              v-if="entry.submenu && sub === entry.id"
+              class="dropdown submenu"
+              role="menu"
+              :aria-label="entry.label"
+              :data-testid="`submenu-${entry.id}-list`"
+              @keydown="onSubKey($event, entry.id)"
+            >
+              <li v-for="item in entry.submenu" :key="item.id" role="none">
+                <button
+                  type="button"
+                  class="entry"
+                  role="menuitem"
+                  :disabled="!isEnabled(item)"
+                  :data-testid="`menu-item-${item.id}`"
+                  @click="activate(item)"
+                >
+                  <span class="check" aria-hidden="true" />
+                  <span class="label">{{ item.label }}</span>
+                </button>
+              </li>
+            </ul>
           </li>
         </template>
       </ul>
@@ -214,6 +295,20 @@ async function onItemKey(event: KeyboardEvent, menuId: string): Promise<void> {
   text-align: left;
   cursor: pointer;
 }
+.item {
+  position: relative;
+}
+.submenu {
+  top: -5px;
+  left: calc(100% + 4px);
+  width: 220px;
+}
+.arrow {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--pp-muted);
+}
+.entry.active,
 .entry:hover:not(:disabled),
 .entry:focus-visible {
   background: var(--pp-hover);

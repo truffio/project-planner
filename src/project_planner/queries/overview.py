@@ -193,20 +193,24 @@ def get_register(
     register: str = "requirements",
 ) -> JSON:
     """The requirements register in display order, with statements and fingerprints; with
-    ``register="sow"``, the statement-of-work outline (#359) the same way.
+    ``register="sow"``, the statement-of-work outline (#359), with ``register="standards"`` the
+    industry standards (#363), the same way.
 
     Raises:
         Refused: ``NO_PROJECT``; ``INVALID_VALUE`` for a negative offset or a limit below 1, or
-            a register other than requirements or sow.
+            a register other than requirements, sow or standards.
     """
     view = view_of(snapshot)
     if offset < 0 or limit < 1:
         raise Refused("INVALID_VALUE", "offset must be 0 or more and limit at least 1.")
-    if register not in ("requirements", "sow"):
-        raise Refused("INVALID_VALUE", "register is requirements (the default) or sow.")
-    sow = register == "sow"
-    all_rows = view.sow_register_rows if sow else view.register_rows
-    columns = view.sow_register_columns if sow else view.register_columns
+    outlines = {
+        "requirements": (view.register_rows, view.register_columns),
+        "sow": (view.sow_register_rows, view.sow_register_columns),
+        "standards": (view.std_register_rows, view.std_register_columns),
+    }
+    if register not in outlines:
+        raise Refused("INVALID_VALUE", "register is requirements (the default), sow or standards.")
+    all_rows, columns = outlines[register]
     rows = all_rows[offset : offset + limit]
     out: list[JSON] = []
     for r in rows:

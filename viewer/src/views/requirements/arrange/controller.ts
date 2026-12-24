@@ -5,6 +5,7 @@
 // and is undone when the service refuses it. Keys of titles and notes (`r<index>`) change when rows
 // move, so after an edit the selection is set again from the keys of the next snapshot (see
 // `expectSelection`).
+import type { RegisterOutline } from '@/contract/edit'
 import { effectScope, reactive, ref, shallowRef, watch } from 'vue'
 import type { AppContext } from '@/app/context'
 import type { RowAt, RowRef } from '@/contract/edit'
@@ -15,7 +16,7 @@ import { requestRequirementDelete } from '../deleteRequest'
 import type { RegisterLine } from '../model'
 import * as plan from './plan'
 
-export type NewElementType = 'requirement' | 'assumption' | 'sow' | 'title' | 'note'
+export type NewElementType = 'requirement' | 'assumption' | 'sow' | 'standard' | 'title' | 'note'
 
 export const NEW_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: string }> = [
   { value: 'requirement', label: 'Requirement' },
@@ -31,14 +32,28 @@ export const NEW_SOW_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label
   { value: 'note', label: 'Note' },
 ]
 
+/** The industry standards (#363) hold requirements of a standard, titles and notes. */
+export const NEW_STANDARD_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: string }> = [
+  { value: 'standard', label: 'Requirement of a standard' },
+  { value: 'title', label: 'Title' },
+  { value: 'note', label: 'Note' },
+]
+
 /** The types + Element offers in an outline. */
-export function elementTypesFor(outline: 'requirements' | 'sow'): ReadonlyArray<{ value: NewElementType; label: string }> {
-  return outline === 'sow' ? NEW_SOW_ELEMENT_TYPES : NEW_ELEMENT_TYPES
+export function elementTypesFor(outline: RegisterOutline): ReadonlyArray<{ value: NewElementType; label: string }> {
+  return outline === 'sow' ? NEW_SOW_ELEMENT_TYPES : outline === 'standards' ? NEW_STANDARD_ELEMENT_TYPES : NEW_ELEMENT_TYPES
 }
 
+/** The record kinds + Element adds (the other types are rows). */
+const RECORD_TYPES: ReadonlySet<NewElementType> = new Set(['requirement', 'assumption', 'sow', 'standard'])
+
 /** The type last chosen for + Element; it stays for as long as the page is open (S8 panel d). One per
- *  outline: the statement of work has its own. */
-const lastTypes = { requirements: ref<NewElementType>('requirement'), sow: ref<NewElementType>('sow') }
+ *  outline. */
+const lastTypes = {
+  requirements: ref<NewElementType>('requirement'),
+  sow: ref<NewElementType>('sow'),
+  standards: ref<NewElementType>('standard'),
+}
 
 /** A row being typed: it exists only on screen until Enter sends it. */
 export interface Draft {
@@ -331,7 +346,7 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
   async function addElement(d: Draft, text: string): Promise<void> {
     const afterLine = d.afterKey === null ? null : (lines.value.byKey.get(realIds.get(d.afterKey)?.id ?? d.afterKey) ?? lines.value.all[lines.value.all.length - 1] ?? null)
     const n = ++tempCounter
-    const isRequirement = d.type === 'requirement' || d.type === 'assumption' || d.type === 'sow'
+    const isRequirement = RECORD_TYPES.has(d.type)
     const tempKey = isRequirement ? `new-${n}` : `r${-n}`
     tempKeys.add(tempKey)
 
@@ -344,7 +359,7 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
       let spec: EditSpec
       let optimistic: (draft: EditDraft) => void
       if (isRequirement) {
-        const kind = d.type as 'requirement' | 'assumption' | 'sow'
+        const kind = d.type as 'requirement' | 'assumption' | 'sow' | 'standard'
         spec = { op: 'add_requirement', kind, after, indent: d.indent, statement: text }
         optimistic = (draft) => {
           const real = realIds.get(tempKey)
@@ -358,7 +373,7 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
         optimistic = (draft) => plan.applyInsert(draft.register.rows, afterLoc, { index: -n, kind, text, indent: d.indent, tags: {}, fingerprint: null, arranged: true })
       }
       const mine = isRequirement ? null : expectSelection([{ position, kind: d.type as 'title' | 'note', text }])
-      const what = d.type === 'sow' ? 'SOW item' : d.type
+      const what = d.type === 'sow' ? 'SOW item' : d.type === 'standard' ? 'requirement of a standard' : d.type
       const submitted = run(spec, optimistic, `Added ${isRequirement ? what : `${what} “${text}”`}`, mine)
       setSelection([tempKey], false)
       const result = await submitted
@@ -592,6 +607,7 @@ export function disposeArrange(view: RegisterView): void {
 export function resetArrangeState(): void {
   lastTypes.requirements.value = 'requirement'
   lastTypes.sow.value = 'sow'
+  lastTypes.standards.value = 'standard'
   controllers = new WeakMap()
 }
 

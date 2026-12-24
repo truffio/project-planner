@@ -65,6 +65,8 @@ export function useColumnWidths(prefs: Pick<PrefsStore, 'ref'>, outline: Registe
 
   /** A width being dragged: shown at once, stored when the drag ends. */
   const live = ref<Widths>({})
+  /** The column whose edge is being dragged (its handle stays highlighted, #371). */
+  const dragging = ref<WidthKey | null>(null)
   const shown = computed<Widths>(() => ({ ...stored.value, ...live.value }))
 
   const template = computed(() => gridTemplate(shown.value, columns.value, editable.value, screenWidth.value))
@@ -83,6 +85,7 @@ export function useColumnWidths(prefs: Pick<PrefsStore, 'ref'>, outline: Registe
     const start = width(key)
     const target = event.currentTarget as HTMLElement | null
     target?.setPointerCapture?.(event.pointerId)
+    dragging.value = key
     const move = (e: PointerEvent): void => {
       live.value = { [key]: clampWidth(key, start + e.clientX - startX) }
     }
@@ -91,6 +94,7 @@ export function useColumnWidths(prefs: Pick<PrefsStore, 'ref'>, outline: Registe
       window.removeEventListener('pointerup', up)
       store(key, start + e.clientX - startX)
       live.value = {}
+      dragging.value = null
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
@@ -112,5 +116,5 @@ export function useColumnWidths(prefs: Pick<PrefsStore, 'ref'>, outline: Registe
     stored.value = next
   }
 
-  return { template, minWidth, width, startDrag, onKey, reset }
+  return { template, minWidth, width, startDrag, onKey, reset, dragging }
 }

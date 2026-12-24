@@ -92,8 +92,9 @@ export const MENUS: Menu[] = [
     id: 'view',
     label: 'View',
     entries: [
-      // The statement of work first (#359), then the industry standards (#363): one entry whose
-      // submenu shows the view, imports a standard from a file and saves one to a file.
+      // The statement of work first (#359), then the industry standards (#363), each on its own
+      // (#370): one entry whose submenu shows the view, imports a standard from a file and saves
+      // one to a file.
       viewEntry('sow'),
       {
         id: 'view-standards',
@@ -101,6 +102,7 @@ export const MENUS: Menu[] = [
         command: 'view.show',
         payload: { view: 'standards' },
         checked: (s) => s.view === 'standards',
+        separatorBefore: true,
         submenu: [
           { id: 'standards-show', label: 'Show', command: 'view.show', payload: { view: 'standards' } },
           { id: 'standards-import', label: 'Import standard…', command: 'standards.import' },

@@ -67,6 +67,20 @@ describe('the register', () => {
     expect(edges).toEqual(['id', 'text', ...tags])
   })
 
+  it('says what an edge does, and keeps it highlighted while it is dragged (#371)', async () => {
+    const m = await mountView(memoryStorage())
+    const edge = m.wrapper.get('[data-testid=column-resizer][data-column=text]')
+    expect(edge.attributes('title')).toBe('Drag to resize the column · double-click for its default width')
+    expect(edge.classes()).not.toContain('dragging')
+    edge.element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 300 }))
+    await m.wrapper.vm.$nextTick()
+    expect(edge.classes()).toContain('dragging')
+    expect(m.wrapper.findAll('[data-testid=column-resizer].dragging')).toHaveLength(1)
+    window.dispatchEvent(new MouseEvent('pointerup', { clientX: 340 }))
+    await m.wrapper.vm.$nextTick()
+    expect(edge.classes()).not.toContain('dragging')
+  })
+
   it('starts the Text column at a quarter of the window', async () => {
     const m = await mountView(memoryStorage())
     const head = m.wrapper.get('[data-testid=register-header]').element as HTMLElement

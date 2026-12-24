@@ -203,6 +203,9 @@ class PlanService:
         self._last_saved: tuple[str, float] | None = None
         #: The last ``changed`` event: ``(time, file, author, summary)``.
         self._last_announced: tuple[datetime, str, str, str] | None = None
+        #: The last commit seen and when the service first saw it: a commit's time has whole
+        #: seconds only, so this tells a commit made just after a change in the same second (#369).
+        self._commit_seen: tuple[LastChangeInfo, datetime] | None = None
         #: What the service is writing or has written to each file (digests of the contents),
         #: so the watcher can tell the service's own writes from other changes.
         self._expected: dict[str, set[str]] = {}
@@ -565,8 +568,16 @@ class PlanService:
             saved = self._last_saved
             announced = self._last_announced
         candidates: list[tuple[datetime, int, LastChangeInfo]] = []
+        announced_at = announced[0] if announced is not None else None
         if commit is not None:
-            candidates.append((datetime.fromisoformat(commit.time), 1, commit))
+            with self._lock:
+                if self._commit_seen is None or self._commit_seen[0] != commit:
+                    self._commit_seen = (commit, datetime.now().astimezone())
+                first_seen = self._commit_seen[1]
+            # Seen only after the last announced change: it was made after it, even when both
+            # fall in the same second.
+            after = announced_at is not None and first_seen > announced_at
+            candidates.append((datetime.fromisoformat(commit.time), 3 if after else 1, commit))
         if saved is not None:
             when = datetime.fromtimestamp(saved[1]).astimezone()
             info = LastChangeInfo(saved[0], when.isoformat(timespec="seconds"), None)
@@ -577,8 +588,8 @@ class PlanService:
             candidates.append((when, 2, info))
         if not candidates:
             return None
-        # The newest wins; at the same second the announced change (it says the most), then
-        # the commit (as before M09).
+        # The newest wins; at the same second a commit first seen after the announced change,
+        # then the announced change (it says the most), then the commit (as before M09).
         return max(candidates, key=lambda c: (c[0].replace(microsecond=0), c[1]))[2]
 
 

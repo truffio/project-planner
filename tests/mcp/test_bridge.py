@@ -188,6 +188,8 @@ class RawBridge:
     def overview(self, request_id: int = 2) -> dict[str, Any]:
         answer = self.ask(overview_call(request_id))
         assert answer["id"] == request_id, answer
+        # the whole answer and the bridge's log when it is an error (#369)
+        assert "result" in answer, (answer, "".join(self.stderr))
         assert answer["result"]["isError"] is False, answer
         return dict(answer["result"]["structuredContent"])
 

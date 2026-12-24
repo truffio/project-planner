@@ -191,7 +191,8 @@ def test_value_changes_require_an_origin_and_removals_accept_confirmed() -> None
                 if "origin" in props:
                     origin = props["origin"]
                     assert origin["properties"]["kind"]["enum"] == ["owner", "source", "proposed"]
-                if tool["name"] in no_origin:
+                # the register's layout carries no origin; a row made a record does (#344)
+                if tool["name"] in no_origin and name != "change_kind":
                     assert "origin" not in props, name
     for tool in TOOLS:  # nothing but confirm_values can write confirmed
         for node in _walk(tool["inputSchema"]):

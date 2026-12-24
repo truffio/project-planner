@@ -382,10 +382,15 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
         "change_kind: a row becomes another kind in place (title, note, requirement or "
         "assumption; sow in the statement of work, standard in the industry standards), keeping "
         "its place, indent and tags, with no confirmation: a title or note becoming a record "
-        "gets a new ID and its text as the statement (give the origin); a record becoming a "
+        "gets a new ID and its text as the statement; a record becoming a "
         "title or note is deleted, its statement kept as the text and its ID retired; "
-        "requirement <-> assumption keeps the ID, fields and origin. The "
-        "register's layout carries no origin. All changes of one call are applied together, in "
+        "requirement <-> assumption keeps the ID, fields and origin. The register's layout "
+        "carries no origin, but a title or note becoming a record needs one: "
+        '{"kind": "owner"} when the owner asked for it in this conversation, {"kind": '
+        '"source", "ref": "...", "quote": "..."} when a document states it, {"kind": '
+        '"proposed", "note": "..."} when you decided it, with your reasoning. Never invent a '
+        "value: what no one gave stays a gap. Nothing you write is confirmed: only "
+        "confirm_values does that. All changes of one call are applied together, in "
         "order: either all are saved, or none. A refused call saves nothing and gives the index "
         "(from 0) of the refused change and the reason in plain words: tell the owner the "
         "reason, then fix or leave out that change and send the call again. Changes are saved "

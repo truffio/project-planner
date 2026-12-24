@@ -21,7 +21,7 @@ test('the owner changes the kind of a row from its menu (#344)', async ({ app, p
   await expect(menu).toBeVisible()
   await expect(kind('note')).toHaveAttribute('aria-checked', 'true')
   await expect(kind('note')).toBeDisabled()
-  await expect(page.getByTestId('register-menu-kind')).toHaveText(['Title', 'Note', 'Requirement', 'Assumption'])
+  await expect(page.getByTestId('register-menu-kind')).toHaveText(['Title', '✓Note', 'Requirement', 'Assumption'])
 
   // 2. Requirement: the note becomes a requirement with a new ID, at the same place and indent.
   await kind('requirement').click()

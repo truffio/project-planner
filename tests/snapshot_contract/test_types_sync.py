@@ -156,7 +156,7 @@ def test_edit_examples_round_trip_through_the_python_types() -> None:
     requests = load_json(EXAMPLES_DIR / "edit-requests.json")
     requests.update(load_json(EXAMPLES_DIR / "plan-edit-requests.json"))
     requests.update(load_json(EXAMPLES_DIR / "change-requests.json"))
-    assert len(requests) == 13 + 5 + 28
+    assert len(requests) == 14 + 5 + 28
     for op, body in requests.items():
         _check(body, contract_types.EditRequest, op)
     for name in ("edit-answers", "change-answers"):

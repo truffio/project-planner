@@ -643,7 +643,7 @@ def test_arrange_register_changes_kinds_in_place(svc: Live) -> None:
     assert {"req": made} == {k: v for k, v in rows["rows"][title["index"]].items() if k == "req"}
     assert "REQ-001" in rows["retired_ids"]
     assert any(r.get("note") for r in rows["rows"])
-    assert svc.last_change()["by"] == "assistant"
+    assert svc.last_change()["by"] == "owner-chat"  # the origin of the call
 
 
 # ============================================================================ confirm_values

@@ -318,6 +318,11 @@ def _build_delete_requirement(args: argparse.Namespace, res: _Resolver | None) -
     }
 
 
+def _build_change_kind(args: argparse.Namespace, res: _Resolver | None) -> dict[str, Any]:
+    row = _with_fingerprint(_row_token(args.row, res), args)
+    return {"op": "change_kind", "row": row, "kind": args.kind}
+
+
 def _build_set_tag(args: argparse.Namespace, res: _Resolver | None) -> dict[str, Any]:
     row = _with_fingerprint(_row_token(args.row, res), args)
     return {
@@ -428,6 +433,17 @@ def _args_delete_requirement(p: argparse.ArgumentParser) -> None:
     _fingerprint_option(p, "record")
 
 
+def _args_change_kind(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--row", required=True, metavar="ROW")
+    p.add_argument(
+        "--kind",
+        required=True,
+        choices=("title", "note", "requirement", "assumption", "sow", "standard"),
+        help="the row's new kind (a record made a title or note is deleted, its ID retired)",
+    )
+    _fingerprint_option(p, "row")
+
+
 def _args_set_tag(p: argparse.ArgumentParser) -> None:
     p.add_argument("--row", required=True, metavar="ROW")
     p.add_argument("--column", required=True, metavar="COLUMN_ID")
@@ -474,6 +490,12 @@ _OPERATIONS: tuple[tuple[str, str, Callable[..., None], Callable[..., dict[str, 
         "delete a requirement and retire its ID",
         _args_delete_requirement,
         _build_delete_requirement,
+    ),
+    (
+        "change-kind",
+        "turn a row into another kind in place",
+        _args_change_kind,
+        _build_change_kind,
     ),
     ("set-tag", "set or clear one tag of a row", _args_set_tag, _build_set_tag),
     ("add-column", "add a tag column", _args_add_column, _build_add_column),

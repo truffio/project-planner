@@ -7,7 +7,7 @@ test.use({ fixture: 'register' })
 
 test('the owner adds a SOW item in the statement of work, apart from the requirements (#359)', async ({ app, page, plan }) => {
   const reg = new Register(app)
-  const rowsBefore = plan.read('register.yaml').split('sow_rows')[0]
+  const rowsBefore = reg.fileShape()
 
   // 1. View > Statement of work (SOW) is the first entry, with a separator under it.
   await app.open({ view: 'wbs-gantt' })
@@ -31,7 +31,7 @@ test('the owner adds a SOW item in the statement of work, apart from the require
   // 3. It is written as a record of kind sow, with a row of the statement of work only.
   await expect.poll(() => plan.read('requirements.yaml')).toContain('kind: sow')
   await expect.poll(() => plan.read('register.yaml')).toMatch(/sow_rows:\r?\n {2}- \{req: SOW-001\}/)
-  expect(plan.read('register.yaml').split('sow_rows')[0]).toBe(rowsBefore)
+  expect(reg.fileShape()).toEqual(rowsBefore) // the requirements register is untouched
 
   // 4. A double-click opens its details panel.
   await reg.openDetails('SOW-001')

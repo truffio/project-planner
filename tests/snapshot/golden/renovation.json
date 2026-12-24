@@ -1809,6 +1809,16 @@
    "notes": 0
   }
  },
+ "sow_register": {
+  "columns": [],
+  "rows": [],
+  "counts": {
+   "requirements": 0,
+   "assumptions": 0,
+   "titles": 0,
+   "notes": 0
+  }
+ },
  "deliverables": [
   {
    "id": "D-PERMIT",

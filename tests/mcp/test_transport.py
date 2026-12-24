@@ -141,7 +141,9 @@ def test_examples_are_valid_arguments(tool: dict[str, Any]) -> None:
 def test_every_change_tool_takes_a_list_of_changes(tool: dict[str, Any]) -> None:
     schema = tool["inputSchema"]
     assert schema["required"] == ["changes"]
-    assert list(schema["properties"]) == ["changes"]
+    # arrange_register also names the outline it arranges (the statement of work, #359)
+    options = ["register"] if tool["name"] == "arrange_register" else []
+    assert list(schema["properties"]) == [*options, "changes"]
     changes = schema["properties"]["changes"]
     assert changes["type"] == "array"
     assert changes["minItems"] == 1

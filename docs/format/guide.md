@@ -277,14 +277,19 @@ menu. Write each item as the document states it, with `provenance: {kind: source
 break it down into requirements of your own in the register. Linking the two is not possible
 yet: do not record it.
 
+In `requirements.yaml`:
+
 ```yaml
-# requirements.yaml
+requirements:
   - id: SOW-001
     kind: sow
     statement: The teams meet the provincial regulation for underage players.
     provenance: {kind: source, ref: "SOW §2.1"}
+```
 
-# register.yaml
+In `register.yaml`:
+
+```yaml
 sow_rows:
   - {title: Regulation}
   - {req: SOW-001, indent: 1}

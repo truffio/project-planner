@@ -16,13 +16,12 @@ from project_planner.snapshot.build import build_snapshot
 pytestmark = pytest.mark.unit
 
 REQUIREMENTS = """\
-format: "0.2"
 requirements:
   - id: REQ-001
     statement: The site has a fence.
 """
+PLAN = 'format: "0.2"\nproject: {id: P, name: P, start: "2027-03-01"}\n'
 REGISTER = """\
-format: "0.2"
 rows:
   - {req: REQ-001}
 """
@@ -140,9 +139,7 @@ def test_deleting_a_sow_item_removes_its_row(state: State) -> None:
 def test_the_loader_and_the_snapshot_keep_the_outlines_apart(state: State, tmp_path: Path) -> None:
     add_sow(state, "The staff plan the season.")
     state.apply({"op": "add_column", "register": "sow", "name": "Clause"})
-    (tmp_path / "plan.yaml").write_text(
-        'format: "0.2"\nproject:\n  id: P\n  name: P\n  start: 2027-01-04\n', encoding="utf-8"
-    )
+    (tmp_path / "plan.yaml").write_text(PLAN, encoding="utf-8")
     (tmp_path / "requirements.yaml").write_text(state.requirements or "", encoding="utf-8")
     (tmp_path / "register.yaml").write_text(state.register or "", encoding="utf-8")
     plan = load_folder(tmp_path)
@@ -155,14 +152,12 @@ def test_the_loader_and_the_snapshot_keep_the_outlines_apart(state: State, tmp_p
 
 
 def test_a_row_in_the_wrong_outline_is_a_problem(tmp_path: Path) -> None:
-    (tmp_path / "plan.yaml").write_text(
-        'format: "0.2"\nproject:\n  id: P\n  name: P\n  start: 2027-01-04\n', encoding="utf-8"
-    )
+    (tmp_path / "plan.yaml").write_text(PLAN, encoding="utf-8")
     (tmp_path / "requirements.yaml").write_text(
         REQUIREMENTS + "  - id: SOW-001\n    kind: sow\n    statement: X.\n", encoding="utf-8"
     )
     (tmp_path / "register.yaml").write_text(
-        'format: "0.2"\nrows:\n  - {req: REQ-001}\n  - {req: SOW-001}\n', encoding="utf-8"
+        "rows:\n  - {req: REQ-001}\n  - {req: SOW-001}\n", encoding="utf-8"
     )
     plan = load_folder(tmp_path)
     assert "REGISTER_UNKNOWN_ID" in [p.code for p in plan.problems]

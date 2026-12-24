@@ -305,6 +305,9 @@ test('the owner selects and arranges rows from the keyboard (TO #203)', async ({
 })
 
 test('the owner drags rows by a handle that is easy to find (TO #204)', async ({ app, page, plan }) => {
+  // The drags reach from the bottom of the register to the top: with the Text column a quarter of the
+  // window wide (#356) the statements wrap, so the window is made tall enough to show every row.
+  await page.setViewportSize({ width: 1440, height: 1600 })
   const reg = new Register(app)
   await reg.open()
   const original = plan.read('register.yaml')

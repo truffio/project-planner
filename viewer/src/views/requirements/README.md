@@ -14,6 +14,7 @@ Old layout: when `requirements.layout` is `legacy` the register is shown read-on
 | `model.ts` | Pure: `buildLines(register, requirements, collapsed)` gives `RegisterLine`s (`all`, `visible`, `byKey`), counts, `rangeKeys`. |
 | `selection.ts` | `createRegisterSelection()`: the selected row keys (multi-select). |
 | `context.ts` | `RegisterView` (what slots receive), `useRegisterView()`. |
+| `columnWidths.ts` | Resizable columns (#356): drag (or arrow keys on) a header's right edge, double-click it for the default. Text starts at a quarter of the window. Widths are kept per folder and per register in the preferences (`registerWidths`, `sowRegisterWidths`). |
 | `SowRegister.vue` | The statement of work: this view on `sow_register`, with the SOW edit client. |
 | `../../stores/edits.ts` | The edit client (`ctx.edits`). |
 | `../../dialogs/details/fieldEditor.ts` | Where field editors plug into the details panel. |

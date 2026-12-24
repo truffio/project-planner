@@ -25,6 +25,7 @@ const OUTLINE_OPS = new Set([
   'move_rows',
   'indent_rows',
   'set_tag',
+  'change_kind',
   'add_column',
   'rename_column',
   'move_column',

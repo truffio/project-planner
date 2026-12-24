@@ -220,6 +220,51 @@ describe('selection and the details panel', () => {
     expect(m.empties).toEqual(['several'])
   })
 
+  it('without the edit token the row menu offers no change of kind (#344)', async () => {
+    const m = await mountView()
+    await rightClick(m, 'r0')
+    expect(document.body.querySelectorAll('[data-testid=register-menu-kind]')).toHaveLength(0)
+  })
+
+  it('"Change to" turns the row into another kind: its kind is checked, a change is sent and shown at once (#344)', async () => {
+    const sent: Array<Record<string, unknown>> = []
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }) as unknown as typeof fetch
+    const m = await mountView(example('renovation'), { token: true, fetchImpl })
+    const kinds = () => [...document.body.querySelectorAll<HTMLButtonElement>('[data-testid=register-menu-kind]')]
+    await rightClick(m, 'r0')
+    expect(kinds().map((b) => [b.dataset.kind, b.getAttribute('aria-checked'), b.disabled])).toEqual([
+      ['title', 'true', true],
+      ['note', 'false', false],
+      ['requirement', 'false', false],
+      ['assumption', 'false', false],
+    ])
+    kinds()[1]!.click()
+    await flushPromises()
+    expect(sent.at(-1)).toMatchObject({ op: 'change_kind', row: { index: 0 }, kind: 'note' })
+    expect(row(m, 'r0').attributes('data-kind')).toBe('note')
+
+    const rec = m.ctx.snapshot.snapshot.value!.requirements.records.find((r) => r.id === 'L1-LIB-010')!
+    await rightClick(m, 'L1-LIB-010')
+    kinds().find((b) => b.dataset.kind === 'assumption')!.click()
+    await flushPromises()
+    expect(sent.at(-1)).toMatchObject({ op: 'change_kind', kind: 'assumption', fingerprint: rec.fingerprint })
+    expect(row(m, 'L1-LIB-010').attributes('data-kind')).toBe('assumption')
+  })
+
+  it('with several rows selected the kinds are disabled (#344)', async () => {
+    const m = await mountView(example('renovation'), { token: true })
+    await row(m, 'L1-LIB-010').trigger('click')
+    await row(m, 'L1-LIB-011').trigger('click', { shiftKey: true })
+    await rightClick(m, 'L1-LIB-011')
+    const kinds = [...document.body.querySelectorAll<HTMLButtonElement>('[data-testid=register-menu-kind]')]
+    expect(kinds.length).toBe(4)
+    expect(kinds.every((b) => b.disabled)).toBe(true)
+    expect(kinds[0]!.title).toBe('Select one row to change its kind')
+  })
+
   it('the toolbar button opens the panel on the selected requirement, empty with none or several, and closes it when pressed again (#365)', async () => {
     const m = await mountView()
     expect(detailsButton(m).attributes('aria-pressed')).toBe('false')

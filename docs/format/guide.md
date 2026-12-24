@@ -344,6 +344,13 @@ A row is its 0-based index in `register.yaml` (optionally with its fingerprint, 
 or the ID of a record that has no row yet. A new record gets the next free ID with the prefix of
 the record above it (`TEC-013` gives `TEC-014`).
 
+**Changing a row's kind.** A row can become another kind in place, keeping its place, indent
+and tags (`change_kind`; in the viewer, right-click the row, then *Change to*). A title becomes a
+note and back; a title or note becomes a record with a new ID and its text as the statement; a
+record becomes a title or note, which deletes it and retires its ID; a requirement becomes an
+assumption and back, keeping its ID, fields and provenance. Only the kinds of the row's own
+register are offered: a requirement cannot become a SOW item.
+
 **Deleting by hand.** If you delete a requirement or assumption from `requirements.yaml` with
 your file tools, add its ID to `retired_ids` in `register.yaml` (create the key if needed) and
 delete its row. An ID is never given again, so no old reference can come to mean another

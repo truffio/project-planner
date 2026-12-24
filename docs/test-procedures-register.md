@@ -407,6 +407,20 @@ One procedure per test objective (#174–#207), grouped by feature. They use the
 - *Execution:* automated, Playwright `register-details.spec.ts`.
 - *Run by:* R14.
 
+**#344 — Changing the kind of a row**
+- *Preconditions:* `register` fixture; viewer open on View ▸ Requirements.
+- *Steps:*
+  1. Right-click the note *Clarify the retention percentage…* and choose *Change to ▸ Requirement*.
+  2. Right-click the new requirement and choose *Assumption*, then right-click it again and choose *Title*.
+  3. Select PRJ-001 and Shift-click PRJ-002, then right-click PRJ-002.
+- *Expected:*
+  - The menu lists Title, Note, Requirement and Assumption, the row's own kind checked and disabled.
+  - The note becomes a requirement with a new ID, its text as the statement, at the same place and indent.
+  - It then becomes an assumption with the same ID, then a title with the same text; its ID is retired.
+  - With several rows selected every kind is disabled.
+- *Execution:* automated, Playwright `register-kind.spec.ts`.
+- *Run by:* R14.
+
 **TO #206 — The row and the details panel always agree**
 - *Preconditions:* `register` fixture, with PRJ-004 selected.
 - *Steps:* edit the statement in the row, then in the panel; then, as an agent, change it on disk.

@@ -55,8 +55,7 @@ test('a change by an agent shows in the register (TO #188)', async ({ app, page,
   await reg.open()
 
   // PRJ-004 selected: its panel is open.
-  await reg.select('PRJ-004')
-  await expect(reg.panel).toHaveAttribute('data-row', 'PRJ-004')
+  await reg.openDetails('PRJ-004')
   await expect(reg.panelField('statement')).toHaveValue('Phase A shall be complete within six weeks of contract award.')
 
   // An agent rewrites PRJ-004's statement on disk: the row and the panel show it within 5 s.
@@ -126,8 +125,7 @@ test('the row and the details panel always agree (TO #206)', async ({ app, page,
     await expect(reg.statement('PRJ-004')).toHaveText(text)
     await expect(reg.panelField('statement')).toHaveValue(text)
   }
-  await reg.select('PRJ-004')
-  await expect(reg.panel).toHaveAttribute('data-row', 'PRJ-004')
+  await reg.openDetails('PRJ-004')
   await same('Phase A shall be complete within six weeks of contract award.')
 
   // Edit the statement in the row ...

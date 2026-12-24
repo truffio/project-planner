@@ -65,8 +65,12 @@ provide(REGISTER_VIEW, view)
 
 // --- selection and the details panel -------------------------------------------------------------
 
-/** The panel follows the selection: one requirement or assumption selected shows it, else it closes. */
+/**
+ * While the panel is open it follows the selection: one requirement or assumption selected shows it,
+ * else it closes. While it is closed a click only selects: a double-click opens it (#358).
+ */
 function syncDetails(): void {
+  if (app.detailsId.value === null) return
   const key = selection.single.value
   const line = key === null ? undefined : lines.value.byKey.get(key)
   if (line?.record) commands.run('details.open', { id: line.record.id })
@@ -78,6 +82,13 @@ function onRowClick(line: RegisterLine, event: MouseEvent): void {
   else if (event.ctrlKey || event.metaKey) selection.toggle(line.key)
   else selection.select(line.key)
   syncDetails()
+}
+
+/** A double-click on a requirement or assumption opens the panel on it (#358). */
+function onRowDblClick(line: RegisterLine, event: MouseEvent): void {
+  if (!line.record || event.shiftKey || event.ctrlKey || event.metaKey) return
+  selection.select(line.key)
+  commands.run('details.open', { id: line.record.id })
 }
 
 watch(lines, (l) => selection.reconcile((key) => l.byKey.has(key)))
@@ -227,6 +238,7 @@ function textPad(line: RegisterLine): string {
             :data-indent="line.indent"
             v-bind="changeAttrs(line.record?.id)"
             @click="onRowClick(line, $event)"
+            @dblclick="onRowDblClick(line, $event)"
           >
             <span class="cell handle" role="gridcell">
               <slot v-if="editable" name="handle" :line="line" :view="view" />

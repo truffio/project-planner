@@ -181,7 +181,7 @@ test('the owner corrects a requirement in the register (TO #186)', async ({ app,
   await page.reload()
   await app.waitLoaded()
   await expect(reg.statement('PRJ-004')).toHaveText(statement)
-  await reg.select('PRJ-004')
+  await reg.openDetails('PRJ-004')
   await expect(reg.panelField('status')).toHaveValue('Draft')
   await expect(reg.panelField('requirement_type')).toHaveValue('Performance')
   await expect(reg.panelField('statement')).toHaveValue(statement)
@@ -209,8 +209,7 @@ test('a requirement\'s ID cannot be changed (TO #187)', async ({ app, page, plan
   const registerBefore = plan.read('register.yaml')
 
   // 1. In the row: a double-click on the ID or the click-through to the tag cells never opens an editor on it.
-  await reg.select('PRJ-004')
-  await expect(reg.panel).toHaveAttribute('data-row', 'PRJ-004')
+  await reg.openDetails('PRJ-004')
   await reg.row('PRJ-004').getByTestId('register-id').dblclick()
   await expect(reg.row('PRJ-004').locator('input, textarea')).toHaveCount(0)
   await page.keyboard.type('X')
@@ -244,15 +243,15 @@ test('the owner writes a new requirement where it belongs (TO #189)', async ({ a
   const reg = new Register(app)
   await reg.open()
 
-  // Select TEC-013, choose Requirement, + Element, type a statement, Enter: TEC-033 (TEC-031 and TEC-032 exist).
+  // Open TEC-013's details, choose Requirement, + Element, type a statement, Enter: TEC-033 (TEC-031 and TEC-032 exist).
   const statement = 'Bicycle parking shall be provided for twenty bicycles.'
-  await reg.select('TEC-013')
+  await reg.openDetails('TEC-013')
   await reg.addElement('requirement', statement)
   const created = reg.rows.filter({ hasText: statement })
   await expect(created.getByTestId('register-id')).toHaveText('TEC-033')
   await expect(reg.row('TEC-013').locator('xpath=following-sibling::*[1]')).toHaveAttribute('data-id', 'TEC-033')
   await expect(reg.row('TEC-033')).toHaveAttribute('data-indent', '1')
-  // The panel opens on it: set its level there.
+  // The open panel moves to it: set its level there.
   await expect(reg.panel).toHaveAttribute('data-row', 'TEC-033')
   const level = reg.panelField('level')
   await level.fill('L1')
@@ -293,8 +292,7 @@ test('the owner deletes a requirement after confirming (TO #190)', async ({ app,
   const dialog = page.getByTestId('delete-dialog')
 
   // Select PRJ-010 and click "Delete requirement…": the dialog names it; Cancel changes nothing.
-  await reg.select('PRJ-010')
-  await expect(reg.panel).toHaveAttribute('data-row', 'PRJ-010')
+  await reg.openDetails('PRJ-010')
   await page.getByTestId('details-delete').click()
   await expect(dialog).toBeVisible()
   await expect(page.getByTestId('delete-title')).toHaveText('Delete PRJ-010?')

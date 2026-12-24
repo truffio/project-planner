@@ -60,12 +60,12 @@ const ctrl = (key: string, display = `Ctrl+${key.toUpperCase()}`, extra: KeySpec
   keys: [{ key }, ...extra],
 })
 
-const viewEntry = (id: ViewId, digit: number, separatorBefore = false): MenuEntry => ({
+// The views have no keyboard shortcut (#364): they are chosen from this menu.
+const viewEntry = (id: ViewId, separatorBefore = false): MenuEntry => ({
   id: `view-${id}`,
   label: viewInfo(id).label,
   command: 'view.show',
   payload: { view: id },
-  shortcut: ctrl(String(digit)),
   checked: (s) => s.view === id,
   separatorBefore,
 })
@@ -88,15 +88,15 @@ export const MENUS: Menu[] = [
     label: 'View',
     entries: [
       // The statement of work stands on its own, first (#359).
-      viewEntry('sow', 1),
-      viewEntry('requirements', 2, true),
-      viewEntry('wbs-only', 3, true),
-      viewEntry('wbs-gantt', 4),
-      viewEntry('sprint-board', 5, true),
-      viewEntry('calendar', 6, true),
-      viewEntry('resources', 7),
-      viewEntry('loading-person', 8),
-      viewEntry('team-loading', 9),
+      viewEntry('sow'),
+      viewEntry('requirements', true),
+      viewEntry('wbs-only', true),
+      viewEntry('wbs-gantt'),
+      viewEntry('sprint-board', true),
+      viewEntry('calendar', true),
+      viewEntry('resources'),
+      viewEntry('loading-person'),
+      viewEntry('team-loading'),
       { id: 'columns', label: 'Columns…', command: 'columns.open', enabled: caps('columns'), separatorBefore: true },
       {
         id: 'zoom-in',

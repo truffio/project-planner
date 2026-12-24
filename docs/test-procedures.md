@@ -677,10 +677,10 @@ One procedure per test objective (issues labelled `test-objective`). Fixtures li
 
 - **Preconditions & data:** Fixture `sprints` (has every view's data).
 - **Steps:**
-  1. Open each view from the View menu and by its shortcut.
+  1. Open each view from the View menu (the views have no keyboard shortcut, #364).
   2. Edit a file and switch branch; check the view stays.
 - **Expected results:**
-  - Each view is reached from the View menu and by its keyboard shortcut.
+  - Each view is reached from the View menu; Ctrl+digit does not switch views.
   - WBS only uses the full width for columns; Gantt only for the timeline.
   - The chosen view is kept when the plan updates or the branch changes.
 - **Execution:** Playwright — `e2e/tests/menu.spec.ts — 'views'`

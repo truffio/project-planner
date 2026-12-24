@@ -67,11 +67,20 @@
       ]
     },
     "NewRequirementKind": {
-      "description": "Kind of the new record (D53): requirement or assumption.",
+      "description": "Kind of the new record (D53): requirement, assumption, or sow (an item of the customer's statement of work, #359: it gets a SOW- ID and its row goes in the statement-of-work outline, sow_rows).",
       "type": "string",
       "enum": [
         "requirement",
-        "assumption"
+        "assumption",
+        "sow"
+      ]
+    },
+    "RegisterOutline": {
+      "description": "Which outline of register.yaml a row or column operation changes (#359): requirements (columns, rows: the requirements register, the default) or sow (sow_columns, sow_rows: the statement of work). Row references and column IDs are those of that outline.",
+      "type": "string",
+      "enum": [
+        "requirements",
+        "sow"
       ]
     },
     "IndentDelta": {
@@ -147,6 +156,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -174,6 +186,9 @@
         "text": {
           "type": "string",
           "minLength": 1
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -204,6 +219,9 @@
         "confirmed": {
           "description": "Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this operation removes, so it never asks.",
           "type": "boolean"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -242,6 +260,9 @@
               "type": "null"
             }
           ]
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -272,6 +293,9 @@
         },
         "delta": {
           "$ref": "#/$defs/IndentDelta"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -464,6 +488,9 @@
               "type": "null"
             }
           ]
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -495,6 +522,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -523,6 +553,9 @@
         "name": {
           "type": "string",
           "minLength": 1
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -552,6 +585,9 @@
           "description": "0-based position after the move; past the end means last.",
           "type": "integer",
           "minimum": 0
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },
@@ -579,6 +615,9 @@
         "confirmed": {
           "description": "Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this operation removes, so it never asks.",
           "type": "boolean"
+        },
+        "register": {
+          "$ref": "#/$defs/RegisterOutline"
         }
       }
     },

@@ -38,14 +38,15 @@ describe('menu bar', () => {
       b.find('.shortcut').exists() ? b.find('.shortcut').text() : '',
     ])
     expect(rows).toEqual([
-      ['Requirements', 'Ctrl+1'],
-      ['WBS', 'Ctrl+2'],
-      ['Gantt', 'Ctrl+3'],
-      ['Sprint board', 'Ctrl+4'],
-      ['Working calendar', 'Ctrl+5'],
-      ['Resources', 'Ctrl+6'],
-      ['Loading per person', 'Ctrl+7'],
-      ['Team loading', 'Ctrl+8'],
+      ['Statement of work (SOW)', 'Ctrl+1'],
+      ['Requirements', 'Ctrl+2'],
+      ['WBS', 'Ctrl+3'],
+      ['Gantt', 'Ctrl+4'],
+      ['Sprint board', 'Ctrl+5'],
+      ['Working calendar', 'Ctrl+6'],
+      ['Resources', 'Ctrl+7'],
+      ['Loading per person', 'Ctrl+8'],
+      ['Team loading', 'Ctrl+9'],
       ['Columns…', ''],
       ['Zoom in (time)', 'Ctrl+='],
       ['Zoom out (time)', 'Ctrl+−'],
@@ -54,9 +55,10 @@ describe('menu bar', () => {
       ['Collapse all groups', ''],
       ['Show dependency lines', ''],
     ])
-    expect(wrapper.findAll('[role="separator"]')).toHaveLength(6)
+    expect(wrapper.findAll('[role="separator"]')).toHaveLength(7)
     const separatorAbove = wrapper.findAll('[data-testid="menu-view-list"] > *').map((el) => (el.attributes('role') === 'separator' ? 'separator' : el.find('.label').text()))
-    expect(separatorAbove.slice(0, 11)).toEqual(['Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
+    // The statement of work stands on its own, first, with a separator under it (#359).
+    expect(separatorAbove.slice(0, 13)).toEqual(['Statement of work (SOW)', 'separator', 'Requirements', 'separator', 'WBS', 'Gantt', 'separator', 'Sprint board', 'separator', 'Working calendar', 'Resources', 'Loading per person', 'Team loading'])
   })
 
   it('marks the current view and dependency lines with a check', async () => {
@@ -154,9 +156,9 @@ describe('menu bar', () => {
     await title.trigger('keydown', { key: 'ArrowDown' })
     await flushPromises()
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(true)
-    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-requirements')
+    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-sow')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'ArrowDown' })
-    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-wbs-only')
+    expect((document.activeElement as HTMLElement).dataset.testid).toBe('menu-item-view-requirements')
     await wrapper.get('[data-testid="menu-view-list"]').trigger('keydown', { key: 'Escape' })
     expect(wrapper.find('[data-testid="menu-view-list"]').exists()).toBe(false)
   })
@@ -193,13 +195,13 @@ describe('keyboard shortcuts', () => {
 
   it('works with Cmd on a Mac', async () => {
     const { ctx } = await startedContext()
-    key(ctx, { key: '8', metaKey: true })
+    key(ctx, { key: '9', metaKey: true })
     expect(ctx.view.current.value).toBe('team-loading')
   })
 
   it('ignores plain keys, Alt combinations and other Ctrl keys', async () => {
     const { ctx } = await startedContext()
-    for (const init of [{ key: '2' }, { key: '2', ctrlKey: true, altKey: true }, { key: 'q', ctrlKey: true }, { key: '9', ctrlKey: true }]) {
+    for (const init of [{ key: '2' }, { key: '2', ctrlKey: true, altKey: true }, { key: 'q', ctrlKey: true }, { key: 'j', ctrlKey: true }]) {
       expect(key(ctx, init).defaultPrevented).toBe(false)
     }
     expect(ctx.view.current.value).toBe('wbs-gantt')

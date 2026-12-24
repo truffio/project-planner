@@ -2,6 +2,8 @@
 
 `RequirementsView.vue` draws the register: rows in the order of `register.rows` with their `indent`, titles (bold, collapsible, `(n)` when closed), notes (✎), requirements and assumptions (ID, assumption marker), the tag columns from `register.columns`, and a status bar with the counts. It is **read-only**. Everything that edits (R09 arranging, R10 fields, tags, columns) plugs in through the extension points below and sends its edits with the edit client; nothing in this folder's base files writes.
 
+**Statement of work (#359).** The same view, mounted as the `sow` view (`SowRegister.vue`, first in the View menu), shows the customer's SOW items (`kind: sow`) from the snapshot's `sow_register`. It gets the SOW edit client (`ctx.sowEdits`, `stores/sowEdits.ts`) as `useAppContext().edits` through `app/EditsScope.vue`. That client reads `sow_register` as the register and adds `register: "sow"` to every row and column operation, so the view and its editing parts work unchanged. `RegisterView.outline` says which outline is shown: + Element then offers *SOW item*, *Title* and *Note*. The details panel uses the SOW client for a SOW item.
+
 Old layout: when `requirements.layout` is `legacy` the register is shown read-only with a notice that `planner migrate` converts the plan, and no slot is rendered.
 
 ## Files
@@ -12,6 +14,7 @@ Old layout: when `requirements.layout` is `legacy` the register is shown read-on
 | `model.ts` | Pure: `buildLines(register, requirements, collapsed)` gives `RegisterLine`s (`all`, `visible`, `byKey`), counts, `rangeKeys`. |
 | `selection.ts` | `createRegisterSelection()`: the selected row keys (multi-select). |
 | `context.ts` | `RegisterView` (what slots receive), `useRegisterView()`. |
+| `SowRegister.vue` | The statement of work: this view on `sow_register`, with the SOW edit client. |
 | `../../stores/edits.ts` | The edit client (`ctx.edits`). |
 | `../../dialogs/details/fieldEditor.ts` | Where field editors plug into the details panel. |
 

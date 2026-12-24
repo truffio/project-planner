@@ -56,6 +56,7 @@ __all__ = [
     "no_project",
     "refused",
     "run_change",
+    "sow_snapshot",
 ]
 
 Answer = dict[str, Any]
@@ -248,6 +249,14 @@ Translate = Callable[[Call, int, Mapping[str, Any]], dict[str, Any]]
 """Turns change ``index`` of a call into one edit operation (or raises :class:`Refusal`)."""
 
 
+def sow_snapshot(snapshot: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The snapshot with the statement-of-work outline (#359) in place of the register, so a tool
+    reads and names the SOW rows as it does those of the register."""
+    out = dict(snapshot)
+    out["register"] = snapshot.get("sow_register") or {"columns": [], "rows": []}
+    return out
+
+
 def copy_change(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
     """A change whose fields are those of its edit operation."""
     return dict(change)
@@ -269,18 +278,22 @@ async def run_change(
     *,
     request_of: Callable[[list[dict[str, Any]]], dict[str, Any]] | None = None,
     author: str | None = None,
+    options: tuple[str, ...] = (),
+    snapshot_of: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
 ) -> Answer:
     """Check, translate and write the changes of one call as one batch; the tool's answer.
 
     ``request_of`` builds the edit request from the operations (default: a ``batch``);
-    ``author`` overrides :func:`author_of`.
+    ``author`` overrides :func:`author_of`. ``options`` are the arguments the tool takes besides
+    ``changes`` (checked by the tool itself); ``snapshot_of`` gives the snapshot the changes are
+    read against (the statement-of-work outline as the register, #359).
     """
     tool = str(definition["name"])
     shapes = _SHAPES.get(tool)
     if shapes is None:
         shapes = _SHAPES[tool] = change_shapes(definition)
     try:
-        changes = _changes_of(tool, arguments)
+        changes = _changes_of(tool, arguments, options)
         for index, change in enumerate(changes):
             _check_change(tool, shapes, index, change)
     except Refusal as refusal:
@@ -288,6 +301,8 @@ async def run_change(
     snapshot = await access.fresh_snapshot()
     if snapshot is None:
         return no_project()
+    if snapshot_of is not None:
+        snapshot = snapshot_of(snapshot)
     try:
         view = await anyio.to_thread.run_sync(view_of, snapshot)
     except Refused as exc:
@@ -310,8 +325,10 @@ def _batch(ops: list[dict[str, Any]]) -> dict[str, Any]:
     return {"op": "batch", "ops": ops}
 
 
-def _changes_of(tool: str, arguments: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    unknown = [k for k in arguments if k != "changes"]
+def _changes_of(
+    tool: str, arguments: Mapping[str, Any], options: tuple[str, ...] = ()
+) -> list[Mapping[str, Any]]:
+    unknown = [k for k in arguments if k != "changes" and k not in options]
     if unknown:
         raise Refusal(
             "INVALID_REQUEST", f"{tool} takes only changes, not {_names(unknown)}. {_NOTHING}"

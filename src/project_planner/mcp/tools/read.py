@@ -176,7 +176,8 @@ GET_REGISTER: Final[dict[str, Any]] = {
         "the requirement ID and statement or the text, indent, tags and fingerprint. "
         "Requirements not yet arranged come last, with no index. Read-only. Use it before "
         "arrange_register: rows are named by requirement ID, or by index and fingerprint for "
-        "titles and notes."
+        'titles and notes. With register "sow" it gives the statement of work (the customer\'s '
+        "items, kind sow) the same way."
     ),
     "inputSchema": {
         "type": "object",
@@ -192,6 +193,11 @@ GET_REGISTER: Final[dict[str, Any]] = {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5000,
+            },
+            "register": {
+                "description": "requirements (default) or sow: the statement of work.",
+                "type": "string",
+                "enum": ["requirements", "sow"],
             },
         },
     },

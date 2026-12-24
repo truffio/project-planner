@@ -186,16 +186,28 @@ def list_proposed(snapshot: Mapping[str, Any] | PlanView, within: str | None = N
     return {"ok": True, "proposed": out}
 
 
-def get_register(snapshot: Mapping[str, Any] | PlanView, offset: int = 0, limit: int = 500) -> JSON:
-    """The requirements register in display order, with statements and fingerprints.
+def get_register(
+    snapshot: Mapping[str, Any] | PlanView,
+    offset: int = 0,
+    limit: int = 500,
+    register: str = "requirements",
+) -> JSON:
+    """The requirements register in display order, with statements and fingerprints; with
+    ``register="sow"``, the statement-of-work outline (#359) the same way.
 
     Raises:
-        Refused: ``NO_PROJECT``; ``INVALID_VALUE`` for a negative offset or a limit below 1.
+        Refused: ``NO_PROJECT``; ``INVALID_VALUE`` for a negative offset or a limit below 1, or
+            a register other than requirements or sow.
     """
     view = view_of(snapshot)
     if offset < 0 or limit < 1:
         raise Refused("INVALID_VALUE", "offset must be 0 or more and limit at least 1.")
-    rows = view.register_rows[offset : offset + limit]
+    if register not in ("requirements", "sow"):
+        raise Refused("INVALID_VALUE", "register is requirements (the default) or sow.")
+    sow = register == "sow"
+    all_rows = view.sow_register_rows if sow else view.register_rows
+    columns = view.sow_register_columns if sow else view.register_columns
+    rows = all_rows[offset : offset + limit]
     out: list[JSON] = []
     for r in rows:
         record = view.record_by_id.get(r.get("id", "")) if r["kind"] == "req" else None
@@ -213,7 +225,7 @@ def get_register(snapshot: Mapping[str, Any] | PlanView, offset: int = 0, limit:
         )
     return {
         "ok": True,
-        "columns": [{"id": c["id"], "name": c["name"]} for c in view.register_columns],
+        "columns": [{"id": c["id"], "name": c["name"]} for c in columns],
         "rows": out,
-        "more": offset + limit < len(view.register_rows),
+        "more": offset + limit < len(all_rows),
     }

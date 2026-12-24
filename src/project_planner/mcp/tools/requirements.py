@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Final
 
-from project_planner.mcp.tools import Answer, Call, Refusal, Tool, run_change
+from project_planner.mcp.tools import Answer, Call, Refusal, Tool, run_change, sow_snapshot
 from project_planner.mcp.tools.register import placed
 
 if TYPE_CHECKING:
@@ -59,7 +59,29 @@ def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, An
 
 
 async def change_requirements(access: PlanAccess, arguments: Mapping[str, Any]) -> Answer:
-    """Apply the requirement changes of one call as one batch."""
+    """Apply the requirement changes of one call as one batch.
+
+    Statement-of-work items (kind ``sow``, #359) are placed in their own outline: their
+    ``place_after`` names a row of it (``get_register`` with ``register: "sow"``). A call adds
+    either SOW items or requirements and assumptions, not both.
+    """
+    changes = arguments.get("changes")
+    adds = [
+        c.get("kind", "requirement")
+        for c in (changes if isinstance(changes, list) else [])
+        if isinstance(c, Mapping) and c.get("op") == "add_requirement"
+    ]
+    if "sow" in adds and any(kind != "sow" for kind in adds):
+        return Refusal(
+            "INVALID_REQUEST",
+            "A call adds either statement-of-work items (kind sow) or requirements and "
+            "assumptions, not both: they go in different outlines. Send them in two calls. "
+            "Nothing was saved.",
+        ).answer()
+    if adds and all(kind == "sow" for kind in adds):
+        return await run_change(
+            access, arguments, CHANGE_REQUIREMENTS, translate, snapshot_of=sow_snapshot
+        )
     return await run_change(access, arguments, CHANGE_REQUIREMENTS, translate)
 
 
@@ -72,11 +94,15 @@ CHANGE_REQUIREMENTS: Final[dict[str, Any]] = {
     "title": "Change requirements and assumptions",
     "description": (
         "Writes, changes and deletes requirements and assumptions, the records of the "
-        "requirements register. add_requirement: kind requirement (default) or assumption, the "
+        "requirements register, and the items of the customer's statement of work (kind sow). "
+        "add_requirement: kind requirement (default), assumption or sow, the "
         "statement (several lines are kept as lines), optional level (e.g. L1), "
         "requirement_type and other fields (status, rationale...), and where its row goes in "
         "the register (place_after a row, at indent; default: the end). The ID is made by the "
-        "planner from the record above (REQ-012 gives REQ-013). set_field changes one field "
+        "planner from the record above (REQ-012 gives REQ-013). A sow item gets a SOW- ID and "
+        "its row goes in the statement of work: its place_after names a row of that outline "
+        '(get_register with register "sow"); a call adds either sow items or requirements and '
+        "assumptions, not both. set_field changes one field "
         "(statement, level, requirement_type, kind, status, rationale or any other; null "
         "removes it; the ID cannot change). delete_requirement deletes the record and its row; "
         "its ID is never given again. Requirements are not linked to tasks or to each other. "
@@ -137,7 +163,7 @@ CHANGE_REQUIREMENTS: Final[dict[str, Any]] = {
                                 "kind": {
                                     "description": "Default requirement.",
                                     "type": "string",
-                                    "enum": ["requirement", "assumption"],
+                                    "enum": ["requirement", "assumption", "sow"],
                                 },
                                 "statement": {
                                     "description": "The text; several lines are kept as lines.",

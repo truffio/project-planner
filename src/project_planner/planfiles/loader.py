@@ -125,6 +125,7 @@ from project_planner.planfiles.model import (
     ProblemCode,
     Provenance,
     ProvenanceKind,
+    RecordKind,
     Register,
     Requirement,
     SourceLocation,
@@ -1710,7 +1711,11 @@ class _Build:
             self.records.extend(read_level_files(self, level_files))
         if register is not None:
             self.register = read_register_file(
-                self, register, self.texts.get(REGISTER_FILE), {r.id for r in self.records}
+                self,
+                register,
+                self.texts.get(REGISTER_FILE),
+                {r.id for r in self.records if r.kind is not RecordKind.SOW},
+                {r.id for r in self.records if r.kind is RecordKind.SOW},
             )
         elif any(pf.path == REGISTER_FILE for pf in self.files):  # unreadable: reported
             self.register = Register(file=REGISTER_FILE)

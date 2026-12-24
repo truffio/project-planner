@@ -38,6 +38,7 @@ from project_planner.edits._records import (
 )
 from project_planner.edits._register import (
     REGISTER_KEYS,
+    SOW,
     Register,
     Row,
     nearest_records,
@@ -115,6 +116,8 @@ class Session:
     requirements_text: str | None
     register_text: str | None
     other_ids: frozenset[str] = frozenset()
+    outline: str = "requirements"
+    """The outline the row and column operations change: ``requirements`` or ``sow`` (#359)."""
     req: Doc = field(init=False)
     reg: Doc = field(init=False)
     records: Records = field(init=False)
@@ -141,7 +144,7 @@ class Session:
         self.req = parse_doc(REQUIREMENTS_FILE, self.requirements_text or "", default)
         self.reg = parse_doc(REGISTER_FILE, self.register_text or "", default)
         self.records = Records(self.req)
-        self.register = Register(self.reg, self.records)
+        self.register = Register(self.reg, self.records, self.outline)
         self.req_edits = LineEdits(self.req.tf)
         self.reg_edits = LineEdits(self.reg.tf)
         self.known_ids = set(self.records.by_id)
@@ -331,9 +334,10 @@ class Session:
         answer: dict[str, Any] = {"ok": True}
         if self.created_id is not None:
             answer["created_id"] = self.created_id
-        rows_out = self._rows_written(new_reg, written_rows, reg_where)
+        rows_key = reg.rows_key
+        rows_out = self._rows_written(new_reg, written_rows, reg_where, rows_key)
         if self.rewrote_rows:  # every row was written one per line: all have new fingerprints
-            rows_out = self._all_rows(new_reg)
+            rows_out = self._all_rows(new_reg, rows_key)
         if rows_out:
             answer["rows"] = rows_out
         new_records = Records(new_req)
@@ -368,9 +372,9 @@ class Session:
         return new
 
     @staticmethod
-    def _all_rows(new_reg: Doc) -> list[dict[str, Any]]:
+    def _all_rows(new_reg: Doc, rows_key: str = "rows") -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
-        for entry in new_reg.list_part("rows").entries:
+        for entry in new_reg.list_part(rows_key).entries:
             item: dict[str, Any] = {"index": entry.index, "fingerprint": entry.fingerprint}
             record_id = string_value(get(entry.node, "req"))
             if record_id is not None:
@@ -379,9 +383,9 @@ class Session:
         return out
 
     def _rows_written(
-        self, new_reg: Doc, rows: list[Row], where: dict[Any, int]
+        self, new_reg: Doc, rows: list[Row], where: dict[Any, int], rows_key: str = "rows"
     ) -> list[dict[str, Any]]:
-        entries = {e.first: e for e in new_reg.list_part("rows").entries}
+        entries = {e.first: e for e in new_reg.list_part(rows_key).entries}
         out: list[dict[str, Any]] = []
         for row in rows:
             line = where.get(("row", id(row)))
@@ -784,7 +788,11 @@ def check_field(field_name: str, value: str | None) -> tuple[str, str | None]:
             raise Refused("INVALID_VALUE", "A requirement needs a statement.")
     elif field_name == "kind":
         if value not in (REQUIREMENT, ASSUMPTION):
-            raise Refused("INVALID_VALUE", "The kind is requirement or assumption.")
+            raise Refused(
+                "INVALID_VALUE",
+                "The kind is requirement or assumption (a statement-of-work item is added as "
+                "one and stays one).",
+            )
     elif field_name in NOT_EMPTY_FIELDS:
         if value is not None and not value.strip():
             raise Refused(
@@ -822,6 +830,12 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
     if record.entry.fingerprint != req["fingerprint"]:
         theirs = current_field(s.req, record, key, sub)
         raise Conflict({"kind": "requirement", "id": record_id}, value, theirs)
+    if key == "kind" and record.kind == SOW:
+        raise Refused(
+            "INVALID_VALUE",
+            f"{record_id} is a statement-of-work item; its kind cannot be changed (add a "
+            "requirement in the register instead).",
+        )
     doc = s.req
     render: Callable[[int], list[str] | None]
     expected = value

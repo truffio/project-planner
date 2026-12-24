@@ -16,7 +16,7 @@ import { REGISTER_VIEW, type RegisterView } from './context'
 import { buildLines, collapsibleKeys, countLines, summaryText, type RegisterLine } from './model'
 import { createRegisterSelection } from './selection'
 
-defineProps<{ viewId?: ViewId }>()
+const props = defineProps<{ viewId?: ViewId }>()
 
 const app = useAppContext()
 const { snapshot, commands, edits } = app
@@ -38,7 +38,8 @@ const editable = computed(() => hasToken && !legacy.value)
 const collapsed = ref<ReadonlySet<string>>(new Set())
 const lines = computed(() => buildLines(register.value, requirements.value, collapsed.value))
 const counts = computed(() => countLines(lines.value))
-const summary = computed(() => summaryText(counts.value))
+const outline = props.viewId === 'sow' ? 'sow' : 'requirements'
+const summary = computed(() => summaryText(counts.value, outline))
 const visible = computed(() => lines.value.visible)
 
 function toggleCollapse(key: string): void {
@@ -52,6 +53,7 @@ const selection = createRegisterSelection()
 const view: RegisterView = {
   selection,
   edits,
+  outline,
   register,
   requirements,
   columns,
@@ -289,7 +291,7 @@ function textPad(line: RegisterLine): string {
           </div>
 
           <p v-if="visible.length === 0" class="empty" data-testid="register-empty">
-            {{ layout === 'none' ? 'No requirements yet.' : 'The register is empty.' }}
+            {{ outline === 'sow' ? 'No statement-of-work items yet.' : layout === 'none' ? 'No requirements yet.' : 'The register is empty.' }}
           </p>
         </div>
       </div>

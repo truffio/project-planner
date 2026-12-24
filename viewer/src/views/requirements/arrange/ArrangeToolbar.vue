@@ -5,7 +5,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import type { RegisterView } from '../context'
-import { arrangeFor, disposeArrange, NEW_ELEMENT_TYPES, type Draft, type NewElementType } from './controller'
+import { arrangeFor, disposeArrange, elementTypesFor, type Draft, type NewElementType } from './controller'
 import DraftRow from './DraftRow.vue'
 
 const props = defineProps<{ view: RegisterView }>()
@@ -105,7 +105,7 @@ function onDone(): void {
   <div ref="root" class="bar">
     <button type="button" class="btn add" data-testid="register-add" @mousedown.prevent @click="add">+ Element</button>
     <select class="btn type" :value="ctl.lastType.value" aria-label="Type of the new element" data-testid="register-add-type" @change="onType">
-      <option v-for="t in NEW_ELEMENT_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+      <option v-for="t in elementTypesFor(ctl.view.outline ?? 'requirements')" :key="t.value" :value="t.value">{{ t.label }}</option>
     </select>
     <span class="sep" aria-hidden="true" />
     <button type="button" class="btn" :disabled="selection.count.value === 0" data-testid="register-outdent" @mousedown.prevent @click="ctl.indent(-1)">⇤ Outdent</button>

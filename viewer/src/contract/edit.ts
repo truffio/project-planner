@@ -34,8 +34,19 @@ export type RowRef = RowAt | UnarrangedRow;
 /** Kinds of row add_row creates (requirements use add_requirement). */
 export type NewRowKind = "title" | "note";
 
-/** Kind of the new record (D53): requirement or assumption. */
-export type NewRequirementKind = "requirement" | "assumption";
+/**
+ * Kind of the new record (D53): requirement, assumption, or sow (an item of the customer's
+ * statement of work, #359: it gets a SOW- ID and its row goes in the statement-of-work outline,
+ * sow_rows).
+ */
+export type NewRequirementKind = "requirement" | "assumption" | "sow";
+
+/**
+ * Which outline of register.yaml a row or column operation changes (#359): requirements (columns,
+ * rows: the requirements register, the default) or sow (sow_columns, sow_rows: the statement of
+ * work). Row references and column IDs are those of that outline.
+ */
+export type RegisterOutline = "requirements" | "sow";
 
 /** +1 indents (Tab), -1 outdents (Shift+Tab). */
 export type IndentDelta = 1 | -1;
@@ -66,6 +77,7 @@ export interface AddRow {
    */
   text: string;
   label?: Label;
+  register?: RegisterOutline;
 }
 
 /**
@@ -82,6 +94,7 @@ export interface SetRowText {
   op: "set_row_text";
   row: RowAt;
   text: string;
+  register?: RegisterOutline;
 }
 
 /**
@@ -103,6 +116,7 @@ export interface DeleteRows {
    * operation removes, so it never asks.
    */
   confirmed?: boolean;
+  register?: RegisterOutline;
 }
 
 /**
@@ -125,6 +139,7 @@ export interface MoveRows {
    * NOT_ALLOWED.
    */
   after: RowRef | null;
+  register?: RegisterOutline;
 }
 
 /**
@@ -143,6 +158,7 @@ export interface IndentRows {
   op: "indent_rows";
   rows: RowRef[];
   delta: IndentDelta;
+  register?: RegisterOutline;
 }
 
 /**
@@ -256,6 +272,7 @@ export interface SetTag {
   column: string;
   /** Free text; null clears the cell. */
   value: string | null;
+  register?: RegisterOutline;
 }
 
 /**
@@ -274,6 +291,7 @@ export interface AddColumn {
   /** 0-based position among the columns; absent: last. */
   at?: number;
   label?: Label;
+  register?: RegisterOutline;
 }
 
 /** Renames a column; its id and the tags stay. One line of register.yaml. */
@@ -287,6 +305,7 @@ export interface RenameColumn {
   op: "rename_column";
   id: string;
   name: string;
+  register?: RegisterOutline;
 }
 
 /** Moves a column to a new position. */
@@ -301,6 +320,7 @@ export interface MoveColumn {
   id: string;
   /** 0-based position after the move; past the end means last. */
   to: number;
+  register?: RegisterOutline;
 }
 
 /**
@@ -321,6 +341,7 @@ export interface RemoveColumn {
    * operation removes, so it never asks.
    */
   confirmed?: boolean;
+  register?: RegisterOutline;
 }
 
 /**

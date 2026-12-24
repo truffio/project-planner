@@ -95,6 +95,7 @@ from project_planner.snapshot._register import (
     empty_requirements,
     register,
     requirements,
+    sow_register,
 )
 from project_planner.snapshot._rows import (
     _not_used_flags,
@@ -287,6 +288,7 @@ def _assemble(ctx: Context, fingerprint: str, extra: dict[str, Any]) -> Snapshot
         "team": team,
         "requirements": requirements(ctx.plan),
         "register": register(ctx.plan),
+        "sow_register": sow_register(ctx.plan),
         "deliverables": deliverables,
         "sprints": sprints,
         "problems": problems,

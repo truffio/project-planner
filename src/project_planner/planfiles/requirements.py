@@ -75,7 +75,7 @@ RECORD_KEYS = (
 )
 """Keys of a record with a meaning; every other key is kept as written (``other_fields``)."""
 _OLD_RECORD_KEYS = ("type", "parents", "Parent(s)")
-REGISTER_KEYS = ("columns", "rows", "retired_ids")
+REGISTER_KEYS = ("columns", "rows", "sow_columns", "sow_rows", "retired_ids")
 """Top-level keys of ``register.yaml``."""
 ROW_KEYS = ("req", "title", "note", "indent", "tags")
 """Keys of a register row."""
@@ -344,7 +344,7 @@ def _record(
                 "kind",
                 ProblemCode.BAD_VALUE,
                 f"kind {describe(kind_node)} is not known; {rid} is read as a requirement",
-                "kind: requirement | assumption",
+                "kind: requirement | assumption | sow",
                 _DEFAULT,
             )
     if not claim_record(host, rid, kind, file, node.key_line("id")):
@@ -439,7 +439,11 @@ def _record(
 
 
 def read_register_file(
-    host: Host, pf: ParsedFile, text: str | None, known_ids: Iterable[str]
+    host: Host,
+    pf: ParsedFile,
+    text: str | None,
+    known_ids: Iterable[str],
+    sow_ids: Iterable[str] = (),
 ) -> Register:
     """The register as loaded from ``register.yaml`` (reference "The register").
 
@@ -447,8 +451,10 @@ def read_register_file(
         host: Where problems are reported.
         pf: The parsed file.
         text: The file's text (for fingerprints), or ``None``.
-        known_ids: IDs of the plan's records; a row naming another ID is left out
-            (``REGISTER_UNKNOWN_ID``).
+        known_ids: IDs of the plan's requirements and assumptions; a row of ``rows`` naming
+            another ID is left out (``REGISTER_UNKNOWN_ID``).
+        sow_ids: IDs of the statement-of-work items (kind ``sow``, #359): the records the rows
+            of ``sow_rows`` may name.
     """
     file = pf.path
     if pf.root is None and pf.problems:
@@ -459,14 +465,24 @@ def read_register_file(
         return Register(file=REGISTER_FILE)
     host.unknown_keys(root, REGISTER_KEYS, file, None, file)
     lines = split_lines(text) if text is not None else []
+    known, sow = set(known_ids), set(sow_ids)
     columns = _columns(host, root, file)
-    rows = _rows(host, root, file, lines, {c.id for c in columns}, set(known_ids))
+    rows = _rows(host, root, file, lines, {c.id for c in columns}, known, "rows", sow)
+    sow_columns = _columns(host, root, file, "sow_columns")
+    sow_rows = _rows(host, root, file, lines, {c.id for c in sow_columns}, sow, "sow_rows", known)
     retired = _retired(host, root, file)
-    return Register(file=REGISTER_FILE, columns=columns, rows=rows, retired_ids=retired)
+    return Register(
+        file=REGISTER_FILE,
+        columns=columns,
+        rows=rows,
+        retired_ids=retired,
+        sow_columns=sow_columns,
+        sow_rows=sow_rows,
+    )
 
 
-def _columns(host: Host, root: YMap, file: str) -> tuple[RegisterColumn, ...]:
-    seq = _list(host, root, "columns", file)
+def _columns(host: Host, root: YMap, file: str, key: str = "columns") -> tuple[RegisterColumn, ...]:
+    seq = _list(host, root, key, file)
     if seq is None:
         return ()
     out: list[RegisterColumn] = []
@@ -477,9 +493,9 @@ def _columns(host: Host, root: YMap, file: str) -> tuple[RegisterColumn, ...]:
                 file,
                 node.line,
                 None,
-                "columns",
+                key,
                 ProblemCode.BAD_VALUE,
-                f"an entry of columns is {describe(node)}, not a column; it is left out",
+                f"an entry of {key} is {describe(node)}, not a column; it is left out",
                 "{id: ..., name: ...}",
                 _LEFT,
             )
@@ -552,11 +568,16 @@ def _rows(
     lines: list[str],
     columns: set[str],
     known: set[str],
+    key: str = "rows",
+    other: set[str] | None = None,
 ) -> tuple[RegisterRow, ...]:
-    seq = _list(host, root, "rows", file)
+    """The usable rows of one outline: ``rows`` (requirements and assumptions) or ``sow_rows``
+    (statement-of-work items, #359). ``other`` holds the IDs of the other outline's records: a
+    row here naming one of them is left out with a message that says where it belongs."""
+    seq = _list(host, root, key, file)
     if seq is None:
         return ()
-    spans = _spans(lines, root, "rows", seq)
+    spans = _spans(lines, root, key, seq)
     out: list[RegisterRow] = []
     shown: dict[str, int] = {}
     previous = -1  # indent of the row kept before; the first row may have indent 0 only
@@ -567,7 +588,7 @@ def _rows(
                 file,
                 line,
                 None,
-                "rows",
+                key,
                 ProblemCode.BAD_VALUE,
                 f"row {index} is {describe(node)}, not a row; it is left out",
                 "{req: ID}, {title: text} or {note: text}, with optional indent and tags",
@@ -581,7 +602,7 @@ def _rows(
                 file,
                 line,
                 None,
-                "rows",
+                key,
                 ProblemCode.BAD_VALUE,
                 f"row {index} must have exactly one of req, title or note (it has {found}); "
                 f"it is left out",
@@ -609,6 +630,23 @@ def _rows(
                 )
                 continue
             item = ref
+            if other is not None and ref in other:
+                where = "sow_rows" if key == "rows" else "rows"
+                what = (
+                    "a statement-of-work item" if key == "rows" else "not a statement-of-work item"
+                )
+                host.report(
+                    file,
+                    line,
+                    ref,
+                    "req",
+                    ProblemCode.REGISTER_UNKNOWN_ID,
+                    f"row {index} of {key} names {ref}, which is {what}; its row belongs in "
+                    f"{where}, so this row is left out",
+                    f"a row in {where}",
+                    _LEFT,
+                )
+                continue
             if ref not in known:
                 host.report(
                     file,

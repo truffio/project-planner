@@ -7,7 +7,7 @@
 //   src/dialogs/<name>/index.ts      overlays: Project info, Columns, not-shown list   (T12)
 //   src/states/<name>/index.ts       states / overlays: empty folder, details panel    (T12)
 //   src/views/loading/index.ts       views:    loading-person, team-loading            (T13)
-//   src/views/requirements/index.ts  views:    requirements                            (T14)
+//   src/views/requirements/index.ts  views:    requirements, sow                       (T14, #359)
 //   src/views/sprints/index.ts       views:    sprint-board                            (T15)
 //
 //   // src/views/main/index.ts

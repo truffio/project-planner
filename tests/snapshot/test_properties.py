@@ -289,7 +289,8 @@ def _requirements_plans(draw: st.DrawFn) -> Any:
             rid,
             SourceLocation("requirements.yaml", 3 + 2 * i),
             draw(st.text(max_size=20)),
-            kind=draw(st.sampled_from(list(RecordKind))),
+            # the register's kinds; SOW items have an outline of their own (tests/edits/test_sow.py)
+            kind=draw(st.sampled_from([RecordKind.REQUIREMENT, RecordKind.ASSUMPTION])),
             level=draw(st.sampled_from([None, "L0", "L1"])),
             other_fields=draw(st.dictionaries(st.sampled_from(["a", "b"]), st.text(max_size=5))),
             fingerprint=draw(st.sampled_from([None, "0123456789ab"])),

@@ -25,7 +25,7 @@ current plan (D19).
 | `backlog.yaml` | no | `backlog` |
 | `sprints.yaml` | no | `sprint_series` |
 | `requirements.yaml` | no | `requirements`: the requirement and assumption records ([§10](#10-requirements)) |
-| `register.yaml` | no | `columns`, `rows`, `retired_ids`: how the records are arranged in the register, and its tag columns ([§10](#the-register-registeryaml)) |
+| `register.yaml` | no | `columns`, `rows`, `sow_columns`, `sow_rows`, `retired_ids`: how the records are arranged in the register and in the statement of work, and their tag columns ([§10](#the-register-registeryaml)) |
 | `requirements/L*.md` | no | **Old layout (format 0.1) only:** requirement records in ReqViewer level files. Still read and reported; `planner migrate` converts them ([§10](#old-layout-format-01)) |
 
 - Files are read in this order: `plan.yaml`, `wbs/*.yaml` (by file name), `backlog.yaml`,
@@ -428,6 +428,12 @@ owner's tag columns (D45, D52). Records and rows hold no links: no parents, no c
 tasks (D48, D49). Indentation in the register is layout only. Both files are optional; neither
 holds anything else, and neither may be written in `plan.yaml`.
 
+The customer's **statement of work** (SOW, #359) is kept the same way: its items are records of
+`requirements.yaml` with `kind: sow`, arranged in an outline of their own in `register.yaml`
+(`sow_columns`, `sow_rows`), shown in the viewer's *Statement of work* view. A SOW item is never
+a row of the requirements register, and a requirement or assumption is never a row of the
+statement of work. Linking SOW items to requirements is not part of the format yet.
+
 ### Records (`requirements.yaml`)
 
 ```yaml
@@ -457,7 +463,7 @@ chose. Comments and blank lines between records are welcome and are kept by ever
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `id` | ID | yes | | Permanent and unique in the plan folder ([§3](#3-general-rules)). Never renamed or reused, also after the record is deleted ([New IDs](#new-ids)). |
-| `kind` | `requirement` \| `assumption` | no | `requirement` | An assumption is a record like any other, marked as an assumption in the register. |
+| `kind` | `requirement` \| `assumption` \| `sow` | no | `requirement` | An assumption is a record like any other, marked as an assumption in the register. A `sow` record is an item of the customer's statement of work: it is arranged in `sow_rows`, not in `rows`, and its kind cannot be changed by an edit. |
 | `level` | text | no | — | Free text such as `L0`, `L1` (a number is read as its text). Optional: a record without a level is shown with an empty level, not reported. |
 | `requirement_type` | text | no | — | Free text such as `Functional`, `Constraint`, `Feature`; shown as "Requirement type" (D46). |
 | `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines: the viewer and `planner edit` keep those lines as written. |
@@ -492,8 +498,10 @@ retired_ids: [PRJ-006, PRJ-007]
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `columns` | list of `{id, name}` | `[]` | Tag columns, in display order. `id` is a stable ID used as the key in `tags` (unique among the columns; not a plan item ID). `name` is the header; renaming a column changes only `name`. |
-| `rows` | list of rows | `[]` | The register, in display order. |
-| `retired_ids` | list of IDs | `[]` | IDs of deleted records. Never given again ([New IDs](#new-ids)). |
+| `rows` | list of rows | `[]` | The register, in display order. Requirements and assumptions only. |
+| `sow_columns` | list of `{id, name}` | `[]` | The tag columns of the statement of work, as `columns` (their IDs are separate from those of `columns`). |
+| `sow_rows` | list of rows | `[]` | The statement of work, in display order: SOW items (`kind: sow`), titles and notes. Read by the same rules as `rows`, with `sow_columns` as its columns. |
+| `retired_ids` | list of IDs | `[]` | IDs of deleted records, of both outlines. Never given again ([New IDs](#new-ids)). |
 
 A **row** is a flow mapping written on **one line**, with exactly one of `req`, `title` or
 `note`:
@@ -565,7 +573,8 @@ A record added in the viewer or with `planner edit` gets its ID by this rule
 1. **Prefix:** the ID of the nearest record **of the same kind** above the insertion point, in
    display order (titles and notes do not count), without its trailing number: `TEC-` from
    `TEC-013`, `L1-ELEC-` from `L1-ELEC-002`. Records whose ID does not end in a number are
-   passed over. With no such record above: `REQ-` for a requirement, `ASM-` for an assumption.
+   passed over. With no such record above: `REQ-` for a requirement, `ASM-` for an assumption,
+   `SOW-` for a statement-of-work item.
 2. **Number:** one more than the highest number ever used with exactly that prefix, counting
    every ID of the plan folder and `retired_ids` (an ID counts when it is the prefix followed by
    digits only; prefixes are case-sensitive). `1` when the prefix has never been used.
@@ -657,9 +666,10 @@ the general rule). Errors unless marked as warnings.
 | Record without `id` | `MISSING_KEY` | Record left out |
 | Record without `statement` | `MISSING_KEY` | Record kept with an empty statement |
 | Record ID used before (another record or any plan item) | `DUPLICATE_ID` | The later record left out |
-| `kind` not `requirement` or `assumption` | `BAD_VALUE` | `requirement` used |
+| `kind` not `requirement`, `assumption` or `sow` | `BAD_VALUE` | `requirement` used |
 | Row without exactly one of `req`, `title`, `note`, or with empty text | `BAD_VALUE` | Row left out |
 | Row names an ID that no record has | `REGISTER_UNKNOWN_ID` | Row left out |
+| A row of `rows` names a SOW item, or a row of `sow_rows` a requirement or assumption | `REGISTER_UNKNOWN_ID` | Row left out (the message says which outline the record belongs to) |
 | Record named by two rows | `DUPLICATE_ENTRY` | The later row left out |
 | `indent` not a whole number ≥ 0 | `BAD_VALUE` | `0` used |
 | `indent` deeper than the row above plus one (or than `0` for the first row) | `OUT_OF_RANGE` | That maximum used |

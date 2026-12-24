@@ -44,7 +44,7 @@ function onBlur(): void {
       :class="`type-${draft.type}`"
       type="text"
       :aria-label="`New ${draft.type}`"
-      :placeholder="draft.type === 'requirement' || draft.type === 'assumption' ? 'Type the statement' : 'Type the text'"
+      :placeholder="draft.type === 'requirement' || draft.type === 'assumption' || draft.type === 'sow' ? 'Type the statement' : 'Type the text'"
       data-testid="register-new-input"
       @keydown="onKeydown"
       @blur="onBlur"

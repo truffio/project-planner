@@ -268,6 +268,37 @@ rows:
 retired_ids: []
 ```
 
+**The statement of work.** The customer's own requirements, as their statement of work states
+them, are records too, with `kind: sow` (IDs `SOW-001`, `SOW-002`…). They are arranged in an
+outline of their own in `register.yaml`, with the same kinds of rows: `sow_columns` and
+`sow_rows`, read like `columns` and `rows`. A SOW item never appears in `rows`, and a requirement
+never in `sow_rows`. The viewer shows them in the *Statement of work* view, the first of the View
+menu. Write each item as the document states it, with `provenance: {kind: source, ref: ...}`;
+break it down into requirements of your own in the register. Linking the two is not possible
+yet: do not record it.
+
+In `requirements.yaml`:
+
+```yaml
+requirements:
+  - id: SOW-001
+    kind: sow
+    statement: The teams meet the provincial regulation for underage players.
+    provenance: {kind: source, ref: "SOW §2.1"}
+```
+
+In `register.yaml`:
+
+```yaml
+sow_rows:
+  - {title: Regulation}
+  - {req: SOW-001, indent: 1}
+```
+
+The assistant tools edit it (`change_requirements` with kind `sow`; `get_register` and
+`arrange_register` with `register: "sow"`). `planner edit` works on the requirements register
+only.
+
 **No links.** A requirement does not point to a parent, and a task has no `requirements:` list
 (it is an unknown link and is ignored with a warning, `LINK_NOT_USED`). Which task implements
 which requirement will come later, in its own traceability file; until then, do not record it.

@@ -933,10 +933,16 @@ class BacklogItem:
 
 
 class RecordKind(StrEnum):
-    """Kind of a record of ``requirements.yaml`` (``kind:``; default ``requirement``, D53)."""
+    """Kind of a record of ``requirements.yaml`` (``kind:``; default ``requirement``, D53).
+
+    ``sow`` is an item of the customer's statement of work (#359): a record like the others,
+    shown in its own outline (``sow_rows`` of ``register.yaml``), never in the requirements
+    register.
+    """
 
     REQUIREMENT = "requirement"
     ASSUMPTION = "assumption"
+    SOW = "sow"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1126,18 +1132,25 @@ class Register:
             deeper than allowed are clamped. Every row here is arranged.
         retired_ids: IDs of deleted records, in written order, duplicates removed.
             They are never given to a new record (reference "New IDs").
+        sow_columns: Tag columns of the statement-of-work outline (``sow_columns``, #359).
+        sow_rows: Usable rows of the statement-of-work outline (``sow_rows``): the same rules
+            as ``rows``, for the records of kind ``sow``.
     """
 
     file: str | None = None
     columns: tuple[RegisterColumn, ...] = ()
     rows: tuple[RegisterRow, ...] = ()
     retired_ids: tuple[str, ...] = ()
+    sow_columns: tuple[RegisterColumn, ...] = ()
+    sow_rows: tuple[RegisterRow, ...] = ()
 
     def __post_init__(self) -> None:
         _set(self, "columns", _freeze_tuple(self.columns, "columns"))
         _set(self, "rows", _freeze_tuple(self.rows, "rows"))
         _set(self, "retired_ids", _freeze_tuple(self.retired_ids, "retired_ids"))
-        for row in self.rows:
+        _set(self, "sow_columns", _freeze_tuple(self.sow_columns, "sow_columns"))
+        _set(self, "sow_rows", _freeze_tuple(self.sow_rows, "sow_rows"))
+        for row in self.rows + self.sow_rows:
             if not row.arranged:
                 raise ValueError("Register.rows holds arranged rows only (index set)")
 
@@ -1150,8 +1163,13 @@ class Register:
 
     @property
     def arranged_ids(self) -> frozenset[str]:
-        """IDs of the records that have a row."""
+        """IDs of the records that have a row in the requirements register."""
         return frozenset(r.req_id for r in self.rows if r.req_id is not None)
+
+    @property
+    def sow_arranged_ids(self) -> frozenset[str]:
+        """IDs of the statement-of-work items that have a row in the SOW outline."""
+        return frozenset(r.req_id for r in self.sow_rows if r.req_id is not None)
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready dict."""
@@ -1457,14 +1475,26 @@ class LoadedPlan:
         The arranged rows of :attr:`register` (``register.yaml``) as loaded, then
         one unarranged ``req`` row per record that no row names: unindented,
         without tags, in the order of :attr:`requirement_records`.
+        Statement-of-work items (kind ``sow``) are not in it: see :meth:`sow_register_rows`.
         """
         arranged = self.register.arranged_ids
         extra = tuple(
             RegisterRow(RegisterRowKind.REQ, 0, req_id=r.id)
             for r in self.requirement_records
-            if r.id not in arranged
+            if r.id not in arranged and r.kind is not RecordKind.SOW
         )
         return self.register.rows + extra
+
+    def sow_register_rows(self) -> tuple[RegisterRow, ...]:
+        """The statement-of-work outline in display order (#359): the arranged ``sow_rows``,
+        then one unarranged row per ``sow`` record that no row names, in file order."""
+        arranged = self.register.sow_arranged_ids
+        extra = tuple(
+            RegisterRow(RegisterRowKind.REQ, 0, req_id=r.id)
+            for r in self.requirement_records
+            if r.id not in arranged and r.kind is RecordKind.SOW
+        )
+        return self.register.sow_rows + extra
 
     def needs_for(self, task_id: str) -> tuple[StaffingNeed, ...]:
         """Staffing needs of one task, in file order."""

@@ -118,6 +118,7 @@ __all__ = [
     "Register",
     "RegisterColumn",
     "RegisterCounts",
+    "RegisterOutline",
     "RegisterRow",
     "RegisterRowKind",
     "RemoveAssignment",
@@ -264,9 +265,11 @@ DailySeries: TypeAlias = list[DecimalString | None]
 # another author's change is detected.
 Fingerprint: TypeAlias = str
 
-# requirement (the default when the record has no kind) or assumption (D53). Both are records of
-# requirements.yaml with an ID; an assumption is shown with the assumption marker.
-RequirementKind: TypeAlias = Literal["requirement", "assumption"]
+# requirement (the default when the record has no kind), assumption (D53) or sow (an item of the
+# customer's statement of work, #359). All are records of requirements.yaml with an ID; an
+# assumption is shown with the assumption marker; a sow item is shown in the statement-of-work view
+# (sow_register), never in the register.
+RequirementKind: TypeAlias = Literal["requirement", "assumption", "sow"]
 
 # Where the requirements were read from. yaml: requirements.yaml at the plan root. legacy: old
 # requirements/L*.md level files (REQ_LEGACY_LEVEL_FILES is reported); the register is read-only
@@ -1215,6 +1218,10 @@ class Snapshot(TypedDict):
     team: Team
     requirements: Requirements
     register: Register
+    # The statement-of-work outline (#359): the customer's items (records of kind sow) arranged like
+    # the register, with its own tag columns (sow_columns, sow_rows of register.yaml).
+    # counts.requirements counts the SOW items. Absent from an older service: read as empty.
+    sow_register: NotRequired[Register]
     deliverables: list[Deliverable]
     sprints: Sprints
     # Entries not used as written (D35): left out or replaced by a default. Never blocks the view.
@@ -1235,8 +1242,14 @@ class Snapshot(TypedDict):
 # Kinds of row add_row creates (requirements use add_requirement).
 NewRowKind: TypeAlias = Literal["title", "note"]
 
-# Kind of the new record (D53): requirement or assumption.
-NewRequirementKind: TypeAlias = Literal["requirement", "assumption"]
+# Kind of the new record (D53): requirement, assumption, or sow (an item of the customer's statement
+# of work, #359: it gets a SOW- ID and its row goes in the statement-of-work outline, sow_rows).
+NewRequirementKind: TypeAlias = Literal["requirement", "assumption", "sow"]
+
+# Which outline of register.yaml a row or column operation changes (#359): requirements (columns,
+# rows: the requirements register, the default) or sow (sow_columns, sow_rows: the statement of
+# work). Row references and column IDs are those of that outline.
+RegisterOutline: TypeAlias = Literal["requirements", "sow"]
 
 # +1 indents (Tab), -1 outdents (Shift+Tab).
 IndentDelta: TypeAlias = Literal[1, -1]
@@ -1469,6 +1482,7 @@ class AddRow(TypedDict):
     # new row writes nothing).
     text: str
     label: NotRequired[Label]
+    register: NotRequired[RegisterOutline]
 
 
 class SetRowText(TypedDict):
@@ -1483,6 +1497,7 @@ class SetRowText(TypedDict):
     op: Literal["set_row_text"]
     row: RowAt
     text: str
+    register: NotRequired[RegisterOutline]
 
 
 class DeleteRows(TypedDict):
@@ -1500,6 +1515,7 @@ class DeleteRows(TypedDict):
     # Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
     # operation removes, so it never asks.
     confirmed: NotRequired[bool]
+    register: NotRequired[RegisterOutline]
 
 
 class MoveRows(TypedDict):
@@ -1518,6 +1534,7 @@ class MoveRows(TypedDict):
     # The row they go directly below; null for the top. Naming one of the moved rows answers 400
     # NOT_ALLOWED.
     after: RowRef | None
+    register: NotRequired[RegisterOutline]
 
 
 class IndentRows(TypedDict):
@@ -1534,6 +1551,7 @@ class IndentRows(TypedDict):
     op: Literal["indent_rows"]
     rows: list[RowRef]
     delta: IndentDelta
+    register: NotRequired[RegisterOutline]
 
 
 class OriginOwner(TypedDict):
@@ -1671,6 +1689,7 @@ class SetTag(TypedDict):
     column: str
     # Free text; null clears the cell.
     value: str | None
+    register: NotRequired[RegisterOutline]
 
 
 class AddColumn(TypedDict):
@@ -1687,6 +1706,7 @@ class AddColumn(TypedDict):
     # 0-based position among the columns; absent: last.
     at: NotRequired[int]
     label: NotRequired[Label]
+    register: NotRequired[RegisterOutline]
 
 
 class RenameColumn(TypedDict):
@@ -1699,6 +1719,7 @@ class RenameColumn(TypedDict):
     op: Literal["rename_column"]
     id: str
     name: str
+    register: NotRequired[RegisterOutline]
 
 
 class MoveColumn(TypedDict):
@@ -1712,6 +1733,7 @@ class MoveColumn(TypedDict):
     id: str
     # 0-based position after the move; past the end means last.
     to: int
+    register: NotRequired[RegisterOutline]
 
 
 class RemoveColumn(TypedDict):
@@ -1728,6 +1750,7 @@ class RemoveColumn(TypedDict):
     # Accepted on every delete and removal, for the /mcp tools (D65); nothing depends on what this
     # operation removes, so it never asks.
     confirmed: NotRequired[bool]
+    register: NotRequired[RegisterOutline]
 
 
 class CalendarDay(TypedDict):

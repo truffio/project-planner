@@ -79,8 +79,10 @@ READ_TOOLS: dict[str, tuple[frozenset[str], Callable[[_Snap, Mapping[str, Any]],
     ),
     "get_item": (frozenset({"id"}), lambda s, a: get_item(s, _id(a))),
     "get_register": (
-        frozenset({"offset", "limit"}),
-        lambda s, a: get_register(s, _int(a, "offset", 0), _int(a, "limit", 500)),
+        frozenset({"offset", "limit", "register"}),
+        lambda s, a: get_register(
+            s, _int(a, "offset", 0), _int(a, "limit", 500), a.get("register", "requirements")
+        ),
     ),
     "results": (
         frozenset({"of", "from", "to"}),

@@ -625,7 +625,14 @@ def test_register():
     assert isinstance(reg.rows, tuple) and reg.retired_ids == ("PRJ-010",)
     assert reg.column("origin") is cols[0] and reg.column("category") is None
     assert reg.arranged_ids == frozenset({"PRJ-004"})
-    assert Register().to_dict() == {"file": None, "columns": [], "rows": [], "retired_ids": []}
+    assert Register().to_dict() == {
+        "file": None,
+        "columns": [],
+        "rows": [],
+        "retired_ids": [],
+        "sow_columns": [],
+        "sow_rows": [],
+    }
     with pytest.raises(ValueError):
         Register(rows=(RegisterRow("req", req_id="TEC-031"),))
 
@@ -668,4 +675,11 @@ def test_loaded_plan_requirement_fields_are_checked_and_serialised():
     assert isinstance(plan.requirement_records, tuple)
     back = json.loads(json.dumps(plan.to_dict(), ensure_ascii=False))
     assert back["requirement_records"][0]["id"] == "PRJ-004"
-    assert back["register"] == {"file": None, "columns": [], "rows": [], "retired_ids": []}
+    assert back["register"] == {
+        "file": None,
+        "columns": [],
+        "rows": [],
+        "retired_ids": [],
+        "sow_columns": [],
+        "sow_rows": [],
+    }

@@ -1,7 +1,9 @@
 import { defineContribution } from '@/app/registry'
 import EditableRegister from './EditableRegister.vue'
+import SowRegister from './SowRegister.vue'
 import { installParts } from './parts'
 
 installParts()
 
-export default defineContribution({ views: { requirements: EditableRegister } })
+// The statement of work (#359) is the same register on the SOW items.
+export default defineContribution({ views: { requirements: EditableRegister, sow: SowRegister } })

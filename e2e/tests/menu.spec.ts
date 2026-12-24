@@ -1,14 +1,15 @@
 import { expect, test, type ViewId } from '../helpers/fixtures'
 
 const VIEWS: { id: ViewId; label: string; digit: string; marker: string }[] = [
-  { id: 'requirements', label: 'Requirements', digit: '1', marker: 'requirements-view' },
-  { id: 'wbs-only', label: 'WBS', digit: '2', marker: 'wbs-row' },
-  { id: 'wbs-gantt', label: 'Gantt', digit: '3', marker: 'gantt' },
-  { id: 'sprint-board', label: 'Sprint board', digit: '4', marker: 'sprint-board' },
-  { id: 'calendar', label: 'Working calendar', digit: '5', marker: 'calendar-view' },
-  { id: 'resources', label: 'Resources', digit: '6', marker: 'resources-table' },
-  { id: 'loading-person', label: 'Loading per person', digit: '7', marker: 'loading-chart' },
-  { id: 'team-loading', label: 'Team loading', digit: '8', marker: 'team-chart' },
+  { id: 'sow', label: 'Statement of work (SOW)', digit: '1', marker: 'requirements-view' },
+  { id: 'requirements', label: 'Requirements', digit: '2', marker: 'requirements-view' },
+  { id: 'wbs-only', label: 'WBS', digit: '3', marker: 'wbs-row' },
+  { id: 'wbs-gantt', label: 'Gantt', digit: '4', marker: 'gantt' },
+  { id: 'sprint-board', label: 'Sprint board', digit: '5', marker: 'sprint-board' },
+  { id: 'calendar', label: 'Working calendar', digit: '6', marker: 'calendar-view' },
+  { id: 'resources', label: 'Resources', digit: '7', marker: 'resources-table' },
+  { id: 'loading-person', label: 'Loading per person', digit: '8', marker: 'loading-chart' },
+  { id: 'team-loading', label: 'Team loading', digit: '9', marker: 'team-chart' },
 ]
 
 test.describe('sprints plan', () => {
@@ -38,15 +39,15 @@ test.describe('sprints plan', () => {
       await app.closeMenus()
     }
 
-    // ... and by its keyboard shortcut (Ctrl+1 .. Ctrl+8). The viewer's keydown handler takes them.
-    for (const v of [...VIEWS].reverse().concat(VIEWS[1]!)) {
+    // ... and by its keyboard shortcut (Ctrl+1 .. Ctrl+9). The viewer's keydown handler takes them.
+    for (const v of [...VIEWS].reverse().concat(VIEWS[2]!)) {
       await page.locator('body').click({ position: { x: 5, y: 300 } })
       await page.keyboard.press(`Control+${v.digit}`)
       await expect(app.body, `Ctrl+${v.digit}`).toHaveAttribute('data-view', v.id)
       await expect(page.getByTestId(v.marker).first()).toBeVisible()
     }
     await app.openMenu('view')
-    await expect(page.getByTestId('menu-item-view-wbs-only')).toContainText('Ctrl+2')
+    await expect(page.getByTestId('menu-item-view-wbs-only')).toContainText('Ctrl+3')
     await app.closeMenus()
 
     // WBS only uses the full width for columns; in Gantt the divider gives the timeline any width.

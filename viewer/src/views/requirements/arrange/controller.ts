@@ -15,7 +15,7 @@ import { requestRequirementDelete } from '../deleteRequest'
 import type { RegisterLine } from '../model'
 import * as plan from './plan'
 
-export type NewElementType = 'requirement' | 'assumption' | 'title' | 'note'
+export type NewElementType = 'requirement' | 'assumption' | 'sow' | 'title' | 'note'
 
 export const NEW_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: string }> = [
   { value: 'requirement', label: 'Requirement' },
@@ -24,8 +24,21 @@ export const NEW_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: st
   { value: 'note', label: 'Note' },
 ]
 
-/** The type last chosen for + Element; it stays for as long as the page is open (S8 panel d). */
-const lastType = ref<NewElementType>('requirement')
+/** The statement of work (#359) holds SOW items, titles and notes. */
+export const NEW_SOW_ELEMENT_TYPES: ReadonlyArray<{ value: NewElementType; label: string }> = [
+  { value: 'sow', label: 'SOW item' },
+  { value: 'title', label: 'Title' },
+  { value: 'note', label: 'Note' },
+]
+
+/** The types + Element offers in an outline. */
+export function elementTypesFor(outline: 'requirements' | 'sow'): ReadonlyArray<{ value: NewElementType; label: string }> {
+  return outline === 'sow' ? NEW_SOW_ELEMENT_TYPES : NEW_ELEMENT_TYPES
+}
+
+/** The type last chosen for + Element; it stays for as long as the page is open (S8 panel d). One per
+ *  outline: the statement of work has its own. */
+const lastTypes = { requirements: ref<NewElementType>('requirement'), sow: ref<NewElementType>('sow') }
 
 /** A row being typed: it exists only on screen until Enter sends it. */
 export interface Draft {
@@ -74,6 +87,7 @@ export type Controller = ReturnType<typeof createController>
 export function createController(view: RegisterView, app: Pick<AppContext, 'toasts' | 'commands' | 'snapshot' | 'detailsId'>) {
   const { selection, edits } = view
   const lines = view.lines
+  const lastType = lastTypes[view.outline ?? 'requirements']
   // The watchers belong to the controller, not to the component that happened to create it.
   const scope = effectScope(true)
 
@@ -317,7 +331,7 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
   async function addElement(d: Draft, text: string): Promise<void> {
     const afterLine = d.afterKey === null ? null : (lines.value.byKey.get(realIds.get(d.afterKey)?.id ?? d.afterKey) ?? lines.value.all[lines.value.all.length - 1] ?? null)
     const n = ++tempCounter
-    const isRequirement = d.type === 'requirement' || d.type === 'assumption'
+    const isRequirement = d.type === 'requirement' || d.type === 'assumption' || d.type === 'sow'
     const tempKey = isRequirement ? `new-${n}` : `r${-n}`
     tempKeys.add(tempKey)
 
@@ -330,7 +344,7 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
       let spec: EditSpec
       let optimistic: (draft: EditDraft) => void
       if (isRequirement) {
-        const kind = d.type as 'requirement' | 'assumption'
+        const kind = d.type as 'requirement' | 'assumption' | 'sow'
         spec = { op: 'add_requirement', kind, after, indent: d.indent, statement: text }
         optimistic = (draft) => {
           const real = realIds.get(tempKey)
@@ -344,7 +358,8 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
         optimistic = (draft) => plan.applyInsert(draft.register.rows, afterLoc, { index: -n, kind, text, indent: d.indent, tags: {}, fingerprint: null, arranged: true })
       }
       const mine = isRequirement ? null : expectSelection([{ position, kind: d.type as 'title' | 'note', text }])
-      const submitted = run(spec, optimistic, `Added ${isRequirement ? d.type : `${d.type} “${text}”`}`, mine)
+      const what = d.type === 'sow' ? 'SOW item' : d.type
+      const submitted = run(spec, optimistic, `Added ${isRequirement ? what : `${what} “${text}”`}`, mine)
       setSelection([tempKey], false)
       const result = await submitted
       if (result.status === 'ok') {
@@ -575,7 +590,8 @@ export function disposeArrange(view: RegisterView): void {
 
 /** For tests: forget the remembered type and every controller. */
 export function resetArrangeState(): void {
-  lastType.value = 'requirement'
+  lastTypes.requirements.value = 'requirement'
+  lastTypes.sow.value = 'sow'
   controllers = new WeakMap()
 }
 

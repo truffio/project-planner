@@ -12,6 +12,8 @@ export interface RegisterView {
   selection: RegisterSelection
   /** The edit client: send edits with `edits.submit(...)`. */
   edits: EditsStore
+  /** Which outline is shown: the requirements register, or the statement of work (#359). */
+  outline: 'requirements' | 'sow'
   /** The register as shown: the snapshot's, with the edits not yet reflected applied (edits.view). */
   register: ComputedRef<Register>
   requirements: ComputedRef<Requirements>

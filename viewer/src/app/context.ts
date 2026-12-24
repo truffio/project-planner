@@ -5,6 +5,7 @@ import { createCommandBus, type CommandBus, type CommandId, type CommandMap } fr
 import { createHttpApi, type SnapshotApi } from '@/stores/api'
 import { createChangesStore } from '@/stores/changes'
 import { createEditsStore, type EditsOptions } from '@/stores/edits'
+import { createSowEditsStore } from '@/stores/sowEdits'
 import { createPrefsStore, type PrefsOptions } from '@/stores/prefs'
 import { createSelectionStore } from '@/stores/selection'
 import { createSnapshotStore } from '@/stores/snapshot'
@@ -55,6 +56,8 @@ export function createAppContext(options: AppContextOptions = {}) {
     const workspace = options.workspace ?? createWorkspaceApi()
     const selection = createSelectionStore()
     const edits = createEditsStore({ snapshot, toasts, schedule, ...options.edits })
+    // The statement of work (#359): its own client, reading sow_register as its register.
+    const sowEdits = createSowEditsStore({ snapshot, toasts, schedule, ...options.edits })
     const view = createViewStore(prefs)
     const viewport = createViewportStore({
       range: () => {
@@ -126,6 +129,7 @@ export function createAppContext(options: AppContextOptions = {}) {
       changes,
       selection,
       edits,
+      sowEdits,
       view,
       viewport,
       workspace,
@@ -138,6 +142,7 @@ export function createAppContext(options: AppContextOptions = {}) {
       stop: () => {
         snapshot.stop()
         edits.stop()
+        sowEdits.stop()
         changes.stop()
         toasts.clear()
         scope.stop()

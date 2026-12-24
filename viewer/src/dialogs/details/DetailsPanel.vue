@@ -5,6 +5,7 @@
 // refreshes it, and it closes by itself when the row is gone.
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { useAppContext } from '@/app/context'
+import EditsScope from '@/app/EditsScope.vue'
 import { useEscape } from '../shared/escape'
 import type { OriginAttrs } from '@/components/provenance'
 import { buildDetails, buildItemDetails, type DetailEntry } from './details'
@@ -18,7 +19,7 @@ function valueOrigin(e: DetailEntry): OriginAttrs {
   return tone && tone !== 'none' ? { 'data-origin': tone } : {}
 }
 
-const { snapshot, edits, detailsId } = useAppContext()
+const { snapshot, edits: mainEdits, sowEdits, detailsId } = useAppContext()
 
 // The id shown is kept in the app context (details.open / details.close set it), so the views can tell
 // whether the panel is open.
@@ -37,12 +38,20 @@ const model = computed(() => {
   return buildDetails(snap, id, (rid) => snapshot.rowsById.value.get(rid)) ?? buildItemDetails(snap, id)
 })
 
+// A statement-of-work item (#359) is shown and edited through the SOW edit client, which reads its
+// outline (sow_register) as the register; the panel's editing parts get it through EditsScope.
+const edits = computed(() => {
+  const id = rowId.value
+  const sow = snapshot.snapshot.value?.requirements.records.some((r) => r.id === id && r.kind === 'sow')
+  return sow ? sowEdits : mainEdits
+})
+
 // A requirement or assumption (the register's panel), shown with the edits not yet reflected.
 const reqModel = computed(() => {
   const snap = snapshot.snapshot.value
   const id = rowId.value
   if (!snap || id === null || model.value) return null
-  const shown = edits.view.value
+  const shown = edits.value.view.value
   return buildRequirementDetails(shown?.requirements ?? snap.requirements, shown?.register ?? snap.register, id)
 })
 const parts = requirementPanelParts
@@ -170,8 +179,8 @@ defineExpose({ rowId })
     </div>
   </aside>
 
+  <EditsScope v-else-if="reqModel" :edits="edits">
   <aside
-    v-else-if="reqModel"
     class="panel"
     role="complementary"
     :aria-label="`Details of ${reqModel.id}`"
@@ -238,6 +247,7 @@ defineExpose({ rowId })
       </p>
     </div>
   </aside>
+  </EditsScope>
 </template>
 
 <style scoped>

@@ -669,3 +669,54 @@ def test_change_tools_never_write_confirmed(svc: Live) -> None:
         "date": TODAY,
         "note": "from set_sizing",
     }
+
+
+# ==================================================================== statement of work (#359)
+
+
+def test_the_statement_of_work_through_the_tools(svc: Live) -> None:
+    owner = {"kind": "owner"}
+    answer = ok(
+        svc.call(
+            "change_requirements",
+            {"changes": [{"op": "add_requirement", "kind": "sow", "origin": owner,
+                          "statement": "The staff plan the season.", "label": "s1"}]},
+        )
+    )  # fmt: skip
+    sow_id = answer["created"][0]["id"]
+    assert sow_id == "SOW-001" and svc.record(sow_id)["kind"] == "sow"
+    register = yaml.safe_load(svc.text("register.yaml"))
+    assert register["sow_rows"] == [{"req": "SOW-001"}]
+    assert all(r.get("req") != "SOW-001" for r in register["rows"])
+
+    changes = [
+        {"op": "add_row", "kind": "title", "text": "Customer", "place_after": None},
+        {"op": "add_column", "name": "Clause", "label": "clause"},
+        {"op": "set_tag", "row": {"id": "SOW-001"}, "column": "@clause", "value": "4.2"},
+        {"op": "indent_rows", "rows": [{"id": "SOW-001"}], "delta": 1},
+    ]
+    ok(svc.call("arrange_register", {"register": "sow", "changes": changes}))
+    register = yaml.safe_load(svc.text("register.yaml"))
+    assert register["sow_columns"] == [{"id": "clause", "name": "Clause"}]
+    assert register["sow_rows"] == [
+        {"title": "Customer"},
+        {"req": "SOW-001", "indent": 1, "tags": {"clause": "4.2"}},
+    ]
+    assert "clause" not in [c["id"] for c in register.get("columns", [])]
+
+    sow = svc.call("get_register", {"register": "sow"})
+    assert [r["id"] or r["text"] for r in sow["rows"]] == ["Customer", "SOW-001"]
+    assert sow["rows"][1]["statement"] == "The staff plan the season."
+    assert all(r["id"] != "SOW-001" for r in svc.call("get_register")["rows"])
+
+    # A SOW item is not a row of the requirements register, and one call does not mix outlines.
+    before = svc.files()
+    tag = {"op": "set_tag", "row": {"id": "REQ-005"}, "column": "clause", "value": "x"}
+    assert svc.call("arrange_register", {"register": "sow", "changes": [tag]})["ok"] is False
+    mixed = [
+        {"op": "add_requirement", "kind": "sow", "origin": owner, "statement": "A."},
+        {"op": "add_requirement", "origin": owner, "statement": "B."},
+    ]
+    reason = refused(svc.call("change_requirements", {"changes": mixed}), "INVALID_REQUEST")
+    assert "not both" in reason
+    assert svc.files() == before

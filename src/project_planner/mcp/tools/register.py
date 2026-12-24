@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Final
 
-from project_planner.mcp.tools import Answer, Call, Refusal, Tool, run_change
+from project_planner.mcp.tools import Answer, Call, Refusal, Tool, run_change, sow_snapshot
 
 if TYPE_CHECKING:
     from project_planner.service.assistant import PlanAccess
@@ -226,9 +226,31 @@ def translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, An
     return out
 
 
+def _sow_translate(call: Call, index: int, change: Mapping[str, Any]) -> dict[str, Any]:
+    out = translate(call, index, change)
+    out["register"] = "sow"
+    return out
+
+
 async def arrange_register(access: PlanAccess, arguments: Mapping[str, Any]) -> Answer:
-    """Apply the register changes of one call as one batch."""
-    return await run_change(access, arguments, ARRANGE_REGISTER, translate)
+    """Apply the register changes of one call as one batch; ``register: "sow"`` arranges the
+    statement-of-work outline instead (#359)."""
+    outline = arguments.get("register", "requirements")
+    if outline not in ("requirements", "sow"):
+        return Refusal(
+            "INVALID_REQUEST",
+            "register is requirements (the default) or sow. Nothing was saved.",
+        ).answer()
+    if outline == "sow":
+        return await run_change(
+            access,
+            arguments,
+            ARRANGE_REGISTER,
+            _sow_translate,
+            options=("register",),
+            snapshot_of=sow_snapshot,
+        )
+    return await run_change(access, arguments, ARRANGE_REGISTER, translate, options=("register",))
 
 
 # ============================================================================ catalogue entries
@@ -240,7 +262,9 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
     "title": "Arrange the requirements register",
     "description": (
         "Arranges the requirements register as the viewer does: titles and notes, order, "
-        'indents, tag columns and tags. Rows are named {"id": "REQ-012"} for a requirement '
+        'indents, tag columns and tags. With register "sow" it arranges the statement of work '
+        "(the customer's items, kind sow) the same way, with its own rows and columns. Rows are "
+        'named {"id": "REQ-012"} for a requirement '
         '(arranged or not), {"row": 7, "fingerprint": "..."} for a title or note (index '
         "and fingerprint from get_register; the index is read after the earlier changes of the "
         'call, and the fingerprint finds a row that moved), or {"id": "@label"} for a row '
@@ -273,6 +297,14 @@ ARRANGE_REGISTER: Final[dict[str, Any]] = {
         "additionalProperties": False,
         "required": ["changes"],
         "properties": {
+            "register": {
+                "description": (
+                    "requirements (default): the requirements register. sow: the statement of "
+                    "work. Every change of the call is in that outline."
+                ),
+                "type": "string",
+                "enum": ["requirements", "sow"],
+            },
             "changes": {
                 "description": (
                     "The register changes to make, applied in order as one batch: all saved, or "

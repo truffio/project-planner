@@ -81,6 +81,10 @@
     "register": {
       "$ref": "#/$defs/Register"
     },
+    "sow_register": {
+      "description": "The statement-of-work outline (#359): the customer's items (records of kind sow) arranged like the register, with its own tag columns (sow_columns, sow_rows of register.yaml). counts.requirements counts the SOW items. Absent from an older service: read as empty.",
+      "$ref": "#/$defs/Register"
+    },
     "deliverables": {
       "type": "array",
       "items": {
@@ -1546,11 +1550,12 @@
       "pattern": "^[0-9a-f]{12}$"
     },
     "RequirementKind": {
-      "description": "requirement (the default when the record has no kind) or assumption (D53). Both are records of requirements.yaml with an ID; an assumption is shown with the assumption marker.",
+      "description": "requirement (the default when the record has no kind), assumption (D53) or sow (an item of the customer's statement of work, #359). All are records of requirements.yaml with an ID; an assumption is shown with the assumption marker; a sow item is shown in the statement-of-work view (sow_register), never in the register.",
       "type": "string",
       "enum": [
         "requirement",
-        "assumption"
+        "assumption",
+        "sow"
       ]
     },
     "RequirementsLayout": {

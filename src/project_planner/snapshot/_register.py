@@ -25,6 +25,7 @@ from project_planner.planfiles.model import (
     RegisterRowKind,
     Requirement,
 )
+from project_planner.planfiles.model import RegisterColumn as RegisterColumnModel
 from project_planner.snapshot._context import provenance_dict
 from project_planner.snapshot.types import (
     Register,
@@ -36,7 +37,7 @@ from project_planner.snapshot.types import (
 from project_planner.snapshot.types import RegisterRow as RegisterRowDict
 from project_planner.snapshot.types import Requirement as RequirementDict
 
-__all__ = ["empty_register", "empty_requirements", "register", "requirements"]
+__all__ = ["empty_register", "empty_requirements", "register", "requirements", "sow_register"]
 
 
 def empty_requirements() -> Requirements:
@@ -181,14 +182,31 @@ def register(plan: LoadedPlan) -> Register:
     A ``req`` row whose record does not exist, or a second row of the same record, is not shown,
     so that every record appears exactly once.
     """
+    return _outline(plan, plan.register.columns, plan.register_rows(), sow=False)
+
+
+def sow_register(plan: LoadedPlan) -> Register:
+    """The ``sow_register`` section (#359): the statement-of-work outline, built like
+    :func:`register` from ``sow_columns`` and :meth:`LoadedPlan.sow_register_rows`. Only records of
+    kind ``sow`` are shown; ``counts.requirements`` counts them."""
+    return _outline(plan, plan.register.sow_columns, plan.sow_register_rows(), sow=True)
+
+
+def _outline(
+    plan: LoadedPlan,
+    loaded_columns: tuple[RegisterColumnModel, ...],
+    shown_rows: tuple[RegisterRow, ...],
+    *,
+    sow: bool,
+) -> Register:
     root = Path(plan.folder)
-    columns: list[RegisterColumn] = [{"id": c.id, "name": c.name} for c in plan.register.columns]
+    columns: list[RegisterColumn] = [{"id": c.id, "name": c.name} for c in loaded_columns]
     column_ids = frozenset(c["id"] for c in columns)
-    kinds = {r.id: r.kind for r in plan.requirement_records}
+    kinds = {r.id: r.kind for r in plan.requirement_records if (r.kind is RecordKind.SOW) == sow}
     seen: set[str] = set()
     rows: list[RegisterRowDict] = []
     counts: RegisterCounts = {"requirements": 0, "assumptions": 0, "titles": 0, "notes": 0}
-    for row in plan.register_rows():
+    for row in shown_rows:
         if row.kind is RegisterRowKind.REQ:
             rid = row.req_id
             if rid is None or rid not in kinds or rid in seen:

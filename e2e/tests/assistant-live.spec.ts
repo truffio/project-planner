@@ -97,6 +97,30 @@ test('what the owner is typing in the calendar survives a change by the assistan
   expect(await hours.inputValue()).toBe('7')
 })
 
+test('renaming a title goes on while the assistant adds rows above it (TO #266, #392)', async ({ app, page, plan }) => {
+  const assistant = new Assistant(plan.dir)
+  await new Register(app).open()
+  const titles = page.getByTestId('register-title')
+  await titles.filter({ hasText: 'From the request for tender' }).dblclick()
+  const input = page.getByTestId('register-row-input')
+  await input.fill('From the')
+  for (const text of ['First note', 'Second note']) {
+    await assistant.change('arrange_register', { op: 'add_row', kind: 'note', text, indent: 1, place_after: { id: 'REQ-005' } })
+    await expect(page.getByTestId('register-note').filter({ hasText: text })).toBeVisible()
+  }
+  await expect(input).toBeFocused()
+  await page.keyboard.type(' RFP')
+  await expect(input).toHaveValue('From the RFP')
+  expect(plan.read('register.yaml')).toContain('title: From the request for tender')
+  await page.keyboard.press('Enter')
+  await expect(titles.filter({ hasText: 'From the RFP' })).toHaveCount(1)
+  await expect.poll(() => plan.read('register.yaml')).toContain('title: From the RFP')
+  // The other title and the notes are as they were.
+  expect(plan.read('register.yaml')).toContain('title: From the brief')
+  for (const text of ['First note', 'Second note']) expect(plan.read('register.yaml')).toContain(text)
+  await expect(page.locator('[data-testid$="-conflict"]')).toHaveCount(0)
+})
+
 // The viewer has no field for a task's duration: a person's rate is a value both can change.
 const setRate = (id: string, value: string, more = {}) => ({ op: 'set_person', id, field: 'hourly_rate', value, origin: OWNER, ...more })
 

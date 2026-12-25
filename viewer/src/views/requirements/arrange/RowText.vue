@@ -27,7 +27,7 @@ async function start(): Promise<void> {
 function finish(save: boolean): void {
   if (!editing.value) return
   editing.value = false
-  if (save) void ctl.setRowText(base ?? props.line, text.value)
+  if (save) void ctl.setRowText(base ?? props.line, text.value, props.line)
   // the keys (Arrow, Tab, Alt+Arrow) work again from the register
   input.value?.closest<HTMLElement>('[data-testid="register-grid"]')?.focus()
 }

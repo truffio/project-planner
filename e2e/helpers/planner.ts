@@ -56,12 +56,30 @@ export function copyDir(src: string, dest: string): void {
 /** SHA-256 of every file below `dir` (excluding `.git`), keyed by relative path. */
 export function hashFolder(dir: string): Record<string, string> {
   const out: Record<string, string> = {}
+  // An entry that goes away while the folder is read (a temporary file of the running service) is left
+  // out: it is no plan file, and a plan file that went away shows as missing when two hashes are compared.
+  const gone = (e: unknown): boolean => (e as NodeJS.ErrnoException).code === 'ENOENT'
   const walk = (d: string): void => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (e.name === '.git') continue
+    let entries: fs.Dirent[]
+    try {
+      entries = fs.readdirSync(d, { withFileTypes: true })
+    } catch (e) {
+      if (gone(e)) return
+      throw e
+    }
+    for (const e of entries) {
+      // Git's data and the running service's own state (.planner: service.json, logs) are not the plan (#342).
+      if (e.name === '.git' || e.name === '.planner') continue
       const p = path.join(d, e.name)
-      if (e.isDirectory()) walk(p)
-      else out[path.relative(dir, p).split(path.sep).join('/')] = createHash('sha256').update(fs.readFileSync(p)).digest('hex')
+      if (e.isDirectory()) {
+        walk(p)
+        continue
+      }
+      try {
+        out[path.relative(dir, p).split(path.sep).join('/')] = createHash('sha256').update(fs.readFileSync(p)).digest('hex')
+      } catch (err) {
+        if (!gone(err)) throw err
+      }
     }
   }
   walk(dir)

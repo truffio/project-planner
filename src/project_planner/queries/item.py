@@ -14,9 +14,10 @@ track)::
                complete, reason, missing}}
 
 for a person: ``{id, kind, name, file, fingerprint, values: {name, role, hourly_rate,
-description?}, tasks: [{id, name, percent}], results}``; for a requirement or assumption:
-``{id, kind, statement, level, requirement_type, fields, origin, file, line, fingerprint,
-register_row: {index, indent, tags} | null}``; for a backlog item: ``{id, kind, name, parent,
+description?}, tasks: [{id, name, percent}], results}``; for a record (requirement, assumption,
+sow item or requirement of a standard): ``{id, kind, statement, level, requirement_type, fields,
+origin, file, line, fingerprint, register: requirements | sow | standards, register_row: {index,
+indent, tags} | null}``; for a backlog item: ``{id, kind, name, parent,
 series, file, fingerprint, origin, values: {estimate}, estimate_days, total_days, placement,
 sprint, children}``.
 """
@@ -31,6 +32,9 @@ from project_planner.queries._view import JSON, PlanView, origin_of, qty_text, v
 
 __all__ = ["get_item"]
 
+#: The kinds of the records of requirements.yaml, in whichever register they are (#377).
+RECORD_KINDS = ("requirement", "assumption", "sow", "standard")
+
 
 def get_item(snapshot: Mapping[str, Any] | PlanView, id: str) -> JSON:
     """Everything the snapshot holds about one item (see the module docstring).
@@ -42,7 +46,7 @@ def get_item(snapshot: Mapping[str, Any] | PlanView, id: str) -> JSON:
     kind = view.require(id)
     if kind == "person":
         return {"ok": True, "item": _person(view, id)}
-    if kind in ("requirement", "assumption"):
+    if kind in RECORD_KINDS:
         return {"ok": True, "item": _record(view, id)}
     if kind == "backlog_item":
         return {"ok": True, "item": _backlog(view, id)}
@@ -192,6 +196,9 @@ def _person_missing(view: PlanView, person_id: str) -> list[JSON]:
     return [gap_entry(gap)] if gap is not None else []
 
 
+_REGISTER_OF_KIND = {"sow": "sow", "standard": "standards"}
+
+
 def _record(view: PlanView, record_id: str) -> JSON:
     r = view.record_by_id[record_id]
     row = view.register_row_of.get(record_id)
@@ -206,6 +213,9 @@ def _record(view: PlanView, record_id: str) -> JSON:
         "file": r["file"],
         "line": r["line"],
         "fingerprint": r["fingerprint"],
+        "register": view.register_of.get(
+            record_id, _REGISTER_OF_KIND.get(str(r["kind"]), "requirements")
+        ),
         "register_row": None
         if row is None or not row.get("arranged", row.get("index") is not None)
         else {"index": row["index"], "indent": row["indent"], "tags": dict(row.get("tags", {}))},

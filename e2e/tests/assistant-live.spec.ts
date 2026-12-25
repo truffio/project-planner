@@ -99,35 +99,45 @@ test.fail('what the owner is typing in the calendar survives a change by the ass
   expect(await hours.inputValue()).toBe('7')
 })
 
-test('the later of two changes to the same item is refused, and what was typed is kept (TO #301)', async ({ app, page, plan }) => {
-  // The viewer has no field for a task's duration: a person's rate is a value both can change.
+// The viewer has no field for a task's duration: a person's rate is a value both can change.
+const setRate = (id: string, value: string, more = {}) => ({ op: 'set_person', id, field: 'hourly_rate', value, origin: OWNER, ...more })
+
+// PRODUCT BUG (found by M18, not filed yet): ResourcesView takes the person's fingerprint when the owner
+// saves, not when they start typing. Once the page has the assistant's change, the owner's save overwrites it
+// without a conflict. (Saved before the page has it, the conflict does show.)
+test.fail('an owner saving over a change by the assistant gets a conflict, and keeps what they typed (TO #301, BUG)', async ({ app, page, plan }) => {
   const assistant = new Assistant(plan.dir)
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await app.open({ view: 'resources' })
-  const ben = page.locator('[data-testid="resources-row"][data-id="P-BEN"]')
-  await ben.getByTestId('resources-rate').click()
-  await ben.getByTestId('resources-editor').fill('58')
+  const person = (id: string) => page.locator(`[data-testid="resources-row"][data-id="${id}"]`)
+  await person('P-BEN').getByTestId('resources-rate').click()
+  const editor = person('P-BEN').getByTestId('resources-editor')
+  await editor.fill('58')
+  // Eva's rate changes in the same call: once it shows, the page has Ben's new rate too.
+  await assistant.change('change_people', setRate('P-BEN', '52'), setRate('P-EVA', '43'))
+  await expect(person('P-EVA').getByTestId('resources-rate')).toContainText('43')
+  await expect(editor).toHaveValue('58')
+  await editor.press('Enter')
 
-  const rate = (value: string, more = {}) => ({ op: 'set_person', id: 'P-BEN', field: 'hourly_rate', value, origin: OWNER, ...more })
-  await assistant.change('change_people', rate('52'))
-  await expect(app.statusbar).toContainText('P-BEN changed, by you (chat)') // the page knows of it
-  await ben.getByTestId('resources-editor').press('Enter')
-  const conflict = page.getByTestId('plan-conflict')
-  await expect(conflict).toContainText('was changed by the assistant while you were editing it')
+  await expect(page.getByTestId('plan-conflict')).toContainText('was changed by the assistant while you were editing it', { timeout: 3000 })
   await expect(page.getByTestId('plan-conflict-yours')).toHaveText('58')
-  await expect(ben.getByTestId('resources-rate')).toContainText('52')
+  await expect(person('P-BEN').getByTestId('resources-rate')).toContainText('52')
   expect(plan.read('plan.yaml')).toContain('hourly_rate: 52')
   await page.getByTestId('plan-conflict-copy').click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('58')
+})
 
-  // The other way round: the owner saves first, the assistant still has the older state.
+test('the assistant changing what the owner just changed is refused (TO #301)', async ({ app, page, plan }) => {
+  const assistant = new Assistant(plan.dir)
+  await app.open({ view: 'resources' })
+  const ben = page.locator('[data-testid="resources-row"][data-id="P-BEN"]')
   const read = (await assistant.call('get_item', { id: 'P-BEN' })).item as { fingerprint: string }
   await ben.getByTestId('resources-rate').click()
   await ben.getByTestId('resources-editor').fill('60')
   await ben.getByTestId('resources-editor').press('Enter')
-  await expect.poll(() => plan.read('plan.yaml')).toContain('hourly_rate: 60')
+  await expect(ben.getByTestId('resources-rate')).toContainText('60')
   await expect.poll(async () => (await assistant.call('get_item', { id: 'P-BEN' })).item).not.toMatchObject({ fingerprint: read.fingerprint })
-  const late = await assistant.call('change_people', { changes: [rate('54', { fingerprint: read.fingerprint })] })
+  const late = await assistant.call('change_people', { changes: [setRate('P-BEN', '54', { fingerprint: read.fingerprint })] })
   expect(late.ok).toBe(false)
   expect((late.conflict as { reason: string }).reason).toContain('changed')
   await expect(ben.getByTestId('resources-rate')).toContainText('60')

@@ -100,10 +100,7 @@ test('what the owner is typing in the calendar survives a change by the assistan
 // The viewer has no field for a task's duration: a person's rate is a value both can change.
 const setRate = (id: string, value: string, more = {}) => ({ op: 'set_person', id, field: 'hourly_rate', value, origin: OWNER, ...more })
 
-// PRODUCT BUG (found by M18, not filed yet): ResourcesView takes the person's fingerprint when the owner
-// saves, not when they start typing. Once the page has the assistant's change, the owner's save overwrites it
-// without a conflict. (Saved before the page has it, the conflict does show.)
-test.fail('an owner saving over a change by the assistant gets a conflict, and keeps what they typed (TO #301, BUG)', async ({ app, page, plan }) => {
+test('an owner saving over a change by the assistant gets a conflict, and keeps what they typed (TO #301, #389)', async ({ app, page, plan }) => {
   const assistant = new Assistant(plan.dir)
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await app.open({ view: 'resources' })
@@ -123,6 +120,21 @@ test.fail('an owner saving over a change by the assistant gets a conflict, and k
   expect(plan.read('plan.yaml')).toContain('hourly_rate: 52')
   await page.getByTestId('plan-conflict-copy').click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('58')
+})
+
+test('the same for a setting of the calendar (TO #301, #386)', async ({ app, page, plan }) => {
+  const assistant = new Assistant(plan.dir)
+  await app.open({ view: 'calendar' })
+  const hours = page.locator('#cal-hours_per_day')
+  await hours.fill('7')
+  await assistant.change('change_calendar', { op: 'set_calendar', key: 'hours_per_day', value: '6' })
+  await expect.poll(async () => (await plan.snapshot()).project.settings.hours_per_day.value).toBe('6')
+  await expect(app.chip).toHaveAttribute('data-state', 'ready')
+  await expect(hours).toHaveValue('7')
+  await hours.press('Enter')
+  await expect(page.getByTestId('plan-conflict-yours')).toContainText('7')
+  await expect(hours).toHaveValue('6')
+  expect(plan.read('plan.yaml')).toContain('hours_per_day: 6')
 })
 
 test('the assistant changing what the owner just changed is refused (TO #301)', async ({ app, page, plan }) => {

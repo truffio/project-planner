@@ -74,6 +74,44 @@ describe('resources view', () => {
     expect(sent).toEqual([{ token: 'tok', op: 'set_person', id: 'P-LEE', fingerprint: '0123456789ab', field: 'hourly_rate', value: '48' }])
   })
 
+  describe('when the person changes while the owner types (#389)', () => {
+    /** Type `text` (or nothing) as Lee's rate, let the plan change, then press Enter; gives what was sent. */
+    async function during(text: string | null, change: (lee: Snapshot['people'][number]) => void) {
+      const { row, sent, service, ctx } = await open()
+      await row('P-LEE').find('[data-testid="resources-rate"]').trigger('click')
+      await flushPromises()
+      const input = () => row('P-LEE').find<HTMLInputElement>('[data-testid="resources-editor"]')
+      if (text !== null) await input().setValue(text)
+      const snap = plan()
+      snap.meta.snapshot_id = 'next'
+      const lee = snap.people.find((p) => p.id === 'P-LEE')!
+      lee.fingerprint = 'bbbbbbbbbbbb'
+      change(lee)
+      service.serve(snap)
+      service.emit('ready', { snapshot_id: 'next', state: snap.meta.state } as never)
+      await flushPromises()
+      expect(ctx.snapshot.snapshot.value!.meta.snapshot_id).toBe('next')
+      if (text !== null) expect(input().element.value).toBe(text)
+      await input().trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      return sent
+    }
+
+    it('names the state the owner started from when that value changed, so it is not overwritten', async () => {
+      const sent = await during('48', (lee) => (lee.hourly_rate = '52'))
+      expect(sent).toMatchObject([{ value: '48', fingerprint: '0123456789ab' }])
+    })
+
+    it('saves as usual when something else of the person changed', async () => {
+      const sent = await during('48', (lee) => (lee.role = 'Plumber'))
+      expect(sent).toMatchObject([{ value: '48', fingerprint: 'bbbbbbbbbbbb' }])
+    })
+
+    it('sends nothing when the owner typed nothing', async () => {
+      expect(await during(null, (lee) => (lee.hourly_rate = '52'))).toEqual([])
+    })
+  })
+
   it('Escape cancels, and an unchanged value sends nothing', async () => {
     const { row, sent } = await open()
     await row('P-LEE').find('[data-testid="resources-name"]').trigger('click')

@@ -913,11 +913,18 @@ Run with Claude Code on Windows, in a copy of the fixture, the viewer open besid
 
 | Script | Objectives | Result | Date | Notes |
 |---|---|---|---|---|
-| S1 | #264, #272, #274, #292 | ☐ | | |
-| S2 | #269, #271 | ☐ | | |
-| S3 | #276 | ☐ | | |
-| S4 | #284 | ☐ | | |
-| S5 | #299, #300 | ☐ | | |
-| S6 | #306 | ☐ | | |
-| S7 | #303 | ☐ | | |
-| S8 | #296, #304 | ☐ | | |
+| S1 | #264, #272, #274, #292 | Pass | 2026-12-25 | 25 items built with only the planner's tools and `brief.md`; the four sizes the brief gives are `source`, 11 tasks left as gaps, 17 proposed values, nothing confirmed. "Phase 3": the brief has no phases, so the assistant asked which part was meant; the finishing tasks were already there, unsized. |
+| S2 | #269, #271 | **Part fails** | 2026-12-25 | The chain is the one of `explain_date`; incomplete results are said to be incomplete, naming T-PAINT and T-TILES. "What if" is **not declined** (3 runs of 3): the assistant works out dates by hand, says so, and changes nothing. The planner gives the same dates in the two cases checked, but in the permit case the assistant missed a cost change of $360. |
+| S3 | #276 | Pass | 2026-12-25 | On the fixture everything in phase 2 is sized already: the assistant reported it and changed nothing. With three sizes removed: three proposed values, each with its reasoning. |
+| S4 | #284 | **Part fails** | 2026-12-25 | From `rfp.md`: three requirements added word for word with reference and quote, the two already there not repeated. From `brief.md`: ten requirements the assistant worded itself are marked `source` (with a quote), not `proposed`. |
+| S5 | #299, #300 | Pass | 2026-12-25 | Both loops explained in plain words; the assistant foresaw them, so no change was sent and no refusal by the planner was passed on (pytest covers the refusal). Deleting the IT phase: both tasks named, nothing deleted after "no", deleted after "yes". |
+| S6 | #306 | Pass | 2026-12-25 | Both tasks named and the owner asked; nothing changed after "no". |
+| S7 | #303 | ☐ | | Needs a person who has not done it before. |
+| S8 | #296, #304 | ☐ | | For the owner: `e2e/tests/__screenshots__/assistant-proposed.spec.ts/grey-*.png` and `AGENTS.md`. |
+
+**How S1–S6 were run (2026-12-25):** Claude Code 2.1.358 with Claude Sonnet 5.6, without a person at the
+keyboard (`claude -p`), each script in its own copy of the plan outside this repository, with the
+planner's tools and file reading only: no `AGENTS.md`, no format guide, no way to edit files. After
+every run `planner check` printed `No problems found.` Transcripts:
+[`tests/assistant_runs/`](../tests/assistant_runs/). The viewer was not watched during the runs; the
+planner's data was read every second and S1's plan was looked at in the viewer afterwards.

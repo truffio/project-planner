@@ -144,13 +144,24 @@ class PlanView:
         register = snapshot.get("register") or {}
         self.register_rows: list[Mapping[str, Any]] = list(register.get("rows", ()))
         self.register_columns: list[Mapping[str, Any]] = list(register.get("columns", ()))
-        self.register_row_of = {r["id"]: r for r in self.register_rows if r.get("kind") == "req"}
         sow = snapshot.get("sow_register") or {}
         self.sow_register_rows: list[Mapping[str, Any]] = list(sow.get("rows", ()))
         self.sow_register_columns: list[Mapping[str, Any]] = list(sow.get("columns", ()))
         std = snapshot.get("std_register") or {}
         self.std_register_rows: list[Mapping[str, Any]] = list(std.get("rows", ()))
         self.std_register_columns: list[Mapping[str, Any]] = list(std.get("columns", ()))
+        #: A record's row and the register it is in (requirements, sow or standards, #377).
+        self.register_row_of: dict[str, Mapping[str, Any]] = {}
+        self.register_of: dict[str, str] = {}
+        for name, rows in (
+            ("requirements", self.register_rows),
+            ("sow", self.sow_register_rows),
+            ("standards", self.std_register_rows),
+        ):
+            for r in rows:
+                if r.get("kind") == "req" and r.get("id"):
+                    self.register_row_of[r["id"]] = r
+                    self.register_of[r["id"]] = name
         loading = snapshot.get("loading") or {}
         self.loading_by_person = {p["person"]: p for p in loading.get("people", ())}
         self.totals: Mapping[str, Any] = snapshot.get("totals") or {}

@@ -271,6 +271,26 @@ def test_get_item_has_every_origin(assistant_snapshot: dict[str, Any]) -> None:
     assert item["results"]["complete"]
 
 
+def test_get_item_of_a_sow_item_and_a_standard_record(assistant_copy: Path) -> None:
+    """#377: a record of the statement of work or of the industry standards is a record too,
+    with its row in its own register (get_item crashed with KeyError)."""
+    with open(assistant_copy / "requirements.yaml", "a", encoding="utf-8") as fh:
+        fh.write(
+            "\n  - id: SOW-001\n    kind: sow\n    statement: The customer wants a new kitchen.\n"
+            "\n  - id: STD-001\n    kind: standard\n    statement: Outlets sit 30 cm up.\n"
+        )
+    with open(assistant_copy / "register.yaml", "a", encoding="utf-8") as fh:
+        fh.write("sow_rows:\n  - {title: Customer}\n  - {req: SOW-001, indent: 1}\n")
+    snap = build_snapshot(assistant_copy)
+    sow = get_item(snap, "SOW-001")["item"]
+    assert (sow["kind"], sow["register"]) == ("sow", "sow")
+    assert sow["statement"] == "The customer wants a new kitchen."
+    assert sow["register_row"] == {"index": 1, "indent": 1, "tags": {}}
+    std = get_item(snap, "STD-001")["item"]  # not arranged yet
+    assert (std["kind"], std["register"], std["register_row"]) == ("standard", "standards", None)
+    assert get_item(snap, "REQ-012")["item"]["register"] == "requirements"
+
+
 def test_get_item_of_each_kind(assistant_snapshot: dict[str, Any]) -> None:
     ben = get_item(assistant_snapshot, "P-BEN")["item"]
     assert ben["values"]["hourly_rate"] == {

@@ -113,7 +113,10 @@ CHANGE_REQUIREMENTS: Final[dict[str, Any]] = {
         '(get_register with register "sow"); a call adds either sow items or requirements and '
         "assumptions, not both. set_field changes one field "
         "(statement, level, requirement_type, kind, status, rationale or any other; null "
-        "removes it; the ID cannot change). delete_requirement deletes the record and its row; "
+        "removes it; the ID cannot change; kind only between requirement and assumption: a "
+        "record cannot move to another register, so to put a requirement in the statement of "
+        "work add a sow item with its statement and, if the owner agrees, delete the "
+        "requirement). delete_requirement deletes the record and its row; "
         "its ID is never given again. Requirements are not linked to tasks or to each other. "
         "From a document: each requirement the document states is origin source with ref and "
         "quote; one you formulate yourself, or an assumption you make, is proposed with your "

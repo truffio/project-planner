@@ -18,7 +18,20 @@ planner.
   Every value can carry its provenance: `owner`, `source`, `proposed` by someone, or `confirmed`.
 - **Any domain.** Software, construction, events: the format has no domain words.
 
+## Start
+
+On Windows, double-click **`planner.bat`** in this folder, or type `planner` in a terminal opened here
+(PowerShell: `.\planner`). The viewer opens in your browser; open or create a plan from its File menu.
+To stop the planner, close its window.
+
+The first start prepares what is missing, which takes a minute or two and needs the internet, Python
+3.11 or newer, and Node 20.19 or newer. After an update of this folder it rebuilds the viewer by
+itself. If the planner is already running, it only opens the browser on it. For an icon on the
+desktop: right-click `planner.bat`, then Send to › Desktop (create shortcut).
+
 ## Install
+
+This is for using `planner` from any folder, or on another system.
 
 Python 3.11 or newer. From a checkout, build the viewer once (needs Node 20.19+), then install:
 
@@ -34,6 +47,7 @@ serves a placeholder page (the API still works).
 ## Use
 
 ```
+planner                        # open the viewer: the plan in the current folder, else the start screen
 planner check path/to/plan     # agents and people: list every problem in the files
 planner view  path/to/plan     # the owner: open the live viewer in the browser
 planner edit  path/to/plan OPERATION ...   # change the requirements register from the command line

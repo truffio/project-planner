@@ -35,17 +35,32 @@ def _npm() -> str:
     return npm
 
 
-def _run(cmd: list[str], cwd: Path) -> None:
-    print("$", " ".join(cmd), flush=True)
-    subprocess.run(cmd, cwd=cwd, check=True)
+def _run(cmd: list[str], cwd: Path, *, quiet: bool = False) -> None:
+    if not quiet:
+        print("$", " ".join(cmd), flush=True)
+        subprocess.run(cmd, cwd=cwd, check=True)
+        return
+    done = subprocess.run(
+        cmd,
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if done.returncode != 0:  # what went wrong is shown after all
+        print(done.stdout.encode("ascii", "replace").decode(), flush=True)
+        raise subprocess.CalledProcessError(done.returncode, cmd)
 
 
-def build_viewer(*, clean_install: bool = False) -> Path:
-    """Build the viewer into the package; returns the static folder."""
+def build_viewer(*, clean_install: bool = False, quiet: bool = False) -> Path:
+    """Build the viewer into the package; returns the static folder. ``quiet``: the output of npm
+    is shown only when it fails."""
     npm = _npm()
     if clean_install or not (VIEWER / "node_modules").is_dir():
-        _run([npm, "ci", "--no-audit", "--no-fund"], VIEWER)
-    _run([npm, "run", "build"], VIEWER)
+        _run([npm, "ci", "--no-audit", "--no-fund"], VIEWER, quiet=quiet)
+    _run([npm, "run", "build"], VIEWER, quiet=quiet)
     index = STATIC / "index.html"
     if not index.is_file():
         sys.exit(f"build_viewer: {index} was not produced")

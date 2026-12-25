@@ -107,6 +107,68 @@ describe('working calendar view', () => {
     expect(wrapper.find('[data-testid="calendar-problem"]').text()).toContain('No.')
   })
 
+  describe('when the plan changes while the owner types (#386)', () => {
+    /** The next snapshot of the plan, as after a change by the assistant. */
+    async function next(t: Awaited<ReturnType<typeof open>>, n: number, change: (s: Snapshot) => void = () => {}) {
+      const snap = structuredClone(example('renovation'))
+      snap.meta.snapshot_id = `next-${n}`
+      change(snap)
+      t.service.serve(snap)
+      t.service.emit('ready', { snapshot_id: snap.meta.snapshot_id, state: snap.meta.state } as never)
+      await flushPromises()
+      expect(t.ctx.snapshot.snapshot.value!.meta.snapshot_id).toBe(snap.meta.snapshot_id)
+    }
+    const hours = (t: Awaited<ReturnType<typeof open>>) => t.wrapper.find<HTMLInputElement>('#cal-hours_per_day')
+
+    it('keeps what is typed, and saves it with the fingerprint the calendar has now', async () => {
+      const t = await open()
+      await hours(t).setValue('7')
+      await next(t, 1, (s) => {
+        s.project!.calendar_fingerprint = 'bbbbbbbbbbbb' // a holiday was added, say
+      })
+      expect(hours(t).element.value).toBe('7')
+      await hours(t).trigger('blur')
+      await flushPromises()
+      expect(t.sent).toMatchObject([{ key: 'hours_per_day', value: '7', fingerprint: 'bbbbbbbbbbbb' }])
+    })
+
+    it('names the state the owner started from when that very setting changed, so it is not overwritten', async () => {
+      const t = await open()
+      await hours(t).setValue('7')
+      await next(t, 1, (s) => {
+        s.project!.calendar_fingerprint = 'bbbbbbbbbbbb'
+        s.project!.settings.hours_per_day.value = '6'
+      })
+      await hours(t).trigger('blur')
+      await flushPromises()
+      expect(t.sent).toMatchObject([{ value: '7', fingerprint: example('renovation').project!.calendar_fingerprint }])
+    })
+
+    it('shows the plan again once the value was sent, or after Escape', async () => {
+      const t = await open()
+      await hours(t).setValue('7.50')
+      await hours(t).trigger('blur')
+      await flushPromises()
+      await next(t, 1, (s) => {
+        s.project!.settings.hours_per_day.value = '7.5'
+      })
+      expect(hours(t).element.value).toBe('7.5')
+      await hours(t).setValue('9')
+      await hours(t).trigger('keydown', { key: 'Escape' })
+      expect(hours(t).element.value).toBe('7.5')
+      expect(t.sent).toHaveLength(1)
+    })
+
+    it('drops what is typed when another plan opens', async () => {
+      const t = await open()
+      await hours(t).setValue('7')
+      await next(t, 1, (s) => {
+        s.meta.folder = 'C:/plans/other'
+      })
+      expect(hours(t).element.value).toBe(example('renovation').project!.settings.hours_per_day.value)
+    })
+  })
+
   it('is read-only without an edit token', async () => {
     const { wrapper } = await open({ token: false })
     expect(wrapper.find('[data-testid="calendar-readonly"]').exists()).toBe(true)

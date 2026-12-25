@@ -67,9 +67,7 @@ test('proposed values are in italics in every view, and no others (TO #295)', as
   await expect(page.getByTestId('backlog-item-F-SHELVES').getByTestId('estimate-days')).toHaveCSS('font-style', 'italic')
 })
 
-// BUG #387: the sprint board draws every forecast card in italics, estimate included, so
-// the owner's own estimate of an item not yet placed looks proposed.
-test.fail("the owner's estimate of a forecast item is not in italics (TO #295, BUG #387)", async ({ app, page, plan }) => {
+test("the owner's estimate of a forecast item is not in italics (TO #295, #387)", async ({ app, page, plan }) => {
   await app.open({ view: 'sprint-board' })
   const days = page.getByTestId('backlog-item-F-DOORS').getByTestId('estimate-days')
   await new Assistant(plan.dir).change('change_sprints', { op: 'unplace_item', item: 'F-DOORS' })

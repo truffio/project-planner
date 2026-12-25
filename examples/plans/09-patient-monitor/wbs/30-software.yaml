@@ -1,0 +1,26 @@
+id: G-SOFT
+name: Software
+structure: {gate: Development, disc: Software}
+items:
+  - id: T-TOOLS
+    name: Development and test environment
+    effort: 6d
+    people: [P-SW1, {person: P-FW2, percent: 50}]
+    after: [T-SWPLAN]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-DATASET
+    name: Record signals of 30 volunteers
+    duration: 15d
+    people: [{person: P-CLIN, percent: 20}, {person: P-ALG, percent: 50}]
+    after: [T-ASM1]
+    structure: {disc: Clinical}
+    provenance:
+      duration: {kind: confirmed, by: Medical director}
+  - id: T-REGR
+    name: "Regression tests, all through the sprints"
+    duration: 60d
+    people: [{person: P-TEST1, percent: 50}]
+    after: [{item: DEVM, type: SS, lag: 10d}]
+    provenance:
+      duration: {kind: confirmed, by: Medical director}

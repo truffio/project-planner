@@ -1,0 +1,33 @@
+sprint_series:
+  - id: DEVM
+    name: Development sprints
+    parent: G-SOFT
+    sprint_length: 2w
+    after: [M-CONCEPT, T-TOOLS]
+    focus_factor: 0.7
+    tracks:
+      - id: F
+        name: Firmware team
+        members:
+          - {person: P-FW1, percent: 80}
+          - {person: P-FW2, percent: 100}
+          - {person: P-ALG, percent: 50}
+      - id: W
+        name: Ward application team
+        members:
+          - {person: P-SW1, percent: 100}
+          - {person: P-SW2, percent: 100}
+      - id: G
+        name: Gateway team
+        members:
+          - {person: P-SW3, percent: 100}
+          - {person: P-SYS, percent: 30}
+    placements:
+      F1: [SF-F01]
+      F2: [SF-F02, SF-F06]
+      W1: [SF-W01]
+      W2: [SF-W03, SF-W07]
+      G1: [SF-G01]
+    provenance:
+      sprint_length: {kind: confirmed, by: Medical director}
+      focus_factor: {kind: proposed, by: planner, note: "meetings, support and interruptions take the rest"}

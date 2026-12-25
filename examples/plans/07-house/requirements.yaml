@@ -1,0 +1,173 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: "A two-storey house of 1,900 square feet for a family of five: four bedrooms and two bathrooms."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: "One bedroom and one bathroom are on the ground floor, for a grandmother."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: The house uses little energy and no gas.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-004
+    kind: sow
+    statement: The house meets the residential building code; the building department takes six weeks to decide on a permit.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: "The architect draws and checks the works, at 110 dollars an hour."
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-006
+    kind: sow
+    statement: "The works are given in three lots: shell, services and finishes."
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-007
+    kind: sow
+    statement: "Owners paint nothing and lay nothing themselves: the house is handed over finished."
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-008
+    kind: sow
+    statement: "The labour is paid in four stages, each after an inspection or a milestone."
+    provenance: {kind: source, ref: statement-of-work.md §4}
+  - id: SOW-009
+    kind: sow
+    statement: The family moves in within a year of the first sketch.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+
+  # The requirements that answer it
+  - id: SPA-001
+    requirement_type: Functional
+    statement: The house shall have four bedrooms of at least 110 square feet each.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Measured on the drawings
+  - id: SPA-002
+    requirement_type: Functional
+    statement: "One bedroom and one bathroom shall be on the ground floor, without steps."
+    rationale: For a grandmother of 82.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Walk-through
+  - id: SPA-003
+    requirement_type: Functional
+    statement: The kitchen shall open onto the garden.
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Drawings
+  - id: SPA-004
+    requirement_type: Functional
+    statement: Every bedroom shall have a built-in wardrobe.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Drawings
+  - id: STR-001
+    requirement_type: Constraint
+    statement: The foundation shall be designed for the soil found by the survey.
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Structural calculation
+  - id: STR-002
+    requirement_type: Constraint
+    statement: The roof shall carry solar panels on its south side.
+    rationale: The panels come later.
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Structural calculation
+  - id: ENE-001
+    requirement_type: Quality
+    statement: The finished house shall lose at most 1.5 air changes an hour at 50 Pa.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Airtightness test
+  - id: ENE-002
+    requirement_type: Constraint
+    statement: Heating and hot water shall come from a heat pump.
+    rationale: No gas in the house.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Inspection
+  - id: ELE-001
+    requirement_type: Functional
+    statement: The garage shall have a connection for charging a car.
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Test
+  - id: ELE-002
+    requirement_type: Functional
+    statement: Each bedroom shall have at least four double outlets.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Count
+  - id: WAT-001
+    requirement_type: Functional
+    statement: The outside tap shall use rainwater.
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Inspection
+  - id: FIN-001
+    requirement_type: Functional
+    statement: "The ground floor shall have a wooden floor, except in wet rooms."
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Inspection
+  - id: FIN-002
+    requirement_type: Quality
+    statement: No visible crack or stain shall remain after the last correction.
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Final walk-through
+  - id: WRK-001
+    requirement_type: Constraint
+    statement: No wall shall be closed before the services in it are inspected.
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Inspection report
+  - id: WRK-002
+    requirement_type: Constraint
+    statement: Work with noise shall stay between 7:30 am and 5 pm.
+    rationale: Agreed with the neighbours.
+    status: Approved
+    provenance: {kind: confirmed, by: Anna and Paul}
+    verification: Site diary
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: The soil needs no piles.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+  - id: ASM-002
+    kind: assumption
+    statement: The road can carry the crane.
+    status: Accepted
+    provenance: {kind: confirmed, by: Anna and Paul}
+  - id: ASM-003
+    kind: assumption
+    statement: No archaeological find delays the excavation.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+
+  # Industry standard: International Residential Code 2021
+  - id: STD-001
+    kind: standard
+    statement: Every bedroom has an opening to the outside for escape and rescue.
+    provenance: {kind: source, ref: "International Residential Code 2021, R310"}
+  - id: STD-002
+    kind: standard
+    statement: The sill of that opening is at most 44 inches above the floor.
+    provenance: {kind: source, ref: "International Residential Code 2021, R310"}
+  - id: STD-003
+    kind: standard
+    statement: Stairs are at least 36 inches wide.
+    provenance: {kind: source, ref: "International Residential Code 2021, R311.7"}
+  - id: STD-004
+    kind: standard
+    statement: One flight of stairs rises at most 12 feet 7 inches.
+    provenance: {kind: source, ref: "International Residential Code 2021, R311.7"}
+  - id: STD-005
+    kind: standard
+    statement: "There is a smoke alarm in every bedroom, outside the bedrooms and on each storey."
+    provenance: {kind: source, ref: "International Residential Code 2021, R314"}

@@ -1,0 +1,49 @@
+id: G-EVENING
+name: The evening
+items:
+  - id: T-COOK
+    name: Prepare the buffet
+    effort: 12h
+    people: [P-CHEF]
+    needs:
+      - {role: Kitchen helper, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [{item: T-COUNT, lag: 2d}]
+    structure: {who: Suppliers}
+    provenance:
+      effort: {kind: confirmed, by: Claire}
+  - id: T-SETUP
+    name: Decorate the room and test the sound
+    duration: 4h
+    people: [P-CLAIRE, P-MARC, P-DJ]
+    needs:
+      - {role: Volunteer, count: 3, provenance: {kind: proposed, by: planner}}
+    after: [T-DECOR, T-FILM, T-SPEECH, T-MUSIC, T-COOK]
+    structure: {who: Family}
+    provenance:
+      duration: {kind: confirmed, by: Claire}
+  - id: M-ROOM
+    name: Room ready for the guests
+    type: milestone
+    after: [T-SETUP]
+  - id: T-PARTY
+    name: The party
+    duration: 4h
+    people: [P-DJ, P-CHEF]
+    needs:
+      - {role: Waiter, count: 3, provenance: {kind: proposed, by: planner}}
+    after: [T-SETUP]
+    structure: {who: Suppliers}
+    provenance:
+      duration: {kind: confirmed, by: Claire}
+  - id: T-THANKS
+    name: Thank-you cards and photo album
+    effort: 6h
+    people: [P-LEA, P-CLAIRE]
+    after: [{item: T-PARTY, lag: 1d}]
+    structure: {who: Family}
+    provenance:
+      effort: {kind: confirmed, by: Claire}
+  - id: M-DONE
+    name: All done
+    type: milestone
+    after: [T-THANKS]

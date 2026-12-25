@@ -1,0 +1,69 @@
+id: G-GROUND
+name: Ground and foundation
+structure: {lot: Lot 1 Shell, pay: Stage 2}
+items:
+  - id: T-SETUP
+    name: "Set up the site: fence, power, water"
+    duration: 2d
+    people: [P-SITE, {person: P-ELEC, percent: 50}]
+    after: [M-PERMIT, T-TENDER]
+    structure: {trade: Earthworks}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-DIG
+    name: Excavation
+    duration: 4d
+    people: [{person: P-SITE, percent: 50}]
+    needs:
+      - {role: Excavator operator, count: 1, provenance: {kind: proposed, by: planner}}
+      - {role: Truck driver, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [T-SETUP]
+    structure: {trade: Earthworks}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-DRAIN
+    name: Drains and pipes under the slab
+    effort: 3d
+    people: [P-PLUM]
+    after: [T-DIG]
+    structure: {trade: Plumbing}
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-FOOT
+    name: Footings and foundation walls
+    effort: 16d
+    people: [P-MASON, P-MASON2]
+    after: [{item: T-DIG, lag: 1d}]
+    structure: {trade: Masonry}
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-SLAB
+    name: Pour the floor slab
+    duration: 2d
+    people: [P-MASON, P-MASON2, P-SITE]
+    after: [T-FOOT, T-DRAIN]
+    structure: {trade: Masonry}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-CURE
+    name: The concrete cures
+    description: A waiting time; the walls may not stand on it earlier.
+    duration: 7d
+    after: [T-SLAB]
+    structure: {trade: Masonry}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-INSP1
+    name: Foundation inspection
+    duration: 0.5d
+    people: [P-SITE]
+    needs:
+      - {role: Building inspector, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [T-FOOT]
+    structure: {trade: Masonry}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: M-FOUND
+    name: Foundation complete
+    type: milestone
+    after: [T-CURE, T-INSP1]

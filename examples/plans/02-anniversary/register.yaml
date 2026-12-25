@@ -1,0 +1,39 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Venue}
+  - {req: VEN-001, indent: 1, tags: {area: Venue, priority: Must}}
+  - {req: VEN-002, indent: 1, tags: {area: Venue, priority: Must}}
+  - {req: VEN-003, indent: 1, tags: {area: Venue, priority: Must}}
+  - {title: Food}
+  - {req: FOOD-001, indent: 1, tags: {area: Food, priority: Must}}
+  - {req: FOOD-002, indent: 1, tags: {area: Food, priority: Should}}
+  - {title: Surprise}
+  - {req: SUR-001, indent: 1, tags: {area: Surprise, priority: Must}}
+  - {req: SUR-002, indent: 1, tags: {area: Surprise, priority: Should}}
+  - {req: SUR-003, indent: 1, tags: {area: Surprise, priority: Could}}
+  - {note: Ask uncle Paul for the slides of the wedding., indent: 1}
+  - {title: Budget}
+  - {req: BUD-001, indent: 1, tags: {area: Budget, priority: Must}}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: The celebration}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Must}}
+  - {req: SOW-003, indent: 1, tags: {priority: Could}}
+  - {title: Invitations}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {title: Food and music}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}
+  - {title: Budget}
+  - {req: SOW-007, indent: 1, tags: {priority: Must}}

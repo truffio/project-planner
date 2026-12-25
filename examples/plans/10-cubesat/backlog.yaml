@@ -1,0 +1,61 @@
+backlog:
+  - id: E-FLIGHT
+    name: Flight software
+    track: P
+    items:
+      - id: F-BASE
+        name: Platform
+        items:
+          - {id: SF-P01, name: Start-up and safe mode, estimate: 9pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-P02, name: "Wait 30 minutes before unfolding, 45 before sending", estimate: 4pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-P03, name: Commands, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-P09, name: Telemetry, estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-P04, name: "Store and forget: file system", estimate: 9pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-P05, name: Watchdogs and restart, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-P06, name: Update in orbit, estimate: 9pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'the riskiest function; needs its own rehearsal'}}}
+      - id: F-POWR
+        name: Power and heat
+        items:
+          - {id: SF-P07, name: Battery management, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-P08, name: Switch heaters, estimate: 4pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+  - id: E-PAYL
+    name: Payload software
+    track: Q
+    items:
+      - id: F-POINT
+        name: Pointing
+        items:
+          - {id: SF-Q01, name: Read sun sensors and gyros, estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-Q02, name: Stop the tumbling, estimate: 9pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-Q03, name: Point the camera at the ground, estimate: 12pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+      - id: F-CAM
+        name: Camera
+        items:
+          - {id: SF-Q04, name: Take and compress images, estimate: 10pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-Q07, name: "Fire detection on board, first version", estimate: 10pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-Q05, name: Fire detection fast enough for one pass, estimate: 8pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'depends on how fast the algorithm runs'}}}
+          - {id: SF-Q06, name: Send a fire alarm within a pass, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+  - id: E-GSW
+    name: Ground software
+    track: R
+    items:
+      - id: F-PASS
+        name: Passes
+        items:
+          - {id: SF-R01, name: Predict the passes, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-R02, name: Steer the antenna, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-R03, name: "Send commands, with a second person confirming", estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-R04, name: Store telemetry, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-R05, name: Show telemetry on a screen, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+  - id: E-DATA
+    name: Fire data
+    track: U
+    items:
+      - id: F-MAP
+        name: Fire map
+        items:
+          - {id: SF-U01, name: Place an image on the map, estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-U05, name: Show the heat in colours, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-U02, name: Alarm to the fire services, estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-U03, name: Public web page, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}
+          - {id: SF-U04, name: Compare with other satellites, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Mission board'}}}

@@ -1,0 +1,44 @@
+backlog:
+  - id: E-BLOCK1
+    name: Aircraft and flight
+    track: T
+    items:
+      - id: F-SYS
+        name: How an aeroplane works
+        items:
+          - {id: SF-021, name: "Airframe, systems, electrics and engines", estimate: 90h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+          - {id: SF-022, name: Instrumentation, estimate: 70h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+          - {id: SF-081, name: Principles of flight, estimate: 75h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+      - id: F-PERF
+        name: Performance and planning
+        items:
+          - {id: SF-031, name: Mass and balance, estimate: 30h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+          - {id: SF-032, name: Performance, estimate: 50h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+          - {id: SF-033, name: Flight planning and monitoring, estimate: 60h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+  - id: E-BLOCK2
+    name: Navigation and weather
+    track: T
+    items:
+      - id: F-NAV
+        name: Navigation
+        items:
+          - {id: SF-061, name: General navigation, estimate: 85h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+          - {id: SF-062, name: Radio navigation, estimate: 75h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+      - id: F-MET
+        name: Weather
+        items:
+          - {id: SF-050, name: Meteorology, estimate: 90h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+  - id: E-BLOCK3
+    name: Rules and people
+    track: T
+    items:
+      - id: F-LAW
+        name: Rules
+        items:
+          - {id: SF-010, name: Air law, estimate: 50h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+          - {id: SF-070, name: Operational procedures, estimate: 30h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+          - {id: SF-090, name: Communications, estimate: 15h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}
+      - id: F-HUM
+        name: People
+        items:
+          - {id: SF-040, name: Human performance, estimate: 30h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Jonas'}}}

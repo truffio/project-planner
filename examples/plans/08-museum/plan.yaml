@@ -1,0 +1,94 @@
+# Example project (fictional): Interactive exhibition: The River and Us.
+format: "0.2"
+
+project:
+  id: MUSE
+  name: "Interactive exhibition: The River and Us"
+  description: "An exhibition of 400 square metres with ten digital exhibits, built in three-week sprints beside a classic plan for objects, showcases and works. Some values are missing ON PURPOSE, to show how the planner points out gaps."
+  start: 2027-01-04
+  currency: GBP
+  cost_report_unit: person_days
+
+calendar:
+  hours_per_day: 7.5
+  working_weekdays: Mon-Fri
+  workday_start: "09:00"
+  holidays:
+    - {date: 2027-03-26, name: Good Friday}
+    - {date: 2027-03-29, name: Easter Monday}
+    - {date: 2027-05-03, name: Early May bank holiday}
+    - {date: 2027-05-31, name: Spring bank holiday}
+    - {date: 2027-08-30, name: Summer bank holiday}
+
+people:
+  - id: P-CUR
+    name: Imogen
+    role: Curator
+    hourly_rate: 42
+    provenance:
+      hourly_rate: {kind: confirmed, by: Museum director}
+  - id: P-RES
+    name: Rafi
+    role: Researcher
+    hourly_rate: 34
+    provenance:
+      hourly_rate: {kind: confirmed, by: Museum director}
+  - id: P-DES
+    name: Greta
+    role: Exhibition designer
+    hourly_rate: 55
+    provenance:
+      hourly_rate: {kind: confirmed, by: Museum director}
+  - id: P-CONS
+    name: Paloma
+    role: Conservator
+    hourly_rate: 46
+    provenance:
+      hourly_rate: {kind: confirmed, by: Museum director}
+  - id: P-DEVA
+    name: Nils
+    role: Creative developer
+    hourly_rate: 65
+    provenance:
+      hourly_rate: {kind: confirmed, by: Museum director}
+  - id: P-DEVB
+    name: Yuki
+    role: Creative developer
+    hourly_rate: 65
+    provenance:
+      hourly_rate: {kind: confirmed, by: Museum director}
+  - id: P-MEDIA
+    name: Owen
+    role: Film and sound
+    hourly_rate: 52
+    provenance:
+      hourly_rate: {kind: confirmed, by: Museum director}
+  - id: P-EDU
+    name: Bola
+    role: Education officer
+    hourly_rate: 36
+    provenance:
+      hourly_rate: {kind: confirmed, by: Museum director}
+  - id: P-TECH
+    name: Stan
+    role: Technician
+
+structures:
+  - id: team
+    name: Team
+    tags: [Curatorial, Design, Digital, Technical]
+
+deliverables:
+  - id: D-STORY
+    name: Story and object list
+    produced_by: [T-STORY, T-OBJLIST]
+    milestone: M-STORY
+  - id: D-EXH
+    name: Ten digital exhibits
+    produced_by: [T-INSTD]
+  - id: D-CATALOG
+    name: Exhibition catalogue
+  - id: D-OPEN
+    name: Exhibition open to the public
+    produced_by: [T-TRYOUT, T-FIXM]
+    milestone: M-OPEN

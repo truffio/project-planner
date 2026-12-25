@@ -1,0 +1,24 @@
+sprint_series:
+  - id: DIGI
+    name: Exhibit sprints
+    parent: G-DIGITAL
+    sprint_length: 3w
+    after: [T-CONCEPT]
+    focus_factor: 0.8
+    tracks:
+      - id: X
+        name: Team Source
+        members:
+          - {person: P-DEVA, percent: 100}
+          - {person: P-MEDIA, percent: 40}
+      - id: Y
+        name: Team Flood
+        members:
+          - {person: P-DEVB, percent: 100}
+          - {person: P-MEDIA, percent: 20}
+    placements:
+      X1: [SF-X01, SF-X02]
+      Y1: [SF-Y01]
+    provenance:
+      sprint_length: {kind: confirmed, by: Museum director}
+      focus_factor: {kind: proposed, by: planner, note: "meetings, support and interruptions take the rest"}

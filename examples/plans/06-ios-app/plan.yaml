@@ -1,0 +1,82 @@
+# Example project (fictional): Pantry: an iOS app against food waste.
+format: "0.2"
+
+project:
+  id: APP
+  name: "Pantry: an iOS app against food waste"
+  description: "From idea to the App Store: discovery, two development teams in two-week sprints, beta test and launch. Uses WCAG 2.2 as an industry standard."
+  start: 2027-03-01
+  currency: USD
+  cost_report_unit: person_days
+
+calendar:
+  hours_per_day: 8
+  working_weekdays: Mon-Fri
+  workday_start: "09:00"
+  holidays:
+    - {date: 2027-05-31, name: Memorial Day}
+    - {date: 2027-06-18, name: Juneteenth (observed)}
+    - {date: 2027-07-05, name: Independence Day (observed)}
+    - {date: 2027-09-06, name: Labor Day}
+
+people:
+  - id: P-PRIYA
+    name: Priya
+    role: Product owner
+    hourly_rate: 95
+    provenance:
+      hourly_rate: {kind: confirmed, by: Priya}
+  - id: P-LUCA
+    name: Luca
+    role: UX designer
+    hourly_rate: 85
+    provenance:
+      hourly_rate: {kind: confirmed, by: Priya}
+  - id: P-AMIR
+    name: Amir
+    role: iOS developer
+    hourly_rate: 100
+    provenance:
+      hourly_rate: {kind: confirmed, by: Priya}
+  - id: P-JUNE
+    name: June
+    role: iOS developer
+    hourly_rate: 100
+    provenance:
+      hourly_rate: {kind: confirmed, by: Priya}
+  - id: P-KOFI
+    name: Kofi
+    role: Backend developer
+    hourly_rate: 98
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §4}
+  - id: P-HANA
+    name: Hana
+    role: Backend developer
+    hourly_rate: 98
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §4}
+  - id: P-TESS
+    name: Tess
+    role: Tester
+    hourly_rate: 75
+    provenance:
+      hourly_rate: {kind: confirmed, by: Priya}
+
+structures:
+  - id: phase
+    name: Phase
+    tags: [Discover, Build, Launch]
+
+deliverables:
+  - id: D-PROTO
+    name: Tested prototype
+    produced_by: [T-PROTO, T-UTEST]
+    milestone: M-GO
+  - id: D-BETA
+    name: Beta version for 100 households
+    produced_by: [T-BETA]
+  - id: D-APP
+    name: App in the App Store
+    produced_by: [T-SUBMIT, T-REVIEW]
+    milestone: M-LAUNCH

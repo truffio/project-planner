@@ -24,6 +24,8 @@ On Windows, double-click **`planner.bat`** in this folder, or type `planner` in 
 (PowerShell: `.\planner`). The viewer opens in your browser; open or create a plan from its File menu.
 To stop the planner, close its window.
 
+New here? Open one of the [ten example projects](examples/plans/README.md) in `examples/plans`.
+
 The first start prepares what is missing, which takes a minute or two and needs the internet, Python
 3.11 or newer, and Node 20.19 or newer. After an update of this folder it rebuilds the viewer by
 itself. If the planner is already running, it only opens the browser on it. For an icon on the

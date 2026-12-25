@@ -1,0 +1,42 @@
+id: G-OBJECTS
+name: Objects
+structure: {team: Curatorial}
+items:
+  - id: T-LOANS
+    name: Ask other museums for loans
+    effort: 8d
+    people: [{person: P-CUR, percent: 50}]
+    after: [T-OBJLIST]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-LOANW
+    name: The lenders decide
+    duration: 45d
+    after: [T-LOANS]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §2}
+  - id: T-CONSV
+    name: Conserve 25 objects
+    effort: 35d
+    people: [P-CONS]
+    after: [T-OBJLIST]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-MOUNTS
+    name: Mounts for the objects
+    effort: 14d
+    people: [{person: P-CONS, percent: 50}]
+    after: [{item: T-OBJLIST, lag: 20d}]
+    provenance:
+      effort: {kind: proposed, by: planner, note: a quarter of a day each for 56 objects}
+  - id: T-TEXTS
+    name: "Write the labels, 60 words each"
+    effort: 14d
+    people: [P-RES, {person: P-CUR, percent: 30}]
+    after: [T-OBJLIST]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-TRANSL
+    name: Translate into Welsh and plain English
+    description: "GAP ON PURPOSE: no size yet; the translator has not answered."
+    after: [T-TEXTS]

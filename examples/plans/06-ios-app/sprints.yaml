@@ -1,0 +1,27 @@
+sprint_series:
+  - id: DEV
+    name: Development sprints
+    parent: G-BUILD
+    sprint_length: 2w
+    after: [M-GO, T-CI, T-DEVACC]
+    focus_factor: 0.75
+    tracks:
+      - id: A
+        name: App team
+        members:
+          - {person: P-AMIR, percent: 100}
+          - {person: P-JUNE, percent: 100}
+          - {person: P-TESS, percent: 40}
+      - id: B
+        name: Service team
+        members:
+          - {person: P-KOFI, percent: 100}
+          - {person: P-HANA, percent: 100}
+    placements:
+      A1: [SF-A01, SF-A03, SF-A04]
+      A2: [SF-A02, SF-A05, SF-A07]
+      B1: [SF-B01, SF-B04]
+      B2: [SF-B05]
+    provenance:
+      sprint_length: {kind: confirmed, by: Priya}
+      focus_factor: {kind: proposed, by: planner, note: "meetings, support and interruptions take the rest"}

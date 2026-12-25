@@ -1,0 +1,77 @@
+# Example project (fictional): Training to become an airline pilot.
+format: "0.2"
+
+project:
+  id: PILOT
+  name: Training to become an airline pilot
+  description: "From the first medical to the first day at an airline, on an integrated course in Europe. Sprints of four weeks are the study blocks of the theory; flying is planned in hours."
+  start: 2027-01-04
+  currency: EUR
+  cost_report_unit: person_hours
+
+calendar:
+  hours_per_day: 8
+  working_days_per_year: 225
+  working_weekdays: Mon-Fri
+  workday_start: "08:00"
+  holidays:
+    - {date: 2027-03-26, name: Good Friday}
+    - {date: 2027-03-29, name: Easter Monday}
+    - {date: 2027-12-24, name: Christmas Eve}
+    - {date: 2027-12-31, name: New Year's Eve}
+    - {date: 2028-04-14, name: Good Friday}
+    - {date: 2028-04-17, name: Easter Monday}
+
+people:
+  - id: P-JONAS
+    name: Jonas
+    role: Student pilot
+    hourly_rate: 0
+    provenance:
+      hourly_rate: {kind: confirmed, by: Jonas}
+  - id: P-GROUND
+    name: Elena
+    role: Ground instructor
+    hourly_rate: 65
+    provenance:
+      hourly_rate: {kind: confirmed, by: Jonas}
+  - id: P-FI
+    name: Marcus
+    role: Flight instructor
+    hourly_rate: 95
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §3}
+  - id: P-IRI
+    name: Sofia
+    role: Instrument instructor
+    hourly_rate: 110
+    provenance:
+      hourly_rate: {kind: confirmed, by: Jonas}
+  - id: P-MCCI
+    name: Pieter
+    role: Airline-crew instructor
+    hourly_rate: 120
+    provenance:
+      hourly_rate: {kind: confirmed, by: Jonas}
+
+structures:
+  - id: stage
+    name: Stage
+    tags: [Entry, Theory, Flying, Airline]
+
+deliverables:
+  - id: D-MED
+    name: Class 1 medical certificate
+    produced_by: [T-MED, T-MEDW]
+  - id: D-THEORY
+    name: 13 theory passes
+    produced_by: [T-EXAM1, T-EXAM2, T-RESIT]
+    milestone: M-ATPL
+  - id: D-LICENCE
+    name: Commercial licence with instrument rating
+    produced_by: [T-SKILL, T-LICW]
+    milestone: M-CPL
+  - id: D-JOB
+    name: Contract as first officer
+    produced_by: [T-ASSESS]
+    milestone: M-OFFER

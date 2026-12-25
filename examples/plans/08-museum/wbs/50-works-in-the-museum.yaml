@@ -1,0 +1,62 @@
+id: G-BUILD
+name: Works in the museum
+structure: {team: Technical}
+items:
+  - id: T-CLEAR
+    name: Clear the old exhibition
+    duration: 5d
+    people: [P-TECH]
+    needs:
+      - {role: Handler, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [M-DESIGN]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: T-WALLS
+    name: Build walls and showcases
+    duration: 20d
+    people: [{person: P-TECH, percent: 50}]
+    needs:
+      - {role: Carpenter, count: 3, provenance: {kind: proposed, by: planner}}
+    after: [T-CLEAR]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: T-PAINTM
+    name: Paint
+    duration: 5d
+    needs:
+      - {role: Painter, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [T-WALLS]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: T-WIRING
+    name: Power and network
+    effort: 8d
+    people: [P-TECH]
+    needs:
+      - {role: Electrician, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [{item: T-WALLS, type: SS, lag: 5d}]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-INSTD
+    name: Install the digital exhibits
+    duration: 8d
+    people: [{person: P-DEVA, percent: 50}, {person: P-DEVB, percent: 50}, P-TECH]
+    after: [DIGI, T-WIRING, T-HARDW, T-PAINTM]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: T-INSTO
+    name: Place the objects and labels
+    duration: 8d
+    people: [P-CONS, {person: P-CUR, percent: 50}]
+    needs:
+      - {role: Handler, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [T-PAINTM, T-CONSV, T-MOUNTS, T-LOANW, T-TEXTS]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: T-SETL
+    name: Set the lights
+    duration: 3d
+    people: [P-DES, P-TECH]
+    after: [T-INSTO]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}

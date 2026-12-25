@@ -1,0 +1,44 @@
+id: G-OPEN
+name: Opening
+structure: {area: Marketing, budget: Running costs}
+items:
+  - id: T-BRAND
+    name: "Name, logo and menu boards"
+    duration: 10d
+    needs:
+      - {role: Graphic designer, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [T-TASTE]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-SOCIAL
+    name: Neighbourhood campaign
+    duration: 15d
+    people: [{person: P-ROSA, percent: 20}]
+    after: [{item: M-OPEN, type: SF}]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-INSPECT
+    name: Health inspection on site
+    duration: 0.5d
+    people: [P-ROSA, P-BEN]
+    after: [M-WORKS, T-INSTALL, T-LOGS, T-FOODCERT]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-SOFT
+    name: Trial opening for friends
+    duration: 2d
+    people: [P-ROSA, P-BEN, P-BAKE]
+    after: [{item: T-INSPECT, lag: 2d}, T-TRAIN]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-FIX
+    name: Correct what went wrong
+    duration: 3d
+    people: [P-ROSA, P-BEN]
+    after: [T-SOFT]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: M-OPEN
+    name: Opening day
+    type: milestone
+    after: [T-FIX]

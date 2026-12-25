@@ -1,0 +1,43 @@
+id: G-THEORY
+name: Theory
+structure: {stage: Theory}
+items:
+  - id: T-CLASS
+    name: Classes and progress talks
+    duration: 140d
+    people: [{person: P-GROUND, percent: 20}]
+    after: [{item: THEORY, type: SS}]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-MOCK
+    name: Mock examinations
+    duration: 5d
+    people: [P-JONAS, {person: P-GROUND, percent: 40}]
+    after: [THEORY]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-EXAM1
+    name: "Examinations, first sitting (7 papers)"
+    duration: 4d
+    people: [P-JONAS]
+    after: [{item: T-MOCK, lag: 5d}]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-EXAM2
+    name: "Examinations, second sitting (6 papers)"
+    duration: 4d
+    people: [P-JONAS]
+    after: [{item: T-EXAM1, lag: 10d}]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-RESIT
+    name: Time kept for repeating a paper
+    duration: 5d
+    people: [P-JONAS]
+    after: [T-EXAM2]
+    provenance:
+      duration: {kind: proposed, by: planner, note: in case one paper has to be repeated; not used otherwise}
+  - id: M-ATPL
+    name: All 13 theory papers passed
+    type: milestone
+    after: [T-RESIT]

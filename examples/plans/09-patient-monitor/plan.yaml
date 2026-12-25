@@ -1,0 +1,151 @@
+# Example project (fictional): Wearable patient monitor.
+format: "0.2"
+
+project:
+  id: MON
+  name: Wearable patient monitor
+  description: "A small patch that measures heart rate, oxygen and temperature on a hospital ward. Three teams in sprints, hardware rounds, verification and a clinical study; follows IEC 62304 and ISO 14971."
+  start: 2027-03-01
+  currency: USD
+  cost_report_unit: person_days
+
+calendar:
+  hours_per_day: 8
+  working_weekdays: Mon-Fri
+  workday_start: "08:30"
+  holidays:
+    - {date: 2027-05-31, name: Memorial Day}
+    - {date: 2027-07-05, name: Independence Day (observed)}
+    - {date: 2027-09-06, name: Labor Day}
+    - {date: 2027-11-25, name: Thanksgiving}
+    - {date: 2027-11-26, name: Day after Thanksgiving}
+    - {date: 2027-12-24, name: Christmas (observed)}
+    - {date: 2027-12-31, name: New Year (observed)}
+    - {date: 2028-05-29, name: Memorial Day}
+    - {date: 2028-07-04, name: Independence Day}
+    - {date: 2028-09-04, name: Labor Day}
+
+people:
+  - id: P-PM
+    name: Helen
+    role: Project manager
+    hourly_rate: 105
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-QA
+    name: Tomas
+    role: Quality and regulatory
+    hourly_rate: 110
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §4}
+  - id: P-RISK
+    name: Aisha
+    role: Risk and usability engineer
+    hourly_rate: 108
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-SYS
+    name: Bruno
+    role: System engineer
+    hourly_rate: 115
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-HW1
+    name: Mei
+    role: Electronics engineer
+    hourly_rate: 110
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-HW2
+    name: Oskar
+    role: Mechanical engineer
+    hourly_rate: 100
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-FW1
+    name: Ravi
+    role: Firmware developer
+    hourly_rate: 108
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-FW2
+    name: Clara
+    role: Firmware developer
+    hourly_rate: 102
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-SW1
+    name: Diego
+    role: Software developer
+    hourly_rate: 105
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-SW2
+    name: Noor
+    role: Software developer
+    hourly_rate: 100
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-SW3
+    name: Felix
+    role: Software developer
+    hourly_rate: 95
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-ALG
+    name: Ling
+    role: Signal-processing engineer
+    hourly_rate: 118
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-TEST1
+    name: Petra
+    role: Test engineer
+    hourly_rate: 88
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-TEST2
+    name: Hugh
+    role: Test engineer
+    hourly_rate: 84
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+  - id: P-CLIN
+    name: Dr Amara
+    role: Clinical lead
+    hourly_rate: 140
+    provenance:
+      hourly_rate: {kind: confirmed, by: Medical director}
+
+structures:
+  - id: gate
+    name: Gate
+    tags: [Concept, Development, Verification, Approval]
+  - id: disc
+    name: Discipline
+    tags: [Management, Quality, Hardware, Software, Clinical]
+
+deliverables:
+  - id: D-SRS
+    name: System requirements and architecture
+    produced_by: [T-SYSREQ, T-ARCHM]
+    milestone: M-CONCEPT
+  - id: D-DEVICE
+    name: "60 devices, version B"
+    produced_by: [T-ASM2]
+    milestone: M-DESIGN
+  - id: D-REPORT
+    name: Verification report
+    produced_by: [T-SAFE, T-EMC, T-BIO, T-SYSVER]
+    milestone: M-VERIF
+  - id: D-RISK
+    name: Risk management file
+    produced_by: [T-RISKPL, T-RISKF]
+    milestone: M-VERIF
+  - id: D-STUDY
+    name: Clinical study report
+    produced_by: [T-STUDY, T-STAT]
+  - id: D-USE
+    name: Monitor in use on the first ward
+    produced_by: [T-TRAINW, T-LINE]
+    milestone: M-USE

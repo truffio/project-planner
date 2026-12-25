@@ -85,9 +85,7 @@ test('the owner keeps editing while the assistant works (TO #266)', async ({ app
   await expect(page.locator('[data-testid$="-conflict"]')).toHaveCount(0)
 })
 
-// BUG #386: CalendarView empties its drafts at every new snapshot, so what the owner is
-// typing in the Working calendar is lost, without a word, when the assistant changes anything meanwhile.
-test.fail('what the owner is typing in the calendar survives a change by the assistant (TO #266, BUG #386)', async ({ app, page, plan }) => {
+test('what the owner is typing in the calendar survives a change by the assistant (TO #266, #386)', async ({ app, page, plan }) => {
   await app.open({ view: 'calendar' })
   const hours = page.locator('#cal-hours_per_day')
   await hours.fill('7')

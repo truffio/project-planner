@@ -472,7 +472,7 @@ chose. Comments and blank lines between records are welcome and are kept by ever
 | `kind` | `requirement` \| `assumption` \| `sow` \| `standard` | no | `requirement` | An assumption is a record like any other, marked as an assumption in the register. A `sow` record is an item of the customer's statement of work: it is arranged in `sow_rows`, not in `rows`. A `standard` record is a requirement of an industry standard: it is arranged in `std_rows`. The kind of a `sow` or `standard` record cannot be changed by an edit. |
 | `level` | text | no | — | Free text such as `L0`, `L1` (a number is read as its text). Optional: a record without a level is shown with an empty level, not reported. |
 | `requirement_type` | text | no | — | Free text such as `Functional`, `Constraint`, `Feature`; shown as "Requirement type" (D46). |
-| `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines: the viewer and `planner edit` keep those lines as written. |
+| `statement` | text | yes | | What is required (or assumed). Use `>-` for several lines: the viewer and `planner edit` keep those lines as written, and a longer text given as one line is wrapped to their width. |
 | `rationale` | text | no | — | Why. |
 | `status` | text | no | — | Free text: `Draft`, `Approved`, `Open`… |
 | `provenance` | provenance record | no | — | **One** [provenance record](#6-provenance) for the record as a whole (not a map of keys): `{kind: source, ref: "brief.md §2"}`, `{kind: proposed, by: requirements-agent}`, `{kind: confirmed, by: owner}`. |

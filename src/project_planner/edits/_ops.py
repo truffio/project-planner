@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import re
+import textwrap
 import unicodedata
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -70,7 +71,7 @@ from project_planner.planfiles.model import (
     REQUIREMENTS_OUTLINE,
     outline_named,
 )
-from project_planner.planfiles.yamlsource import fold, folded_block
+from project_planner.planfiles.yamlsource import fold, folded_block, folded_layout
 
 PROVENANCE_KEYS = ("kind", "ref", "quote", "by", "date", "note")
 """Keys of a provenance record (reference section 6), in canonical order."""
@@ -857,13 +858,13 @@ def set_field(s: Session, req: Mapping[str, Any]) -> dict[str, Any]:
         render = _line_renderer(key_src(key), None)
     else:
         text, name = value, key_src(key)
-        folded = _folded_value(record, key, text)
-        if folded is not None:
-            expected = folded
+        kept = _folded_text(doc, record, key, text)
+        if kept is not None:
+            layout, expected = kept
 
             def render(column: int) -> list[str] | None:
                 pad = " " * column
-                body = [pad + line if line else "" for line in folded_block(text)]
+                body = [pad + line if line else "" for line in folded_block(layout)]
                 return [f"{pad}{name}: >-", *body]
 
         else:
@@ -917,16 +918,32 @@ def _write_key(
                 edits.insert_after(_insert_anchor(ranges, key).last, new_lines)
 
 
-def _folded_value(record: Record, key: str, text: str) -> str | None:
-    """The value ``text`` reads as when kept folded, or ``None`` to write it as usual.
+#: A folded text is never wrapped narrower than this, however short its lines were.
+_MIN_WRAP = 60
+
+
+def _folded_text(doc: Doc, record: Record, key: str, text: str) -> tuple[str, str] | None:
+    """``(lines, value they read as)`` to keep a value folded, ``None`` to write it as usual.
 
     A value written as a folded block (``>``, ``>-``) stays folded when the new text
-    has line breaks: each line of the text is a line of the block (feature #230).
+    has line breaks: each line of the text is a line of the block (feature #230). When the
+    block had several lines and the new text comes as one longer than they were (an
+    assistant reads the value as one line), it is wrapped to their width (D54, #383).
     """
     node = get(record.entry.node, key)
-    if not isinstance(node, yaml.ScalarNode) or node.style != ">" or "\n" not in text:
+    if not isinstance(node, yaml.ScalarNode) or node.style != ">":
         return None
-    return fold(text)
+    if "\n" in text:
+        value = fold(text)
+        return None if value is None else (text, value)
+    written = folded_layout(doc.tf.lines, node)
+    if written is None:
+        return None
+    width = max(_MIN_WRAP, *(len(line) for line in written.split("\n")))
+    lines = textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False)
+    layout = "\n".join(lines)
+    # Wrapping must not change the text (it would, at a double space).
+    return (layout, text) if len(lines) > 1 and fold(layout) == text else None
 
 
 def _line_renderer(name: str, flow: str | None) -> Callable[[int], list[str] | None]:

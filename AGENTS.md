@@ -41,8 +41,10 @@ as it is saved. These rules apply to every plan folder in this project.
   `NEEDS_CONFIRMATION` with what depends on it and saves nothing. Tell the owner, ask, and repeat
   with `confirmed: true` only if they agree. Never ask the planner to skip this check.
 - **A refused change saves nothing.** Tell the owner why, in plain words.
-- **There is no undo and no "what if".** A change is reversed only by the opposite change. Say
-  so when the owner asks to undo; do not promise more.
+- **There is no undo.** A change is reversed only by the opposite change. Say so when the owner
+  asks to undo; do not promise more.
+- **"What if" questions are not available yet** (D63). Say so; do not work out dates or costs
+  yourself, not even as a rough answer. Offer to make the change for real instead.
 - **IDs are permanent.** Give new items a short, unique, stable ID. Never rename, reuse or
   renumber an existing ID, even if you rename the item. A deleted ID is retired: the planner
   never gives it again. References use IDs only.

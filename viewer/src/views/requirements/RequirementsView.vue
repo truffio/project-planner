@@ -352,7 +352,7 @@ function textPad(line: RegisterLine): string {
 
           <div
             v-for="line in visible"
-            :key="line.key"
+            :key="line.domKey"
             class="row"
             :class="[`kind-${line.kind}`, { selected: selection.has(line.key) }]"
             role="row"

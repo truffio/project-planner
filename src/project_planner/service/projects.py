@@ -135,6 +135,8 @@ owner watches it in the planner viewer, which recalculates on every saved file.
 - **Removing:** when the planner answers `NEEDS_CONFIRMATION`, tell the owner what depends on
   it and ask; repeat with `confirmed: true` only if they agree.
 - **There is no undo.** A change is reversed only by the opposite change.
+- **"What if" questions are not available yet.** Say so; do not work out dates or costs yourself.
+  Offer to make the change for real instead.
 - **IDs are permanent.** Never rename, reuse or renumber an ID. **Units always:** `5d`, `40h`.
 - Change only what you were asked to change.
 

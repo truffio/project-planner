@@ -476,6 +476,32 @@ describe('titles and notes in place', () => {
     expect(rowEl(m, 'r0').get('[data-testid=register-title]').text()).toBe('Reading spaces')
   })
 
+  it('stays open with what is typed when a row is added above, and renames the same title (#392)', async () => {
+    const m = await mountRegister()
+    const before = ref(m, 'r5')
+    await rowEl(m, 'r5').get('[data-testid=register-title]').trigger('dblclick')
+    const input = m.wrapper.get('[data-testid=register-row-input]')
+    await input.setValue('Power')
+
+    const next = structuredClone(example('renovation'))
+    next.meta.snapshot_id = 'next'
+    next.register.rows.unshift({ index: 0, kind: 'note', text: 'Added above', indent: 0, tags: {}, fingerprint: 'cccccccccccc', arranged: true })
+    next.register.rows.forEach((r, i) => i > 0 && r.arranged && r.index !== null && r.index++)
+    m.service.serve(next)
+    m.service.emit('ready', { snapshot_id: 'next', state: next.meta.state } as never)
+    await flushPromises()
+    expect(m.wrapper.text()).toContain('Added above')
+    expect(m.calls).toHaveLength(0) // nothing half-typed was saved
+    const now = m.wrapper.get('[data-testid=register-row-input]')
+    expect(now.element).toBe(input.element)
+    expect((now.element as HTMLInputElement).value).toBe('Power')
+
+    await now.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(m.calls).toMatchObject([{ op: 'set_row_text', row: before, text: 'Power' }])
+    expect(rowEl(m, 'r6').get('[data-testid=register-title]').text()).toBe('Power')
+  })
+
   it('a title added a moment ago can be renamed before the next snapshot, using the index of the answer', async () => {
     const m = await mountRegister(undefined, (r) => (r.op === 'add_row' ? { body: { ok: true, rows: [{ index: 6, fingerprint: 'abc123abc123' }] } } : {}))
     await tb(m, 'register-add-type').setValue('title')

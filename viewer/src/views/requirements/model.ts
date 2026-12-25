@@ -16,6 +16,12 @@ export interface RegisterLine {
    * after an edit, take the key from the next snapshot.
    */
   key: string
+  /**
+   * Identifies the row on screen (v-for key): as `key` for a requirement or assumption, the text and which
+   * of that text it is for a title or note. A row added, moved or deleted above a title changes its `key`
+   * but not this, so its edit box stays open with what the owner is typing (#392).
+   */
+  domKey: string
   row: RegisterRow
   kind: LineKind
   /** The record of a requirement or assumption; null for titles, notes and unknown IDs. */
@@ -54,18 +60,22 @@ export interface RegisterLines {
 /** The lines of the register; `collapsed` holds the collapse keys of the titles that are closed. */
 export function buildLines(register: Pick<Register, 'rows'>, requirements: Pick<Requirements, 'records'>, collapsed: ReadonlySet<string>): RegisterLines {
   const records = new Map(requirements.records.map((r) => [r.id, r]))
-  const seenTitles = new Map<string, number>()
+  const seen = new Map<string, number>()
   const all: RegisterLine[] = register.rows.map((row, position) => {
     const record = row.kind === 'req' && row.id ? (records.get(row.id) ?? null) : null
+    const key = rowKey(row)
+    let domKey = key
     let collapseKey: string | null = null
-    if (row.kind === 'title') {
+    if (row.kind !== 'req') {
       const text = row.text ?? ''
-      const n = (seenTitles.get(text) ?? 0) + 1
-      seenTitles.set(text, n)
-      collapseKey = `${text}#${n}`
+      const n = (seen.get(`${row.kind}:${text}`) ?? 0) + 1
+      seen.set(`${row.kind}:${text}`, n)
+      domKey = `${row.kind}:${text}#${n}`
+      if (row.kind === 'title') collapseKey = `${text}#${n}`
     }
     return {
-      key: rowKey(row),
+      key,
+      domKey,
       row,
       kind: lineKind(row, record),
       record,

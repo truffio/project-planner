@@ -80,6 +80,19 @@ def test_to285_fields_change_and_multi_line_statements_stay_so(assistant: Assist
     text = assistant.files()[REQ].decode("utf-8").replace("\r\n", "\n")
     assert f"    statement: >-\n      {first}\n      {second}\n" in text
 
+    # Sent as one line, as an assistant reads it, it is kept over several lines too (#383).
+    statement = f"{first} {second} The old wiring shall be taken out of the walls."
+    assistant.change(
+        "change_requirements",
+        {"op": "set_field", "id": "REQ-012", "field": "statement", "value": statement,
+         "origin": OWNER},
+    )  # fmt: skip
+    assert assistant.item("REQ-012")["statement"] == statement
+    text = assistant.files()[REQ].decode("utf-8").replace("\r\n", "\n")
+    record = text[text.index("  - id: REQ-012") : text.index("    rationale: The old wiring")]
+    body = record.split("    statement: >-\n")[1].splitlines()
+    assert len(body) == 3 and " ".join(line.strip() for line in body) == statement
+
 
 def test_to286_a_deleted_id_is_never_given_again(assistant: Assistant) -> None:
     """TO #286: REQ-031 had the highest number; the next ones are still 032 and 033."""

@@ -1,0 +1,56 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Before the start}
+  - {req: ENT-001, indent: 1, tags: {area: Before the start, priority: Must}}
+  - {req: ENT-002, indent: 1, tags: {area: Before the start, priority: Must}}
+  - {title: Theory}
+  - {req: THE-001, indent: 1, tags: {area: Theory, priority: Must}}
+  - {req: THE-002, indent: 1, tags: {area: Theory, priority: Should}}
+  - {req: THE-003, indent: 1, tags: {area: Theory, priority: Must}}
+  - {title: Flying}
+  - {req: FLY-001, indent: 1, tags: {area: Flying, priority: Must}}
+  - {req: FLY-002, indent: 1, tags: {area: Flying, priority: Must}}
+  - {req: FLY-003, indent: 1, tags: {area: Flying, priority: Must}}
+  - {note: "Winter in the north: ask the school about flying in Spain from November to February.", indent: 1}
+  - {title: Airline}
+  - {req: AIR-001, indent: 1, tags: {area: Airline, priority: Must}}
+  - {req: AIR-002, indent: 1, tags: {area: Airline, priority: Should}}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: The goal}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Should}}
+  - {title: Theory}
+  - {req: SOW-003, indent: 1, tags: {priority: Must}}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {title: Flying}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}
+  - {title: After the licence}
+  - {req: SOW-007, indent: 1, tags: {priority: Must}}
+
+std_columns:
+  - {id: standard, name: Standard}
+  - {id: clause, name: Clause or topic}
+
+std_rows:
+  - {title: EASA Part-FCL (Regulation (EU) No 1178/2011)}
+  - {note: "Shortened and in our own words, for this example. Read the official text before relying on it.", indent: 1, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011)}}
+  - {title: Course, indent: 1, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011)}}
+  - {req: STD-001, indent: 2, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011), clause: Appendix 3}}
+  - {req: STD-002, indent: 2, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011), clause: Appendix 3}}
+  - {req: STD-003, indent: 2, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011), clause: FCL.745.A}}
+  - {req: STD-004, indent: 2, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011), clause: Appendix 3}}
+  - {title: Examinations, indent: 1, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011)}}
+  - {req: STD-005, indent: 2, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011), clause: FCL.025}}
+  - {req: STD-006, indent: 2, tags: {standard: EASA Part-FCL (Regulation (EU) No 1178/2011), clause: Part-MED}}

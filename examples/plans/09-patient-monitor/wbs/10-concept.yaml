@@ -1,0 +1,46 @@
+id: G-CONCEPT
+name: Concept
+structure: {gate: Concept, disc: Management}
+items:
+  - id: T-NEEDS
+    name: Shadow nurses on two wards
+    objective: Learn what a nurse does when an alarm sounds.
+    effort: 10d
+    people: [{person: P-CLIN, percent: 30}, {person: P-RISK, percent: 50}]
+    structure: {disc: Clinical}
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-SYSREQ
+    name: System requirements
+    effort: 15d
+    people: [P-SYS, {person: P-QA, percent: 30}]
+    after: [{item: T-NEEDS, type: SS, lag: 5d}]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-RISKPL
+    name: Risk management plan and first hazard analysis
+    effort: 12d
+    people: [P-RISK]
+    after: [{item: T-SYSREQ, type: SS, lag: 4d}]
+    structure: {disc: Quality}
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-SWPLAN
+    name: Software development plan and safety class
+    effort: 5d
+    people: [P-QA, {person: P-SW1, percent: 50}]
+    after: [T-SYSREQ]
+    structure: {disc: Quality}
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-ARCHM
+    name: System architecture
+    effort: 10d
+    people: [P-SYS, {person: P-HW1, percent: 50}, {person: P-FW1, percent: 50}]
+    after: [T-SYSREQ]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: M-CONCEPT
+    name: "Gate 1: concept approved"
+    type: milestone
+    after: [T-RISKPL, T-SWPLAN, T-ARCHM]

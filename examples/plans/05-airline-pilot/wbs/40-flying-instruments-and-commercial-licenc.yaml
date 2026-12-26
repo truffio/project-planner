@@ -1,0 +1,57 @@
+id: G-IFR
+name: "Flying: instruments and commercial licence"
+structure: {stage: Flying}
+items:
+  - id: T-SIM
+    name: "Instrument training in the simulator, 40 hours"
+    effort: 160h
+    people: [P-JONAS, P-IRI]
+    after: [T-ICAO]
+    provenance:
+      effort: {kind: confirmed, by: Jonas}
+  - id: T-MEP
+    name: "Twin-engine training, 15 hours"
+    duration: 10d
+    people: [{person: P-JONAS, percent: 50}, {person: P-IRI, percent: 50}]
+    after: [T-SIM]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-IFR
+    name: "Instrument flights, 20 hours"
+    duration: 14d
+    people: [{person: P-JONAS, percent: 50}, {person: P-IRI, percent: 50}]
+    after: [{item: T-MEP, lag: -2d}]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-UPRT
+    name: Upset prevention and recovery training
+    duration: 3d
+    people: [P-JONAS, P-FI]
+    after: [T-IFR]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-WEATHER
+    name: Reserve for weather and maintenance
+    duration: 20d
+    after: [T-IFR]
+    provenance:
+      duration: {kind: proposed, by: planner, note: four weeks in reserve; ask the school what is usual in winter}
+  - id: T-SKILL
+    name: "Skill test: commercial licence and instrument rating"
+    duration: 1d
+    people: [P-JONAS]
+    needs:
+      - {role: Flight examiner, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [T-UPRT, T-WEATHER]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-LICW
+    name: The authority issues the licence
+    duration: 15d
+    after: [T-SKILL]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: M-CPL
+    name: Licence in hand
+    type: milestone
+    after: [T-LICW]

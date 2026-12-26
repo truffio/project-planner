@@ -1,0 +1,38 @@
+id: G-EQUIP
+name: Kitchen and equipment
+structure: {area: Kitchen, budget: Equipment}
+items:
+  - id: T-CHOOSE
+    name: Choose the espresso machine and ovens
+    effort: 4d
+    people: [P-BEN, {person: P-ROSA, percent: 50}]
+    after: [M-FUNDED]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-ORDER
+    name: Delivery of the equipment
+    duration: 30d
+    after: [T-CHOOSE]
+    provenance:
+      duration: {kind: proposed, by: planner, note: six weeks is a common delivery time for espresso machines}
+  - id: T-INSTALL
+    name: Install and connect the equipment
+    effort: 4d
+    people: [P-PLUM, P-ELEC]
+    after: [T-ORDER, T-SIGN]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-CALIB
+    name: Set up the grinder and the recipes
+    effort: 3d
+    people: [P-BEN]
+    after: [T-INSTALL]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-LOGS
+    name: Set up the temperature logs
+    duration: 1d
+    people: [P-BEN]
+    after: [T-CALIB]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}

@@ -1,0 +1,43 @@
+id: G-TRIAL
+name: Try it out
+items:
+  - id: T-SHOP1
+    name: Shop for the first trial
+    duration: 1h
+    people: [P-SAM]
+    after: [M-DISH]
+    provenance:
+      duration: {kind: confirmed, by: Nora}
+  - id: T-COOK1
+    name: Cook the first trial
+    objective: Find out whether the idea works at all.
+    duration: 2.5h
+    people: [P-NORA]
+    after: [T-SHOP1]
+    provenance:
+      duration: {kind: confirmed, by: Nora}
+  - id: T-TASTE1
+    name: Taste and write down changes
+    duration: 0.5h
+    people: [P-NORA, P-SAM]
+    after: [T-COOK1]
+    provenance:
+      duration: {kind: confirmed, by: Nora}
+  - id: T-COOK2
+    name: Cook the improved version
+    duration: 2.5h
+    people: [P-NORA]
+    after: [{item: T-TASTE1, lag: 1h}]
+    provenance:
+      duration: {kind: proposed, by: planner, note: same length as the first trial}
+  - id: T-RECIPE
+    name: Write the final recipe for twelve
+    effort: 1h
+    people: [P-NORA]
+    after: [T-COOK2]
+    provenance:
+      effort: {kind: confirmed, by: Nora}
+  - id: M-RECIPE
+    name: Recipe final
+    type: milestone
+    after: [T-RECIPE]

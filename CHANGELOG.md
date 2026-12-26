@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New
+- **Ten example projects** in `examples/plans`, from a family dinner to a satellite, with statement of work, requirements, sprints and industry standards. Open them from the File menu.
 - **Start with one double-click** (#396). Double-click `planner.bat` in the project folder, or type `planner` alone: the viewer opens in your browser. The first start prepares Python and the viewer by itself, a later one updates the viewer when its source changed, and if the planner is already running it only opens the browser. Close the window to stop it.
 - **File menu: open or create a project from the viewer.** `planner view` no longer needs a folder: started outside a plan, it shows a start screen with your recent projects. **File › Open project…** (Ctrl+O) opens any plan folder, typed or chosen with **Browse…** in the system's folder dialog. **File › New project…** creates a plan from scratch: a name, an ID (proposed from the name), a start date and a folder. It writes `plan.yaml`, an `AGENTS.md` with the instructions an AI assistant follows in that folder, and, if you tick it, a Git repository. Every open viewer tab follows to the project you open.
 - **Work with AI.** An evergreen **Work with AI** button in the menu bar (and **Help › Work with AI…**) opens a short page on changing the plan by talking to an AI assistant: where to start it, what to ask, and how to review its changes. This is a first version.

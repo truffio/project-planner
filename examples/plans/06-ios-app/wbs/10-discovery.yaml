@@ -1,0 +1,57 @@
+id: G-DISC
+name: Discovery
+structure: {phase: Discover}
+items:
+  - id: T-INTERV
+    name: Interview 12 households about their kitchen
+    objective: Find out why food is thrown away before deciding features.
+    effort: 6d
+    people: [P-PRIYA, {person: P-LUCA, percent: 50}]
+    provenance:
+      effort: {kind: confirmed, by: Priya}
+  - id: T-MARKET
+    name: Try the five leading apps
+    effort: 3d
+    people: [{person: P-PRIYA, percent: 50}]
+    after: [T-INTERV]
+    provenance:
+      effort: {kind: confirmed, by: Priya}
+  - id: T-FLOWS
+    name: Design the main flows
+    effort: 8d
+    people: [P-LUCA]
+    after: [T-INTERV]
+    provenance:
+      effort: {kind: confirmed, by: Priya}
+  - id: T-PROTO
+    name: Click-through prototype
+    effort: 5d
+    people: [P-LUCA]
+    after: [T-FLOWS]
+    provenance:
+      effort: {kind: confirmed, by: Priya}
+  - id: T-UTEST
+    name: Test the prototype with six users
+    duration: 2d
+    people: [P-LUCA, P-PRIYA]
+    after: [T-PROTO]
+    provenance:
+      duration: {kind: confirmed, by: Priya}
+  - id: T-ARCHI
+    name: Choose the architecture
+    effort: 4d
+    people: [P-AMIR, P-KOFI]
+    after: [T-FLOWS]
+    provenance:
+      effort: {kind: confirmed, by: Priya}
+  - id: T-SPIKE
+    name: Try out barcode scanning
+    effort: 3d
+    people: [P-JUNE]
+    after: [T-INTERV]
+    provenance:
+      effort: {kind: proposed, by: planner, note: "two days to build it, one to try 30 products"}
+  - id: M-GO
+    name: Decision to build
+    type: milestone
+    after: [T-UTEST, T-ARCHI, T-SPIKE]

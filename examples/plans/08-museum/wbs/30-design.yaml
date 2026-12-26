@@ -1,0 +1,37 @@
+id: G-DESIGN
+name: Design
+structure: {team: Design}
+items:
+  - id: T-LAYOUT
+    name: Layout of the rooms
+    effort: 15d
+    people: [P-DES]
+    after: [M-STORY]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-GRAPH
+    name: Graphic design
+    effort: 18d
+    people: [{person: P-DES, percent: 60}]
+    after: [T-LAYOUT]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-LIGHT
+    name: Lighting plan
+    effort: 5d
+    people: [{person: P-DES, percent: 40}, {person: P-TECH, percent: 40}]
+    after: [T-LAYOUT]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-SAFETY
+    name: Fire-safety check of the layout
+    duration: 5d
+    needs:
+      - {role: Fire-safety adviser, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [T-LAYOUT]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: M-DESIGN
+    name: Design approved
+    type: milestone
+    after: [T-GRAPH, T-LIGHT, T-SAFETY]

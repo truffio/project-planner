@@ -1,0 +1,126 @@
+# Example project (fictional): Building a family house.
+format: "0.2"
+
+project:
+  id: HOUSE
+  name: Building a family house
+  description: "A two-storey timber-frame house, from the first sketch to the keys. No sprints: a classic plan with contract lots, trades, curing times, inspections and overlapping work."
+  start: 2027-02-01
+  currency: USD
+  cost_report_unit: person_days
+
+calendar:
+  hours_per_day: 8
+  working_weekdays: Mon-Fri
+  workday_start: "07:30"
+  holidays:
+    - {date: 2027-05-31, name: Memorial Day}
+    - {date: 2027-07-05, name: Independence Day (observed)}
+    - {date: 2027-09-06, name: Labor Day}
+    - {date: 2027-11-25, name: Thanksgiving}
+    - {date: 2027-11-26, name: Day after Thanksgiving}
+    - {date: 2027-12-24, name: Christmas (observed)}
+    - {date: 2027-12-31, name: New Year (observed)}
+  exceptions:
+    - {date: 2027-06-19, kind: working, name: Saturday shift for the roof trusses}
+
+people:
+  - id: P-ARCH
+    name: Irene
+    role: Architect
+    hourly_rate: 110
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §3}
+  - id: P-ENG
+    name: Walter
+    role: Structural engineer
+    hourly_rate: 120
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-SITE
+    name: Dan
+    role: Site manager
+    hourly_rate: 75
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-MASON
+    name: Carlos
+    role: Mason
+    hourly_rate: 60
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-MASON2
+    name: Pedro
+    role: Mason
+    hourly_rate: 55
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-CARP
+    name: Finn
+    role: Lead carpenter
+    hourly_rate: 65
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-CARP2
+    name: Lars
+    role: Carpenter
+    hourly_rate: 55
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-ROOFER
+    name: Gus
+    role: Roofer
+    hourly_rate: 62
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-ELEC
+    name: Ana
+    role: Electrician
+    hourly_rate: 70
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-PLUM
+    name: Beth
+    role: Plumber
+    hourly_rate: 72
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+  - id: P-PAINT
+    name: Eva
+    role: Painter
+    hourly_rate: 48
+    provenance:
+      hourly_rate: {kind: confirmed, by: Anna and Paul}
+
+structures:
+  - id: trade
+    name: Trade
+    tags: [Design, Earthworks, Masonry, Carpentry, Roofing, Electrical, Plumbing, Finishes]
+  - id: lot
+    name: Contract lot
+    tags: [Lot 0 Design, Lot 1 Shell, Lot 2 Services, Lot 3 Finishes]
+  - id: pay
+    name: Payment
+    tags: [Stage 1, Stage 2, Stage 3, Stage 4]
+
+deliverables:
+  - id: D-PERMIT
+    name: Building permit
+    produced_by: [T-PERMITA, T-PERMITW]
+    milestone: M-PERMIT
+  - id: D-FOUND
+    name: Inspected foundation
+    produced_by: [T-FOOT, T-SLAB, T-INSP1]
+    milestone: M-FOUND
+  - id: D-SHELL
+    name: Weathertight shell
+    produced_by: [T-ROOF, T-WINDOW]
+    milestone: M-DRY
+  - id: D-SERV
+    name: Inspected services
+    produced_by: [T-ELECR, T-PLUMR, T-INSP2]
+    milestone: M-CLOSE
+  - id: D-HOUSE
+    name: House with its certificate of occupancy
+    produced_by: [T-INSP3, T-SNAG, T-CLEAN]
+    milestone: M-KEYS

@@ -1,0 +1,229 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: "A patch on the chest watches patients on a normal ward, so that a worsening condition is noticed hours earlier."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: Nurses see all their patients on one screen.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: "The patch stays on for five days, also in the shower."
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-004
+    kind: sow
+    statement: "Alarms are rare and meaningful: nurses must not get used to ignoring them."
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: The data goes into the patient record.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-006
+    kind: sow
+    statement: Laboratory tests are booked for three weeks.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-007
+    kind: sow
+    statement: A study with 80 patients over nine weeks shows the benefit.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-008
+    kind: sow
+    statement: The software follows IEC 62304 and risk management ISO 14971; a quality specialist at 110 dollars an hour is on the team.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+  - id: SOW-009
+    kind: sow
+    statement: Patient data does not leave the hospital.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+
+  # The requirements that answer it
+  - id: MEA-001
+    requirement_type: Functional
+    statement: "The patch shall measure the heart rate from 30 to 220 beats a minute, within 3 beats."
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Test bench and volunteers
+  - id: MEA-002
+    requirement_type: Functional
+    statement: "The patch shall measure the oxygen saturation from 70% to 100%, within 3 points."
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Comparison with a reference device
+  - id: MEA-003
+    requirement_type: Functional
+    statement: The patch shall measure the skin temperature within 0.2 °C.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Water bath
+  - id: MEA-004
+    requirement_type: Functional
+    statement: A new value shall be available at least every 10 seconds.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Log
+  - id: WEA-001
+    requirement_type: Quality
+    statement: The patch shall weigh at most 25 g.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Scale
+  - id: WEA-002
+    requirement_type: Functional
+    statement: One battery shall last five days.
+    rationale: The usual stay on the ward.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: "Endurance test, ten devices"
+  - id: WEA-003
+    requirement_type: Constraint
+    statement: The patch shall withstand a shower of ten minutes.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: Laboratory test
+  - id: WEA-004
+    requirement_type: Constraint
+    statement: The adhesive shall not irritate the skin during five days.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Skin tests
+  - id: ALA-001
+    requirement_type: Functional
+    statement: An alarm shall reach the nurse within 10 seconds.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: System test with 40 patches
+  - id: ALA-002
+    requirement_type: Functional
+    statement: Limits shall be set for each patient.
+    rationale: An athlete's pulse is another patient's alarm.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: System test
+  - id: ALA-003
+    requirement_type: Functional
+    statement: An alarm not answered within 60 seconds shall go to a second nurse.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: System test
+  - id: ALA-004
+    requirement_type: Quality
+    statement: There shall be fewer than two false alarms per patient and day.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Clinical study
+  - id: WAR-001
+    requirement_type: Functional
+    statement: One screen shall show 40 patients.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: System test
+  - id: WAR-002
+    requirement_type: Functional
+    statement: The nurse shall match a patch to a patient by scanning the wristband.
+    rationale: Wrong matches are dangerous.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Usability test
+  - id: WAR-003
+    requirement_type: Functional
+    statement: The values shall go into the patient record every 15 minutes.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: Test with the hospital's test system
+  - id: SAF-001
+    requirement_type: Constraint
+    statement: A lost radio link shall be shown on the screen within 30 seconds.
+    rationale: Silence must not look like health.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: System test
+  - id: SAF-002
+    requirement_type: Constraint
+    statement: The patch shall keep 12 hours of measurements without a link.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Test
+  - id: SEC-001
+    requirement_type: Constraint
+    statement: All radio and network links shall be encrypted.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Security test
+  - id: SEC-002
+    requirement_type: Constraint
+    statement: No patient data shall be stored outside the hospital.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §4}
+    verification: Review of the architecture
+  - id: SEC-003
+    requirement_type: Functional
+    statement: Every access to patient data shall be logged.
+    status: Approved
+    provenance: {kind: confirmed, by: Medical director}
+    verification: Review of the log
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: Both wards have wireless coverage in every room.
+    status: Accepted
+    provenance: {kind: confirmed, by: Medical director}
+  - id: ASM-002
+    kind: assumption
+    statement: The authority accepts one study for all three measurements.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+  - id: ASM-003
+    kind: assumption
+    statement: The sensor stays available for five years.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+
+  # Industry standard: IEC 62304 Medical device software
+  - id: STD-001
+    kind: standard
+    statement: "The software gets a safety class, A, B or C, according to the harm a failure could contribute to."
+    provenance: {kind: source, ref: "IEC 62304 Medical device software, 4.3"}
+  - id: STD-002
+    kind: standard
+    statement: Software not classified is treated as class C.
+    provenance: {kind: source, ref: "IEC 62304 Medical device software, 4.3"}
+  - id: STD-003
+    kind: standard
+    statement: "The development is planned, whatever the class."
+    provenance: {kind: source, ref: "IEC 62304 Medical device software, 5.1"}
+  - id: STD-004
+    kind: standard
+    statement: "For classes B and C, the software architecture is documented."
+    provenance: {kind: source, ref: "IEC 62304 Medical device software, 5.3"}
+  - id: STD-005
+    kind: standard
+    statement: "For classes B and C, software units are verified."
+    provenance: {kind: source, ref: "IEC 62304 Medical device software, 5.5"}
+  - id: STD-006
+    kind: standard
+    statement: Configuration management covers the software and its documents.
+    provenance: {kind: source, ref: "IEC 62304 Medical device software, 8"}
+  - id: STD-007
+    kind: standard
+    statement: "Problems are recorded, analysed and followed until they are solved."
+    provenance: {kind: source, ref: "IEC 62304 Medical device software, 9"}
+
+  # Industry standard: ISO 14971 Risk management
+  - id: STD-008
+    kind: standard
+    statement: "Hazards of the device are identified, and the risk of each is estimated and evaluated."
+    provenance: {kind: source, ref: ISO 14971 Risk management}
+  - id: STD-009
+    kind: standard
+    statement: "Risks are reduced first by design, then by protective measures, then by information."
+    provenance: {kind: source, ref: ISO 14971 Risk management}
+  - id: STD-010
+    kind: standard
+    statement: The remaining risk as a whole is weighed against the medical benefit.
+    provenance: {kind: source, ref: ISO 14971 Risk management}
+  - id: STD-011
+    kind: standard
+    statement: What is learned in production and in use flows back into the risk file.
+    provenance: {kind: source, ref: ISO 14971 Risk management}

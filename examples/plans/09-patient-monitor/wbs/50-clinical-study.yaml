@@ -1,0 +1,33 @@
+id: G-CLIN
+name: Clinical study
+structure: {gate: Approval, disc: Clinical}
+items:
+  - id: T-ETHICS
+    name: Study plan and ethics application
+    effort: 10d
+    people: [{person: P-CLIN, percent: 50}, {person: P-QA, percent: 30}]
+    after: [{item: M-DESIGN, type: SS}]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-ETHICW
+    name: The ethics committee decides
+    duration: 30d
+    after: [T-ETHICS]
+    provenance:
+      duration: {kind: confirmed, by: Medical director}
+  - id: T-STUDY
+    name: Study with 80 patients on two wards
+    duration: 45d
+    people: [{person: P-CLIN, percent: 40}]
+    needs:
+      - {role: Study nurse, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [T-ETHICW, M-VERIF]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §3}
+  - id: T-STAT
+    name: Evaluate the results
+    effort: 12d
+    people: [P-ALG, {person: P-CLIN, percent: 30}]
+    after: [T-STUDY]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}

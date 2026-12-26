@@ -1,0 +1,65 @@
+backlog:
+  - id: E-FIRM
+    name: Firmware
+    track: F
+    items:
+      - id: F-MEAS
+        name: Measuring
+        items:
+          - {id: SF-F01, name: Read the optical sensor, estimate: 10pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-F02, name: Read temperature and movement, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-F03, name: Heart rate from the signal, estimate: 14pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'movement of the patient is the hard part'}}}
+          - {id: SF-F04, name: Oxygen from the signal, estimate: 16pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'needs the recordings of volunteers'}}}
+      - id: F-POWER
+        name: Power and radio
+        items:
+          - {id: SF-F05, name: Secure radio link, estimate: 12pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-F06, name: Five days on one battery, estimate: 10pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-F07, name: Keep the data for 12 hours without a link, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-F08, name: Safe update of the firmware, estimate: 9pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+      - id: F-SELF
+        name: Self-test
+        items:
+          - {id: SF-F09, name: Self-test at start, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-F10, name: Patch has come off, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+  - id: E-WARD
+    name: Ward application
+    track: W
+    items:
+      - id: F-OVER
+        name: Overview
+        items:
+          - {id: SF-W01, name: All patients on one screen, estimate: 10pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-W02, name: Trend of the last 72 hours, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-W03, name: Match a patch to a patient, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+      - id: F-ALARM
+        name: Alarms
+        items:
+          - {id: SF-W04, name: Alarm limits for each patient, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-W05, name: Three levels of alarm, estimate: 10pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-W06, name: Pass an unanswered alarm on, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-W07, name: Alarm history, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+      - id: F-LINK
+        name: Hospital
+        items:
+          - {id: SF-W08, name: "Patient record: receive patients and beds", estimate: 8pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'the hospital has not yet named the version'}}}
+          - {id: SF-W11, name: "Patient record: send the measurements", estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-W09, name: Roles and sign-in, estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-W10, name: Audit log, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+  - id: E-GATE
+    name: Gateway and platform
+    track: G
+    items:
+      - id: F-GW
+        name: Gateway
+        items:
+          - {id: SF-G01, name: Receive 40 patches at once, estimate: 9pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-G02, name: Bridge a network failure, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-G03, name: Remote update, estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+      - id: F-PLAT
+        name: Platform
+        items:
+          - {id: SF-G04, name: Store the measurements, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-G05, name: Monitoring of the system itself, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-G06, name: Encryption and keys, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}
+          - {id: SF-G07, name: Backup and restore, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Medical director'}}}

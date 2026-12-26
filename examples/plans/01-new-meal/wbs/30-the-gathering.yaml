@@ -1,0 +1,42 @@
+id: G-DAY
+name: The gathering
+items:
+  - id: T-SHOP2
+    name: Shop for twelve
+    duration: 2h
+    people: [P-SAM]
+    after: [M-RECIPE]
+    provenance:
+      duration: {kind: confirmed, by: Nora}
+  - id: T-MARINADE
+    name: Marinate overnight
+    description: "Nobody works on it: a waiting time without people."
+    duration: 3h
+    after: [{item: T-PREP, type: SS, lag: 1h}]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §2}
+  - id: T-PREP
+    name: "Chop, mix and prepare"
+    effort: 4h
+    people: [P-NORA, P-SAM]
+    after: [T-SHOP2]
+    provenance:
+      effort: {kind: confirmed, by: Nora}
+  - id: T-COOKDAY
+    name: Cook the main course
+    duration: 3h
+    people: [P-NORA]
+    after: [T-PREP, T-MARINADE]
+    provenance:
+      duration: {kind: confirmed, by: Nora}
+  - id: T-TABLE
+    name: Set the table
+    duration: 1h
+    people: [P-SAM]
+    after: [{item: T-COOKDAY, type: FF}]
+    provenance:
+      duration: {kind: confirmed, by: Nora}
+  - id: M-SERVE
+    name: Dinner is served
+    type: milestone
+    after: [T-COOKDAY, T-TABLE]

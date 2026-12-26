@@ -1,0 +1,65 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Premises}
+  - {req: PRE-001, indent: 1, tags: {area: Premises, priority: Must}}
+  - {req: PRE-002, indent: 1, tags: {area: Premises, priority: Must}}
+  - {req: PRE-003, indent: 1, tags: {area: Premises, priority: Should}}
+  - {req: PRE-004, indent: 1, tags: {area: Premises, priority: Could}}
+  - {title: Coffee and food}
+  - {title: Coffee, indent: 1}
+  - {req: COF-001, indent: 2, tags: {area: Coffee and food, priority: Must}}
+  - {req: COF-002, indent: 2, tags: {area: Coffee and food, priority: Should}}
+  - {title: Food, indent: 1}
+  - {req: FOOD-001, indent: 2, tags: {area: Coffee and food, priority: Must}}
+  - {req: FOOD-002, indent: 2, tags: {area: Coffee and food, priority: Must}}
+  - {title: Kitchen}
+  - {req: KIT-001, indent: 1, tags: {area: Kitchen, priority: Must}}
+  - {req: KIT-002, indent: 1, tags: {area: Kitchen, priority: Must}}
+  - {title: Business}
+  - {req: BIZ-001, indent: 1, tags: {area: Business, priority: Must}}
+  - {req: BIZ-002, indent: 1, tags: {area: Business, priority: Should}}
+  - {req: BIZ-003, indent: 1, tags: {area: Business, priority: Must}}
+  - {note: Ask the landlord who pays for the new water connection., indent: 1}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: The café}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Should}}
+  - {title: Premises and permits}
+  - {req: SOW-003, indent: 1, tags: {priority: Must}}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {title: Food safety}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}
+  - {title: Money}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}
+  - {req: SOW-007, indent: 1, tags: {priority: Should}}
+  - {title: Team}
+  - {req: SOW-008, indent: 1, tags: {priority: Must}}
+
+std_columns:
+  - {id: standard, name: Standard}
+  - {id: clause, name: Clause or topic}
+
+std_rows:
+  - {title: FDA Food Code 2022}
+  - {note: "Shortened and in our own words, for this example. Read the official text before relying on it.", indent: 1, tags: {standard: FDA Food Code 2022}}
+  - {title: Temperatures, indent: 1, tags: {standard: FDA Food Code 2022}}
+  - {req: STD-001, indent: 2, tags: {standard: FDA Food Code 2022, clause: Holding}}
+  - {req: STD-002, indent: 2, tags: {standard: FDA Food Code 2022, clause: Holding}}
+  - {req: STD-003, indent: 2, tags: {standard: FDA Food Code 2022, clause: Cooling}}
+  - {title: People, indent: 1, tags: {standard: FDA Food Code 2022}}
+  - {req: STD-004, indent: 2, tags: {standard: FDA Food Code 2022, clause: Hygiene}}
+  - {req: STD-005, indent: 2, tags: {standard: FDA Food Code 2022, clause: Hygiene}}
+  - {title: Premises, indent: 1, tags: {standard: FDA Food Code 2022}}
+  - {req: STD-006, indent: 2, tags: {standard: FDA Food Code 2022, clause: Equipment}}
+  - {req: STD-007, indent: 2, tags: {standard: FDA Food Code 2022, clause: Equipment}}

@@ -1,0 +1,47 @@
+id: G-AIRLINE
+name: Towards the airline
+structure: {stage: Airline}
+items:
+  - id: T-MCC
+    name: "Working as a crew: airline simulator course"
+    duration: 10d
+    people: [P-JONAS, P-MCCI]
+    after: [T-SKILL]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-ICAO
+    name: Aviation English test
+    duration: 0.5d
+    people: [P-JONAS]
+    after: [T-HOURB]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-APPLY
+    name: Applications and interview training
+    effort: 10d
+    people: [{person: P-JONAS, percent: 50}]
+    after: [T-MCC]
+    provenance:
+      effort: {kind: confirmed, by: Jonas}
+  - id: T-ASSESS
+    name: Airline assessment
+    duration: 3d
+    people: [P-JONAS]
+    after: [T-APPLY, M-CPL, T-ICAO]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: M-OFFER
+    name: Offer from an airline
+    type: milestone
+    after: [{item: T-ASSESS, lag: 15d}]
+  - id: T-TYPE
+    name: Type rating on the A320
+    duration: 35d
+    people: [P-JONAS]
+    after: [{item: M-OFFER, lag: 10d}]
+    provenance:
+      duration: {kind: proposed, by: planner, note: "seven weeks of ground school, simulator and landings; the airline sets the real length"}
+  - id: M-FO
+    name: First day as first officer
+    type: milestone
+    after: [T-TYPE]

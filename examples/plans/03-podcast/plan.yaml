@@ -1,0 +1,49 @@
+# Example project (fictional): Launching a podcast.
+format: "0.2"
+
+project:
+  id: POD
+  name: Launching a podcast
+  description: "Launch \"Second Career\", a podcast with six episodes ready on the first day. The simplest sprint example: one team, sprints of one week."
+  start: 2027-02-01
+  currency: USD
+  cost_report_unit: person_days
+
+calendar:
+  hours_per_day: 6
+  working_weekdays: Mon-Fri
+  workday_start: "09:30"
+  holidays:
+    - {date: 2027-02-15, name: Presidents' Day}
+
+people:
+  - id: P-MAYA
+    name: Maya
+    role: Host
+    hourly_rate: 50
+    provenance:
+      hourly_rate: {kind: confirmed, by: Maya}
+  - id: P-OLI
+    name: Oliver
+    role: Producer and editor
+    hourly_rate: 45
+    provenance:
+      hourly_rate: {kind: confirmed, by: Maya}
+  - id: P-ZOE
+    name: Zoe
+    role: Designer
+    hourly_rate: 55
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §3}
+
+deliverables:
+  - id: D-COVER
+    name: Cover art and jingle
+    produced_by: [T-COVER, T-JINGLE]
+  - id: D-TRAILER
+    name: Trailer
+    produced_by: [T-TRAILER]
+  - id: D-SHOW
+    name: Six episodes in the directories
+    produced_by: [T-PRESS]
+    milestone: M-LAUNCH

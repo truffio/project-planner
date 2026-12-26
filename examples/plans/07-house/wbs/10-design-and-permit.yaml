@@ -1,0 +1,60 @@
+id: G-DESIGN
+name: Design and permit
+structure: {trade: Design, lot: Lot 0 Design, pay: Stage 1}
+items:
+  - id: T-SURVEY
+    name: Land survey and soil test
+    objective: Know what the ground can carry before drawing the foundation.
+    duration: 5d
+    people: [{person: P-ENG, percent: 50}]
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-SKETCH
+    name: Sketch design with the owners
+    effort: 10d
+    people: [P-ARCH]
+    after: [{item: T-SURVEY, type: SS, lag: 2d}]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: M-SKETCH
+    name: Owners accept the sketch
+    type: milestone
+    after: [T-SKETCH]
+  - id: T-DRAW
+    name: Construction drawings
+    effort: 18d
+    people: [P-ARCH]
+    after: [M-SKETCH]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-STRUCT
+    name: Structural calculation
+    effort: 10d
+    people: [P-ENG]
+    after: [{item: T-DRAW, type: SS, lag: 5d}]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-PERMITA
+    name: File the permit application
+    effort: 2d
+    people: [P-ARCH]
+    after: [T-DRAW, T-STRUCT]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-PERMITW
+    name: The building department reviews the application
+    duration: 30d
+    after: [T-PERMITA]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §2}
+  - id: T-TENDER
+    name: Ask for quotes and choose the trades
+    duration: 15d
+    people: [{person: P-SITE, percent: 50}, {person: P-ARCH, percent: 20}]
+    after: [T-DRAW]
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: M-PERMIT
+    name: Building permit granted
+    type: milestone
+    after: [T-PERMITW]

@@ -1,0 +1,24 @@
+id: G-DIGITAL
+name: Digital exhibits
+structure: {team: Digital}
+items:
+  - id: T-CONCEPT
+    name: Concepts for ten exhibits
+    effort: 10d
+    people: [P-DEVA, {person: P-DES, percent: 50}]
+    after: [M-STORY]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-HARDW
+    name: "Screens, sensors and projectors arrive"
+    duration: 25d
+    after: [T-CONCEPT]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: T-FILMS
+    name: Shoot two films by the river
+    duration: 8d
+    people: [{person: P-MEDIA, percent: 40}, {person: P-CUR, percent: 20}]
+    after: [T-CONCEPT]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}

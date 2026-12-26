@@ -1,0 +1,60 @@
+id: G-TEST
+name: Environmental tests
+structure: {phase: Build and test, sub: System, fund: Space agency}
+items:
+  - id: T-VIB
+    name: Vibration test
+    duration: 3d
+    people: [P-AIT, P-STR]
+    after: [{item: M-FM, lag: 5d}]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §3}
+  - id: T-TVAC
+    name: Bake-out and thermal vacuum test
+    duration: 12d
+    people: [P-AIT, {person: P-STR, percent: 50}, {person: P-QAE, percent: 50}]
+    needs:
+      - {role: Test facility operator, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [{item: T-VIB, lag: 2d}]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §3}
+  - id: T-DEPLOY
+    name: "Antennas and panels unfold: ten times"
+    duration: 4d
+    people: [P-AIT, P-COM]
+    after: [T-TVAC]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-RANGE
+    name: Radio test over 5 km
+    duration: 2d
+    people: [P-COM, P-GS1]
+    after: [T-DEPLOY]
+    structure: {sub: Radio}
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-MISSIM
+    name: Rehearse one week in orbit
+    duration: 7d
+    people: [P-OBS1, P-GS1, P-ADC, {person: P-SE, percent: 50}]
+    after: [T-DEPLOY, GND]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-FIXS
+    name: Corrections and repeated tests
+    effort: 45d
+    people: [P-AIT, {person: P-OBS2, percent: 50}, {person: P-EPS, percent: 50}]
+    after: [{item: T-TVAC, type: SS, lag: 5d}]
+    provenance:
+      effort: {kind: proposed, by: planner, note: no measurement yet; two months of one engineer and help}
+  - id: T-FRR
+    name: Flight readiness review
+    duration: 2d
+    people: [P-LEAD, P-SE, P-PM, P-QAE]
+    after: [T-RANGE, T-MISSIM, T-FIXS, T-FREQW]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: M-READY
+    name: Ready for launch
+    type: milestone
+    after: [T-FRR]

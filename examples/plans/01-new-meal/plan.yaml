@@ -1,0 +1,39 @@
+# Example project (fictional): A new dish for the family gathering.
+format: "0.2"
+
+project:
+  id: MEAL
+  name: A new dish for the family gathering
+  description: "Invent a main course, try it out twice, and serve it to twelve people. The smallest example: evenings and hours."
+  start: 2027-03-01
+  currency: USD
+  cost_report_unit: person_hours
+
+calendar:
+  hours_per_day: 3
+  working_weekdays: Mon-Sun
+  workday_start: "17:00"
+
+people:
+  - id: P-NORA
+    name: Nora
+    role: Cook
+    hourly_rate: 0
+    provenance:
+      hourly_rate: {kind: confirmed, by: Nora}
+  - id: P-SAM
+    name: Sam
+    role: Kitchen help
+    hourly_rate: 0
+    provenance:
+      hourly_rate: {kind: confirmed, by: Nora}
+
+deliverables:
+  - id: D-RECIPE
+    name: "The recipe, written for twelve"
+    produced_by: [T-RECIPE]
+    milestone: M-RECIPE
+  - id: D-DINNER
+    name: The dinner
+    produced_by: [T-COOKDAY, T-TABLE]
+    milestone: M-SERVE

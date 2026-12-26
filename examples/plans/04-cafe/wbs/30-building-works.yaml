@@ -1,0 +1,66 @@
+id: G-WORKS
+name: Building works
+structure: {area: Premises, budget: Works}
+items:
+  - id: T-STRIP
+    name: Strip out the old shop
+    duration: 4d
+    people: [P-CARP]
+    needs:
+      - {role: Labourer, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [M-FUNDED, M-PERMIT]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-ROUGHE
+    name: Electrical installation
+    effort: 10d
+    people: [P-ELEC]
+    after: [T-STRIP]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-ROUGHP
+    name: Water and drains
+    effort: 8d
+    people: [P-PLUM]
+    after: [{item: T-STRIP, type: SS, lag: 2d}]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-FLOOR
+    name: Lay the floor
+    duration: 4d
+    people: [P-CARP]
+    after: [T-ROUGHE, T-ROUGHP]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-DRY
+    name: The floor sealing cures
+    duration: 3d
+    after: [T-FLOOR]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-COUNTER
+    name: Build and fit the counter
+    effort: 9d
+    people: [P-CARP]
+    after: [T-DRY]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-PAINT
+    name: Paint the walls
+    duration: 4d
+    needs:
+      - {role: Painter, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [T-DRY]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-SIGN
+    name: Fit the sign and the lights
+    effort: 2d
+    people: [P-ELEC, P-CARP]
+    after: [T-PAINT, T-COUNTER]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: M-WORKS
+    name: Works complete
+    type: milestone
+    after: [T-COUNTER, T-PAINT, T-SIGN]

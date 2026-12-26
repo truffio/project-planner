@@ -1,0 +1,84 @@
+id: G-DESIGN
+name: Design
+structure: {phase: Design, fund: Space agency}
+items:
+  - id: T-DSTR
+    name: Structure and thermal design
+    effort: 50d
+    people: [P-STR]
+    after: [M-SRR]
+    structure: {sub: Structure}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-DEPS
+    name: Power system and solar panels
+    effort: 60d
+    people: [P-EPS]
+    after: [M-SRR]
+    structure: {sub: Power}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-DCOM
+    name: Radio and antenna
+    effort: 55d
+    people: [P-COM]
+    after: [M-SRR]
+    structure: {sub: Radio}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-DADC
+    name: "Attitude control: wheels, magnets, sensors"
+    effort: 70d
+    people: [P-ADC]
+    after: [M-SRR]
+    structure: {sub: Attitude}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-DOPT
+    name: Camera and optics
+    effort: 75d
+    people: [P-OPT]
+    after: [M-SRR]
+    structure: {sub: Camera, fund: Industry partner}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-SIMU
+    name: Simulator of the satellite
+    effort: 40d
+    people: [{person: P-GS2, percent: 40}, {person: P-SE, percent: 40}]
+    after: [{item: T-DADC, type: SS, lag: 10d}]
+    structure: {sub: Attitude}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-PDR
+    name: Preliminary design review
+    duration: 2d
+    people: [P-LEAD, P-SE, P-PM, P-QAE]
+    after: [T-DSTR, T-DEPS, T-DCOM]
+    structure: {sub: System}
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-DEBRIS
+    name: Plan against space debris
+    effort: 6d
+    people: [P-QAE, {person: P-STR, percent: 30}]
+    after: [M-PDR]
+    structure: {sub: System}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: M-PDR
+    name: Preliminary design accepted
+    type: milestone
+    after: [T-PDR]
+  - id: T-CDR
+    name: Critical design review
+    duration: 3d
+    people: [P-LEAD, P-SE, P-PM, P-QAE]
+    after: [M-PDR, T-DADC, T-DOPT, T-SIMU, T-DEBRIS]
+    structure: {sub: System}
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: M-CDR
+    name: Design frozen
+    type: milestone
+    after: [T-CDR]

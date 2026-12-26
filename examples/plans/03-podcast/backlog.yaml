@@ -1,0 +1,54 @@
+backlog:
+  - id: E-EP
+    name: Six episodes
+    items:
+      - id: F-EP1
+        name: "Episode 1: The nurse who became a coder"
+        items:
+          - {id: SF-101, name: Prepare the interview, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-102, name: Record, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-103, name: Edit and mix, estimate: 2pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-104, name: Show notes and transcript, estimate: 3h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+      - id: F-EP2
+        name: "Episode 2: From the army to a bakery"
+        items:
+          - {id: SF-201, name: Prepare the interview, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-202, name: Record, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-203, name: Edit and mix, estimate: 2pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-204, name: Show notes and transcript, estimate: 3h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+      - id: F-EP3
+        name: "Episode 3: Back to school at fifty"
+        items:
+          - {id: SF-301, name: Prepare the interview, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-302, name: Record, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-303, name: Edit and mix, estimate: 2pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-304, name: Show notes and transcript, estimate: 3h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+      - id: F-EP4
+        name: "Episode 4: The accountant on the farm"
+        items:
+          - {id: SF-401, name: Prepare the interview, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-402, name: Record on location, estimate: 2pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'travel to the farm included'}}}
+          - {id: SF-403, name: Edit and mix, estimate: 2.5pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'outdoor sound needs more cleaning'}}}
+          - {id: SF-404, name: Show notes and transcript, estimate: 3h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+      - id: F-EP5
+        name: "Episode 5: Starting over in a new country"
+        items:
+          - {id: SF-501, name: Prepare the interview, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-502, name: Record, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-503, name: Edit and mix, estimate: 2pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-504, name: Show notes and transcript, estimate: 3h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+      - id: F-EP6
+        name: "Episode 6: What we learned"
+        items:
+          - {id: SF-601, name: Write the script, estimate: 1.5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-602, name: Record, estimate: 0.5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-603, name: Edit and mix, estimate: 1.5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-604, name: Show notes and transcript, estimate: 3h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+  - id: E-WEB
+    name: Website
+    items:
+      - id: F-WEB
+        name: Show page
+        items:
+          - {id: SF-701, name: Page with player and episode list, estimate: 3pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}
+          - {id: SF-702, name: Newsletter sign-up, estimate: 1pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Maya'}}}

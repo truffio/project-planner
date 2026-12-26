@@ -1,0 +1,65 @@
+id: G-VERIF
+name: Verification
+structure: {gate: Verification, disc: Quality}
+items:
+  - id: T-VPLAN
+    name: Verification plan
+    effort: 8d
+    people: [P-TEST1, {person: P-QA, percent: 30}]
+    after: [{item: DEVM, type: SS, lag: 20d}]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-SAFE
+    name: Electrical safety tests in the laboratory
+    duration: 15d
+    people: [{person: P-HW1, percent: 40}]
+    after: [M-DESIGN]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §3}
+  - id: T-EMC
+    name: Radio and interference tests
+    duration: 10d
+    people: [{person: P-HW1, percent: 40}]
+    after: [{item: T-SAFE, lag: -5d}]
+    provenance:
+      duration: {kind: confirmed, by: Medical director}
+  - id: T-BIO
+    name: Skin tests of the adhesive
+    duration: 40d
+    after: [M-DESIGN]
+    provenance:
+      duration: {kind: confirmed, by: Medical director}
+  - id: T-SYSVER
+    name: System verification
+    effort: 40d
+    people: [P-TEST1, P-TEST2]
+    after: [M-DESIGN, T-VPLAN]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-USAB
+    name: Usability test with 15 nurses
+    effort: 14d
+    people: [P-RISK, {person: P-CLIN, percent: 30}]
+    needs:
+      - {role: Nurse, count: 15, percent: 10, provenance: {kind: proposed, by: planner}}
+    after: [{item: M-DESIGN, lag: 5d}]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-FIXV
+    name: Corrections and repeated tests
+    effort: 30d
+    people: [P-FW1, P-SW1, {person: P-TEST1, percent: 50}]
+    after: [{item: T-SYSVER, lag: -10d}]
+    provenance:
+      effort: {kind: proposed, by: planner, note: two weeks for three people; half of what the last product needed}
+  - id: T-RISKF
+    name: "Risk file: remaining risks and benefits"
+    effort: 8d
+    people: [P-RISK, {person: P-QA, percent: 50}]
+    after: [T-SYSVER, T-USAB, T-SAFE, T-EMC]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: M-VERIF
+    name: "Gate 3: verified"
+    type: milestone
+    after: [T-RISKF, T-FIXV, T-BIO]

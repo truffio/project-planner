@@ -1,0 +1,41 @@
+id: G-OPEN
+name: Opening
+structure: {team: Curatorial}
+items:
+  - id: T-GUIDES
+    name: Train the guides
+    duration: 3d
+    people: [P-EDU, {person: P-CUR, percent: 50}]
+    after: [T-INSTO]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: T-SCHOOL
+    name: Programme for schools
+    description: "GAP ON PURPOSE: somebody is named, but the work is not sized."
+    people: [P-EDU]
+    after: [M-DESIGN]
+  - id: T-PRESSO
+    name: Press and posters
+    description: "GAP ON PURPOSE: 10 days of work and nobody to do it, so it cannot be scheduled."
+    effort: 10d
+    after: [M-DESIGN]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-TRYOUT
+    name: Try-out days with 50 visitors
+    duration: 2d
+    people: [P-EDU, P-DEVA, P-DEVB]
+    after: [T-INSTD, T-SETL, T-GUIDES]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: T-FIXM
+    name: Corrections
+    duration: 5d
+    people: [P-DEVA, P-DEVB, {person: P-TECH, percent: 50}]
+    after: [T-TRYOUT]
+    provenance:
+      duration: {kind: confirmed, by: Museum director}
+  - id: M-OPEN
+    name: Opening night
+    type: milestone
+    after: [T-FIXM]

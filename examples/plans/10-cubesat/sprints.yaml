@@ -1,0 +1,46 @@
+sprint_series:
+  - id: FSW
+    name: Flight-software sprints
+    parent: G-SOFT
+    sprint_length: 3w
+    after: [T-SWARCH]
+    focus_factor: 0.7
+    tracks:
+      - id: P
+        name: Platform team
+        members:
+          - {person: P-OBS1, percent: 100}
+      - id: Q
+        name: Payload team
+        members:
+          - {person: P-OBS2, percent: 100}
+          - {person: P-ADC, percent: 30}
+    placements:
+      P1: [SF-P01]
+      P2: [SF-P03]
+      Q1: [SF-Q01, SF-Q06]
+    provenance:
+      sprint_length: {kind: confirmed, by: Mission board}
+      focus_factor: {kind: proposed, by: planner, note: "meetings, support and interruptions take the rest"}
+  - id: GND
+    name: Ground-software sprints
+    parent: G-GROUND
+    sprint_length: 2w
+    after: [T-SWARCH, M-PDR]
+    focus_factor: 0.75
+    tracks:
+      - id: R
+        name: Station team
+        members:
+          - {person: P-GS1, percent: 100}
+      - id: U
+        name: Data team
+        members:
+          - {person: P-GS2, percent: 100}
+          - {person: P-SCI, percent: 20}
+    placements:
+      R1: [SF-R01]
+      U1: [SF-U01]
+    provenance:
+      sprint_length: {kind: confirmed, by: Mission board}
+      focus_factor: {kind: proposed, by: planner, note: "meetings, support and interruptions take the rest"}

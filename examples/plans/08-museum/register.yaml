@@ -1,0 +1,42 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Story}
+  - {req: STO-001, indent: 1, tags: {area: Story, priority: Should}}
+  - {req: STO-002, indent: 1, tags: {area: Story, priority: Should}}
+  - {title: Digital exhibits}
+  - {req: DIG-001, indent: 1, tags: {area: Digital exhibits, priority: Must}}
+  - {req: DIG-002, indent: 1, tags: {area: Digital exhibits, priority: Must}}
+  - {req: DIG-003, indent: 1, tags: {area: Digital exhibits, priority: Must}}
+  - {req: DIG-004, indent: 1, tags: {area: Digital exhibits, priority: Must}}
+  - {title: Objects}
+  - {req: OBJ-001, indent: 1, tags: {area: Objects, priority: Must}}
+  - {req: OBJ-002, indent: 1, tags: {area: Objects, priority: Must}}
+  - {title: Access}
+  - {req: ACC-001, indent: 1, tags: {area: Access, priority: Must}}
+  - {req: ACC-002, indent: 1, tags: {area: Access, priority: Must}}
+  - {req: ACC-003, indent: 1, tags: {area: Access, priority: Must}}
+  - {req: ACC-004, indent: 1, tags: {area: Access, priority: Should}}
+  - {note: The smell station is an idea of a school class; decide after the first sprint., indent: 1}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: The exhibition}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Must}}
+  - {title: Objects}
+  - {req: SOW-003, indent: 1, tags: {priority: Must}}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {title: Everybody is welcome}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}
+  - {title: Running}
+  - {req: SOW-007, indent: 1, tags: {priority: Must}}

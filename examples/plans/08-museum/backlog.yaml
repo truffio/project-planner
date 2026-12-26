@@ -1,0 +1,43 @@
+backlog:
+  - id: E-ENGINE
+    name: Shared basis
+    track: X
+    items:
+      - id: F-CORE
+        name: Basis
+        items:
+          - {id: SF-X01, name: "Start, stop and reset all exhibits from one place", estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-X02, name: Texts in three languages, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-X03, name: Read-aloud and subtitles, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-X04, name: Works for 12 hours without a restart, estimate: 4pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+  - id: E-ROOM1
+    name: "Room 1: Source"
+    track: X
+    items:
+      - id: F-R1
+        name: Exhibits
+        items:
+          - {id: SF-X11, name: "Touch table: follow a drop of water", estimate: 14pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-X12, name: Sound wall of the river, estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-X13, name: Animals that react to movement, estimate: 12pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'needs a trial with the sensor first'}}}
+  - id: E-ROOM2
+    name: "Room 2: Work and floods"
+    track: Y
+    items:
+      - id: F-R2
+        name: Exhibits
+        items:
+          - {id: SF-Y01, name: Steer a barge through a lock, estimate: 13pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-Y02, name: "Flood of 1947: map with witnesses", estimate: 10pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-Y03, name: "Build a dam: water simulation", estimate: 9pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'the simulation is new for us'}}}
+          - {id: SF-Y04, name: "Build a dam: the game around it", estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+  - id: E-ROOM3
+    name: "Room 3: Tomorrow"
+    track: Y
+    items:
+      - id: F-R3
+        name: Exhibits
+        items:
+          - {id: SF-Y11, name: Vote on the future of the river bank, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-Y12, name: "Message to the river, shown on the ceiling", estimate: 7pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Museum director'}}}
+          - {id: SF-Y13, name: Smell station}

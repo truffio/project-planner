@@ -1,0 +1,44 @@
+id: G-SERV
+name: Services
+structure: {lot: Lot 2 Services, pay: Stage 3}
+items:
+  - id: T-ELECR
+    name: Electrical rough-in
+    effort: 14d
+    people: [P-ELEC]
+    after: [{item: M-DRY, lag: -3d}]
+    structure: {trade: Electrical}
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-PLUMR
+    name: Plumbing rough-in
+    effort: 12d
+    people: [P-PLUM]
+    after: [M-DRY]
+    structure: {trade: Plumbing}
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-HEATP
+    name: Heat pump and ventilation
+    effort: 8d
+    people: [P-PLUM, {person: P-ELEC, percent: 50}]
+    needs:
+      - {role: Heating technician, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [T-PLUMR]
+    structure: {trade: Plumbing}
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-INSP2
+    name: Inspection before the walls are closed
+    duration: 0.5d
+    people: [P-SITE]
+    needs:
+      - {role: Building inspector, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [T-ELECR, T-PLUMR, T-STAIR]
+    structure: {trade: Electrical}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: M-CLOSE
+    name: Walls may be closed
+    type: milestone
+    after: [T-INSP2]

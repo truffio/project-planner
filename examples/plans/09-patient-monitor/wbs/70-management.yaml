@@ -1,0 +1,11 @@
+id: G-PM
+name: Management
+items:
+  - id: T-PMO
+    name: Project management
+    duration: 285d
+    people: [{person: P-PM, percent: 50}]
+    after: [{item: T-NEEDS, type: SS}]
+    structure: {gate: Development, disc: Management}
+    provenance:
+      duration: {kind: confirmed, by: Medical director}

@@ -1,0 +1,29 @@
+id: G-IDEA
+name: Idea and story
+structure: {team: Curatorial}
+items:
+  - id: T-STORY
+    name: Write the story of the exhibition
+    objective: "One sentence for each room, agreed before anything is designed."
+    effort: 15d
+    people: [P-CUR, {person: P-RES, percent: 50}]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-AUDIENCE
+    name: Workshops with two school classes and a seniors' group
+    effort: 6d
+    people: [P-EDU]
+    after: [{item: T-STORY, type: SS, lag: 3d}]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: T-OBJLIST
+    name: List of 80 objects
+    effort: 12d
+    people: [{person: P-CUR, percent: 50}, P-RES]
+    after: [T-STORY]
+    provenance:
+      effort: {kind: confirmed, by: Museum director}
+  - id: M-STORY
+    name: Story approved
+    type: milestone
+    after: [T-STORY, T-AUDIENCE]

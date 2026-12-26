@@ -1,0 +1,167 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: An iPhone app that shows a household what food it has and what to eat first.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: Members of a household share one pantry.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: It suggests recipes from the food at home.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-004
+    kind: sow
+    statement: "Adding a product takes a few seconds, also with one hand."
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: The app can be used by people with a visual or motor impairment.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-006
+    kind: sow
+    statement: 100 households test the app for three weeks before launch.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-007
+    kind: sow
+    statement: Personal data is kept to a minimum and can be deleted by the user.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-008
+    kind: sow
+    statement: "One team builds the app and one the service, with two backend developers at 98 dollars an hour."
+    provenance: {kind: source, ref: statement-of-work.md §4}
+  - id: SOW-009
+    kind: sow
+    statement: The app is in the App Store before the end of 2027.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+
+  # The requirements that answer it
+  - id: PAN-001
+    requirement_type: Functional
+    statement: The user shall add a product by scanning its barcode within 5 seconds.
+    rationale: Slower than that and people stop.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: "Stopwatch, 20 products"
+  - id: PAN-002
+    requirement_type: Functional
+    statement: The user shall add a product without a barcode by name.
+    rationale: Vegetables have no barcode.
+    status: Approved
+    provenance: {kind: confirmed, by: Priya}
+    verification: Acceptance test
+  - id: PAN-003
+    requirement_type: Functional
+    statement: The app shall show the products by place and by date.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Acceptance test
+  - id: PAN-004
+    requirement_type: Functional
+    statement: All functions but sharing shall work without a network.
+    rationale: Cellars and shops have poor reception.
+    status: Approved
+    provenance: {kind: confirmed, by: Priya}
+    verification: Test in flight mode
+  - id: DAT-001
+    requirement_type: Functional
+    statement: The app shall remind the user three days before a product expires.
+    status: Approved
+    provenance: {kind: confirmed, by: Priya}
+    verification: Acceptance test
+  - id: DAT-002
+    requirement_type: Functional
+    statement: The app shall read a printed date with the camera in 8 of 10 cases.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Set of 50 photos
+  - id: REC-001
+    requirement_type: Functional
+    statement: The app shall suggest at least three recipes that use the products expiring first.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Test with ten sample pantries
+  - id: HOM-001
+    requirement_type: Functional
+    statement: Up to six people shall share one pantry.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Test with six phones
+  - id: HOM-002
+    requirement_type: Functional
+    statement: A change shall reach the other phones within 10 seconds.
+    rationale: Two people shop at once.
+    status: Approved
+    provenance: {kind: confirmed, by: Priya}
+    verification: Measured on two phones
+  - id: QUA-001
+    requirement_type: Quality
+    statement: The app shall open in less than 2 seconds on a five-year-old iPhone.
+    status: Approved
+    provenance: {kind: confirmed, by: Priya}
+    verification: Measured on the device
+  - id: QUA-002
+    requirement_type: Quality
+    statement: 99.5% of sessions shall end without a crash during the beta.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Crash report
+  - id: PRI-001
+    requirement_type: Constraint
+    statement: "The service shall store no name, only an e-mail address or Apple ID."
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Review of the data model
+  - id: PRI-002
+    requirement_type: Functional
+    statement: The user shall delete the account and all data in the app.
+    rationale: Also asked by the App Store.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Acceptance test
+  - id: ACC-001
+    requirement_type: Constraint
+    statement: The app shall meet the level AA criteria listed under Industry standards.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: Accessibility review
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: Apple keeps the free limits of its notification service.
+    status: Accepted
+    provenance: {kind: confirmed, by: Priya}
+  - id: ASM-002
+    kind: assumption
+    statement: An open product database covers 80% of the products scanned.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+
+  # Industry standard: WCAG 2.2 level AA
+  - id: STD-001
+    kind: standard
+    statement: Every image that carries meaning has a text alternative.
+    provenance: {kind: source, ref: "WCAG 2.2 level AA, 1.1.1"}
+  - id: STD-002
+    kind: standard
+    statement: Text has a contrast of at least 4.5:1 with its background; large text at least 3:1.
+    provenance: {kind: source, ref: "WCAG 2.2 level AA, 1.4.3"}
+  - id: STD-003
+    kind: standard
+    statement: Text can be enlarged to 200% without losing content or function.
+    provenance: {kind: source, ref: "WCAG 2.2 level AA, 1.4.4"}
+  - id: STD-004
+    kind: standard
+    statement: Anything done by dragging can also be done with a single tap.
+    provenance: {kind: source, ref: "WCAG 2.2 level AA, 2.5.7"}
+  - id: STD-005
+    kind: standard
+    statement: "Targets are at least 24 by 24 CSS pixels, with some exceptions."
+    provenance: {kind: source, ref: "WCAG 2.2 level AA, 2.5.8"}
+  - id: STD-006
+    kind: standard
+    statement: "Signing in does not depend on remembering or solving something, unless there is another way."
+    provenance: {kind: source, ref: "WCAG 2.2 level AA, 3.3.8"}

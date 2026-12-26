@@ -1,0 +1,32 @@
+id: G-INVITE
+name: Invitations
+structure: {who: Family}
+items:
+  - id: T-DESIGN
+    name: Design the invitation
+    effort: 5h
+    people: [P-LEA]
+    after: [T-MUSIC]
+    provenance:
+      effort: {kind: proposed, by: planner, note: two drafts and a final version}
+  - id: T-SEND
+    name: Print and send 60 invitations
+    effort: 4h
+    people: [P-LEA, P-CLAIRE]
+    after: [T-DESIGN]
+    provenance:
+      effort: {kind: confirmed, by: Claire}
+  - id: T-WAIT
+    name: Wait for the answers
+    description: "A waiting time: nobody works on it."
+    duration: 12d
+    after: [T-SEND]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §2}
+  - id: T-COUNT
+    name: Confirm the final number with the caterer
+    duration: 1h
+    people: [P-MARC]
+    after: [T-WAIT, T-CATER]
+    provenance:
+      duration: {kind: confirmed, by: Claire}

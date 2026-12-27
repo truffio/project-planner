@@ -201,6 +201,9 @@ class PlanService:
             placeholder_snapshot(str(self.folder), self._branch), build_number=0
         )
         self._last_saved: tuple[str, float] | None = None
+        #: The number of the service's last write (``EditOk.edit_seq``). It starts at the clock's
+        #: milliseconds, so numbers keep growing over a restart; one write takes longer than that.
+        self._edit_seq = time.time_ns() // 1_000_000
         #: The last ``changed`` event: ``(time, file, author, summary)``.
         self._last_announced: tuple[datetime, str, str, str] | None = None
         #: The last commit seen and when the service first saw it: a commit's time has whole
@@ -412,11 +415,15 @@ class PlanService:
         items: Sequence[Mapping[str, Any]],
         summary: str,
         files: Sequence[str],
-    ) -> None:
+    ) -> int:
         """Announce a write of the service (``changed`` with its author) and build it.
 
         The build starts at once; the watcher's later report of the same files is recognised as
         the service's own write and causes no second build.
+
+        Gives the number of the write. The files are written before this is called, so a build
+        that starts reading afterwards holds it: ``meta.edit_seq`` of its snapshot is at least
+        this number (#400).
         """
         if author not in AUTHORS:
             raise ValueError(f"unknown author {author!r}")
@@ -424,7 +431,10 @@ class PlanService:
         with self._wake:
             self._publish_changed(author, [dict(i) for i in items], summary, written)
             self._pending_files |= set(written)
+            self._edit_seq += 1
+            seq = self._edit_seq
             self._wake.notify_all()
+        return seq
 
     def _publish_changed(
         self, author: str, items: list[dict[str, Any]], summary: str, files: list[str]
@@ -512,12 +522,14 @@ class PlanService:
         if delay_ms > 0 and self._stop.wait(delay_ms / 1000):
             return
 
+        with self._lock:
+            edit_seq = self._edit_seq  # before the files are read: what the build surely holds
         self.builds_started += 1
         self._active_builds += 1
         self.max_concurrent_builds = max(self.max_concurrent_builds, self._active_builds)
         try:
             snapshot = self._build_fn(self.folder)
-            served = self._finish(snapshot, branch)
+            served = self._finish(snapshot, branch, edit_seq)
         except Exception as exc:
             self.builds_failed += 1
             detail = traceback.format_exc()
@@ -542,7 +554,9 @@ class PlanService:
             self._publish("ready", {"snapshot_id": served.snapshot_id, "state": served.state})
             self._wake.notify_all()
 
-    def _finish(self, snapshot: dict[str, Any], branch: str | None) -> ServedSnapshot:
+    def _finish(
+        self, snapshot: dict[str, Any], branch: str | None, edit_seq: int
+    ) -> ServedSnapshot:
         """Fill the service-owned ``meta`` fields and serialise."""
         if not isinstance(snapshot, dict) or not isinstance(snapshot.get("meta"), dict):
             raise TypeError("build_snapshot must return a snapshot dict with a 'meta' object")
@@ -554,6 +568,7 @@ class PlanService:
         meta.setdefault("generated_at", now.isoformat(timespec="seconds"))
         meta["folder"] = str(self.folder)
         meta["branch"] = branch
+        meta["edit_seq"] = edit_seq
         if meta.get("last_change") is None:
             change = self._last_change()
             meta["last_change"] = change.as_dict() if change else None

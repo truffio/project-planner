@@ -126,6 +126,11 @@ export interface Meta {
   /** Plan format version declared by the files, e.g. '0.2'; null when none. */
   plan_format: string | null;
   last_change: LastChange | null;
+  /**
+   * The snapshot holds every write of the service up to this number (EditOk.edit_seq); a later
+   * write may be in it or not. Absent when not known.
+   */
+  edit_seq?: number;
 }
 
 /**

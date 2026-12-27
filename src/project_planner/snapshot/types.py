@@ -407,6 +407,9 @@ class Meta(TypedDict):
     # Plan format version declared by the files, e.g. '0.2'; null when none.
     plan_format: str | None
     last_change: LastChange | None
+    # The snapshot holds every write of the service up to this number (EditOk.edit_seq); a later
+    # write may be in it or not. Absent when not known.
+    edit_seq: NotRequired[int]
 
 
 class SettingString(TypedDict):
@@ -2715,6 +2718,10 @@ class EditOk(TypedDict):
     # removed it) or of the person's entry (set_person, add_person), for the next edit of the same
     # item.
     fingerprint: NotRequired[str | None]
+    # The number of this write: one higher for each write of the service, also after a restart. A
+    # snapshot whose meta.edit_seq is at least this holds the change. Only in answers of POST
+    # /api/edit and the import of a standard; absent when nothing was written.
+    edit_seq: NotRequired[int]
     # Every ID the write made, with the index and label of the operation that made it (a batch; a
     # single operation gives index 0). Absent when none.
     created: NotRequired[list[CreatedId]]

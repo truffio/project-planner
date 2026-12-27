@@ -24,12 +24,14 @@ interface Reply {
   body?: unknown
 }
 
-function fakeFetch(reply: (request: Request, n: number) => Reply = () => ({})) {
+type Answer = (request: Request, n: number) => Reply | Promise<Reply>
+
+function fakeFetch(reply: Answer = () => ({})) {
   const calls: Request[] = []
   const impl = (async (_url: string, init: RequestInit) => {
     const request = JSON.parse(String(init.body)) as Request
     calls.push(request)
-    const r = reply(request, calls.length)
+    const r = await reply(request, calls.length)
     return new Response(JSON.stringify(r.body ?? { ok: true }), { status: r.status ?? 200 })
   }) as unknown as typeof fetch
   return { impl, calls }
@@ -37,7 +39,7 @@ function fakeFetch(reply: (request: Request, n: number) => Reply = () => ({})) {
 
 const mounted: VueWrapper[] = []
 
-async function mountRegister(snap: Snapshot = example('renovation'), reply?: (request: Request, n: number) => Reply) {
+async function mountRegister(snap: Snapshot = example('renovation'), reply?: Answer) {
   const fetcher = fakeFetch(reply)
   const env = await startedContext(snap, { edits: { token: () => 'tok', fetchImpl: fetcher.impl } })
   const wrapper = mountWithContext(RequirementsView, env.ctx, { viewId: 'requirements' }, SLOTS)
@@ -376,6 +378,49 @@ describe('Indent, Outdent and the keyboard', () => {
     const movedTitle = m.wrapper.findAll('[data-testid=register-row]').find((r) => r.find('[data-testid=register-title]').exists() && r.get('[data-testid=register-title]').text() === 'Reading spaces')!
     expect(movedTitle.attributes('data-key')).toBe('r5')
     expect(selectedKeys(m)).toEqual(['r5'])
+  })
+
+  it('down, up and down again goes one place, with late snapshots from before and between the moves (#400)', async () => {
+    let release = (): void => {}
+    const m = await mountRegister(undefined, async (_r, n) => {
+      if (n === 2) await new Promise<void>((resolve) => (release = resolve))
+      return { body: { ok: true, edit_seq: 100 + n } }
+    })
+    const first = structuredClone(m.ctx.snapshot.snapshot.value!)
+    const serve = async (build: number, seq: number, order: number[]) => {
+      const next = nextBuild(first, build, (s) => {
+        s.meta.edit_seq = seq
+        const old = structuredClone(s.register.rows)
+        s.register.rows = order.map((p, i) => ({ ...old[p]!, index: old[p]!.arranged ? i : null }))
+      })
+      m.service.serve(next)
+      m.service.emit('ready', { snapshot_id: next.meta.snapshot_id, state: 'incomplete' })
+      await flushPromises()
+    }
+    const original = [...first.register.rows.keys()]
+    const down = original.map((p) => (p === 2 ? 3 : p === 3 ? 2 : p))
+    const top = () => keys(m).slice(1, 5)
+    const refs = { rows: [ref(m, 'L1-LIB-010')], after: ref(m, 'L1-LIB-011') }
+
+    await selectRows(m, 'L1-LIB-010')
+    await press(m, { key: 'ArrowDown', altKey: true })
+    await press(m, { key: 'ArrowUp', altKey: true })
+    expect(m.calls).toHaveLength(2)
+    // while Up is on its way: a build from before both moves, which already has the rows where Up puts them
+    await serve(2, 100, original)
+    release()
+    await flushPromises()
+    // then the build that was running when Up was written: it holds Down only
+    await serve(3, 101, down)
+    expect(top()).toEqual(['L0-LIB-001', 'L1-LIB-010', 'L1-LIB-011', 'r4'])
+
+    await tb(m, 'register-move-down').trigger('click')
+    await flushPromises()
+    expect(m.calls[2]).toMatchObject({ op: 'move_rows', ...refs })
+    expect(top()).toEqual(['L0-LIB-001', 'L1-LIB-011', 'L1-LIB-010', 'r4'])
+    await serve(4, 103, down)
+    expect(top()).toEqual(['L0-LIB-001', 'L1-LIB-011', 'L1-LIB-010', 'r4'])
+    expect(m.ctx.edits.view.value!.register).toBe(m.ctx.snapshot.snapshot.value!.register) // nothing left on top
   })
 
   it('shows the display of a refused indent undone and tells why', async () => {

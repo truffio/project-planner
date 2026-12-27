@@ -235,6 +235,64 @@ def test_edits_in_a_row_use_the_answered_fingerprints(
     assert "status: Rejected" in (register_plan / REQ).read_text(encoding="utf-8")
 
 
+def test_answers_and_snapshots_carry_the_number_of_the_write(
+    register_plan: Path, editing: Callable[..., Editing]
+) -> None:
+    """``edit_seq`` says for sure which writes a snapshot holds (#400), also after a restart."""
+    ed = editing(register_plan)
+    start = ed.snapshot()["meta"]["edit_seq"]
+    seen: list[tuple[int, int]] = []  # (held by the snapshot, columns in it)
+    build = ed.service._build_fn
+
+    def numbers() -> tuple[int, int]:
+        snap = ed.snapshot()
+        return snap["meta"]["edit_seq"], len(snap["register"]["columns"])
+
+    before = numbers()[1]
+    reading, go_on = threading.Event(), threading.Event()
+
+    def slow_build(folder: Path) -> dict[str, Any]:
+        snapshot: dict[str, Any] = build(folder)  # the files are read
+        reading.set()
+        assert go_on.wait(20)
+        return snapshot
+
+    ed.service._build_fn = slow_build
+    answers = []
+    try:
+        for name in ("One", "Two"):  # the second is written while the first is being built
+            response = ed.client.post(
+                "/api/edit",
+                json={"op": "add_column", "name": name, "token": ed.token},
+                headers={"Origin": ORIGIN},
+            )
+            answers.append(check_answer(response)["edit_seq"])
+            assert reading.wait(20)
+        assert answers == [start + 1, start + 2]
+        sub = ed.service.subscribe()
+        go_on.set()
+        while len(seen) < 2:
+            if (event := sub.get(20)) is not None and event.name == "ready":
+                seen.append(numbers())
+                if seen[-1][0] == answers[-1]:
+                    break
+    finally:
+        go_on.set()
+        ed.service._build_fn = build
+    assert seen[-1] == (answers[-1], before + 2)
+    for held, columns in seen:  # never claims a write it does not hold
+        assert columns - before >= held - start
+
+    refused = ed.client.post(
+        "/api/edit",
+        json={"op": "add_column", "name": "One", "token": ed.token},
+        headers={"Origin": ORIGIN},
+    )
+    assert refused.status_code == 400 and "edit_seq" not in refused.json()
+    again = editing(register_plan)  # the service started again: the numbers go on growing
+    assert again.snapshot()["meta"]["edit_seq"] > answers[-1]
+
+
 def test_refused_edit_writes_nothing(register_plan: Path, editing: Callable[..., Editing]) -> None:
     ed = editing(register_plan)
     before = {name: sha(register_plan / name) for name in (REQ, REG)}

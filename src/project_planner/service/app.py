@@ -219,9 +219,9 @@ def create_app(
         )
         editor = PlanEditor(service.folder, lock_timeout=timeout, on_write=service.expect_write)
 
-        def announce(author: str, request: Mapping[str, Any], outcome: EditOutcome) -> None:
+        def announce(author: str, request: Mapping[str, Any], outcome: EditOutcome) -> int:
             items, summary = describe_write(request, outcome.answer, service.current.data)
-            service.announce_write(author, items, summary, outcome.written)
+            return service.announce_write(author, items, summary, outcome.written)
 
         return Project(service, editor, EditQueue(editor, announce))
 
@@ -345,7 +345,7 @@ def create_app(
                 "The edit failed unexpectedly; nothing was written.", status_code=500
             )
         headers = {"Cache-Control": "no-store", **outcome.headers}
-        return JSONResponse(outcome.answer, status_code=outcome.status, headers=headers)
+        return JSONResponse(outcome.http_answer(), status_code=outcome.status, headers=headers)
 
     async def import_standard(request: Request) -> Response:
         """View > Industry standards > Import standard (#363): ``{token, name, text}``, the
@@ -373,7 +373,7 @@ def create_app(
                 "The import failed unexpectedly; nothing was written.", status_code=500
             )
         headers = {"Cache-Control": "no-store", **outcome.headers}
-        return JSONResponse(outcome.answer, status_code=outcome.status, headers=headers)
+        return JSONResponse(outcome.http_answer(), status_code=outcome.status, headers=headers)
 
     async def export_standard_file(request: Request) -> Response:
         """View > Industry standards > Save standard (#363): ``{token, name}`` gives

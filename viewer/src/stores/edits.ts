@@ -19,7 +19,9 @@
 // Reconciling. A snapshot is built from the files as they were when its build read them, and a build
 // that was already running when an edit was written arrives after the answer without the edit. So a
 // new snapshot does not mean "the edits answered so far are in it": an edit's display stays until a
-// snapshot shows the edit itself (its witness: the rows and records the answer says were written, or
+// snapshot holds the edit. The service numbers its writes: the answer gives the number (`edit_seq`), and
+// a snapshot says up to which one it holds (`meta.edit_seq`). Without the numbers a snapshot must show
+// the edit itself (its witness: the rows and records the answer says were written, or
 // what `SubmitOptions.reflected` checks), and a later edit shown means every earlier one is in too (the
 // service writes them in order). While an edit is on its way the snapshot may already hold it, so the
 // `optimistic` callbacks must give the same result on data that already has the edit (set a value, put
@@ -350,6 +352,11 @@ export function createEditsStore(options: EditsOptions) {
    */
   function shown(entry: Entry, data: EditDraft, id: string | null): boolean {
     if (id === entry.baseId || entry.answer === null) return false
+    // The numbers tell for sure. The content does not: after down and up again the rows are where they
+    // were before both, so a snapshot from before them shows the second move too (#400).
+    const written = entry.answer.edit_seq
+    const held = snapshot.snapshot.value?.meta.edit_seq
+    if (written !== undefined && held !== undefined) return held >= written
     const witness = entry.reflected ? entry.reflected(data, entry.answer) : reflectedIn(entry.sent ?? entry.spec, entry.answer, data)
     if (witness === null) return id !== entry.ackId
     if (witness) return true

@@ -110,7 +110,7 @@ A route that writes (the other is `/mcp`). Request: `Content-Type: application/j
 
 | Status | Body | Meaning | What the viewer does |
 |---|---|---|---|
-| `200` | `EditOk` `{ok: true, created_id?, created?, items?, rows?, requirements?, fingerprint?}` | The change is in the file. | Keeps its own display of the edit, takes the new fingerprints for the next edit, and reconciles with the next snapshot. |
+| `200` | `EditOk` `{ok: true, created_id?, created?, items?, rows?, requirements?, fingerprint?, edit_seq?}` | The change is in the file. | Keeps its own display of the edit until a snapshot holds it (`meta.edit_seq` at least the answer's `edit_seq`), and takes the new fingerprints for the next edit. |
 | `400` | `EditProblemAnswer` `{problem: {code, message, index?, dependents?}}` | The edit is refused (invalid request, ID locked, indent not allowed, old layout, unknown ID, a loop…), or needs the owner's confirmation (`NEEDS_CONFIRMATION` with `dependents`); nothing was written. | Shows the message and undoes its display of the edit. |
 | `403` | `EditProblemAnswer` with code `FORBIDDEN` | The guard refused the request (wrong origin or token, e.g. a page from before a restart). | Asks the owner to reload the page. |
 | `409` | `EditConflictAnswer` `{conflict: {item, yours, theirs}}` | Someone else changed the item since the snapshot the viewer used; nothing was written. | Shows a message naming the item with *yours* and *Copy* (D51); the next snapshot shows *theirs*. |

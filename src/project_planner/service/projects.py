@@ -134,6 +134,9 @@ owner watches it in the planner viewer, which recalculates on every saved file.
   `confirm_values` for exactly those values.
 - **Removing:** when the planner answers `NEEDS_CONFIRMATION`, tell the owner what depends on
   it and ask; repeat with `confirmed: true` only if they agree.
+- **Three outlines:** requirements and assumptions; the customer's statement of work (kind `sow`);
+  requirements of industry standards (kind `standard`). `get_register` and `arrange_register`
+  take `register: "sow"` or `"standards"` for the last two.
 - **There is no undo.** A change is reversed only by the opposite change.
 - **"What if" questions are not available yet.** Say so; do not work out dates or costs yourself.
   Offer to make the change for real instead.

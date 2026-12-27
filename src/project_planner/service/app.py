@@ -68,6 +68,7 @@ from .projects import (
     git_available,
     home_folder,
     is_plan_folder,
+    mcp_command,
     pick_folder,
     picker_available,
     project_id_from_name,
@@ -413,6 +414,7 @@ def create_app(
                 "picker": picker_available(),
                 "suggested_parent": str(_suggested_parent(current)),
                 "separator": os.sep,
+                "mcp_command": mcp_command(),
             }
         )
 

@@ -20,6 +20,8 @@ export interface WorkspaceInfo {
   suggested_parent: string
   /** The path separator of the computer the service runs on. */
   separator: string
+  /** The command that connects an assistant on that computer: `planner mcp`, or with the full path (#402). */
+  mcp_command?: string
 }
 
 export interface NewProjectRequest {

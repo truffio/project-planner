@@ -32,6 +32,7 @@
 
 ### Fixed
 - **Moving rows quickly in the register** (#400). Rows moved down, up and down again without a pause could jump back on screen and end up one place too far. Each move now goes exactly one place, however fast you are.
+- **Setting up the assistant** (#402). The setup line on the Work with AI page, and in a new project's instructions, now works from any plan folder, also when you start with `planner.bat`.
 - **Editing while the assistant works** (#386, #387, #392). A change that arrives while you are typing no longer cuts your edit short or overwrites it.
 
 ### Known limitations
@@ -39,7 +40,6 @@
 - **There is no undo.** To reverse a change, make the opposite change.
 - **Reworded requirements** (#394). When the assistant writes a requirement in its own words from a document, it can record it as taken from that document instead of proposed.
 - **The details panel** does not say that a requirement or assumption is proposed (#227). Its row shows it, in italics.
-- **Setting up the assistant** (#402). After starting with `planner.bat`, the setup line on the Work with AI page does not work as it is: use the full path to `.venv\Scripts\planner.exe` in place of the second `planner`.
 
 ## 3.0.0: the requirements register (unreleased)
 

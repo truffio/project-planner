@@ -337,8 +337,10 @@ class Served:
             # thread; it ends when it sees uvicorn's should_exit through the SIGTERM handler,
             # which uvicorn installs only in the main thread (as in ``planner view``), not in
             # this test thread. Stateless JSON mode sends no SSE, so it never starts.
+            # Its name is _shutdown_watcher up to sse_starlette 4, _poll_for_shutdown from 5.
+            watcher = ("_shutdown_watcher", "_poll_for_shutdown")
             leftover = [
-                t for t in leftover if "sse_starlette" not in t or "_shutdown_watcher" not in t
+                t for t in leftover if "sse_starlette" not in t or not any(w in t for w in watcher)
             ]
         assert leftover == [], leftover
         assert not self.endpoint.running

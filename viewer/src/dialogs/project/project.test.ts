@@ -266,6 +266,23 @@ describe('Work with AI', () => {
     expect(wrapper.find('[data-testid="ai-guide"]').exists()).toBe(false)
   })
 
+  it('gives the setup line the service says works on this computer (#402)', async () => {
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    try {
+      const mcp_command = '"C:\\My tools\\planner.exe" mcp'
+      const { wrapper } = await app({ workspace: fakeWorkspace({ mcp_command }) })
+      await wrapper.get('[data-testid="ai-guide-button"]').trigger('click')
+      await flushPromises()
+      const line = `claude mcp add planner -- ${mcp_command}`
+      expect(wrapper.get('[data-testid="ai-guide-command"]').text()).toBe(line)
+      await wrapper.get('[data-testid="ai-guide-copy"]').trigger('click')
+      expect(writeText).toHaveBeenCalledWith(line)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('points to Open project when none is open', async () => {
     const { wrapper } = await app({ noProject: true })
     await wrapper.get('[data-testid="start-ai-guide"]').trigger('click')

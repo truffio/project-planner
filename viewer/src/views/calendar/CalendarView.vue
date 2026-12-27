@@ -62,8 +62,8 @@ function fingerprint(): string | null {
   return project.value?.calendar_fingerprint ?? null
 }
 
-function setSetting(key: CalendarKey, value: string | null, onFail?: () => void): Promise<boolean> {
-  return send({ op: 'set_calendar', key, value, fingerprint: fingerprint() }, onFail)
+function setSetting(key: CalendarKey, value: string | null, onFail?: () => void, base = fingerprint()): Promise<boolean> {
+  return send({ op: 'set_calendar', key, value, fingerprint: base }, onFail)
 }
 
 // --- the settings with one value -------------------------------------------------------------------
@@ -94,13 +94,40 @@ const fields = computed<Field[]>(() => {
   ]
 })
 
-const drafts = ref<Partial<Record<Field['key'], string>>>({})
+/** What the owner typed in a field, and what the plan held when they began. */
+interface Draft {
+  text: string
+  shown: string
+  fingerprint: string | null
+  /** Sent to the planner: the next snapshot shows the saved value instead. */
+  sent: boolean
+}
+
+const drafts = ref<Partial<Record<Field['key'], Draft>>>({})
+
+function setDraft(key: Field['key'], draft: Draft | undefined): void {
+  drafts.value = { ...drafts.value, [key]: draft }
+}
+
+// A new snapshot replaces what was sent, never what is still being typed: the plan also changes when the
+// assistant works (#386). Another plan has other settings, so there nothing typed is kept.
 watch(settings, () => {
-  drafts.value = {}
+  drafts.value = Object.fromEntries(Object.entries(drafts.value).filter(([, d]) => d && !d.sent))
 })
+watch(
+  () => snapshot.snapshot.value?.meta.folder,
+  () => {
+    drafts.value = {}
+  },
+)
 
 function draftOf(f: Field): string {
-  return drafts.value[f.key] ?? f.shown
+  return drafts.value[f.key]?.text ?? f.shown
+}
+
+function type(f: Field, text: string): void {
+  const d = drafts.value[f.key]
+  setDraft(f.key, d && !d.sent ? { ...d, text } : { text, shown: f.shown, fingerprint: fingerprint(), sent: false })
 }
 
 function check(f: Field, text: string): string | null {
@@ -111,9 +138,11 @@ function check(f: Field, text: string): string | null {
 }
 
 async function commit(f: Field): Promise<void> {
-  const text = drafts.value[f.key]
-  if (text === undefined || text.trim() === f.shown) {
-    drafts.value = { ...drafts.value, [f.key]: undefined }
+  const d = drafts.value[f.key]
+  if (!d || d.sent) return
+  const text = d.text.trim()
+  if (text === f.shown) {
+    setDraft(f.key, undefined)
     return
   }
   const bad = check(f, text)
@@ -121,15 +150,20 @@ async function commit(f: Field): Promise<void> {
     problem.value = bad
     return
   }
-  await setSetting(f.key, text.trim())
+  setDraft(f.key, { ...d, sent: true })
+  // Somebody changed this very setting meanwhile: say what the owner started from, so that the planner
+  // answers with a conflict instead of overwriting it. Other changes to the calendar do not matter.
+  const base = f.shown === d.shown ? fingerprint() : d.fingerprint
+  await setSetting(f.key, text, () => setDraft(f.key, undefined), base)
 }
 
 function cancel(f: Field, event: KeyboardEvent): void {
-  drafts.value = { ...drafts.value, [f.key]: undefined }
+  setDraft(f.key, undefined)
   ;(event.target as HTMLInputElement).blur()
 }
 
 function reset(key: CalendarKey): void {
+  if (key !== 'working_weekdays') setDraft(key, undefined)
   void setSetting(key, null)
 }
 
@@ -243,7 +277,7 @@ function dayTitle(d: CalendarDay): string {
                 :readonly="!editable"
                 inputmode="decimal"
                 autocomplete="off"
-                @input="drafts = { ...drafts, [f.key]: ($event.target as HTMLInputElement).value }"
+                @input="type(f, ($event.target as HTMLInputElement).value)"
                 @keydown.enter="($event.target as HTMLInputElement).blur()"
                 @keydown.escape="cancel(f, $event)"
                 @blur="commit(f)"

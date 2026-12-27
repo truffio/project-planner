@@ -31,7 +31,7 @@ test.describe('generated 10k plan', () => {
 
   test('WBS 10k (TO #90) @perf', async ({ app, page }, info) => {
     await app.open({ view: 'wbs-gantt' })
-    await expect(app.statusbar).toContainText('9495 tasks')
+    await expect(app.wbsRows.first()).toBeVisible() // the size of the plan is checked below
     const scroller = page.getByTestId('main-scroller')
     const content = await scroller.evaluate((el) => ({ height: el.scrollHeight, view: el.clientHeight }))
     const rowHeight = (await app.wbsRows.first().boundingBox())!.height

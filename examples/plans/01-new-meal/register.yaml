@@ -1,0 +1,31 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: The dish}
+  - {req: REQ-001, indent: 1, tags: {area: The dish, priority: Must}}
+  - {req: REQ-002, indent: 1, tags: {area: The dish, priority: Must}}
+  - {req: REQ-003, indent: 1, tags: {area: The dish, priority: Should}}
+  - {title: Cooking}
+  - {req: REQ-004, indent: 1, tags: {area: Cooking, priority: Must}}
+  - {req: REQ-005, indent: 1, tags: {area: Cooking, priority: Should}}
+  - {note: Note the oven temperature and the time of every trial., indent: 1}
+  - {title: Budget}
+  - {req: REQ-006, indent: 1, tags: {area: Budget, priority: Must}}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: What we want}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Must}}
+  - {title: How we cook it}
+  - {req: SOW-003, indent: 1, tags: {priority: Must}}
+  - {req: SOW-004, indent: 1, tags: {priority: Should}}
+  - {title: What it may cost}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}

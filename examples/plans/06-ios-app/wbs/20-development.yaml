@@ -1,0 +1,32 @@
+id: G-BUILD
+name: Development
+structure: {phase: Build}
+items:
+  - id: T-DEVACC
+    name: Developer account and signing
+    duration: 1d
+    people: [{person: P-AMIR, percent: 50}]
+    after: [{item: M-GO, type: SS}]
+    provenance:
+      duration: {kind: confirmed, by: Priya}
+  - id: T-CI
+    name: Automatic builds and tests
+    effort: 3d
+    people: [P-KOFI, {person: P-AMIR, percent: 50}]
+    after: [T-ARCHI]
+    provenance:
+      effort: {kind: confirmed, by: Priya}
+  - id: T-DESIGNS
+    name: Design support during the sprints
+    duration: 60d
+    people: [{person: P-LUCA, percent: 40}]
+    after: [{item: DEV, type: SS}]
+    provenance:
+      duration: {kind: confirmed, by: Priya}
+  - id: T-TESTAUTO
+    name: Automated interface tests
+    effort: 25d
+    people: [{person: P-TESS, percent: 60}]
+    after: [{item: DEV, type: SS, lag: 10d}]
+    provenance:
+      effort: {kind: proposed, by: planner, note: about a day for each of the 25 main paths}

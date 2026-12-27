@@ -1,0 +1,205 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: A satellite detects wildfires from 200 square metres and reports them to the fire services.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: It works for at least one year in orbit.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: Students take part in every phase.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-004
+    kind: sow
+    statement: The satellite is a CubeSat of three units and follows the CubeSat Design Specification.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: It leaves no debris behind.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-006
+    kind: sow
+    statement: "The radio frequencies are coordinated internationally, which takes about nine months."
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-007
+    kind: sow
+    statement: The test facility offers three days for vibration and twelve for thermal vacuum.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-008
+    kind: sow
+    statement: An industry partner supplies the camera; its optics engineer costs 80 euros an hour.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+  - id: SOW-009
+    kind: sow
+    statement: The launch is bought as a shared ride.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+  - id: SOW-010
+    kind: sow
+    statement: One ground station on the roof of the university is enough.
+    provenance: {kind: source, ref: statement-of-work.md §5}
+  - id: SOW-011
+    kind: sow
+    statement: Fire services get an alarm within 30 minutes of the satellite's next pass.
+    provenance: {kind: source, ref: statement-of-work.md §5}
+
+  # The requirements that answer it
+  - id: MIS-001
+    requirement_type: Functional
+    statement: The satellite shall detect a fire of 200 square metres at night.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Calibration fires during operation
+  - id: MIS-002
+    requirement_type: Quality
+    statement: At most one alarm in ten shall be false.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Comparison with other satellites
+  - id: MIS-003
+    requirement_type: Functional
+    statement: The mission shall last at least one year in orbit.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Operation
+  - id: MIS-004
+    requirement_type: Functional
+    statement: The images shall be public after 24 hours.
+    status: Approved
+    provenance: {kind: confirmed, by: Mission board}
+    verification: Web page
+  - id: STU-001
+    requirement_type: Constraint
+    statement: The satellite shall have a mass of at most 5.5 kg.
+    rationale: Half a kilogram below the limit of the standard.
+    status: Approved
+    provenance: {kind: confirmed, by: Mission board}
+    verification: Weigh the flight model
+  - id: STU-002
+    requirement_type: Constraint
+    statement: The satellite shall survive the vibration levels of the launch provider.
+    status: Approved
+    provenance: {kind: confirmed, by: Mission board}
+    verification: Vibration test
+  - id: POW-001
+    requirement_type: Functional
+    statement: The solar panels shall supply at least 8 W on average over one orbit.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: "Simulation, then sun simulator"
+  - id: POW-002
+    requirement_type: Constraint
+    statement: The satellite shall survive 72 hours in safe mode.
+    rationale: A long weekend without contact.
+    status: Approved
+    provenance: {kind: confirmed, by: Mission board}
+    verification: Test
+  - id: RAD-001
+    requirement_type: Functional
+    statement: The satellite shall send at least 40 MB a day to the ground.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Radio test and orbit simulation
+  - id: RAD-002
+    requirement_type: Constraint
+    statement: The transmitter shall be switched off by command at any time.
+    status: Approved
+    provenance: {kind: confirmed, by: Mission board}
+    verification: Test
+  - id: ATT-001
+    requirement_type: Functional
+    statement: The camera shall point within 1 degree of the target.
+    status: Approved
+    provenance: {kind: confirmed, by: Mission board}
+    verification: "Simulator, then star images"
+  - id: CAM-001
+    requirement_type: Functional
+    statement: One pixel shall cover at most 100 metres on the ground.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Calibration
+  - id: SWR-001
+    requirement_type: Functional
+    statement: After any fault the satellite shall return to a safe mode by itself.
+    status: Approved
+    provenance: {kind: confirmed, by: Mission board}
+    verification: Fault tests on the engineering model
+  - id: SWR-002
+    requirement_type: Functional
+    statement: The flight software shall be replaceable in orbit.
+    status: Approved
+    provenance: {kind: confirmed, by: Mission board}
+    verification: Rehearsal
+  - id: GRD-001
+    requirement_type: Functional
+    statement: The ground station shall follow the satellite on every pass above 10 degrees.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §5}
+    verification: Passes of other satellites
+  - id: GRD-002
+    requirement_type: Functional
+    statement: An alarm shall reach the fire services within 30 minutes of the pass.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §5}
+    verification: Exercise with the fire service
+  - id: GRD-003
+    requirement_type: Constraint
+    statement: A second person shall confirm every command that can harm the satellite.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Rehearsal
+  - id: END-001
+    requirement_type: Constraint
+    statement: The satellite shall burn up within five years of the end of the mission.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: Orbit calculation
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: A shared launch to about 500 km is available in the spring of 2028.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+  - id: ASM-002
+    kind: assumption
+    statement: The industry partner delivers the camera optics free of charge.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+  - id: ASM-003
+    kind: assumption
+    statement: One ground station gives at least four usable passes a day.
+    status: Accepted
+    provenance: {kind: confirmed, by: Mission board}
+
+  # Industry standard: CubeSat Design Specification, revision 14.1
+  - id: STD-001
+    kind: standard
+    statement: A satellite of three units has a mass of at most 6 kg.
+    provenance: {kind: source, ref: "CubeSat Design Specification, revision 14.1, Table 1"}
+  - id: STD-002
+    kind: standard
+    statement: Materials lose at most 1.0% of their mass in vacuum.
+    provenance: {kind: source, ref: "CubeSat Design Specification, revision 14.1, 2.1.7.1"}
+  - id: STD-003
+    kind: standard
+    statement: "Parts that unfold are held by the satellite itself, not by the dispenser."
+    provenance: {kind: source, ref: "CubeSat Design Specification, revision 14.1, 2.2.4"}
+  - id: STD-004
+    kind: standard
+    statement: At least one deployment switch keeps the satellite off while it is in the dispenser.
+    provenance: {kind: source, ref: "CubeSat Design Specification, revision 14.1, 2.3.2"}
+  - id: STD-005
+    kind: standard
+    statement: "Antennas, booms and panels wait at least 30 minutes after release before they unfold."
+    provenance: {kind: source, ref: "CubeSat Design Specification, revision 14.1, 2.4.4"}
+  - id: STD-006
+    kind: standard
+    statement: The satellite sends no signal earlier than 45 minutes after release.
+    provenance: {kind: source, ref: "CubeSat Design Specification, revision 14.1, 2.4.5"}
+  - id: STD-007
+    kind: standard
+    statement: A bake-out in thermal vacuum lets components release their gases before flight.
+    provenance: {kind: source, ref: "CubeSat Design Specification, revision 14.1, 3.2.1"}

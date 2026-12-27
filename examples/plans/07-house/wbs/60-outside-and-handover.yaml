@@ -1,0 +1,60 @@
+id: G-HAND
+name: Outside and handover
+structure: {pay: Stage 4}
+items:
+  - id: T-PATH
+    name: Driveway and paths
+    effort: 8d
+    people: [P-MASON, P-MASON2]
+    after: [T-FACADE, T-TILE]
+    structure: {trade: Masonry, lot: Lot 1 Shell}
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-GARDEN
+    name: Garden and planting
+    duration: 5d
+    needs:
+      - {role: Gardener, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [T-PATH]
+    structure: {trade: Earthworks, lot: Lot 3 Finishes}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-TESTS
+    name: "Test heating, water, electricity and airtightness"
+    duration: 2d
+    people: [P-PLUM, P-ELEC, P-SITE]
+    after: [T-HEATP, T-ELECF, T-BATH, T-DOORS]
+    structure: {trade: Finishes, lot: Lot 2 Services}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-INSP3
+    name: Final inspection
+    duration: 1d
+    people: [P-SITE, {person: P-ARCH, percent: 50}]
+    needs:
+      - {role: Building inspector, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [{item: T-TESTS, lag: 3d}, T-PATH]
+    structure: {lot: Lot 0 Design}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-SNAG
+    name: Correct the list of defects
+    effort: 10d
+    people: [P-CARP, P-PAINT, {person: P-SITE, percent: 50}]
+    after: [T-INSP3]
+    structure: {lot: Lot 3 Finishes}
+    provenance:
+      effort: {kind: proposed, by: planner, note: two working weeks for three people part-time}
+  - id: T-CLEAN
+    name: Final cleaning
+    duration: 2d
+    needs:
+      - {role: Cleaner, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [{item: T-SNAG, type: FF, lag: 1d}]
+    structure: {lot: Lot 3 Finishes}
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: M-KEYS
+    name: Keys handed over
+    type: milestone
+    after: [T-SNAG, T-CLEAN, T-GARDEN]

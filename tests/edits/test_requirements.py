@@ -255,6 +255,31 @@ def test_a_folded_statement_keeps_its_paragraphs(fixture_plan: Plan) -> None:
     )
 
 
+def test_a_folded_statement_rewritten_as_one_line_is_wrapped(any_plan: Plan) -> None:
+    """#383: a long text sent as one line (an assistant's) stays folded, at the old width."""
+    text = (
+        "Heating, ventilation, lighting and the door locks of every room shall be controlled "
+        "from one building management system with one panel."
+    )
+    before = record_text(any_plan, "TEC-004").split("\n")
+    head = before.index("    statement: >-")
+    width = max(len(line) for line in before[head + 1 : head + 3])
+    _, after = any_plan.edit(set_field(any_plan, "TEC-004", "statement", text))
+    assert record(after, "TEC-004")["statement"] == text
+    lines = record_text(after, "TEC-004").split("\n")
+    assert lines[: head + 1] == before[: head + 1]
+    body = lines[head + 1 : lines.index("    status: Approved")]
+    assert len(body) > 1 and all(len(line) <= width for line in body)
+    assert " ".join(line.strip() for line in body) == text
+
+
+def test_wrapping_a_folded_statement_never_changes_its_text(fixture_plan: Plan) -> None:
+    """#383: where a line break would lose a space, the text is written as it is."""
+    text = "  ".join(["Heating and lighting shall be controlled from one system."] * 3)
+    _, after = fixture_plan.edit(set_field(fixture_plan, "TEC-004", "statement", text))
+    assert record(after, "TEC-004")["statement"] == text
+
+
 def test_only_the_changed_lines_of_a_folded_statement_differ(any_plan: Plan) -> None:
     text = (
         "Heating, ventilation and lighting shall be controlled from one building\n"

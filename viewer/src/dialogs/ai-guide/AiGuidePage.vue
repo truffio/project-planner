@@ -5,7 +5,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppContext } from '@/app/context'
 import { useEscape } from '@/dialogs/shared/escape'
-import { EXAMPLES, SETUP_COMMAND } from './setup'
+import { EXAMPLES, SETUP_COMMAND, setupLine } from './setup'
 
 const ctx = useAppContext()
 const open = ref(false)
@@ -13,7 +13,17 @@ const page = ref<HTMLElement | null>(null)
 const copied = ref(false)
 
 const folder = computed(() => ctx.snapshot.folder.value)
-const command = SETUP_COMMAND
+// Empty until the service has said how the planner is started here, so a wrong line is never copied.
+const command = ref('')
+
+async function loadCommand(): Promise<void> {
+  try {
+    const { mcp_command } = await ctx.workspace.info()
+    command.value = mcp_command ? setupLine(mcp_command) : SETUP_COMMAND
+  } catch {
+    command.value = SETUP_COMMAND
+  }
+}
 
 const off = ctx.commands.on('ai.guide', () => {
   open.value = true
@@ -21,7 +31,10 @@ const off = ctx.commands.on('ai.guide', () => {
 onBeforeUnmount(off)
 
 watch(open, (isOpen) => {
-  if (isOpen) void nextTick(() => page.value?.focus())
+  if (isOpen) {
+    void nextTick(() => page.value?.focus())
+    void loadCommand()
+  }
   copied.value = false
 })
 
@@ -32,7 +45,7 @@ useEscape(open, close)
 
 async function copy(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(command)
+    await navigator.clipboard.writeText(command.value)
     copied.value = true
   } catch {
     copied.value = false
@@ -69,7 +82,7 @@ function openProject(): void {
             <p class="muted small">For example, Claude Code:</p>
             <div class="code-row">
               <code class="code pre" data-testid="ai-guide-command">{{ command }}</code>
-              <button type="button" class="copy" data-testid="ai-guide-copy" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
+              <button type="button" class="copy" data-testid="ai-guide-copy" :disabled="!command" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
             </div>
             <p class="muted small">In another assistant, add an MCP server with the same command in its settings.</p>
           </li>
@@ -247,8 +260,7 @@ p {
   overflow-wrap: anywhere;
 }
 .code.pre {
-  white-space: pre;
-  overflow-x: auto;
+  white-space: pre-wrap;
 }
 code {
   font-family: var(--pp-font-mono);

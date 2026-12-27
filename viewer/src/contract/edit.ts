@@ -1490,6 +1490,12 @@ export interface EditOk {
    */
   fingerprint?: string | null;
   /**
+   * The number of this write: one higher for each write of the service, also after a restart. A
+   * snapshot whose meta.edit_seq is at least this holds the change. Only in answers of POST
+   * /api/edit and the import of a standard; absent when nothing was written.
+   */
+  edit_seq?: number;
+  /**
    * Every ID the write made, with the index and label of the operation that made it (a batch; a
    * single operation gives index 0). Absent when none.
    */

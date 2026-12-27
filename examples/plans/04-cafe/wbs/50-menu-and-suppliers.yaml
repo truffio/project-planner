@@ -1,0 +1,32 @@
+id: G-MENU
+name: Menu and suppliers
+structure: {area: Kitchen, budget: Running costs}
+items:
+  - id: T-MENU
+    name: Design the menu
+    effort: 6d
+    people: [P-BEN, P-BAKE]
+    after: [{item: M-FUNDED, lag: 5d}]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-TASTE
+    name: Tasting with 20 neighbours
+    duration: 1d
+    people: [P-BEN, P-BAKE, P-ROSA]
+    after: [T-MENU]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-SUPPLY
+    name: "Contracts with roaster, dairy and bakery"
+    effort: 6d
+    people: [P-ROSA]
+    after: [T-TASTE]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-COSTING
+    name: Work out the price of each item
+    effort: 3d
+    people: [{person: P-ROSA, percent: 50}]
+    after: [{item: T-SUPPLY, type: SS, lag: 2d}]
+    provenance:
+      effort: {kind: proposed, by: planner, note: "about 40 items, a dozen an hour, and a check"}

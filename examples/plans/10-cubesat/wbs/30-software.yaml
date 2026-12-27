@@ -1,0 +1,28 @@
+id: G-SOFT
+name: Software
+structure: {phase: Design, fund: University}
+items:
+  - id: T-SWARCH
+    name: Software architecture
+    effort: 10d
+    people: [P-OBS1, P-GS1]
+    after: [M-SRR]
+    structure: {sub: Flight software}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-FLATSAT
+    name: "Electronics on the table: all boards connected"
+    effort: 35d
+    people: [P-AIT, {person: P-OBS2, percent: 50}]
+    after: [T-DEPS, {item: T-DCOM, lag: 10d}]
+    structure: {sub: System}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-ALGO
+    name: Fire detection algorithm from archive images
+    effort: 60d
+    people: [{person: P-SCI, percent: 80}]
+    after: [M-SRR]
+    structure: {sub: Camera}
+    provenance:
+      effort: {kind: proposed, by: planner, note: "six rounds of two weeks, each with new images"}

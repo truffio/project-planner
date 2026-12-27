@@ -1,7 +1,8 @@
 """The ``planner`` command line: ``check``, ``view``, ``mcp``, ``edit`` and ``migrate``.
 
 ``planner check [FOLDER]`` lists every problem in a plan folder in one pass (for agents and
-people); ``planner view [FOLDER]`` serves the live viewer on localhost.
+people); ``planner view [FOLDER]`` serves the live viewer on localhost. ``planner`` alone starts the
+viewer too, or opens the browser on the one already running (#396).
 
 ``planner mcp [FOLDER]`` is the stdio MCP server an AI assistant starts: it relays to the
 folder's planner service, starting it in the background if needed
@@ -116,6 +117,50 @@ def _view(args: argparse.Namespace) -> int:
         print(f"planner: cannot start the viewer: {exc}", file=sys.stderr)
         return 1
     return 0
+
+
+def _running_viewer(folder: Path | None) -> str | None:
+    """The page of a planner already running for ``folder``, or, without a folder, of the one on the
+    usual port whatever plan it shows."""
+    if folder is not None:
+        from project_planner.mcp.bridge import find_service
+
+        info = find_service(folder)
+        return info.mcp_url.removesuffix("mcp") if info is not None else None
+
+    import http.client
+
+    from project_planner.service import DEFAULT_PORT
+
+    conn = http.client.HTTPConnection("127.0.0.1", DEFAULT_PORT, timeout=2.0)
+    try:
+        conn.request("GET", "/api/workspace")
+        answer = json.loads(conn.getresponse().read())
+    except (OSError, http.client.HTTPException, ValueError):
+        return None  # nothing there, or another program
+    finally:
+        conn.close()
+    if isinstance(answer, dict) and {"folder", "recent", "suggested_parent"} <= answer.keys():
+        return f"http://127.0.0.1:{DEFAULT_PORT}/"
+    return None
+
+
+def _start(parser: argparse.ArgumentParser) -> int:
+    """``planner`` alone: the viewer, with nothing to remember (#396)."""
+    import webbrowser
+
+    here = Path.cwd()
+    url = _running_viewer(here if (here / "plan.yaml").is_file() else None)
+    if url is not None:
+        print(f"The planner is already running: opening {url}", flush=True)
+        webbrowser.open(url)
+        return 0
+    print(
+        "Starting the planner; it opens in your browser.\n"
+        "Keep this window open while you use it. To stop the planner, close this window.",
+        flush=True,
+    )
+    return _view(parser.parse_args(["view"]))
 
 
 def _mcp(args: argparse.Namespace) -> int:
@@ -666,7 +711,9 @@ def _migrate(args: argparse.Namespace) -> int:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="planner", description="Check and view project plans kept as YAML files."
+        prog="planner",
+        description="Check and view project plans kept as YAML files. Without a command: open the "
+        "viewer in the browser.",
     )
     parser.add_argument("--version", action="version", version=f"planner {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -782,7 +829,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):
-        parser.print_help()
-        return 2
+        return _start(parser)
     code: int = args.func(args)
     return code

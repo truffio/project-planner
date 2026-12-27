@@ -86,8 +86,10 @@ SERVER_INSTRUCTIONS = (
     "NEEDS_CONFIRMATION with what depends on it and saves nothing: tell the owner, ask, and "
     "repeat with confirmed: true only if they agree. "
     "(5) A refused change saves nothing: pass the reason on to the owner in plain words. "
-    "(6) Changes take effect at once and the owner sees them in the viewer; there is no undo and "
-    'no "what if": a change is reversed only by the opposite change.'
+    "(6) Changes take effect at once and the owner sees them in the viewer; there is no undo: "
+    "a change is reversed only by the opposite change. "
+    '(7) "What if" questions are not available yet: say so, do not work out dates or costs '
+    "yourself, and offer to make the change for real."
 )
 
 #: The ``plan_overview`` tool as ``tools/list`` gives it; equal to its catalogue entry.

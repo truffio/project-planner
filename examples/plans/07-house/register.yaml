@@ -1,0 +1,66 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Spaces}
+  - {req: SPA-001, indent: 1, tags: {area: Spaces, priority: Must}}
+  - {req: SPA-002, indent: 1, tags: {area: Spaces, priority: Must}}
+  - {req: SPA-003, indent: 1, tags: {area: Spaces, priority: Should}}
+  - {req: SPA-004, indent: 1, tags: {area: Spaces, priority: Could}}
+  - {title: Structure}
+  - {req: STR-001, indent: 1, tags: {area: Structure, priority: Must}}
+  - {req: STR-002, indent: 1, tags: {area: Structure, priority: Should}}
+  - {title: Energy and services}
+  - {title: Energy, indent: 1}
+  - {req: ENE-001, indent: 2, tags: {area: Energy and services, priority: Must}}
+  - {req: ENE-002, indent: 2, tags: {area: Energy and services, priority: Must}}
+  - {title: Electricity and water, indent: 1}
+  - {req: ELE-001, indent: 2, tags: {area: Energy and services, priority: Should}}
+  - {req: ELE-002, indent: 2, tags: {area: Energy and services, priority: Should}}
+  - {req: WAT-001, indent: 2, tags: {area: Energy and services, priority: Could}}
+  - {title: Finishes}
+  - {req: FIN-001, indent: 1, tags: {area: Finishes, priority: Should}}
+  - {req: FIN-002, indent: 1, tags: {area: Finishes, priority: Must}}
+  - {title: Works}
+  - {req: WRK-001, indent: 1, tags: {area: Works, priority: Must}}
+  - {req: WRK-002, indent: 1, tags: {area: Works, priority: Must}}
+  - {note: Decide on the colour of the façade before the windows are ordered., indent: 1}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-003, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: The house}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Must}}
+  - {req: SOW-003, indent: 1, tags: {priority: Must}}
+  - {title: Rules}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {title: How we work}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}
+  - {req: SOW-007, indent: 1, tags: {priority: Must}}
+  - {title: Money and time}
+  - {req: SOW-008, indent: 1, tags: {priority: Must}}
+  - {req: SOW-009, indent: 1, tags: {priority: Must}}
+
+std_columns:
+  - {id: standard, name: Standard}
+  - {id: clause, name: Clause or topic}
+
+std_rows:
+  - {title: International Residential Code 2021}
+  - {note: "Shortened and in our own words, for this example. Local rules differ: read the adopted code before relying on it.", indent: 1, tags: {standard: International Residential Code 2021}}
+  - {title: Getting out safely, indent: 1, tags: {standard: International Residential Code 2021}}
+  - {req: STD-001, indent: 2, tags: {standard: International Residential Code 2021, clause: R310}}
+  - {req: STD-002, indent: 2, tags: {standard: International Residential Code 2021, clause: R310}}
+  - {req: STD-003, indent: 2, tags: {standard: International Residential Code 2021, clause: R311.7}}
+  - {req: STD-004, indent: 2, tags: {standard: International Residential Code 2021, clause: R311.7}}
+  - {title: Fire, indent: 1, tags: {standard: International Residential Code 2021}}
+  - {req: STD-005, indent: 2, tags: {standard: International Residential Code 2021, clause: R314}}

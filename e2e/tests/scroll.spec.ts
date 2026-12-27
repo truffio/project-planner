@@ -29,8 +29,11 @@ async function expectLevel(app: App): Promise<number> {
   return checked
 }
 
-/** The first row at the top of the scroll area, as the WBS shows it and as the Gantt reports it. */
-async function topRows(app: App): Promise<{ wbs: string; gantt: number; scrollTop: number }> {
+/**
+ * The first row at the top of the scroll area, as the WBS shows it and as the Gantt reports it. `wbs` is null
+ * while the WBS has not drawn the rows for a new scroll position yet: a polling caller then reads again.
+ */
+async function topRows(app: App): Promise<{ wbs: string | null; gantt: number; scrollTop: number }> {
   const area = (await app.page.getByTestId('main-scroller').boundingBox())!
   const wbs = await app.wbsRows.evaluateAll(
     (els, top) => {
@@ -38,12 +41,18 @@ async function topRows(app: App): Promise<{ wbs: string; gantt: number; scrollTo
         .map((e) => ({ id: e.getAttribute('data-row-id')!, y: e.getBoundingClientRect().top }))
         .filter((r) => r.y >= top - 1)
         .sort((a, b) => a.y - b.y)
-      return visible[0]!.id
+      return visible[0]?.id ?? null
     },
     area.y,
   )
   const st = await app.ganttState()
   return { wbs, gantt: st.firstRow, scrollTop: st.scrollTop }
+}
+
+/** The same, once the WBS has drawn its rows. */
+async function topRowsDrawn(app: App): Promise<{ wbs: string | null; gantt: number; scrollTop: number }> {
+  await expect.poll(async () => (await topRows(app)).wbs).not.toBeNull()
+  return topRows(app)
 }
 
 test.describe('1k plan', () => {
@@ -62,7 +71,7 @@ test.describe('1k plan', () => {
     await page.mouse.move(wbs.x + 100, area.y + 200)
     await page.mouse.wheel(0, 3000)
     await expect.poll(async () => (await topRows(app)).scrollTop).toBeGreaterThan(2500)
-    let top = await topRows(app)
+    let top = await topRowsDrawn(app)
     expect(top.gantt).toBe(Math.floor(top.scrollTop / 30))
     expect(top.wbs).toBe(ids[Math.ceil(top.scrollTop / 30)])
     await expectLevel(app)
@@ -72,14 +81,14 @@ test.describe('1k plan', () => {
     await page.mouse.move(gantt.x + 300, area.y + 200)
     await page.mouse.wheel(0, 1500)
     await expect.poll(async () => (await topRows(app)).scrollTop).toBeGreaterThan(afterWbs + 1200)
-    top = await topRows(app)
+    top = await topRowsDrawn(app)
     expect(top.gantt).toBe(Math.floor(top.scrollTop / 30))
     expect(top.wbs).toBe(ids[Math.ceil(top.scrollTop / 30)])
     await expectLevel(app)
     // And back up, from the Gantt.
     await page.mouse.wheel(0, -6000)
     await expect.poll(async () => (await topRows(app)).scrollTop).toBe(0)
-    top = await topRows(app)
+    top = await topRowsDrawn(app)
     expect(top.wbs).toBe(ids[0])
 
     // Collapse and expand a group: each bar is still level with its row.

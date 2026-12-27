@@ -6,6 +6,8 @@ the owner pick a folder with the system's own dialog.
   to it), and starts a Git repository when asked. It never writes into a folder that holds files.
 * :class:`RecentProjects` keeps the last folders opened in a small JSON file of the user's
   settings folder (``PLANNER_CONFIG_DIR`` overrides it; tests set it).
+* :func:`mcp_command` is the command an assistant starts on this computer (``planner mcp``, with
+  the program's full path when the word alone would not be found, #402).
 * :func:`pick_folder` opens the system's folder dialog in a child process (tkinter), so the
   service never runs a window in its own threads. ``None`` when cancelled or not available.
 """
@@ -15,9 +17,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
+import sysconfig
 import threading
 from dataclasses import dataclass
 from datetime import date
@@ -33,8 +37,10 @@ __all__ = [
     "create_plan",
     "git_available",
     "is_plan_folder",
+    "mcp_command",
     "pick_folder",
     "picker_available",
+    "planner_program",
     "project_id_from_name",
 ]
 
@@ -59,6 +65,42 @@ def is_plan_folder(folder: Path) -> bool:
 def git_available() -> bool:
     """True when the ``git`` command can be run."""
     return shutil.which("git") is not None
+
+
+def planner_program() -> list[str]:
+    """How another program starts this planner from any folder: ``["planner"]`` when the word is
+    found, else the full path of the program (or of Python with ``-m project_planner``).
+
+    The program of the virtual environment the service runs in does not count as found: its
+    folder is on the PATH only in a window where that environment is active, and the assistant is
+    started from another one. ``shutil.which`` is not used, because on Windows it also looks in
+    the current folder (which holds ``planner.bat`` in a checkout).
+    """
+    name = "planner.exe" if os.name == "nt" else "planner"
+    scripts = Path(sysconfig.get_path("scripts"))
+    in_venv = sys.prefix != sys.base_prefix
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        folder = Path(entry.strip('"'))
+        if not folder.is_absolute() or (in_venv and _same_path(folder, scripts)):
+            continue
+        if os.access(folder / name, os.X_OK) and (folder / name).is_file():
+            return ["planner"]
+    if (scripts / name).is_file():
+        return [str(scripts / name)]
+    return [sys.executable, "-m", "project_planner"]
+
+
+def _same_path(a: Path, b: Path) -> bool:
+    return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+
+
+def mcp_command() -> str:
+    """The command that connects an assistant, as typed after ``claude mcp add planner --``."""
+    program, *rest = planner_program()
+    if program != "planner":
+        # Double quotes keep spaces and backslashes in cmd, PowerShell and Git Bash alike.
+        program = f'"{program}"' if os.name == "nt" else shlex.quote(program)
+    return " ".join([program, *rest, "mcp"])
 
 
 def project_id_from_name(name: str) -> str:
@@ -104,6 +146,15 @@ def _plan_yaml(plan: NewPlan) -> str:
 
 
 def _agents_md(plan: NewPlan) -> str:
+    command = mcp_command()
+    elsewhere = (
+        ""
+        if command == "planner mcp"
+        else """
+   The word `planner` alone is not found on the computer where this plan was created: use the
+   program in the line above for other commands too. On another computer, the viewer's Work with
+   AI page shows the line to use."""
+    )
     return f"""# Instructions for AI assistants working on this plan
 
 This folder is the project plan "{plan.name}". The files are the plan: `plan.yaml`, the WBS
@@ -113,8 +164,8 @@ owner watches it in the planner viewer, which recalculates on every saved file.
 ## Before you start
 
 1. Read the plan format guide: {FORMAT_GUIDE_URL}
-2. Connect to the planner: run `claude mcp add planner -- planner mcp` in this folder (other
-   assistants: see the planner's `docs/assistant.md`). Then call `plan_overview`.
+2. Connect to the planner: run this in this folder: `claude mcp add planner -- {command}`
+   (other assistants: see the planner's `docs/assistant.md`). Then call `plan_overview`.{elsewhere}
 3. Read what you will touch with `find`, `get_item`, `get_register`, `results`,
    `explain_date` and `list_proposed`. Answer questions about dates, costs and loading from
    `results` and `explain_date`; do not work them out yourself.
@@ -134,7 +185,12 @@ owner watches it in the planner viewer, which recalculates on every saved file.
   `confirm_values` for exactly those values.
 - **Removing:** when the planner answers `NEEDS_CONFIRMATION`, tell the owner what depends on
   it and ask; repeat with `confirmed: true` only if they agree.
+- **Three outlines:** requirements and assumptions; the customer's statement of work (kind `sow`);
+  requirements of industry standards (kind `standard`). `get_register` and `arrange_register`
+  take `register: "sow"` or `"standards"` for the last two.
 - **There is no undo.** A change is reversed only by the opposite change.
+- **"What if" questions are not available yet.** Say so; do not work out dates or costs yourself.
+  Offer to make the change for real instead.
 - **IDs are permanent.** Never rename, reuse or renumber an ID. **Units always:** `5d`, `40h`.
 - Change only what you were asked to change.
 

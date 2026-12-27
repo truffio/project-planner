@@ -33,11 +33,13 @@ const problem = ref<string | null>(null)
 
 // --- editing one cell ------------------------------------------------------------------------------
 
-const editing = ref<{ id: string; field: PersonField; text: string } | null>(null)
+/** The cell being edited, with what it showed and the person's fingerprint when the owner began. */
+const editing = ref<{ id: string; field: PersonField; text: string; shown: string; fingerprint: string } | null>(null)
 
 async function start(line: ResourceLine, field: PersonField): Promise<void> {
   if (!editable.value || !line.person.fingerprint) return
-  editing.value = { id: line.person.id, field, text: fieldText(line.person, field) }
+  const shown = fieldText(line.person, field)
+  editing.value = { id: line.person.id, field, text: shown, shown, fingerprint: line.person.fingerprint }
   await nextTick()
   const input = document.querySelector<HTMLInputElement>('[data-testid="resources-editor"]')
   input?.focus()
@@ -55,17 +57,21 @@ async function commit(): Promise<void> {
   const line = lines.value.find((l) => l.person.id === e.id)
   if (!line?.person.fingerprint) return
   const text = e.text.trim()
-  if (text === fieldText(line.person, e.field).trim()) return
+  const now = fieldText(line.person, e.field)
+  // Nothing typed: nothing to save, also when somebody else changed the value meanwhile.
+  if (text === now.trim() || text === e.shown.trim()) return
   const bad = fieldProblem(e.field, text)
   if (bad) {
     problem.value = bad
     return
   }
   problem.value = null
+  // Somebody changed this very value meanwhile: say what the owner started from, so that the planner answers
+  // with a conflict instead of overwriting it (#389). Other changes to the person do not matter.
   const result = await edits.submit({
     op: 'set_person',
     id: e.id,
-    fingerprint: line.person.fingerprint,
+    fingerprint: now === e.shown ? line.person.fingerprint : e.fingerprint,
     field: e.field,
     value: text === '' ? null : e.field === 'description' ? e.text : text,
   })

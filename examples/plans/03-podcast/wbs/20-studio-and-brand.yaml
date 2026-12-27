@@ -1,0 +1,49 @@
+id: G-SETUP
+name: Studio and brand
+items:
+  - id: T-GEAR
+    name: Buy and test the microphones
+    effort: 2d
+    people: [P-OLI]
+    after: [M-CONCEPT]
+    provenance:
+      effort: {kind: confirmed, by: Maya}
+  - id: T-DELIVERY
+    name: Wait for the delivery of the booth panels
+    duration: 5d
+    after: [{item: T-GEAR, type: SS, lag: 1d}]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §3}
+  - id: T-ROOM
+    name: Set up the recording corner
+    duration: 1d
+    people: [P-OLI]
+    after: [T-DELIVERY, T-GEAR]
+    provenance:
+      duration: {kind: confirmed, by: Maya}
+  - id: T-COVER
+    name: Cover art and visual identity
+    effort: 4d
+    people: [{person: P-ZOE, percent: 80}]
+    after: [M-CONCEPT]
+    provenance:
+      effort: {kind: confirmed, by: Maya}
+  - id: T-JINGLE
+    name: Commission the opening music
+    duration: 6d
+    needs:
+      - {role: Composer, count: 1, percent: 50, provenance: {kind: proposed, by: planner}}
+    after: [M-CONCEPT]
+    provenance:
+      duration: {kind: proposed, by: planner, note: typical delivery time of a freelance composer}
+  - id: T-PILOT
+    name: Record and review a pilot
+    duration: 2d
+    people: [P-MAYA, P-OLI]
+    after: [T-ROOM]
+    provenance:
+      duration: {kind: confirmed, by: Maya}
+  - id: M-STUDIO
+    name: Ready to record
+    type: milestone
+    after: [T-PILOT, T-COVER]

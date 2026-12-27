@@ -1,0 +1,32 @@
+id: G-SURPRISE
+name: Surprises
+structure: {who: Family}
+items:
+  - id: T-PHOTOS
+    name: Collect photos from the family
+    duration: 8d
+    people: [{person: P-LEA, percent: 25}]
+    after: [{item: T-SEND, type: SS, lag: 1d}]
+    provenance:
+      duration: {kind: confirmed, by: Claire}
+  - id: T-FILM
+    name: Cut a ten-minute film
+    effort: 12h
+    people: [{person: P-LEA, percent: 75}]
+    after: [{item: T-PHOTOS, lag: -2d}]
+    provenance:
+      effort: {kind: proposed, by: planner, note: "an hour of work for each minute, and some corrections"}
+  - id: T-SPEECH
+    name: Write the speeches
+    effort: 4h
+    people: [P-CLAIRE, P-MARC]
+    after: [T-COUNT]
+    provenance:
+      effort: {kind: confirmed, by: Claire}
+  - id: T-DECOR
+    name: Make the ruby-red decorations
+    effort: 10h
+    people: [P-CLAIRE]
+    after: [T-SPEECH]
+    provenance:
+      effort: {kind: confirmed, by: Claire}

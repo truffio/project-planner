@@ -1,0 +1,43 @@
+id: G-PLAN
+name: Agree and book
+structure: {who: Family}
+items:
+  - id: T-GUESTS
+    name: Draw up the guest list
+    objective: The number of guests decides the venue and the food.
+    effort: 4h
+    people: [P-CLAIRE, P-MARC]
+    provenance:
+      effort: {kind: confirmed, by: Claire}
+  - id: T-BUDGET
+    name: Set the budget
+    duration: 2h
+    people: [P-MARC]
+    after: [T-GUESTS]
+    provenance:
+      duration: {kind: confirmed, by: Claire}
+  - id: T-VENUE
+    name: Visit three venues
+    effort: 9h
+    people: [P-CLAIRE, {person: P-MARC, percent: 50}]
+    after: [T-BUDGET]
+    provenance:
+      effort: {kind: confirmed, by: Claire}
+  - id: M-VENUE
+    name: Venue booked
+    type: milestone
+    after: [T-VENUE]
+  - id: T-CATER
+    name: Compare caterers and taste the menu
+    effort: 8h
+    people: [P-MARC, P-CLAIRE]
+    after: [M-VENUE]
+    provenance:
+      effort: {kind: confirmed, by: Claire}
+  - id: T-MUSIC
+    name: Book the DJ
+    duration: 2h
+    people: [P-LEA]
+    after: [M-VENUE]
+    provenance:
+      duration: {kind: confirmed, by: Claire}

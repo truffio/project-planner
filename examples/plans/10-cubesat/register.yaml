@@ -1,0 +1,80 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Mission}
+  - {req: MIS-001, indent: 1, tags: {area: Mission, priority: Must}}
+  - {req: MIS-002, indent: 1, tags: {area: Mission, priority: Must}}
+  - {req: MIS-003, indent: 1, tags: {area: Mission, priority: Must}}
+  - {req: MIS-004, indent: 1, tags: {area: Mission, priority: Should}}
+  - {title: Satellite}
+  - {title: Structure, indent: 1}
+  - {req: STU-001, indent: 2, tags: {area: Satellite, priority: Must}}
+  - {req: STU-002, indent: 2, tags: {area: Satellite, priority: Must}}
+  - {title: Power, indent: 1}
+  - {req: POW-001, indent: 2, tags: {area: Satellite, priority: Must}}
+  - {req: POW-002, indent: 2, tags: {area: Satellite, priority: Must}}
+  - {title: Radio, indent: 1}
+  - {req: RAD-001, indent: 2, tags: {area: Satellite, priority: Must}}
+  - {req: RAD-002, indent: 2, tags: {area: Satellite, priority: Must}}
+  - {title: Attitude, indent: 1}
+  - {req: ATT-001, indent: 2, tags: {area: Satellite, priority: Must}}
+  - {title: Camera, indent: 1}
+  - {req: CAM-001, indent: 2, tags: {area: Satellite, priority: Must}}
+  - {title: Software}
+  - {req: SWR-001, indent: 1, tags: {area: Software, priority: Must}}
+  - {req: SWR-002, indent: 1, tags: {area: Software, priority: Should}}
+  - {title: Ground}
+  - {req: GRD-001, indent: 1, tags: {area: Ground, priority: Must}}
+  - {req: GRD-002, indent: 1, tags: {area: Ground, priority: Must}}
+  - {req: GRD-003, indent: 1, tags: {area: Ground, priority: Must}}
+  - {title: End of life}
+  - {req: END-001, indent: 1, tags: {area: End of life, priority: Must}}
+  - {note: Ask the launch provider which orbits are offered in 2028., indent: 1}
+  - {note: Students write the names on the side panel., indent: 1}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-003, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: Mission}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Must}}
+  - {req: SOW-003, indent: 1, tags: {priority: Should}}
+  - {title: Satellite}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}
+  - {title: Conditions}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}
+  - {req: SOW-007, indent: 1, tags: {priority: Must}}
+  - {title: Partners}
+  - {req: SOW-008, indent: 1, tags: {priority: Must}}
+  - {req: SOW-009, indent: 1, tags: {priority: Must}}
+  - {title: Ground}
+  - {req: SOW-010, indent: 1, tags: {priority: Must}}
+  - {req: SOW-011, indent: 1, tags: {priority: Must}}
+
+std_columns:
+  - {id: standard, name: Standard}
+  - {id: clause, name: Clause or topic}
+
+std_rows:
+  - {title: "CubeSat Design Specification, revision 14.1"}
+  - {note: "Shortened and in our own words, for this example. Read the official text before relying on it.", indent: 1, tags: {standard: "CubeSat Design Specification, revision 14.1"}}
+  - {title: Mechanical, indent: 1, tags: {standard: "CubeSat Design Specification, revision 14.1"}}
+  - {req: STD-001, indent: 2, tags: {standard: "CubeSat Design Specification, revision 14.1", clause: Table 1}}
+  - {req: STD-002, indent: 2, tags: {standard: "CubeSat Design Specification, revision 14.1", clause: 2.1.7.1}}
+  - {req: STD-003, indent: 2, tags: {standard: "CubeSat Design Specification, revision 14.1", clause: 2.2.4}}
+  - {title: Electrical, indent: 1, tags: {standard: "CubeSat Design Specification, revision 14.1"}}
+  - {req: STD-004, indent: 2, tags: {standard: "CubeSat Design Specification, revision 14.1", clause: 2.3.2}}
+  - {title: Operation, indent: 1, tags: {standard: "CubeSat Design Specification, revision 14.1"}}
+  - {req: STD-005, indent: 2, tags: {standard: "CubeSat Design Specification, revision 14.1", clause: 2.4.4}}
+  - {req: STD-006, indent: 2, tags: {standard: "CubeSat Design Specification, revision 14.1", clause: 2.4.5}}
+  - {title: Tests, indent: 1, tags: {standard: "CubeSat Design Specification, revision 14.1"}}
+  - {req: STD-007, indent: 2, tags: {standard: "CubeSat Design Specification, revision 14.1", clause: 3.2.1}}

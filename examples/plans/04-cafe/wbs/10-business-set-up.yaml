@@ -1,0 +1,36 @@
+id: G-BIZ
+name: Business set-up
+structure: {area: Business, budget: Set-up}
+items:
+  - id: T-PLANB
+    name: Write the business plan
+    objective: Show the bank that 120 customers a day carry the café.
+    effort: 8d
+    people: [P-ROSA]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-LOAN
+    name: The bank decides on the loan
+    description: "A waiting time: no people."
+    duration: 15d
+    after: [T-PLANB]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-LEASE
+    name: Negotiate and sign the lease
+    effort: 5d
+    people: [P-ROSA]
+    after: [T-PLANB]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: M-FUNDED
+    name: "Financed, with a lease"
+    type: milestone
+    after: [T-LOAN, T-LEASE]
+  - id: T-INSUR
+    name: Take out the insurance
+    effort: 2d
+    people: [{person: P-ROSA, percent: 50}]
+    after: [M-FUNDED]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}

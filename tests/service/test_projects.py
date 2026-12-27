@@ -4,7 +4,10 @@ and the ``project`` event that makes every open page reload (``contract/events.m
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import sys
+import sysconfig
 import warnings
 from datetime import date
 from pathlib import Path
@@ -13,7 +16,7 @@ from typing import Any
 import httpx
 import pytest
 
-from project_planner.service import create_app
+from project_planner.service import create_app, projects
 from project_planner.service.projects import (
     NewPlan,
     PlanCreationError,
@@ -41,6 +44,60 @@ def post(client: TestClient, path: str, body: dict[str, Any], token: str | None 
     return client.post(path, content=json.dumps(sent).encode(), headers={"Origin": ORIGIN})
 
 
+# --- the command an assistant starts (#402) ---------------------------------------------------
+
+PROGRAM = "planner.exe" if os.name == "nt" else "planner"
+
+
+def program_in(folder: Path) -> Path:
+    write(folder / PROGRAM, "")
+    (folder / PROGRAM).chmod(0o755)
+    return folder / PROGRAM
+
+
+@pytest.fixture
+def venv_scripts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The service runs in a virtual environment, as after ``planner.bat``."""
+    scripts = tmp_path / "my checkout" / ".venv" / "Scripts"
+    program_in(scripts)
+    monkeypatch.setattr(sys, "prefix", str(scripts.parent))
+    monkeypatch.setattr(sysconfig, "get_path", lambda name: str(scripts))
+    monkeypatch.setenv("PATH", str(tmp_path / "nothing"))
+    return scripts
+
+
+def test_the_word_planner_is_offered_when_it_is_on_the_path(
+    tmp_path: Path, venv_scripts: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program_in(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    assert projects.mcp_command() == "planner mcp"
+
+
+def test_the_full_path_is_offered_when_planner_is_not_on_the_path(
+    tmp_path: Path, venv_scripts: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    quote = '"' if os.name == "nt" else "'"
+    expected = f"{quote}{venv_scripts / PROGRAM}{quote} mcp"
+    assert projects.mcp_command() == expected
+    # Not found either: the program in the current folder, or in the active environment only.
+    program_in(tmp_path / "here")
+    monkeypatch.chdir(tmp_path / "here")
+    monkeypatch.setenv("PATH", os.pathsep.join(["", ".", str(venv_scripts)]))
+    assert projects.mcp_command() == expected
+    # A new project's instructions and the Work with AI page give the same command.
+    folder = create_plan(NewPlan(tmp_path / "Shed", "Shed", "SHED", date(2027, 5, 3), git=False))
+    agents = (folder / "AGENTS.md").read_text(encoding="utf-8")
+    assert f"`claude mcp add planner -- {expected}`" in agents
+    with TestClient(app_for(folder, tmp_path)) as client:
+        assert client.get("/api/workspace").json()["mcp_command"] == expected
+
+
+def test_python_is_offered_when_the_planner_program_is_missing(venv_scripts: Path) -> None:
+    (venv_scripts / PROGRAM).unlink()
+    assert projects.planner_program() == [sys.executable, "-m", "project_planner"]
+
+
 # --- creating a plan ------------------------------------------------------------------------
 
 
@@ -56,6 +113,7 @@ def test_a_new_plan_checks_clean_and_carries_the_agent_instructions(tmp_path: Pa
     )
     agents = (folder / "AGENTS.md").read_text(encoding="utf-8")
     assert '"Garden shed"' in agents and "planner check ." in agents
+    assert f"`claude mcp add planner -- {projects.mcp_command()}`" in agents
     assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n"
     assert not (folder / ".git").exists()
     assert list(check_folder(folder)) == []  # "No problems found."

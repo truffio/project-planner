@@ -1,0 +1,94 @@
+# Example project (fictional): Opening a neighbourhood café.
+format: "0.2"
+
+project:
+  id: CAFE
+  name: Opening a neighbourhood café
+  description: "From lease to opening day: permits, building works, equipment, hiring and suppliers. No sprints; uses the FDA Food Code as an industry standard."
+  start: 2027-01-11
+  currency: USD
+  cost_report_unit: person_days
+
+calendar:
+  hours_per_day: 8
+  working_weekdays: Mon-Fri
+  workday_start: "08:00"
+  holidays:
+    - {date: 2027-01-18, name: Martin Luther King Day}
+    - {date: 2027-02-15, name: Presidents' Day}
+    - {date: 2027-05-31, name: Memorial Day}
+  exceptions:
+    - {date: 2027-05-15, kind: working, name: Trial opening on a Saturday}
+
+people:
+  - id: P-ROSA
+    name: Rosa
+    role: Owner and manager
+    hourly_rate: 35
+    provenance:
+      hourly_rate: {kind: confirmed, by: Rosa}
+  - id: P-BEN
+    name: Ben
+    role: Head barista
+    hourly_rate: 28
+    provenance:
+      hourly_rate: {kind: confirmed, by: Rosa}
+  - id: P-ARCH
+    name: Karim
+    role: Interior architect
+    hourly_rate: 95
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §2}
+  - id: P-ELEC
+    name: Dana
+    role: Electrician
+    hourly_rate: 80
+    provenance:
+      hourly_rate: {kind: confirmed, by: Rosa}
+  - id: P-PLUM
+    name: Victor
+    role: Plumber
+    hourly_rate: 78
+    provenance:
+      hourly_rate: {kind: confirmed, by: Rosa}
+  - id: P-CARP
+    name: Hugo
+    role: Carpenter
+    hourly_rate: 65
+    provenance:
+      hourly_rate: {kind: confirmed, by: Rosa}
+  - id: P-BAKE
+    name: Mina
+    role: Baker
+    hourly_rate: 30
+    provenance:
+      hourly_rate: {kind: confirmed, by: Rosa}
+
+structures:
+  - id: area
+    name: Area
+    tags: [Business, Premises, Kitchen, People, Marketing]
+  - id: budget
+    name: Budget line
+    tags: [Set-up, Works, Equipment, Running costs]
+
+deliverables:
+  - id: D-LEASE
+    name: Signed lease and loan
+    produced_by: [T-LOAN, T-LEASE]
+    milestone: M-FUNDED
+  - id: D-PERMIT
+    name: Food-service permit
+    produced_by: [T-HEALTHA, T-HEALTHW]
+    milestone: M-PERMIT
+  - id: D-ROOM
+    name: Finished premises
+    produced_by: [T-COUNTER, T-PAINT, T-SIGN]
+    milestone: M-WORKS
+  - id: D-MENU
+    name: Menu with prices
+    produced_by: [T-MENU, T-COSTING]
+  - id: D-CAFE
+    name: Café open for business
+    produced_by: [T-SOFT, T-FIX]
+    milestone: M-OPEN

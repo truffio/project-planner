@@ -1,0 +1,162 @@
+# Example project (fictional): CubeSat mission to watch wildfires.
+format: "0.2"
+
+project:
+  id: SAT
+  name: CubeSat mission to watch wildfires
+  description: "The largest example: a university team builds a small satellite of three units (3U). Two sprint series, four teams, models, environmental tests, launch and first operations; follows the CubeSat Design Specification."
+  start: 2027-01-04
+  currency: EUR
+  cost_report_unit: person_years
+
+calendar:
+  hours_per_day: 8
+  working_days_per_year: 215
+  working_weekdays: Mon-Fri
+  workday_start: "09:00"
+  holidays:
+    - {date: 2027-03-26, name: Good Friday}
+    - {date: 2027-03-29, name: Easter Monday}
+    - {date: 2027-05-06, name: Ascension Day}
+    - {date: 2027-12-24, name: Christmas Eve}
+    - {date: 2027-12-27, name: Christmas closing}
+    - {date: 2027-12-28, name: Christmas closing}
+    - {date: 2027-12-29, name: Christmas closing}
+    - {date: 2027-12-30, name: Christmas closing}
+    - {date: 2027-12-31, name: New Year's Eve}
+    - {date: 2028-04-14, name: Good Friday}
+    - {date: 2028-04-17, name: Easter Monday}
+    - {date: 2028-05-25, name: Ascension Day}
+  exceptions:
+    - {date: 2027-11-27, kind: working, name: Vibration test on a Saturday}
+
+people:
+  - id: P-LEAD
+    name: Prof. Lind
+    role: Principal investigator
+    hourly_rate: 95
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-PM
+    name: Katia
+    role: Project manager
+    hourly_rate: 72
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-SE
+    name: Matteo
+    role: Systems engineer
+    hourly_rate: 78
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-STR
+    name: Ingrid
+    role: Structure and thermal engineer
+    hourly_rate: 66
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-EPS
+    name: Pavel
+    role: Power engineer
+    hourly_rate: 68
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-COM
+    name: Leila
+    role: Radio engineer
+    hourly_rate: 70
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-ADC
+    name: Jorge
+    role: Attitude-control engineer
+    hourly_rate: 74
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-OPT
+    name: Wei
+    role: Optics engineer
+    hourly_rate: 80
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §4}
+  - id: P-OBS1
+    name: Sanna
+    role: Flight-software developer
+    hourly_rate: 64
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-OBS2
+    name: Tariq
+    role: Flight-software developer
+    hourly_rate: 60
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-GS1
+    name: Elif
+    role: Ground-software developer
+    hourly_rate: 64
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-GS2
+    name: Bastien
+    role: Ground-software developer
+    hourly_rate: 60
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-SCI
+    name: Marta
+    role: Fire scientist
+    hourly_rate: 62
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-AIT
+    name: Rolf
+    role: Integration and test engineer
+    hourly_rate: 70
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+  - id: P-QAE
+    name: Greta
+    role: Quality engineer
+    hourly_rate: 68
+    provenance:
+      hourly_rate: {kind: confirmed, by: Mission board}
+
+structures:
+  - id: phase
+    name: Phase
+    tags: [Study, Design, Build and test, Launch and operations]
+  - id: sub
+    name: Subsystem
+    tags: [System, Structure, Power, Radio, Attitude, Camera, Flight software, Ground]
+  - id: fund
+    name: Paid by
+    tags: [University, Space agency, Industry partner]
+
+deliverables:
+  - id: D-MREQ
+    name: Mission requirements
+    produced_by: [T-MREQ, T-BUDG]
+    milestone: M-SRR
+  - id: D-DESIGN
+    name: Design documents
+    produced_by: [T-DSTR, T-DEPS, T-DCOM, T-DADC, T-DOPT]
+    milestone: M-CDR
+  - id: D-EM
+    name: Engineering model
+    produced_by: [T-EMINT, T-EMTEST]
+  - id: D-FM
+    name: Flight model
+    produced_by: [T-FMINT, T-FMSW]
+    milestone: M-FM
+  - id: D-TESTS
+    name: Test reports
+    produced_by: [T-VIB, T-TVAC, T-DEPLOY]
+    milestone: M-READY
+  - id: D-STATION
+    name: Ground station with licence
+    produced_by: [T-ANTG, T-LICG]
+  - id: D-ALARM
+    name: Fire alarms for the fire services
+    produced_by: [T-FIRSTF]
+    milestone: M-OPS

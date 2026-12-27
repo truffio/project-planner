@@ -1,0 +1,19 @@
+sprint_series:
+  - id: EPISODES
+    name: Production sprints
+    parent: G-MAKE
+    sprint_length: 1w
+    after: [M-STUDIO]
+    focus_factor: 0.8
+    tracks:
+      - id: E
+        name: Episode team
+        members:
+          - {person: P-MAYA, percent: 100}
+          - {person: P-OLI, percent: 100}
+    placements:
+      E1: [SF-101, SF-102, SF-103, SF-104, SF-201, SF-202]
+      E2: [SF-203, SF-204, SF-301, SF-302, SF-303]
+    provenance:
+      sprint_length: {kind: confirmed, by: Maya}
+      focus_factor: {kind: proposed, by: planner, note: "meetings, support and interruptions take the rest"}

@@ -174,7 +174,6 @@ const cards = computed(() =>
 .card.forecast {
   background: var(--pp-bg);
   border-style: dashed;
-  font-style: italic;
 }
 .card.selected {
   background: var(--pp-selected);

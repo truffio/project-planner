@@ -1,0 +1,67 @@
+id: G-LAUNCH
+name: Launch and first weeks
+structure: {phase: Launch and operations, sub: System, fund: Space agency}
+items:
+  - id: T-CONTR
+    name: Contract for the launch
+    duration: 30d
+    people: [{person: P-PM, percent: 30}, {person: P-LEAD, percent: 10}]
+    after: [M-PDR]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-SHIP
+    name: Transport to the launch provider
+    duration: 5d
+    people: [{person: P-AIT, percent: 50}]
+    after: [M-READY, T-CONTR]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-INTEG
+    name: Into the dispenser
+    duration: 2d
+    people: [P-AIT, P-QAE]
+    after: [{item: T-SHIP, lag: 5d}]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-LWAIT
+    name: Wait for the launch
+    duration: 40d
+    after: [T-INTEG]
+    provenance:
+      duration: {kind: proposed, by: planner, note: eight weeks between hand-in and launch in the provider's guide}
+  - id: M-LAUNCH
+    name: Launch
+    type: milestone
+    after: [T-LWAIT]
+  - id: T-LEOP
+    name: First contact and first two weeks
+    duration: 10d
+    people: [P-OBS1, P-GS1, P-GS2, P-COM, {person: P-ADC, percent: 50}]
+    after: [M-LAUNCH]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-COMMI
+    name: Check out all subsystems
+    duration: 25d
+    people: [{person: P-OBS1, percent: 50}, {person: P-GS1, percent: 50}, {person: P-ADC, percent: 50}, {person: P-OPT, percent: 50}]
+    after: [T-LEOP]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-FIRSTF
+    name: First fire detected and confirmed
+    duration: 15d
+    people: [P-SCI, {person: P-OPT, percent: 30}]
+    after: [T-COMMI]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: M-OPS
+    name: Mission in operation
+    type: milestone
+    after: [T-FIRSTF]
+  - id: T-PAPER
+    name: Publish the results
+    effort: 20d
+    people: [P-SCI, {person: P-LEAD, percent: 20}]
+    after: [M-OPS]
+    provenance:
+      effort: {kind: confirmed, by: Mission board}

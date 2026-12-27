@@ -1,0 +1,85 @@
+id: G-SHELL
+name: Shell
+structure: {lot: Lot 1 Shell, pay: Stage 3}
+items:
+  - id: G-FRAME
+    name: Timber frame
+    structure: {trade: Carpentry}
+    items:
+      - id: T-FRAME1
+        name: Ground-floor walls
+        effort: 12d
+        people: [P-CARP, P-CARP2]
+        after: [M-FOUND]
+        provenance:
+          effort: {kind: confirmed, by: Anna and Paul}
+      - id: T-FLOOR2
+        name: Upper floor
+        effort: 6d
+        people: [P-CARP, P-CARP2]
+        after: [T-FRAME1]
+        provenance:
+          effort: {kind: confirmed, by: Anna and Paul}
+      - id: T-FRAME2
+        name: Upper-floor walls
+        effort: 10d
+        people: [P-CARP, P-CARP2]
+        after: [T-FLOOR2]
+        provenance:
+          effort: {kind: confirmed, by: Anna and Paul}
+      - id: T-RAFTER
+        name: Roof trusses
+        duration: 3d
+        people: [P-CARP, P-CARP2]
+        needs:
+          - {role: Crane operator, count: 1, provenance: {kind: proposed, by: planner}}
+        after: [T-FRAME2]
+        provenance:
+          duration: {kind: confirmed, by: Anna and Paul}
+      - id: T-STAIR
+        name: Build the stairs
+        effort: 6d
+        people: [P-CARP2]
+        after: [T-RAFTER]
+        provenance:
+          effort: {kind: confirmed, by: Anna and Paul}
+  - id: G-ENVEL
+    name: "Roof, windows and façade"
+    items:
+      - id: T-ROOF
+        name: Cover the roof
+        effort: 9d
+        people: [P-ROOFER]
+        needs:
+          - {role: Roofer, count: 1, provenance: {kind: proposed, by: planner}}
+        after: [T-RAFTER]
+        structure: {trade: Roofing}
+        provenance:
+          effort: {kind: confirmed, by: Anna and Paul}
+      - id: T-WINORD
+        name: Windows are made and delivered
+        duration: 40d
+        after: [M-PERMIT]
+        structure: {trade: Carpentry}
+        provenance:
+          duration: {kind: proposed, by: planner, note: "eight weeks, as in the last two offers"}
+      - id: T-WINDOW
+        name: Fit windows and outside doors
+        effort: 8d
+        people: [P-CARP]
+        after: [T-WINORD, T-RAFTER]
+        structure: {trade: Carpentry}
+        provenance:
+          effort: {kind: confirmed, by: Anna and Paul}
+      - id: M-DRY
+        name: House is weathertight
+        type: milestone
+        after: [T-ROOF, T-WINDOW]
+      - id: T-FACADE
+        name: Façade cladding
+        effort: 20d
+        people: [P-CARP, {person: P-CARP2, percent: 50}]
+        after: [M-DRY]
+        structure: {trade: Carpentry}
+        provenance:
+          effort: {kind: confirmed, by: Anna and Paul}

@@ -179,7 +179,6 @@ li {
 }
 .item.forecast {
   border-style: dashed;
-  font-style: italic;
 }
 .tag {
   color: var(--pp-muted);

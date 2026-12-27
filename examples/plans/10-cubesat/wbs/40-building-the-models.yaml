@@ -1,0 +1,87 @@
+id: G-BUILD
+name: Building the models
+structure: {phase: Build and test, fund: Space agency}
+items:
+  - id: G-EM
+    name: Engineering model
+    items:
+      - id: T-EMPARTS
+        name: Order parts for the engineering model
+        duration: 50d
+        people: [{person: P-PM, percent: 10}]
+        after: [M-PDR]
+        structure: {sub: System}
+        provenance:
+          duration: {kind: confirmed, by: Mission board}
+      - id: T-EMSTR
+        name: Make the structure
+        duration: 15d
+        people: [{person: P-STR, percent: 50}]
+        needs:
+          - {role: Machinist, count: 1, provenance: {kind: proposed, by: planner}}
+        after: [M-PDR]
+        structure: {sub: Structure}
+        provenance:
+          duration: {kind: confirmed, by: Mission board}
+      - id: T-EMINT
+        name: Integrate the engineering model
+        effort: 40d
+        people: [P-AIT, {person: P-EPS, percent: 50}, {person: P-COM, percent: 50}]
+        after: [T-EMPARTS, T-EMSTR, T-FLATSAT]
+        structure: {sub: System}
+        provenance:
+          effort: {kind: confirmed, by: Mission board}
+      - id: T-EMTEST
+        name: Test the engineering model
+        effort: 40d
+        people: [P-AIT, {person: P-SE, percent: 50}, {person: P-OBS1, percent: 50}]
+        after: [T-EMINT]
+        structure: {sub: System}
+        provenance:
+          effort: {kind: confirmed, by: Mission board}
+  - id: G-FM
+    name: Flight model
+    items:
+      - id: T-FMPARTS
+        name: Flight parts are delivered
+        duration: 90d
+        after: [M-CDR]
+        structure: {sub: System}
+        provenance:
+          duration: {kind: proposed, by: planner, note: eighteen weeks in the offer for the solar cells}
+      - id: T-CLEANR
+        name: Prepare the clean room
+        duration: 10d
+        people: [{person: P-AIT, percent: 50}, {person: P-QAE, percent: 50}]
+        after: [M-CDR]
+        structure: {sub: System}
+        provenance:
+          duration: {kind: confirmed, by: Mission board}
+      - id: T-FMCAM
+        name: Assemble and calibrate the camera
+        effort: 40d
+        people: [P-OPT]
+        after: [{item: M-CDR, lag: 30d}]
+        structure: {sub: Camera, fund: Industry partner}
+        provenance:
+          effort: {kind: confirmed, by: Mission board}
+      - id: T-FMINT
+        name: Integrate the flight model
+        effort: 50d
+        people: [P-AIT, {person: P-EPS, percent: 50}, {person: P-STR, percent: 50}]
+        after: [T-FMPARTS, T-CLEANR, T-FMCAM, T-EMTEST]
+        structure: {sub: System}
+        provenance:
+          effort: {kind: confirmed, by: Mission board}
+      - id: T-FMSW
+        name: Load and test the flight software
+        duration: 8d
+        people: [P-OBS1, P-OBS2]
+        after: [{item: T-FMINT, lag: -3d}, FSW]
+        structure: {sub: Flight software}
+        provenance:
+          duration: {kind: confirmed, by: Mission board}
+      - id: M-FM
+        name: Flight model complete
+        type: milestone
+        after: [T-FMINT, T-FMSW]

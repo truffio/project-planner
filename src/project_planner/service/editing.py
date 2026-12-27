@@ -51,7 +51,7 @@ import re
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -125,6 +125,14 @@ class EditOutcome:
     headers: dict[str, str] = field(default_factory=dict)
     #: Files written, relative to the plan folder, in order (empty unless 200).
     written: tuple[str, ...] = ()
+    #: The number of the write (:meth:`~.core.PlanService.announce_write`), None when unknown.
+    edit_seq: int | None = None
+
+    def http_answer(self) -> dict[str, Any]:
+        """The body for the viewer: the answer, with the number of the write (#400)."""
+        if self.edit_seq is None:
+            return self.answer
+        return {**self.answer, "edit_seq": self.edit_seq}
 
 
 def _problem(status: int, code: str, message: str) -> EditOutcome:
@@ -418,7 +426,8 @@ def _whole_plan(op: str) -> bool:
 
 
 #: Called after a successful write, under the queue's lock: ``(author, request, outcome)``.
-Announce = Callable[[str, Mapping[str, Any], EditOutcome], None]
+#: Gives the number of the write.
+Announce = Callable[[str, Mapping[str, Any], EditOutcome], int]
 
 
 class EditQueue:
@@ -457,7 +466,7 @@ class EditQueue:
         outcome = self.editor.apply(request, author)
         if outcome.status == 200 and outcome.written and self.announce is not None:
             try:
-                self.announce(author, request, outcome)
+                return replace(outcome, edit_seq=self.announce(author, request, outcome))
             except Exception:  # the write is done; a failed announcement must not hide it
                 log.exception("could not announce the change")
         return outcome

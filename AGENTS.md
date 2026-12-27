@@ -10,8 +10,9 @@ as it is saved. These rules apply to every plan folder in this project.
 1. Read [`docs/format/guide.md`](docs/format/guide.md). Use
    [`docs/format/reference.md`](docs/format/reference.md) for any key it does not cover. Do not
    guess the format from other files.
-2. Connect to the planner: `claude mcp add planner -- planner mcp` in the plan folder (other
-   assistants: [`docs/assistant.md`](docs/assistant.md)). Then call `plan_overview`.
+2. Connect to the planner: `claude mcp add planner -- planner mcp` in the plan folder (if
+   `planner` is not found, use the line on the viewer's Work with AI page; other assistants:
+   [`docs/assistant.md`](docs/assistant.md)). Then call `plan_overview`.
 3. Read what you will touch with `find`, `get_item`, `get_register`, `results`, `explain_date` and
    `list_proposed`. Read the source documents you were pointed to (brief, specification).
    Answer questions about dates, costs and loading from `results` and `explain_date`; do not
@@ -41,14 +42,18 @@ as it is saved. These rules apply to every plan folder in this project.
   `NEEDS_CONFIRMATION` with what depends on it and saves nothing. Tell the owner, ask, and repeat
   with `confirmed: true` only if they agree. Never ask the planner to skip this check.
 - **A refused change saves nothing.** Tell the owner why, in plain words.
-- **There is no undo and no "what if".** A change is reversed only by the opposite change. Say
-  so when the owner asks to undo; do not promise more.
+- **There is no undo.** A change is reversed only by the opposite change. Say so when the owner
+  asks to undo; do not promise more.
+- **"What if" questions are not available yet** (D63). Say so; do not work out dates or costs
+  yourself, not even as a rough answer. Offer to make the change for real instead.
 - **IDs are permanent.** Give new items a short, unique, stable ID. Never rename, reuse or
   renumber an existing ID, even if you rename the item. A deleted ID is retired: the planner
   never gives it again. References use IDs only.
 - **Units always.** `5d`, `40h`, lags like `2d` or `-1d`; times quoted (`"08:00"`).
 - **Requirements and assumptions** are records in `requirements.yaml` (one list, the level is a
-  field), arranged in `register.yaml`. There are no links: not between requirements, not from
+  field), arranged in `register.yaml`. The customer's statement of work (kind `sow`) and the
+  requirements of industry standards (kind `standard`) are records too, each in its own outline:
+  `register: "sow"` or `"standards"` in `get_register` and `arrange_register`. There are no links: not between requirements, not from
   tasks to requirements.
 - **Stay in your lane.** Change only what you were asked to change. If you find something wrong
   elsewhere, tell the owner instead of fixing it.

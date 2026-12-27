@@ -1,0 +1,66 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Pantry}
+  - {req: PAN-001, indent: 1, tags: {area: Pantry, priority: Must}}
+  - {req: PAN-002, indent: 1, tags: {area: Pantry, priority: Must}}
+  - {req: PAN-003, indent: 1, tags: {area: Pantry, priority: Must}}
+  - {req: PAN-004, indent: 1, tags: {area: Pantry, priority: Should}}
+  - {title: Dates and recipes}
+  - {req: DAT-001, indent: 1, tags: {area: Dates and recipes, priority: Must}}
+  - {req: DAT-002, indent: 1, tags: {area: Dates and recipes, priority: Should}}
+  - {req: REC-001, indent: 1, tags: {area: Dates and recipes, priority: Should}}
+  - {title: Household}
+  - {req: HOM-001, indent: 1, tags: {area: Household, priority: Must}}
+  - {req: HOM-002, indent: 1, tags: {area: Household, priority: Must}}
+  - {title: Qualities}
+  - {title: Speed and stability, indent: 1}
+  - {req: QUA-001, indent: 2, tags: {area: Qualities, priority: Must}}
+  - {req: QUA-002, indent: 2, tags: {area: Qualities, priority: Must}}
+  - {title: Privacy, indent: 1}
+  - {req: PRI-001, indent: 2, tags: {area: Qualities, priority: Must}}
+  - {req: PRI-002, indent: 2, tags: {area: Qualities, priority: Must}}
+  - {title: Accessibility, indent: 1}
+  - {req: ACC-001, indent: 2, tags: {area: Qualities, priority: Must}}
+  - {note: The iPad version is discussed after the launch., indent: 1}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: The product}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Must}}
+  - {req: SOW-003, indent: 1, tags: {priority: Should}}
+  - {title: Easy to use}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}
+  - {title: Quality and data}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}
+  - {req: SOW-007, indent: 1, tags: {priority: Must}}
+  - {title: Means}
+  - {req: SOW-008, indent: 1, tags: {priority: Must}}
+  - {req: SOW-009, indent: 1, tags: {priority: Must}}
+
+std_columns:
+  - {id: standard, name: Standard}
+  - {id: clause, name: Clause or topic}
+
+std_rows:
+  - {title: WCAG 2.2 level AA}
+  - {note: "Shortened and in our own words, for this example. Read the official text before relying on it.", indent: 1, tags: {standard: WCAG 2.2 level AA}}
+  - {title: Perceivable, indent: 1, tags: {standard: WCAG 2.2 level AA}}
+  - {req: STD-001, indent: 2, tags: {standard: WCAG 2.2 level AA, clause: 1.1.1}}
+  - {req: STD-002, indent: 2, tags: {standard: WCAG 2.2 level AA, clause: 1.4.3}}
+  - {req: STD-003, indent: 2, tags: {standard: WCAG 2.2 level AA, clause: 1.4.4}}
+  - {title: Operable, indent: 1, tags: {standard: WCAG 2.2 level AA}}
+  - {req: STD-004, indent: 2, tags: {standard: WCAG 2.2 level AA, clause: 2.5.7}}
+  - {req: STD-005, indent: 2, tags: {standard: WCAG 2.2 level AA, clause: 2.5.8}}
+  - {title: Understandable, indent: 1, tags: {standard: WCAG 2.2 level AA}}
+  - {req: STD-006, indent: 2, tags: {standard: WCAG 2.2 level AA, clause: 3.3.8}}

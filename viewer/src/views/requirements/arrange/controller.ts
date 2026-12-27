@@ -405,15 +405,17 @@ export function createController(view: RegisterView, app: Pick<AppContext, 'toas
 
   // --- titles and notes: text in place ----------------------------------------------------------------
 
-  async function setRowText(line: RegisterLine, text: string): Promise<void> {
+  /** `line` is the row as it was when the owner started typing, `now` the same row as it is shown now: its
+   *  position, and so its key, can have changed meanwhile (#392). */
+  async function setRowText(line: RegisterLine, text: string, now: RegisterLine = line): Promise<void> {
     const value = text.trim()
-    if (value === '' || value === (currentLine(line).row.text ?? '')) return
+    if (value === '' || value === (currentLine(now).row.text ?? '')) return
     await settle()
     // The row as it was when the owner started typing (not as it is now): an agent's change made
     // meanwhile then gives a conflict instead of being overwritten (TO #193).
     const row = created.get(line.key) ?? plan.rowRefOf(line.row)
     if (!row || !('index' in row)) return
-    const loc = locOf(line)
+    const loc = locOf(now)
     await run(
       { op: 'set_row_text', row, text: value },
       (d) => {

@@ -50,7 +50,9 @@ as it is saved. These rules apply to every plan folder in this project.
   never gives it again. References use IDs only.
 - **Units always.** `5d`, `40h`, lags like `2d` or `-1d`; times quoted (`"08:00"`).
 - **Requirements and assumptions** are records in `requirements.yaml` (one list, the level is a
-  field), arranged in `register.yaml`. There are no links: not between requirements, not from
+  field), arranged in `register.yaml`. The customer's statement of work (kind `sow`) and the
+  requirements of industry standards (kind `standard`) are records too, each in its own outline:
+  `register: "sow"` or `"standards"` in `get_register` and `arrange_register`. There are no links: not between requirements, not from
   tasks to requirements.
 - **Stay in your lane.** Change only what you were asked to change. If you find something wrong
   elsewhere, tell the owner instead of fixing it.

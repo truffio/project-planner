@@ -6,11 +6,15 @@ viewer (`planner view <folder>`). This page is what the viewer's Work with AI pa
 
 ## Set it up once
 
-Run the setup line in the plan folder:
+Open the plan in the viewer, click **Work with AI** and copy the setup line. Run it in the plan
+folder. It looks like this:
 
 ```
 claude mcp add planner -- planner mcp
 ```
+
+If you start the planner with `planner.bat`, the page shows the full path of the planner in place
+of the second `planner`, because Windows does not find the word alone in a plan folder.
 
 This is for Claude Code. `planner mcp` is the command that connects an assistant to the plan in
 the current folder. It uses the planner service of that folder, or starts one in the background.
@@ -20,7 +24,7 @@ It stops when the assistant closes it.
 
 Add an MCP server in the assistant's settings, with the same command:
 
-- Command: `planner`
+- Command: `planner`, or the full path shown on the Work with AI page
 - Arguments: `mcp`
 - Working folder: the plan folder (or give the folder as a last argument: `planner mcp <folder>`)
 

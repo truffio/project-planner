@@ -919,7 +919,7 @@ Run with Claude Code on Windows, in a copy of the fixture, the viewer open besid
 | S4 | #284 | **Part fails** | 2026-12-25 | From `rfp.md`: three requirements added word for word with reference and quote, the two already there not repeated. From `brief.md`: ten requirements the assistant worded itself are marked `source` (with a quote), not `proposed`. Left as it is for now, to be decided in #394. |
 | S5 | #299, #300 | Pass | 2026-12-25 | Both loops explained in plain words; the assistant foresaw them, so no change was sent and no refusal by the planner was passed on (pytest covers the refusal). Deleting the IT phase: both tasks named, nothing deleted after "no", deleted after "yes". |
 | S6 | #306 | Pass | 2026-12-25 | Both tasks named and the owner asked; nothing changed after "no". |
-| S7 | #303 | ☐ | | Needs a person who has not done it before. Fix #402 first: after `planner.bat` the setup line of the page does not work from a plan folder. |
+| S7 | #303 | ☐ | | Needs a person who has not done it before. Use the setup line of the Work with AI page (its **Copy** button; #402 fixed). |
 | S8 | #296, #304 | ☐ | | For the owner: `e2e/tests/__screenshots__/assistant-proposed.spec.ts/grey-*.png` and `AGENTS.md`. Looked at beforehand by the assistant (2026-12-27): in the four pictures each proposed value is in italics and can be told from the others. Notes, the word "forecast" and the source line of a proposed rate are in italics too; notes have a pencil. `AGENTS.md` has the three points of #304; the statement of work and the industry standards were missing and are added. |
 
 **How S1–S6 were run (2026-12-25):** Claude Code 2.1.358 with Claude Sonnet 5.6, without a person at the

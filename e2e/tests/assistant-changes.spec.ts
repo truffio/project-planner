@@ -122,9 +122,11 @@ test('the Work with AI page describes the agreed way of working, without Git (TO
   await app.menu('help', 'ai-guide')
   const guide = page.getByTestId('ai-guide')
   await expect(guide).toBeVisible()
+  // The line of this computer: the word planner, or its full path when it is not on the PATH (#402).
+  await expect(guide.getByTestId('ai-guide-command')).toHaveText(/^claude mcp add planner -- (planner|"[^"]+"|\/\S+)( -m project_planner)? mcp$/)
+  await guide.getByTestId('ai-guide-command').evaluate((e) => e.remove()) // a path may hold any word
   const text = await guide.innerText()
   expect(text).not.toMatch(/\b(git|diff|commit|branch)\b/i)
-  expect(text).toContain('claude mcp add planner -- planner mcp')
   expect(text).toContain('Any AI assistant that can use MCP servers')
   expect(text).toMatch(/estimated itself is in italics/)
   expect(text).toContain('“keep those”')

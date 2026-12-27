@@ -10,8 +10,9 @@ as it is saved. These rules apply to every plan folder in this project.
 1. Read [`docs/format/guide.md`](docs/format/guide.md). Use
    [`docs/format/reference.md`](docs/format/reference.md) for any key it does not cover. Do not
    guess the format from other files.
-2. Connect to the planner: `claude mcp add planner -- planner mcp` in the plan folder (other
-   assistants: [`docs/assistant.md`](docs/assistant.md)). Then call `plan_overview`.
+2. Connect to the planner: `claude mcp add planner -- planner mcp` in the plan folder (if
+   `planner` is not found, use the line on the viewer's Work with AI page; other assistants:
+   [`docs/assistant.md`](docs/assistant.md)). Then call `plan_overview`.
 3. Read what you will touch with `find`, `get_item`, `get_register`, `results`, `explain_date` and
    `list_proposed`. Read the source documents you were pointed to (brief, specification).
    Answer questions about dates, costs and loading from `results` and `explain_date`; do not

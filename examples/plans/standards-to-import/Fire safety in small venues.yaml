@@ -1,0 +1,21 @@
+# A made-up house standard, to try View > Industry standards > Import standard...
+# The file's name is the standard's name. It is not a real regulation.
+columns:
+  - {id: topic, name: Topic}
+rows:
+  - {title: Ways out}
+  - {req: FS-1, indent: 1, tags: {topic: Escape}}
+  - {req: FS-2, indent: 1, tags: {topic: Escape}}
+  - {title: Equipment}
+  - {req: FS-3, indent: 1, tags: {topic: Equipment}}
+  - {req: FS-4, indent: 1, tags: {topic: Equipment}}
+  - {note: "Check every point again after a change of the furniture."}
+requirements:
+  - id: FS-1
+    statement: Every room for guests has two ways out that do not cross.
+  - id: FS-2
+    statement: Doors on the way out open outwards and are never locked during opening hours.
+  - id: FS-3
+    statement: A fire extinguisher hangs within 20 metres of every place in the building.
+  - id: FS-4
+    statement: Emergency lights show the way out for one hour after a power failure.

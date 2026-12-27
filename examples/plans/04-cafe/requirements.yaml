@@ -1,0 +1,160 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: "A café with 35 seats that serves good coffee and food baked on site, open every day from 7 am to 6 pm."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: "It is a place where people like to stay: warm, quiet and accessible."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: The former shoe shop on Mill Street is converted; an architect draws the plans at 95 dollars an hour.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-004
+    kind: sow
+    statement: All permits are in place before works begin; the health department takes about four weeks.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: The café follows the FDA Food Code.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-006
+    kind: sow
+    statement: "Opening the café costs no more than 140,000 dollars, equipment included."
+    provenance: {kind: source, ref: statement-of-work.md §4}
+  - id: SOW-007
+    kind: sow
+    statement: It breaks even after 9 months.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+  - id: SOW-008
+    kind: sow
+    statement: Four baristas from the neighbourhood are hired and trained.
+    provenance: {kind: source, ref: statement-of-work.md §5}
+
+  # The requirements that answer it
+  - id: PRE-001
+    requirement_type: Functional
+    statement: "The room shall seat 35 guests, with at least 8 seats at a counter."
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Count on the floor plan
+  - id: PRE-002
+    requirement_type: Constraint
+    statement: "The entrance, one table and the restroom shall be usable with a wheelchair."
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Walk-through with a wheelchair user
+  - id: PRE-003
+    requirement_type: Quality
+    statement: A conversation shall be possible at every table at the busiest hour.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Trial opening
+  - id: PRE-004
+    requirement_type: Functional
+    statement: Every fourth seat shall have a power outlet.
+    rationale: Morning guests work here.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Count
+  - id: COF-001
+    requirement_type: Functional
+    statement: A coffee shall be ready within 4 minutes of the order at peak time.
+    status: Approved
+    provenance: {kind: confirmed, by: Rosa}
+    verification: Timed at the trial opening
+  - id: COF-002
+    requirement_type: Functional
+    statement: Two plant-based milks shall be on offer.
+    status: Approved
+    provenance: {kind: confirmed, by: Rosa}
+    verification: Menu
+  - id: FOOD-001
+    requirement_type: Functional
+    statement: Bread and cakes shall be baked on site every morning.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Trial opening
+  - id: FOOD-002
+    requirement_type: Constraint
+    statement: The menu shall name the major allergens of every item.
+    status: Approved
+    provenance: {kind: confirmed, by: Rosa}
+    verification: Menu check
+  - id: KIT-001
+    requirement_type: Constraint
+    statement: The kitchen shall have a sink used only for washing hands.
+    rationale: Asked by the health department.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Health inspection
+  - id: KIT-002
+    requirement_type: Functional
+    statement: Every refrigerator shall record its temperature and warn above 41 °F.
+    rationale: Nobody has to remember to look.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Open a door for ten minutes
+  - id: BIZ-001
+    requirement_type: Constraint
+    statement: "The set-up shall cost at most 140,000 dollars."
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §4}
+    verification: Monthly budget report
+  - id: BIZ-002
+    requirement_type: Functional
+    statement: The till shall report sales by item and hour.
+    rationale: The numbers behind the opening hours.
+    status: Approved
+    provenance: {kind: confirmed, by: Rosa}
+    verification: Day report
+  - id: BIZ-003
+    requirement_type: Constraint
+    statement: The opening team shall be four baristas and one head barista.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §5}
+    verification: Contracts signed
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: The existing ventilation is strong enough for two ovens.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+  - id: ASM-002
+    kind: assumption
+    statement: 120 customers a day spend 9 dollars on average.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+
+  # Industry standard: FDA Food Code 2022
+  - id: STD-001
+    kind: standard
+    statement: Food that needs temperature control is kept cold at 41 °F (5 °C) or below.
+    provenance: {kind: source, ref: FDA Food Code 2022}
+  - id: STD-002
+    kind: standard
+    statement: Hot food is held at 135 °F (57 °C) or above.
+    provenance: {kind: source, ref: FDA Food Code 2022}
+  - id: STD-003
+    kind: standard
+    statement: "Cooked food is cooled from 135 °F to 70 °F within 2 hours, and to 41 °F within 6 hours in total."
+    provenance: {kind: source, ref: FDA Food Code 2022}
+  - id: STD-004
+    kind: standard
+    statement: Staff wash their hands before preparing food and after every interruption.
+    provenance: {kind: source, ref: FDA Food Code 2022}
+  - id: STD-005
+    kind: standard
+    statement: Staff who are ill with symptoms such as vomiting do not work with food.
+    provenance: {kind: source, ref: FDA Food Code 2022}
+  - id: STD-006
+    kind: standard
+    statement: A handwashing sink is within easy reach of the places where food is prepared.
+    provenance: {kind: source, ref: FDA Food Code 2022}
+  - id: STD-007
+    kind: standard
+    statement: "Surfaces that touch food are easy to clean, and are cleaned and sanitised."
+    provenance: {kind: source, ref: FDA Food Code 2022}

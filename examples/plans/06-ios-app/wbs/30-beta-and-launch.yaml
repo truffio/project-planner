@@ -1,0 +1,58 @@
+id: G-BETA
+name: Beta and launch
+structure: {phase: Launch}
+items:
+  - id: T-BETA
+    name: Beta test with 100 households
+    duration: 15d
+    people: [{person: P-PRIYA, percent: 30}]
+    after: [DEV]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §3}
+  - id: T-BUGS
+    name: Correct what the beta finds
+    effort: 24d
+    people: [P-AMIR, P-JUNE, {person: P-KOFI, percent: 50}, {person: P-TESS, percent: 50}]
+    after: [{item: T-BETA, type: SS, lag: 3d}]
+    provenance:
+      effort: {kind: confirmed, by: Priya}
+  - id: T-ACCESS
+    name: Accessibility review
+    duration: 3d
+    people: [{person: P-TESS, percent: 50}, {person: P-LUCA, percent: 50}]
+    needs:
+      - {role: Accessibility specialist, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [DEV]
+    provenance:
+      duration: {kind: confirmed, by: Priya}
+  - id: T-STORE
+    name: "Store page, screenshots and privacy answers"
+    effort: 5d
+    people: [{person: P-LUCA, percent: 50}, {person: P-PRIYA, percent: 50}]
+    after: [{item: T-BETA, type: SS, lag: 5d}]
+    provenance:
+      effort: {kind: confirmed, by: Priya}
+  - id: T-SUBMIT
+    name: Submit to the App Store
+    duration: 0.5d
+    people: [P-AMIR]
+    after: [T-BUGS, T-STORE, T-ACCESS]
+    provenance:
+      duration: {kind: confirmed, by: Priya}
+  - id: T-REVIEW
+    name: Apple reviews the app
+    duration: 3d
+    after: [T-SUBMIT]
+    provenance:
+      duration: {kind: proposed, by: planner, note: usually shorter; three days leave room for one question}
+  - id: M-LAUNCH
+    name: Pantry is in the App Store
+    type: milestone
+    after: [T-REVIEW]
+  - id: T-WATCH
+    name: Watch crashes and reviews
+    duration: 10d
+    people: [{person: P-TESS, percent: 50}, {person: P-HANA, percent: 50}]
+    after: [M-LAUNCH]
+    provenance:
+      duration: {kind: confirmed, by: Priya}

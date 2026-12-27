@@ -1,5 +1,8 @@
 # Examples
 
+**Looking for projects to open in the viewer?** See the [ten example projects](plans/README.md), from a
+family dinner to a satellite. The notebooks below are for programmers.
+
 Runnable Jupyter notebooks showing the Project Planner Python API.
 
 | # | Notebook | What you learn |

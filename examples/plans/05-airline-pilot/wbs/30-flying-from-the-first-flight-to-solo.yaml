@@ -1,0 +1,44 @@
+id: G-VFR
+name: "Flying: from the first flight to solo"
+structure: {stage: Flying}
+items:
+  - id: T-BASIC
+    name: "Basic handling, 25 hours in the air"
+    description: "Two hours of work for each hour in the air: briefing, flight and debriefing."
+    effort: 100h
+    people: [{person: P-JONAS, percent: 50}, {person: P-FI, percent: 50}]
+    after: [M-ATPL]
+    provenance:
+      effort: {kind: confirmed, by: Jonas}
+  - id: M-SOLO
+    name: First solo flight
+    type: milestone
+    after: [T-BASIC]
+  - id: T-SOLO
+    name: "Solo circuits and short flights, 15 hours"
+    duration: 15d
+    people: [{person: P-JONAS, percent: 25}, {person: P-FI, percent: 10}]
+    after: [M-SOLO]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-NAV
+    name: "Cross-country flying, 40 hours"
+    duration: 30d
+    people: [{person: P-JONAS, percent: 75}, {person: P-FI, percent: 30}]
+    after: [T-SOLO]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-NIGHT
+    name: "Night flying, 5 hours"
+    duration: 5d
+    people: [{person: P-JONAS, percent: 50}, {person: P-FI, percent: 50}]
+    after: [T-NAV]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-HOURB
+    name: "Hour building as pilot in command, 50 hours"
+    duration: 35d
+    people: [{person: P-JONAS, percent: 80}]
+    after: [{item: T-NIGHT, lag: 2d}]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}

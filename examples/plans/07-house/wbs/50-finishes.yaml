@@ -1,0 +1,87 @@
+id: G-FINISH
+name: Finishes
+structure: {trade: Finishes, lot: Lot 3 Finishes, pay: Stage 4}
+items:
+  - id: T-INSUL
+    name: Insulation
+    duration: 5d
+    people: [P-CARP2]
+    needs:
+      - {role: Insulation installer, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [M-CLOSE]
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-BOARD
+    name: Plasterboard
+    duration: 10d
+    needs:
+      - {role: Drywaller, count: 3, provenance: {kind: proposed, by: planner}}
+    after: [{item: T-INSUL, type: SS, lag: 3d}]
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-PLASTER
+    name: Fill and sand the joints
+    duration: 6d
+    needs:
+      - {role: Drywaller, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [{item: T-BOARD, lag: -2d}]
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-SCREED
+    name: Floor screed dries
+    duration: 15d
+    after: [T-INSUL]
+    provenance:
+      duration: {kind: proposed, by: planner, note: about a week for each 2 cm in summer; measured before the floors are laid}
+  - id: T-TILE
+    name: Tiles in bathrooms and kitchen
+    effort: 14d
+    people: [P-MASON]
+    after: [T-PLASTER, T-SCREED]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-PAINT1
+    name: Paint the walls and ceilings
+    effort: 16d
+    people: [P-PAINT]
+    needs:
+      - {role: Painter, count: 1, provenance: {kind: proposed, by: planner}}
+    after: [T-PLASTER]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-WOOD
+    name: Wooden floors
+    effort: 8d
+    people: [P-CARP]
+    after: [T-SCREED, T-PAINT1]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-KITCH
+    name: Fit the kitchen
+    duration: 4d
+    people: [P-CARP, P-CARP2]
+    after: [T-TILE, T-PAINT1]
+    provenance:
+      duration: {kind: confirmed, by: Anna and Paul}
+  - id: T-BATH
+    name: Fit the bathrooms
+    effort: 6d
+    people: [P-PLUM]
+    after: [T-TILE]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-ELECF
+    name: "Switches, lamps and panel"
+    effort: 6d
+    people: [P-ELEC]
+    after: [T-PAINT1]
+    structure: {trade: Electrical, lot: Lot 2 Services}
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}
+  - id: T-DOORS
+    name: Inside doors and trim
+    effort: 8d
+    people: [P-CARP2]
+    after: [T-WOOD, T-KITCH]
+    provenance:
+      effort: {kind: confirmed, by: Anna and Paul}

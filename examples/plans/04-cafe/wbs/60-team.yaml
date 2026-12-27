@@ -1,0 +1,27 @@
+id: G-TEAM
+name: Team
+structure: {area: People, budget: Running costs}
+items:
+  - id: T-HIRE
+    name: Recruit four baristas
+    duration: 15d
+    people: [{person: P-ROSA, percent: 30}]
+    after: [M-PERMIT]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-FOODCERT
+    name: Food-safety certificate for everybody
+    duration: 2d
+    people: [P-BEN, P-ROSA]
+    after: [T-HIRE]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: T-TRAIN
+    name: Train the team at the machine
+    effort: 8d
+    people: [P-BEN]
+    needs:
+      - {role: Barista, count: 4, provenance: {kind: proposed, by: planner}}
+    after: [T-LOGS, T-HIRE]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}

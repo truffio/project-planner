@@ -1,0 +1,73 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: "A new main course that the family has never eaten, served hot to twelve people."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: "Everybody at the table can eat it, whatever their allergies."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: The flavour comes from an overnight marinade.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-004
+    kind: sow
+    statement: It is tried at home before the day.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: The ingredients of the dinner cost no more than 120 dollars.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+
+  # The requirements that answer it
+  - id: REQ-001
+    requirement_type: Functional
+    statement: The dish shall serve twelve people with at least 400 g each.
+    rationale: Nobody leaves hungry.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Weigh the portions of the second trial
+  - id: REQ-002
+    requirement_type: Constraint
+    statement: "The dish shall contain no nuts, shellfish or other ingredient a guest is allergic to."
+    rationale: One guest has a serious nut allergy.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Check the recipe against the guests' answers
+  - id: REQ-003
+    requirement_type: Functional
+    statement: "A vegetarian portion shall come from the same recipe, without the meat."
+    rationale: Two guests do not eat meat.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Cooked in the second trial
+  - id: REQ-004
+    requirement_type: Constraint
+    statement: The last cooking step shall take at most three hours in one oven.
+    rationale: The kitchen has one oven.
+    status: Approved
+    provenance: {kind: confirmed, by: Nora}
+    verification: Timed in both trials
+  - id: REQ-005
+    requirement_type: Quality
+    statement: At least two of three tasters shall want a second helping.
+    rationale: The simplest test there is.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Tasting notes
+  - id: REQ-006
+    requirement_type: Constraint
+    statement: The ingredients shall cost at most 10 dollars per person.
+    rationale: 120 dollars for twelve.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Till receipts
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: The oven is large enough for two trays side by side.
+    status: Open
+    provenance: {kind: proposed, by: planner}

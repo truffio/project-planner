@@ -1,0 +1,42 @@
+id: G-APPR
+name: Approval and start
+structure: {gate: Approval, disc: Quality}
+items:
+  - id: T-FILE
+    name: Technical file
+    effort: 30d
+    people: [P-QA, {person: P-SYS, percent: 50}]
+    after: [{item: M-VERIF, type: SS, lag: -20d}]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-SUBM
+    name: Submit the file
+    duration: 2d
+    people: [P-QA, P-PM]
+    after: [T-FILE, T-STAT]
+    provenance:
+      duration: {kind: confirmed, by: Medical director}
+  - id: T-REVW
+    name: The authority reviews the file
+    duration: 90d
+    after: [T-SUBM]
+    provenance:
+      duration: {kind: proposed, by: planner, note: a planning value; the authority's questions decide the real length}
+  - id: T-LINE
+    name: Prepare the production
+    effort: 25d
+    people: [P-HW2, {person: P-TEST2, percent: 50}]
+    after: [M-VERIF]
+    provenance:
+      effort: {kind: confirmed, by: Medical director}
+  - id: T-TRAINW
+    name: Train the nurses of the first ward
+    duration: 5d
+    people: [{person: P-CLIN, percent: 50}, P-RISK]
+    after: [T-REVW]
+    provenance:
+      duration: {kind: confirmed, by: Medical director}
+  - id: M-USE
+    name: First patient on the ward
+    type: milestone
+    after: [T-TRAINW, T-LINE]

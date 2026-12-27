@@ -1,0 +1,91 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: A podcast with real stories of people who changed career after 40.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: Six episodes are ready on launch day.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: Each episode can also be read.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-004
+    kind: sow
+    statement: It sounds as good as a radio programme.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: We work with a freelance designer at 55 dollars an hour; the booth panels take a week to arrive.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-006
+    kind: sow
+    statement: The show appears in the large podcast directories.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+
+  # The requirements that answer it
+  - id: EP-001
+    requirement_type: Functional
+    statement: Each episode shall last between 25 and 35 minutes.
+    rationale: The length of a commute.
+    status: Approved
+    provenance: {kind: confirmed, by: Maya}
+    verification: Length of the final file
+  - id: EP-002
+    requirement_type: Functional
+    statement: Six episodes shall be finished on launch day.
+    rationale: New listeners play several in a row.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Hosting account
+  - id: EP-003
+    requirement_type: Functional
+    statement: Each episode shall have show notes and a corrected transcript.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Read against the audio
+  - id: EP-004
+    requirement_type: Constraint
+    statement: Each guest shall sign a release before publication.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Signed form on file
+  - id: SND-001
+    requirement_type: Quality
+    statement: "The loudness of every episode shall be −16 LUFS, within 1 LU."
+    rationale: The usual target for stereo podcasts.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Loudness meter
+  - id: SND-002
+    requirement_type: Quality
+    statement: Background noise shall not be audible at normal volume.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: Two people listen with headphones
+  - id: RCH-001
+    requirement_type: Functional
+    statement: The show shall appear in at least three large directories.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Search in each of them
+  - id: RCH-002
+    requirement_type: Functional
+    statement: Visitors shall be able to subscribe to a newsletter.
+    status: Approved
+    provenance: {kind: confirmed, by: Maya}
+    verification: Test sign-up
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: Guests can be recorded online when they cannot come to the studio.
+    status: Accepted
+    provenance: {kind: confirmed, by: Maya}
+  - id: ASM-002
+    kind: assumption
+    statement: Directories approve a new show within a week.
+    status: Open
+    provenance: {kind: proposed, by: planner}

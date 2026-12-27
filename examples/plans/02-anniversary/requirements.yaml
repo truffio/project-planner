@@ -1,0 +1,100 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: A surprise party in the last days of May for 60 family members and friends.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: Our parents do not learn about it before they walk in.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: Guests who cannot travel take part in some way.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-004
+    kind: sow
+    statement: Guests get at least two weeks to answer.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: "A warm buffet with a vegetarian choice, at the caterer's rate of 45 dollars an hour."
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-006
+    kind: sow
+    statement: Live or DJ music until 11 pm; the DJ asks 60 dollars an hour.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-007
+    kind: sow
+    statement: "The whole evening costs no more than 4,500 dollars, venue included."
+    provenance: {kind: source, ref: statement-of-work.md §4}
+
+  # The requirements that answer it
+  - id: VEN-001
+    requirement_type: Functional
+    statement: The venue shall seat 60 guests at tables and leave room to dance.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Site visit
+  - id: VEN-002
+    requirement_type: Constraint
+    statement: The venue shall be reachable without steps.
+    rationale: Two guests use a wheelchair.
+    status: Approved
+    provenance: {kind: confirmed, by: Claire}
+    verification: Site visit
+  - id: VEN-003
+    requirement_type: Constraint
+    statement: Music shall be allowed until 11 pm.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Rental contract
+  - id: FOOD-001
+    requirement_type: Functional
+    statement: "The buffet shall offer at least two warm dishes, one of them vegetarian."
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Menu tasting
+  - id: FOOD-002
+    requirement_type: Constraint
+    statement: Every dish shall carry a card with its allergens.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Check before opening
+  - id: SUR-001
+    requirement_type: Constraint
+    statement: "Every invitation shall say, in bold, that the party is a surprise."
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Read the proof
+  - id: SUR-002
+    requirement_type: Functional
+    statement: A film of at most ten minutes shall show the forty years.
+    rationale: Longer films lose the room.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Preview with two cousins
+  - id: SUR-003
+    requirement_type: Functional
+    statement: Guests far away shall be able to send a video greeting for the film.
+    status: Draft
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Three test uploads
+  - id: BUD-001
+    requirement_type: Constraint
+    statement: "All costs together shall stay below 4,500 dollars."
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §4}
+    verification: "Budget sheet, weekly"
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: About 50 of the 60 invited guests will come.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+  - id: ASM-002
+    kind: assumption
+    statement: "The weather does not matter: everything is indoors."
+    status: Accepted
+    provenance: {kind: confirmed, by: Claire}

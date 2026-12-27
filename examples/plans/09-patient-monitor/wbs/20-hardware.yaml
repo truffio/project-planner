@@ -1,0 +1,68 @@
+id: G-HARD
+name: Hardware
+structure: {gate: Development, disc: Hardware}
+items:
+  - id: G-ROUND1
+    name: First round
+    items:
+      - id: T-SCH1
+        name: "Circuit diagram and board, version A"
+        effort: 15d
+        people: [P-HW1]
+        after: [M-CONCEPT]
+        provenance:
+          effort: {kind: confirmed, by: Medical director}
+      - id: T-MECH1
+        name: "Housing and adhesive, version A"
+        effort: 14d
+        people: [P-HW2]
+        after: [M-CONCEPT]
+        provenance:
+          effort: {kind: confirmed, by: Medical director}
+      - id: T-FAB1
+        name: Boards are made
+        duration: 15d
+        after: [T-SCH1]
+        provenance:
+          duration: {kind: confirmed, by: Medical director}
+      - id: T-ASM1
+        name: Assemble and switch on ten devices
+        effort: 6d
+        people: [P-HW1, {person: P-FW1, percent: 50}]
+        after: [T-FAB1, T-MECH1]
+        provenance:
+          effort: {kind: confirmed, by: Medical director}
+  - id: G-ROUND2
+    name: Second round
+    items:
+      - id: T-SCH2
+        name: "Corrections, version B"
+        effort: 10d
+        people: [P-HW1]
+        after: [{item: T-ASM1, lag: 5d}]
+        provenance:
+          effort: {kind: confirmed, by: Medical director}
+      - id: T-MECH2
+        name: "Housing, version B, after wearing it for a week"
+        effort: 8d
+        people: [P-HW2]
+        after: [{item: T-ASM1, lag: 5d}]
+        provenance:
+          effort: {kind: confirmed, by: Medical director}
+      - id: T-FAB2
+        name: Boards and moulded parts are made
+        duration: 25d
+        after: [T-SCH2, T-MECH2]
+        provenance:
+          duration: {kind: proposed, by: planner, note: the mould takes five weeks in both offers}
+      - id: T-ASM2
+        name: Assemble 60 devices
+        duration: 6d
+        people: [P-HW1, P-HW2, P-TEST2]
+        after: [T-FAB2]
+        provenance:
+          duration: {kind: confirmed, by: Medical director}
+      - id: M-DESIGN
+        name: "Gate 2: design frozen"
+        type: milestone
+        after: [T-ASM2, DEVM]

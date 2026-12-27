@@ -1,0 +1,69 @@
+# Example project (fictional): Ruby wedding anniversary party.
+format: "0.2"
+
+project:
+  id: ANNIV
+  name: Ruby wedding anniversary party
+  description: "A surprise party for 60 guests for our parents' 40 years of marriage. No sprints: waiting times, suppliers and a fixed evening."
+  start: 2027-05-03
+  currency: USD
+  cost_report_unit: person_hours
+
+calendar:
+  hours_per_day: 4
+  working_weekdays: Mon-Sat
+  workday_start: "17:00"
+  exceptions:
+    - {date: 2027-05-30, kind: working, name: Sunday for the photo album}
+
+people:
+  - id: P-CLAIRE
+    name: Claire
+    role: Organiser
+    hourly_rate: 0
+    provenance:
+      hourly_rate: {kind: confirmed, by: Claire}
+  - id: P-MARC
+    name: Marc
+    role: Budget and suppliers
+    hourly_rate: 0
+    provenance:
+      hourly_rate: {kind: confirmed, by: Claire}
+  - id: P-LEA
+    name: Léa
+    role: Music and photos
+    hourly_rate: 0
+    provenance:
+      hourly_rate: {kind: confirmed, by: Claire}
+  - id: P-DJ
+    name: Tom
+    role: DJ
+    hourly_rate: 60
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §3}
+  - id: P-CHEF
+    name: Ines
+    role: Caterer
+    hourly_rate: 45
+    provenance:
+      hourly_rate: {kind: source, ref: statement-of-work.md §3}
+
+structures:
+  - id: who
+    name: Who does it
+    tags: [Family, Suppliers]
+
+deliverables:
+  - id: D-INVITE
+    name: Sixty invitations sent
+    produced_by: [T-DESIGN, T-SEND]
+  - id: D-FILM
+    name: Film of forty years
+    produced_by: [T-PHOTOS, T-FILM]
+  - id: D-PARTY
+    name: The party
+    produced_by: [T-COOK, T-SETUP, T-PARTY]
+  - id: D-ALBUM
+    name: Photo album for our parents
+    produced_by: [T-THANKS]
+    milestone: M-DONE

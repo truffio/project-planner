@@ -1,0 +1,41 @@
+id: G-LAUNCH
+name: Launch
+items:
+  - id: T-HOST
+    name: Open the hosting account and directories
+    effort: 1d
+    people: [P-OLI]
+    after: [T-PILOT]
+    provenance:
+      effort: {kind: confirmed, by: Maya}
+  - id: T-APPROVE
+    name: Directories approve the show
+    duration: 5d
+    after: [T-HOST]
+    provenance:
+      duration: {kind: confirmed, by: Maya}
+  - id: T-TRAILER
+    name: Publish the trailer
+    duration: 1d
+    people: [P-OLI]
+    after: [T-APPROVE, T-JINGLE]
+    provenance:
+      duration: {kind: confirmed, by: Maya}
+  - id: T-PRESS
+    name: Newsletter and social campaign
+    effort: 4d
+    people: [P-ZOE]
+    after: [{item: EPISODES, type: FF}, T-TRAILER]
+    provenance:
+      effort: {kind: confirmed, by: Maya}
+  - id: M-LAUNCH
+    name: Launch day
+    type: milestone
+    after: [EPISODES, T-PRESS]
+  - id: T-REVIEW
+    name: Look at the first numbers
+    effort: 1d
+    people: [P-MAYA, P-OLI]
+    after: [{item: M-LAUNCH, lag: 5d}]
+    provenance:
+      effort: {kind: confirmed, by: Maya}

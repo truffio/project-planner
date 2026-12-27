@@ -1,0 +1,35 @@
+id: G-ENTRY
+name: Entry
+structure: {stage: Entry}
+items:
+  - id: T-MED
+    name: Class 1 medical examination
+    objective: Know before paying the course fees that nothing stands in the way.
+    duration: 2d
+    people: [P-JONAS]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-MEDW
+    name: Medical certificate arrives
+    duration: 10d
+    after: [T-MED]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-APT
+    name: "Aptitude tests: maths, physics, coordination"
+    duration: 2d
+    people: [P-JONAS]
+    after: [T-MED]
+    provenance:
+      duration: {kind: confirmed, by: Jonas}
+  - id: T-FIN
+    name: Arrange the financing
+    effort: 8d
+    people: [{person: P-JONAS, percent: 50}]
+    after: [T-APT]
+    provenance:
+      effort: {kind: confirmed, by: Jonas}
+  - id: M-START
+    name: Place on the course
+    type: milestone
+    after: [T-MEDW, T-APT, T-FIN]

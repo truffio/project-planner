@@ -1,0 +1,20 @@
+id: G-MGMT
+name: Management and quality
+structure: {sub: System, fund: University}
+items:
+  - id: T-PMGT
+    name: Project management
+    duration: 420d
+    people: [{person: P-PM, percent: 40}]
+    after: [{item: T-MREQ, type: SS}]
+    structure: {phase: Design}
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-QUAL
+    name: Quality assurance and documents
+    duration: 300d
+    people: [{person: P-QAE, percent: 30}]
+    after: [M-SRR]
+    structure: {phase: Design}
+    provenance:
+      duration: {kind: confirmed, by: Mission board}

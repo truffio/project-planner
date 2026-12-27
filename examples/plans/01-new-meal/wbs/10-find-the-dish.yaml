@@ -1,0 +1,27 @@
+id: G-IDEA
+name: Find the dish
+items:
+  - id: T-GUESTS
+    name: Ask the guests about allergies and dislikes
+    objective: Know what must not be in the dish before choosing it.
+    duration: 1h
+    people: [P-SAM]
+    provenance:
+      duration: {kind: confirmed, by: Nora}
+  - id: T-IDEAS
+    name: Collect ideas and pick three candidates
+    effort: 2h
+    people: [P-NORA]
+    provenance:
+      effort: {kind: confirmed, by: Nora}
+  - id: T-CHOOSE
+    name: Choose the dish and write a first recipe
+    effort: 1h
+    people: [P-NORA, P-SAM]
+    after: [T-GUESTS, T-IDEAS]
+    provenance:
+      effort: {kind: confirmed, by: Nora}
+  - id: M-DISH
+    name: Dish chosen
+    type: milestone
+    after: [T-CHOOSE]

@@ -1,0 +1,35 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Episodes}
+  - {req: EP-001, indent: 1, tags: {area: Episodes, priority: Must}}
+  - {req: EP-002, indent: 1, tags: {area: Episodes, priority: Must}}
+  - {req: EP-003, indent: 1, tags: {area: Episodes, priority: Should}}
+  - {req: EP-004, indent: 1, tags: {area: Episodes, priority: Must}}
+  - {title: Sound}
+  - {req: SND-001, indent: 1, tags: {area: Sound, priority: Must}}
+  - {req: SND-002, indent: 1, tags: {area: Sound, priority: Must}}
+  - {title: Reach}
+  - {req: RCH-001, indent: 1, tags: {area: Reach, priority: Must}}
+  - {req: RCH-002, indent: 1, tags: {area: Reach, priority: Should}}
+  - {note: Decide after episode 3 whether we also publish video., indent: 1}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: The show}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Must}}
+  - {req: SOW-003, indent: 1, tags: {priority: Should}}
+  - {title: Quality}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {title: Means}
+  - {req: SOW-005, indent: 1, tags: {priority: Must}}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}

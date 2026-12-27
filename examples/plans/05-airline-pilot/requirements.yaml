@@ -1,0 +1,134 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: "Jonas, 22, starts with no flying experience and ends as a first officer on an airliner."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: The training takes no longer than 24 months.
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: The course covers all theory papers of the airline transport pilot licence.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-004
+    kind: sow
+    statement: "He studies in blocks of four weeks, each with clear subjects."
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: He flies with one school from the first lesson to the licence; the flight instructor costs 95 euros an hour.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-006
+    kind: sow
+    statement: Weather and maintenance must not endanger the plan.
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-007
+    kind: sow
+    statement: He learns to work as part of an airline crew and applies to at least five airlines.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+
+  # The requirements that answer it
+  - id: ENT-001
+    requirement_type: Constraint
+    statement: A Class 1 medical certificate shall be held before the course is paid.
+    rationale: It cannot be repaired later.
+    status: Approved
+    provenance: {kind: confirmed, by: Jonas}
+    verification: Certificate
+  - id: ENT-002
+    requirement_type: Constraint
+    statement: The financing shall cover the course and 15% in reserve.
+    rationale: Extra hours are common.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Bank letter
+  - id: THE-001
+    requirement_type: Functional
+    statement: All 13 subjects shall be studied before the first sitting.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §2}
+    verification: Study log
+  - id: THE-002
+    requirement_type: Quality
+    statement: Each mock examination shall be passed with at least 85%.
+    rationale: Ten points above the pass mark.
+    status: Approved
+    provenance: {kind: confirmed, by: Jonas}
+    verification: Mock results
+  - id: THE-003
+    requirement_type: Constraint
+    statement: No study block shall hold more hours than the student has.
+    rationale: Tired students forget.
+    status: Approved
+    provenance: {kind: confirmed, by: Jonas}
+    verification: "Sprints view: no block over its capacity"
+  - id: FLY-001
+    requirement_type: Functional
+    statement: The first solo shall follow at least 25 hours with an instructor.
+    status: Approved
+    provenance: {kind: confirmed, by: Jonas}
+    verification: Logbook
+  - id: FLY-002
+    requirement_type: Functional
+    statement: The student shall fly at least 50 hours as pilot in command after the theory.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Logbook
+  - id: FLY-003
+    requirement_type: Constraint
+    statement: The plan shall keep at least 20 working days in reserve for weather.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Plan
+  - id: AIR-001
+    requirement_type: Functional
+    statement: The student shall finish a crew-cooperation course before the first assessment.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §4}
+    verification: Course certificate
+  - id: AIR-002
+    requirement_type: Functional
+    statement: At least five applications shall be sent within a month of the licence.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §4}
+    verification: Application list
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: The school has an aeroplane and an instructor free three days a week.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+  - id: ASM-002
+    kind: assumption
+    statement: The airline pays for the type rating.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+
+  # Industry standard: EASA Part-FCL (Regulation (EU) No 1178/2011)
+  - id: STD-001
+    kind: standard
+    statement: An integrated airline-pilot course has at least 750 hours of theory instruction.
+    provenance: {kind: source, ref: "EASA Part-FCL (Regulation (EU) No 1178/2011), Appendix 3"}
+  - id: STD-002
+    kind: standard
+    statement: "Its flying training has at least 195 hours, of which up to 55 may be instrument ground time."
+    provenance: {kind: source, ref: "EASA Part-FCL (Regulation (EU) No 1178/2011), Appendix 3"}
+  - id: STD-003
+    kind: standard
+    statement: Training in preventing and recovering from upsets is part of the course.
+    provenance: {kind: source, ref: "EASA Part-FCL (Regulation (EU) No 1178/2011), FCL.745.A"}
+  - id: STD-004
+    kind: standard
+    statement: All stages are completed in one continuous course at an approved training organisation.
+    provenance: {kind: source, ref: "EASA Part-FCL (Regulation (EU) No 1178/2011), Appendix 3"}
+  - id: STD-005
+    kind: standard
+    statement: "All papers are passed within 18 months, counted from the end of the month of the first attempt."
+    provenance: {kind: source, ref: "EASA Part-FCL (Regulation (EU) No 1178/2011), FCL.025"}
+  - id: STD-006
+    kind: standard
+    statement: Commercial pilots hold a Class 1 medical certificate.
+    provenance: {kind: source, ref: "EASA Part-FCL (Regulation (EU) No 1178/2011), Part-MED"}

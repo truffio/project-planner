@@ -1,0 +1,53 @@
+id: G-STUDY
+name: Mission study
+structure: {phase: Study, sub: System, fund: University}
+items:
+  - id: T-MREQ
+    name: Mission requirements with the fire services
+    objective: Agree what a useful fire alarm from orbit looks like.
+    effort: 25d
+    people: [P-SCI, {person: P-LEAD, percent: 30}, {person: P-SE, percent: 50}]
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-ORBIT
+    name: Orbit and coverage
+    effort: 10d
+    people: [P-ADC, {person: P-SCI, percent: 30}]
+    after: [{item: T-MREQ, type: SS, lag: 5d}]
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-BUDG
+    name: "Mass, power and data budgets"
+    effort: 20d
+    people: [P-SE, {person: P-EPS, percent: 50}]
+    after: [T-ORBIT]
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-TRADE
+    name: Compare three cameras
+    effort: 8d
+    people: [P-OPT]
+    after: [T-MREQ]
+    structure: {sub: Camera}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-FREQA
+    name: Apply for radio frequencies
+    effort: 6d
+    people: [P-COM]
+    after: [T-ORBIT]
+    structure: {sub: Radio}
+    provenance:
+      effort: {kind: confirmed, by: Mission board}
+  - id: T-FREQW
+    name: Coordination of the frequencies
+    description: "The longest waiting time of the project, so it starts first."
+    duration: 180d
+    after: [T-FREQA]
+    structure: {sub: Radio}
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §3}
+  - id: M-SRR
+    name: Requirements review passed
+    type: milestone
+    after: [T-BUDG, T-TRADE]

@@ -1,0 +1,19 @@
+sprint_series:
+  - id: THEORY
+    name: Theory study blocks
+    parent: G-THEORY
+    sprint_length: 4w
+    after: [M-START]
+    focus_factor: 0.85
+    tracks:
+      - id: T
+        name: Student
+        members:
+          - {person: P-JONAS, percent: 100}
+    placements:
+      T1: [SF-081, SF-031]
+      T2: [SF-021]
+      T3: [SF-022, SF-032]
+    provenance:
+      sprint_length: {kind: confirmed, by: Jonas}
+      focus_factor: {kind: proposed, by: planner, note: "meetings, support and interruptions take the rest"}

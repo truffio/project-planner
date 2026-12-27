@@ -1,0 +1,27 @@
+id: G-GROUND
+name: Ground station
+structure: {phase: Build and test, sub: Ground, fund: University}
+items:
+  - id: T-ANTG
+    name: Put up the antenna on the roof
+    duration: 10d
+    people: [{person: P-COM, percent: 30}, {person: P-GS2, percent: 50}]
+    needs:
+      - {role: Rigger, count: 2, provenance: {kind: proposed, by: planner}}
+    after: [M-PDR]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-LICG
+    name: Licence for the ground station
+    duration: 45d
+    people: [{person: P-PM, percent: 10}]
+    after: [{item: T-ANTG, type: SS}]
+    provenance:
+      duration: {kind: confirmed, by: Mission board}
+  - id: T-OPSM
+    name: Operations manual
+    effort: 15d
+    people: [P-GS2, {person: P-SE, percent: 30}]
+    after: [GND]
+    provenance:
+      effort: {kind: confirmed, by: Mission board}

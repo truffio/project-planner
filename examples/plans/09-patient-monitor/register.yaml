@@ -1,0 +1,80 @@
+# How the records of requirements.yaml are arranged: one row per line, in display order.
+columns:
+  - {id: area, name: Area}
+  - {id: priority, name: Priority}
+
+rows:
+  - {title: Measuring}
+  - {req: MEA-001, indent: 1, tags: {area: Measuring, priority: Must}}
+  - {req: MEA-002, indent: 1, tags: {area: Measuring, priority: Must}}
+  - {req: MEA-003, indent: 1, tags: {area: Measuring, priority: Must}}
+  - {req: MEA-004, indent: 1, tags: {area: Measuring, priority: Must}}
+  - {title: Wearing}
+  - {req: WEA-001, indent: 1, tags: {area: Wearing, priority: Should}}
+  - {req: WEA-002, indent: 1, tags: {area: Wearing, priority: Must}}
+  - {req: WEA-003, indent: 1, tags: {area: Wearing, priority: Must}}
+  - {req: WEA-004, indent: 1, tags: {area: Wearing, priority: Must}}
+  - {title: Alarms}
+  - {req: ALA-001, indent: 1, tags: {area: Alarms, priority: Must}}
+  - {req: ALA-002, indent: 1, tags: {area: Alarms, priority: Must}}
+  - {req: ALA-003, indent: 1, tags: {area: Alarms, priority: Must}}
+  - {req: ALA-004, indent: 1, tags: {area: Alarms, priority: Must}}
+  - {title: Ward application}
+  - {req: WAR-001, indent: 1, tags: {area: Ward application, priority: Must}}
+  - {req: WAR-002, indent: 1, tags: {area: Ward application, priority: Must}}
+  - {req: WAR-003, indent: 1, tags: {area: Ward application, priority: Should}}
+  - {title: Safety and data}
+  - {title: Safety, indent: 1}
+  - {req: SAF-001, indent: 2, tags: {area: Safety and data, priority: Must}}
+  - {req: SAF-002, indent: 2, tags: {area: Safety and data, priority: Must}}
+  - {title: Data, indent: 1}
+  - {req: SEC-001, indent: 2, tags: {area: Safety and data, priority: Must}}
+  - {req: SEC-002, indent: 2, tags: {area: Safety and data, priority: Must}}
+  - {req: SEC-003, indent: 2, tags: {area: Safety and data, priority: Must}}
+  - {note: Clarify with the hospital who may change alarm limits., indent: 1}
+  - {title: Assumptions}
+  - {req: ASM-001, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-002, indent: 1, tags: {area: Assumptions}}
+  - {req: ASM-003, indent: 1, tags: {area: Assumptions}}
+
+sow_columns:
+  - {id: priority, name: Priority}
+
+sow_rows:
+  - {title: Purpose}
+  - {req: SOW-001, indent: 1, tags: {priority: Must}}
+  - {req: SOW-002, indent: 1, tags: {priority: Must}}
+  - {title: On the ward}
+  - {req: SOW-003, indent: 1, tags: {priority: Must}}
+  - {req: SOW-004, indent: 1, tags: {priority: Must}}
+  - {req: SOW-005, indent: 1, tags: {priority: Should}}
+  - {title: Proof}
+  - {req: SOW-006, indent: 1, tags: {priority: Must}}
+  - {req: SOW-007, indent: 1, tags: {priority: Must}}
+  - {title: Rules}
+  - {req: SOW-008, indent: 1, tags: {priority: Must}}
+  - {req: SOW-009, indent: 1, tags: {priority: Must}}
+
+std_columns:
+  - {id: standard, name: Standard}
+  - {id: clause, name: Clause or topic}
+
+std_rows:
+  - {title: IEC 62304 Medical device software}
+  - {note: "Shortened and in our own words, for this example. Read the official text before relying on it.", indent: 1, tags: {standard: IEC 62304 Medical device software}}
+  - {title: Planning, indent: 1, tags: {standard: IEC 62304 Medical device software}}
+  - {req: STD-001, indent: 2, tags: {standard: IEC 62304 Medical device software, clause: "4.3"}}
+  - {req: STD-002, indent: 2, tags: {standard: IEC 62304 Medical device software, clause: "4.3"}}
+  - {req: STD-003, indent: 2, tags: {standard: IEC 62304 Medical device software, clause: "5.1"}}
+  - {title: Development, indent: 1, tags: {standard: IEC 62304 Medical device software}}
+  - {req: STD-004, indent: 2, tags: {standard: IEC 62304 Medical device software, clause: "5.3"}}
+  - {req: STD-005, indent: 2, tags: {standard: IEC 62304 Medical device software, clause: "5.5"}}
+  - {title: Life cycle, indent: 1, tags: {standard: IEC 62304 Medical device software}}
+  - {req: STD-006, indent: 2, tags: {standard: IEC 62304 Medical device software, clause: "8"}}
+  - {req: STD-007, indent: 2, tags: {standard: IEC 62304 Medical device software, clause: "9"}}
+  - {title: ISO 14971 Risk management}
+  - {note: "Shortened and in our own words, for this example. Read the official text before relying on it.", indent: 1, tags: {standard: ISO 14971 Risk management}}
+  - {req: STD-008, indent: 1, tags: {standard: ISO 14971 Risk management}}
+  - {req: STD-009, indent: 1, tags: {standard: ISO 14971 Risk management}}
+  - {req: STD-010, indent: 1, tags: {standard: ISO 14971 Risk management}}
+  - {req: STD-011, indent: 1, tags: {standard: ISO 14971 Risk management}}

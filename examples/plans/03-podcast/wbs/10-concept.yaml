@@ -1,0 +1,28 @@
+id: G-CONCEPT
+name: Concept
+items:
+  - id: T-AUD
+    name: Describe the audience and the promise
+    objective: One sentence that says who listens and why.
+    effort: 2d
+    people: [P-MAYA]
+    provenance:
+      effort: {kind: confirmed, by: Maya}
+  - id: T-FORMAT
+    name: Decide the format and length
+    effort: 1d
+    people: [P-MAYA, P-OLI]
+    after: [T-AUD]
+    provenance:
+      effort: {kind: confirmed, by: Maya}
+  - id: T-GUESTL
+    name: List and contact 15 guests
+    effort: 4d
+    people: [P-MAYA]
+    after: [T-FORMAT]
+    provenance:
+      effort: {kind: confirmed, by: Maya}
+  - id: M-CONCEPT
+    name: Concept agreed
+    type: milestone
+    after: [T-FORMAT]

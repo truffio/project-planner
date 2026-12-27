@@ -1,0 +1,34 @@
+id: G-PERMIT
+name: Permits
+structure: {area: Business, budget: Set-up}
+items:
+  - id: T-PLANS
+    name: Draw the floor plan and the kitchen plan
+    effort: 8d
+    people: [P-ARCH]
+    after: [T-LEASE]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-HEALTHA
+    name: File the food-service permit application
+    effort: 2d
+    people: [P-ROSA]
+    after: [T-PLANS]
+    provenance:
+      effort: {kind: confirmed, by: Rosa}
+  - id: T-HEALTHW
+    name: The health department reviews the plans
+    duration: 20d
+    after: [T-HEALTHA]
+    provenance:
+      duration: {kind: source, ref: statement-of-work.md §2}
+  - id: T-SIGNP
+    name: Sign permit
+    duration: 10d
+    after: [T-PLANS]
+    provenance:
+      duration: {kind: confirmed, by: Rosa}
+  - id: M-PERMIT
+    name: Permits granted
+    type: milestone
+    after: [T-HEALTHW, T-SIGNP]

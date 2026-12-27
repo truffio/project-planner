@@ -1,0 +1,118 @@
+requirements:
+  # The statement of work, as the customer wrote it
+  - id: SOW-001
+    kind: sow
+    statement: "An exhibition about the town and its river, for families and schools, in three rooms of 400 square metres in total."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-002
+    kind: sow
+    statement: "Visitors do things instead of only looking: ten digital exhibits."
+    provenance: {kind: source, ref: statement-of-work.md §1}
+  - id: SOW-003
+    kind: sow
+    statement: "80 objects are shown, some on loan; lenders usually need nine weeks to decide."
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-004
+    kind: sow
+    statement: Fragile objects are protected from light and damp.
+    provenance: {kind: source, ref: statement-of-work.md §2}
+  - id: SOW-005
+    kind: sow
+    statement: "Texts are in English, Welsh and plain English."
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-006
+    kind: sow
+    statement: "Children, wheelchair users, and blind and deaf visitors can take part."
+    provenance: {kind: source, ref: statement-of-work.md §3}
+  - id: SOW-007
+    kind: sow
+    statement: One person can start and stop the whole exhibition.
+    provenance: {kind: source, ref: statement-of-work.md §4}
+
+  # The requirements that answer it
+  - id: STO-001
+    requirement_type: Functional
+    statement: "Each room shall answer one question, shown at its entrance."
+    status: Approved
+    provenance: {kind: confirmed, by: Museum director}
+    verification: Try-out with visitors
+  - id: STO-002
+    requirement_type: Quality
+    statement: A visit shall take between 45 and 60 minutes.
+    rationale: One school lesson and the walk.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Timed at the try-out days
+  - id: DIG-001
+    requirement_type: Functional
+    statement: Each exhibit shall be understood without instructions within 20 seconds.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §1}
+    verification: Observe ten visitors
+  - id: DIG-002
+    requirement_type: Functional
+    statement: Each exhibit shall return to its start after 60 seconds without use.
+    status: Approved
+    provenance: {kind: confirmed, by: Museum director}
+    verification: Test
+  - id: DIG-003
+    requirement_type: Quality
+    statement: An exhibit shall run for 12 hours without a restart.
+    status: Approved
+    provenance: {kind: confirmed, by: Museum director}
+    verification: Endurance test
+  - id: DIG-004
+    requirement_type: Functional
+    statement: All exhibits shall start and stop with one button.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §4}
+    verification: Test
+  - id: OBJ-001
+    requirement_type: Constraint
+    statement: Light on paper and textiles shall not exceed 50 lux.
+    rationale: A usual limit for sensitive material.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Lux meter
+  - id: OBJ-002
+    requirement_type: Constraint
+    statement: The air humidity in the showcases shall stay between 45% and 55%.
+    status: Draft
+    provenance: {kind: proposed, by: planner}
+    verification: Logger for a week
+  - id: ACC-001
+    requirement_type: Functional
+    statement: "Every text shall be available in English, Welsh and plain English."
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Check of the labels
+  - id: ACC-002
+    requirement_type: Functional
+    statement: Every film shall have subtitles.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Check
+  - id: ACC-003
+    requirement_type: Constraint
+    statement: Every control shall be reachable from a wheelchair.
+    status: Approved
+    provenance: {kind: source, ref: statement-of-work.md §3}
+    verification: Test with a wheelchair user
+  - id: ACC-004
+    requirement_type: Functional
+    statement: At least six objects shall be there to touch.
+    status: Approved
+    provenance: {kind: confirmed, by: Museum director}
+    verification: Count
+
+  # Assumptions
+  - id: ASM-001
+    kind: assumption
+    statement: Two thirds of the loans are granted.
+    status: Open
+    provenance: {kind: proposed, by: planner}
+  - id: ASM-002
+    kind: assumption
+    statement: The museum shop pays for the catalogue.
+    status: Open
+    provenance: {kind: proposed, by: planner}

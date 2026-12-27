@@ -1,0 +1,64 @@
+backlog:
+  - id: E-APP
+    name: The app
+    track: A
+    items:
+      - id: F-STOCK
+        name: My pantry
+        items:
+          - {id: SF-A01, name: Add a product by hand, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A02, name: Scan a barcode, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A03, name: "List by shelf: fridge, freezer, cupboard", estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A04, name: Change the quantity with one tap, estimate: 3pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A05, name: Works without a network, estimate: 10pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'merging changes of two phones is the hard part'}}}
+      - id: F-DATE
+        name: Best before
+        items:
+          - {id: SF-A06, name: Read the date with the camera, estimate: 8pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'dates are printed in many forms'}}}
+          - {id: SF-A07, name: Reminder three days before, estimate: 4pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A08, name: Widget "Eat me first", estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+      - id: F-COOK
+        name: Recipes
+        items:
+          - {id: SF-A09, name: Suggestions from what is at home, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A10, name: Recipe page with steps, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A11, name: Take the ingredients out of the pantry, estimate: 3pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+      - id: F-SHOP
+        name: Shopping list
+        items:
+          - {id: SF-A12, name: List shared by the family, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A13, name: Tick off in the shop, estimate: 3pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+      - id: F-START
+        name: First use
+        items:
+          - {id: SF-A14, name: Introduction in three screens, estimate: 3pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-A15, name: VoiceOver and large text everywhere, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+  - id: E-CLOUD
+    name: The service
+    track: B
+    items:
+      - id: F-ACC
+        name: Accounts
+        items:
+          - {id: SF-B01, name: Sign in with Apple, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B02, name: Invite family members, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B03, name: Delete the account and its data, estimate: 4pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+      - id: F-SYNC
+        name: Synchronisation
+        items:
+          - {id: SF-B04, name: Data model and interface, estimate: 9pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B05, name: Changes reach all phones, estimate: 9pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B06, name: Solve conflicts, estimate: 6pd, provenance: {estimate: {'kind': 'proposed', 'by': 'planner', 'note': 'depends on the offline choices of the app team'}}}
+      - id: F-DATA
+        name: Products and recipes
+        items:
+          - {id: SF-B07, name: Product database, estimate: 6pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B08, name: "Unknown barcodes, added by users", estimate: 4pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B09, name: Recipe matching, estimate: 8pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+      - id: F-OPS
+        name: Operation
+        items:
+          - {id: SF-B10, name: Push notifications, estimate: 5pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B11, name: Monitoring and alerts, estimate: 4pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B12, name: Backup and restore, estimate: 4pd, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
+          - {id: SF-B13, name: Usage statistics without personal data, estimate: 48h, provenance: {estimate: {'kind': 'confirmed', 'by': 'Priya'}}}
